@@ -248,6 +248,9 @@ import SwiftUI
     samples.withUnsafeMutableBufferPointer { stage.audio.mix.fill($0) }
     try check(samples.allSatisfy(\.isFinite) && samples.contains { abs($0) > 0.0001 },
       "stage piano MIDI produces audio without a hardware output")
+    send(9, 0, 60, 74)
+    try check(stage.held.count == 1 && stage.held.values.first?.v == 74,
+      "ordinary performance still retriggers consecutive MIDI Note Ons")
     send(11, 0, 64, 127)
     send(9, 0, 60, 0)
     send(9, 1, 60, 84)
@@ -422,6 +425,12 @@ import SwiftUI
     let start = mach_absolute_time()
     midi.event(start, 11, 0, 64, 127)
     midi.event(start, 9, 0, 62, 88)
+    let voice = stage.held.values.first?.id
+    midi.event(start, 9, 0, 62, 116)
+    midi.event(start + stamp(90), 9, 0, 62, 114)
+    try check(stage.practice?.matched == 3 && stage.practice?.difference == nil
+      && stage.practice?.timing == .reference && voice != nil && stage.held.values.first?.id == voice,
+      "duplicate Note Ons while held leave the practice answer, voice and timing reference intact")
     midi.event(start + stamp(140), 9, 0, 62, 0)
     try check(stage.practice?.timing == .reference, "first note after playback sets a fresh reference")
     midi.event(start + stamp(920), 9, 0, 61, 88)
@@ -429,6 +438,18 @@ import SwiftUI
       "MIDI uses packet times despite queued delivery and pedal sustain")
     midi.onDisconnect?()
     try check(stage.practice?.timing == nil && stage.held.isEmpty, "disconnect clears timing and voices")
+    stage.practice?.reset()
+    let restart = mach_absolute_time()
+    midi.event(restart, 11, 0, 64, 127)
+    midi.event(restart, 9, 0, 66, 88)
+    midi.event(restart + stamp(110), 8, 0, 66, 0)
+    midi.event(restart + stamp(250), 9, 0, 66, 107)
+    try check(stage.held.count == 1 && stage.held.values.first?.v == 107 && stage.practice?.matched == 1
+      && stage.practice?.difference == -2 && stage.practice?.timing == nil,
+      "a real restrike under sustain answers again and breaks timing on a wrong pitch")
+    midi.event(restart + stamp(350), 9, 0, 66, 0)
+    midi.event(restart + stamp(450), 11, 0, 64, 0)
+    try check(stage.held.isEmpty && stage.midiPedals.isEmpty, "releasing the pedal ends the new voice")
     stage.practice?.rewrite(rest: true)
     stage.queuePhrase(.answer)
     stage.pausePractice(exit: true)
