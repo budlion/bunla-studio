@@ -364,6 +364,9 @@ struct CapturePanel3: View {
   @State private var input = ""
   @State private var source: UInt32 = 0
   @State private var midiChannel = 0
+  @State private var setup = CaptureSource3.mic
+  @State private var preview: Preview3?
+  @State private var auditioned: UUID?
   @State private var channels: Set<Int> = [0]
   @State private var stereo = false
   @State private var page = 0
@@ -399,13 +402,26 @@ struct CapturePanel3: View {
   private var engaged: Bool { midi.running || recorder.busy }
   private var midiActive: Bool { midi.connected || midi.connecting }
   private var device: AudioPort3? {
-    input.isEmpty ? recorder.inputs.first : recorder.inputs.first(where: { $0.id == input })
+    input.isEmpty ? recorder.inputs.first(where: \.isDefault) : recorder.inputs.first(where: { $0.id == input })
   }
   private var inputCount: Int { device?.channels ?? (input.isEmpty ? 1 : 0) }
-  private var canRecord: Bool {
-    AudioPort3.supports(channels.sorted(), stereo: stereo, available: inputCount)
-      && remaining > 0 && available > 0
+  private var plan: AudioTakePlan3 {
+    AudioTakePlan3(source: setup, channels: channels.sorted(), stereo: stereo)
   }
+  private var blocked: String? {
+    if remaining <= 0 { return tr("请将播放头移到工程结束之前。", "Move the playhead before the project end.") }
+    if draft.parts.count + plan.trackCount > Opus.trackLimit {
+      return tr("工程最多 96 轨，请减少录制轨数。", "This take would exceed the 96-track limit.")
+    }
+    if available < 66 * channels.count {
+      return tr("工程音频空间不足。", "The project has insufficient audio space.")
+    }
+    if !plan.supports(inputCount) && inputCount > 0 {
+      return tr("请选择可用的输入通道。", "Choose an available input channel.")
+    }
+    return nil
+  }
+  private var canRecord: Bool { blocked == nil && plan.supports(inputCount) }
   private var available: Int {
     var total = draft.impulses.reduce(0) { $0 + $1.count }
     for p in draft.parts {
@@ -439,10 +455,21 @@ struct CapturePanel3: View {
       recorder.scan()
     }
     .onChange(of: page) { _, _ in
+      stopPreview()
       midi.disconnect()
       problem = ""
     }
+    .onChange(of: setup) { _, _ in
+      stopPreview()
+      stereo = false
+      channels = [channels.min() ?? 0]
+      through = false
+      monitor = false
+      problem = ""
+    }
     .onChange(of: input) { _, _ in
+      stopPreview()
+      monitor = false
       stereo = false
       channels = [0]
       problem = ""
@@ -455,11 +482,13 @@ struct CapturePanel3: View {
     }
     .onChange(of: phase) { _, new in
       if new == .background {
+        stopPreview()
         midi.disconnect()
         recorder.stop()
       }
     }
     .onDisappear {
+      stopPreview()
       midi.shutdown()
       recorder.stop()
     }
@@ -481,12 +510,14 @@ struct CapturePanel3: View {
         at - draft.clock.start(of: draft.clock.bar(at)) + 1, remaining))
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
-        Picker(
-          page == 0 ? tr("录入轨道", "Record to") : tr("参考轨道", "Reference track"),
-          selection: $selected
-        ) {
-          ForEach(draft.parts) { p in Text(tr(p.name)).tag(p.id) }
-        }.disabled(engaged || midiActive)
+        if page == 0 || through {
+          Picker(
+            page == 0 ? tr("录入轨道", "Record to") : tr("参考轨道", "Reference track"),
+            selection: $selected
+          ) {
+            ForEach(draft.parts) { p in Text(tr(p.name)).tag(p.id) }
+          }.disabled(engaged || midiActive)
+        }
         StudioLayers3(key: page) {
           if page == 0 {
             VStack(alignment: .leading, spacing: 14) { keyboard }.workspaceTransition3()
@@ -500,12 +531,27 @@ struct CapturePanel3: View {
     if !problem.isEmpty { Text(problem).font(.caption).foregroundStyle(skin.accent) }
     Divider()
     HStack {
-      pad(tr("取消", "Cancel")) { if changed { leave = true } else { dismiss() } }.disabled(engaged)
+      pad(tr("取消", "Cancel")) {
+        stopPreview()
+        if changed { leave = true } else { dismiss() }
+      }.disabled(engaged)
       Spacer()
       pad(tr("写入工程", "Add to project"), "checkmark", true) {
         do {
           if let selection, let desk { try selection.validate(desk) }
+          stopPreview()
           commit(try draft.checked())
+          if let desk {
+            guard desk.score == draft else {
+              problem = displayStatus(desk.error)
+              return
+            }
+            if takes.indices.contains(active), let id = takes[active].first {
+              desk.focus = id
+              desk.tab = 4
+              desk.hint = tr("已添加录音。在波形中选择「转谱」可提取旋律。", "Take added. Choose Transcribe in Audio to extract a melody.")
+            }
+          }
           dismiss()
         } catch { problem = displayStatus(error.localizedDescription) }
       }.disabled(engaged || !changed)
@@ -588,8 +634,34 @@ struct CapturePanel3: View {
     }
   }
 
+  private var setupHint: String {
+    switch setup {
+    case .mic:
+      return tr("枪式麦克风可接声卡或 USB。选择麦克风所在的单声道，转谱时请单独演奏旋律。",
+        "Connect a shotgun mic via USB or an interface. Pick its mono input and play one melody for transcription.")
+    case .guitar:
+      return tr("吉他 → 硬件效果器 → 声卡。选择连接的单声道。录音保留硬件效果。",
+        "Guitar → pedals → interface. Pick the connected mono input. The take includes your hardware effects.")
+    case .multiple:
+      return tr("适用于多支麦克风或立体声效果器输出。", "Use multiple microphones or stereo pedal outputs.")
+    }
+  }
+  private var takeName: String {
+    let number = takes.count + 1
+    switch setup {
+    case .mic: return tr("麦克风", "Mic") + " \(number)"
+    case .guitar: return tr("吉他", "Guitar") + " \(number)"
+    case .multiple: return "Take \(number)"
+    }
+  }
   @ViewBuilder private var microphone: some View {
     Group {
+      Picker(tr("录音来源", "Setup"), selection: $setup) {
+        Text(tr("麦克风", "Mic")).tag(CaptureSource3.mic)
+        Text(tr("吉他", "Guitar")).tag(CaptureSource3.guitar)
+        Text(tr("多输入", "Multi-in")).tag(CaptureSource3.multiple)
+      }.pickerStyle(.segmented)
+      Text(setupHint).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       HStack {
         Picker(tr("输入", "Input"), selection: $input) {
           Text(tr("系统默认", "System default")).tag("")
@@ -600,9 +672,23 @@ struct CapturePanel3: View {
         }
         Spacer()
         pad(tr("刷新", "Refresh"), "arrow.clockwise", false, 28) {
-          recorder.scan()
+          stopPreview()
+          #if os(iOS)
+            recorder.discover(input: input)
+          #else
+            recorder.scan()
+          #endif
         }
       }
+      if input.isEmpty, let device {
+        Text(device.description).font(.caption).foregroundStyle(.secondary)
+      }
+      #if os(iOS)
+        if device == nil || device?.isDefault == false {
+          Text(tr("轻点刷新以连接所选设备并检查输入通道。", "Tap Refresh to connect the selected device and check its inputs."))
+            .font(.caption)
+        }
+      #endif
       channelPicker
       if let device {
         let selected = channels.sorted().compactMap { index -> String? in
@@ -623,11 +709,11 @@ struct CapturePanel3: View {
       Text(
         monitor
           ? tr(
-            "请先连接耳机并关闭声卡直通监听。软件监听为单声道，录音保留所选通道的干声。",
-            "Use headphones and turn off direct monitoring on the interface. Software monitoring is mono. Recording keeps the selected channels dry.")
+            "请戴耳机并关闭声卡直通监听。软件监听为单声道，软件效果不会写入录音。",
+            "Use headphones and turn off direct monitoring. Software monitoring is mono. The WAV excludes software effects.")
           : tr(
-            "保留干声，启用蓝图后可在新轨继续调节。",
-            "Records dry audio. You can edit the copied effects on the new track.")
+            "保留输入原声，软件效果可在录制后编辑。",
+            "The WAV keeps the incoming signal. You can edit software effects later.")
       )
       .foregroundStyle(monitor ? skin.accent : Color.secondary).font(.caption)
     }.disabled(recorder.busy)
@@ -635,10 +721,22 @@ struct CapturePanel3: View {
       Text(displayStatus(recorder.status)).foregroundStyle(skin.signal)
       ForEach(Array(recorder.levels.enumerated()), id: \.offset) { i, v in
         HStack {
-          Text("IN \((channels.sorted().dropFirst(i).first ?? i)+1)").font(.caption)
+          Text("IN \((recorder.meterChannels.indices.contains(i) ? recorder.meterChannels[i] : i) + 1)").font(.caption)
           ProgressView(value: clip((20 * log10(max(0.001, v)) + 60) / 60, 0, 1)).tint(
             v > 0.98 ? Color.red : skin.signal)
+          if recorder.peaks.indices.contains(i) {
+            let peak = recorder.peaks[i]
+            Text(peak > 0 ? String(format: "%.1f dBFS", 20 * log10(peak)) : "−∞ dBFS")
+              .font(.caption.monospacedDigit()).foregroundStyle(peak >= 1 ? Color.red : Color.primary)
+          }
         }
+      }
+      if recorder.peaks.contains(where: { $0 >= 1 }) {
+        Text(tr("峰值达到 0 dBFS。请调低输入增益后再录。", "Peak reached 0 dBFS. Lower the input gain before another take."))
+          .font(.caption).foregroundStyle(skin.accent)
+      } else if recorder.elapsed >= 0.5, recorder.peaks.contains(where: { $0 < 0.00003 }) {
+        Text(tr("有通道未收到信号，请检查输入编号、连接和增益。", "No signal on an input. Check the channel, connection and gain."))
+          .font(.caption).foregroundStyle(skin.accent)
       }
       Text(
         String(
@@ -648,55 +746,57 @@ struct CapturePanel3: View {
       .font(.caption.monospacedDigit())
     }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(
       skin.inset, in: RoundedRectangle(cornerRadius: skin.radius))
-    recordButton(recorder.busy, canRecord) {
-      if recorder.busy {
-        recorder.stop()
-        return
-      }
-      let list = channels.sorted()
-      let paired = stereo
-      guard draft.parts.count + (paired ? 1 : list.count) <= 96 else {
-        problem = tr(
-          "工程最多 96 轨，请减少输入通道", "The project supports up to 96 tracks. Select fewer inputs.")
-        return
-      }
-      let board = through ? rig : nil
-      problem = ""
-      recorder.begin(
-        input: input, channels: list, duration: remaining, bytes: available, monitor: monitor,
-        rig: board, stereo: paired, output: output
-      ) { files, seconds in
-        var ids = [UUID]()
-        for (channel, data) in zip(list, files) {
-          let suffix = paired ? "–\(channel+2)" : ""
-          let name = "Take \(takes.count+1) · IN \(channel+1)\(suffix)"
-          var p = Part3(name: name, instrument: 4)
-          if let board { p.rig = board }
-          p.clips = [Clip3(name: name, audio: data, start: at, duration: min(remaining, seconds))]
-          ids.append(p.id)
-          draft.parts.append(p)
-        }
-        takes.append(ids)
+    if !recorder.busy, let blocked {
+      Text(blocked).font(.caption).foregroundStyle(skin.accent)
+    }
+    recordButton(recorder.busy, canRecord) { recordAudio() }
+  }
+
+  private func recordAudio() {
+    if recorder.busy {
+      recorder.stop()
+      return
+    }
+    guard canRecord else { return }
+    stopPreview()
+    let route = plan
+    let board = through ? rig : nil
+    let title = takeName
+    problem = ""
+    // Pin the displayed default to its UID for this take, even if the system switches later.
+    recorder.begin(
+      input: device?.id ?? input, channels: route.channels, duration: remaining, bytes: available,
+      monitor: monitor, rig: board, stereo: route.stereo, output: output
+    ) { files, seconds in
+      do {
+        let parts = try route.parts(files, seconds: seconds, score: draft, at: at, name: title, rig: board)
+        draft.parts.append(contentsOf: parts)
+        takes.append(parts.map(\.id))
         use(takes.count - 1)
         changed = true
+      } catch {
+        problem = displayStatus(error.localizedDescription)
       }
     }
   }
+
   @ViewBuilder private var channelPicker: some View {
     if inputCount == 0 {
       Text(tr("请重新连接所选声卡并刷新，或选择其他输入。", "Reconnect the interface and refresh, or select another input."))
         .foregroundStyle(skin.accent)
     } else {
-      Picker(tr("录制通道", "Recording channels"), selection: $stereo) {
-        Text(tr("独立单声道", "Separate mono")).tag(false)
-        Text(tr("立体声对", "Stereo pair")).tag(true).disabled(inputCount < 2)
-      }.pickerStyle(.segmented).onChange(of: stereo) { _, paired in
-        let first = channels.min() ?? 0
-        if paired {
-          let pair = AudioPort3.stereoPairs(inputCount).first { $0.contains(first) }
-          channels = Set(pair ?? [0, 1])
-        } else {
-          channels = [max(0, min(first, inputCount - 1))]
+      if setup == .multiple {
+        Picker(tr("录制通道", "Recording channels"), selection: $stereo) {
+          Text(tr("独立单声道", "Separate mono")).tag(false)
+          Text(tr("立体声对", "Stereo pair")).tag(true).disabled(inputCount < 2)
+        }.pickerStyle(.segmented).onChange(of: stereo) { _, paired in
+          let first = channels.min() ?? 0
+          if paired {
+            let pair = AudioPort3.stereoPairs(inputCount).first { $0.contains(first) }
+            channels = Set(pair ?? [0, 1])
+          } else {
+            channels = [max(0, min(first, inputCount - 1))]
+          }
         }
       }
       if stereo {
@@ -713,12 +813,14 @@ struct CapturePanel3: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 62))], spacing: 6) {
           ForEach(0..<inputCount, id: \.self) { i in
             pad("IN \(i+1)", "", channels.contains(i), 30) {
-              if channels.contains(i) { channels.remove(i) } else { channels.insert(i) }
-            }
+              channels = setup.selecting(i, in: channels)
+            }.accessibilityAddTraits(channels.contains(i) ? .isSelected : [])
           }
         }
-        Text(tr("每个选中的输入独立成轨。", "Record each selected input to its own track."))
-          .font(.caption)
+        if setup == .multiple {
+          Text(tr("每个选中的输入独立成轨。", "Record each selected input to its own track."))
+            .font(.caption)
+        }
       }
     }
   }
@@ -753,9 +855,54 @@ struct CapturePanel3: View {
           i == active ? "speaker.wave.2" : "speaker.slash", i == active
         ) { use(i) }
       }
+      if page == 1 && takes.indices.contains(active) {
+        ForEach(takes[active], id: \.self) { id in
+          if let part = draft.parts.first(where: { $0.id == id }), let clip = part.clips.first {
+            let playing = auditioned == id
+            HStack {
+              pad(playing ? tr("停止试听", "Stop") : tr("试听原声", "Play WAV"),
+                  playing ? "stop.fill" : "play.fill", playing, 30) {
+                audition(id, clip.audio)
+              }
+              Text(part.name).font(.caption)
+            }
+          }
+        }
+        if desk != nil {
+          Text(tr("写入工程后，在「波形」中选择「转谱」可提取单音旋律，保留原录音。",
+            "Add to project, then choose Audio → Transcribe for a single melody. The original take stays in the project."))
+            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+      }
     }.disabled(engaged)
   }
+
+  private func stopPreview() {
+    preview?.stop()
+    preview = nil
+    auditioned = nil
+  }
+  private func audition(_ id: UUID, _ data: Data) {
+    let playing = auditioned == id
+    stopPreview()
+    guard !playing, !engaged else { return }
+    problem = ""
+    let player = Preview3()
+    preview = player
+    auditioned = id
+    player.run(data, device: output, finished: { [weak player] success in
+      guard let player, preview === player else { return }
+      stopPreview()
+      if !success { problem = tr("试听中断。", "Playback was interrupted.") }
+    }) { [weak player] error in
+      guard let player, preview === player, let error else { return }
+      stopPreview()
+      problem = displayStatus(error)
+    }
+  }
+
   private func use(_ index: Int) {
+    stopPreview()
     active = index
     for i in draft.parts.indices {
       let id = draft.parts[i].id

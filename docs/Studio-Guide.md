@@ -205,6 +205,16 @@ Try `note("{d4 e4 f4, a4 b4}%4").s("gm_oboe")` for two independent lines. Try `n
 
 The [supported subset](Strudel.md) reads patterns as data. Use 1–64 cycles within the song, up to 8,192 expanded notes and 90 seconds for an in-app preview. Files must be UTF-8 and at most 256 KiB. Above 32,768 UTF-16 units the editor switches to plain text. Suggestions pause beyond that position. Editing and validation still work. Current-note export requires mapped instruments, constant-tempo 4/4, up to 64 bars and 2,048 notes, with no audio clips or unsupported articulations.
 
+## Turn a recorded melody into notes
+
+Choose **Record → Audio**. Choose **Mic** for a shotgun mic connected by USB or an interface, or **Guitar** for a pedal output. Pick the device and the input that actually carries the signal. For stereo pedals use **Multi-in → Stereo pair**. A pedal's sound is already in the incoming signal. To keep a clean guitar track too, route a separate physical split to another input and use **Separate mono**.
+
+1. Play one melody. Check peaks, stop and audition the WAV. Add it to the project. The first channel opens in **Audio**. On an existing audio track, select a clip and drag across the phrase.
+2. Choose **Transcribe**. Compare **Original** and **Notes**, up to 30 seconds each. Pale notes have less stable pitch. Change the preview instrument if desired. A disabled voice cannot cover the whole pitch range.
+3. **Add track** creates an editable melody beside the recording. Solo the track to compare. Edit in Notes, undo in one step or export MIDI or MusicXML. The project retains the original WAV. Cancel to keep just the WAV.
+
+Detection runs locally on selections of at least 80 ms. The stronger stereo channel is analyzed. Use a solo between E1 and E7, with minimal distortion, echo or accompaniment. This mode estimates pitch, timing and velocity. It does not separate chords, infer fingerings or produce exact notation for every ornament. A sustained note may need joining. If no stable notes are found, select a shorter, clearer phrase.
+
 ## Connect an audio interface or MIDI keyboard
 
 1. On Mac, choose **Master → Audio output** on the production desk. Select the interface or keep the system default. This changes the app's stereo output without rewriting the system default. On iPhone and iPad, audio output follows the system route.

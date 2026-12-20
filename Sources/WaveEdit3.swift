@@ -36,6 +36,8 @@ enum Splice3 {
 
 struct WaveEdit3: View {
   @Environment(\.studioSkin) private var skin
+  let desk: Desk3
+  @State private var transcription: AudioSelection3?
   let part: Part3, clock: BeatClock3, at: Double
   let apply: (Part3) -> Void
   @State private var selected: UUID?
@@ -187,6 +189,9 @@ struct WaveEdit3: View {
     .padding(.vertical, 3)
     .task(id: current?.id) { await load(current) }
     .onDisappear { stop() }
+    .sheet(item: $transcription) { selection in
+      AudioScorePanel3(desk: desk, selection: selection)
+    }
     .alert(
       tr("片段编辑", "Clip editor"),
       isPresented: Binding(get: { !errorText.isEmpty }, set: { if !$0 { errorText = "" } })
@@ -206,6 +211,12 @@ struct WaveEdit3: View {
           player == nil ? tr("试听选区", "Play selection") : tr("停止", "Stop"),
           player == nil ? "play.fill" : "stop.fill", player != nil
         ) { preview(c) }
+        pad(tr("转谱", "Transcribe"), "music.note.list") {
+          attempt {
+            desk.stop()
+            transcription = try AudioSelection3(desk, clip: c, left: left, right: right)
+          }
+        }.accessibilityIdentifier("waveform.transcribe")
         pad(tr("全选", "Select all"), "selection.pin.in.out") { reset() }
         pad(tr("放大", "Zoom in"), "plus.magnifyingglass") {
           if b - a > 0.00005 {

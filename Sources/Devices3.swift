@@ -18,6 +18,58 @@ extension AudioPort3 {
 
 #if os(macOS)
   import CoreAudio
+  import Darwin
+
+  /// A stable inode per login and role. Do not unlink on release — a racing
+  /// process must see the same lock file. Closing the descriptor also releases
+  /// the lease when a host exits unexpectedly.
+  final class CaptureLease3 {
+    private let descriptor: Int32
+
+    init(
+      workspace: Bool = false,
+      english: Bool = UserDefaults.standard.object(forKey: "english") as? Bool ?? true,
+      directory: URL = URL.applicationSupportDirectory.appending(path: "Bandroom-Audio-Ownership-v1")
+    ) throws {
+      let unavailable = OpusError(english
+        ? "Cannot verify audio ownership. Check access to Application Support."
+        : "无法验证音频占用状态，请检查应用支持目录的权限。")
+      guard directory.isFileURL else { throw unavailable }
+      do {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
+          attributes: [.posixPermissions: 0o700])
+      } catch { throw unavailable }
+      let path = directory.appending(path: workspace ? "workspace.lock" : "capture.lock")
+      let fd = path.withUnsafeFileSystemRepresentation { path -> Int32 in
+        guard let path else { return -1 }
+        return Darwin.open(path, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, mode_t(0o600))
+      }
+      guard fd >= 0 else { throw unavailable }
+      var info = stat()
+      guard fstat(fd, &info) == 0, info.st_uid == geteuid(),
+        (info.st_mode & S_IFMT) == S_IFREG
+      else {
+        Darwin.close(fd)
+        throw unavailable
+      }
+      guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+        let reason = errno
+        Darwin.close(fd)
+        guard reason == EWOULDBLOCK else { throw unavailable }
+        if workspace {
+          throw OpusError(english
+            ? "Audio routing is already open. Close the other routing window first."
+            : "音频路由已打开，请先关闭另一个路由窗口。")
+        }
+        throw OpusError(english
+          ? "Another session is capturing audio. Stop it before starting a new recording."
+          : "另一个会话正在采集音频，请先停止该会话再开始录制。")
+      }
+      descriptor = fd
+    }
+
+    deinit { Darwin.close(descriptor) }
+  }
 #endif
 
 struct Port3: Identifiable, Equatable {
@@ -44,6 +96,7 @@ struct AudioPort3: Identifiable {
   let channels: Int
   var labels = [String]()
   var sampleRate: Double = 0
+  var isDefault = false
   var description: String {
     let speed = sampleRate > 0 ? " · \(Int(sampleRate.rounded())) Hz" : ""
     return "\(name) · \(channels) ch" + speed
@@ -144,17 +197,69 @@ struct AudioPort3: Identifiable {
         let labels = (1...min(n, 96)).map { text(kAudioObjectPropertyElementName, channel: $0) ?? "" }
         return AudioPort3(
           id: uid, name: text(kAudioObjectPropertyName) ?? "Audio \(id)", channels: n,
-          labels: labels, sampleRate: rate, objectID: id)
+          labels: labels, sampleRate: rate, isDefault: id == primary, objectID: id)
       }.sorted { $0.objectID == primary && $1.objectID != primary }
     #else
       let session = AVAudioSession.sharedInstance()
-      let inputs = session.availableInputs ?? session.currentRoute.inputs
-      return inputs.map {
-        AudioPort3(
-          id: $0.uid, name: $0.portName,
-          channels: max(1, $0.channels?.count ?? session.inputNumberOfChannels))
+      let current = session.currentRoute.inputs
+      var seen = Set<String>()
+      return (current + (session.availableInputs ?? [])).compactMap { port in
+        guard seen.insert(port.uid).inserted else { return nil }
+        let active = port.uid == current.first?.uid
+        let labels = port.channels?.map(\.channelName) ?? []
+        let count = active ? max(session.maximumInputNumberOfChannels, session.inputNumberOfChannels) : 0
+        return AudioPort3(
+          id: port.uid, name: port.portName, channels: max(1, labels.count, count),
+          labels: labels, sampleRate: active ? session.sampleRate : 0, isDefault: active)
       }
     #endif
+  }
+}
+
+/// A physical input is a mono source even when the interface presents a stereo pair.
+/// The source only controls routing and track defaults. It never modifies PCM.
+enum CaptureSource3: Hashable {
+  case mic, guitar, multiple
+
+  func selecting(_ channel: Int, in selection: Set<Int>) -> Set<Int> {
+    guard self == .multiple else { return [channel] }
+    return selection.symmetricDifference([channel])
+  }
+}
+
+struct AudioTakePlan3 {
+  let source: CaptureSource3
+  let channels: [Int]
+  let stereo: Bool
+
+  var trackCount: Int { stereo ? 1 : channels.count }
+  func supports(_ count: Int) -> Bool {
+    (source == .multiple || (!stereo && channels.count == 1))
+      && AudioPort3.supports(channels, stereo: stereo, available: count)
+  }
+
+  /// Keep all the writer's outputs together. Never silently truncate a mismatched take.
+  func parts(
+    _ files: [Data], seconds: Double, score: Opus, at beat: Double, name: String, rig: GuitarRig?
+  ) throws -> [Part3] {
+    guard supports(Int.max), files.count == trackCount, files.allSatisfy({ !$0.isEmpty }),
+      score.parts.count + trackCount <= Opus.trackLimit, (0..<score.length).contains(beat),
+      seconds.isFinite, seconds > 0
+    else { throw OpusError("输入格式或录音范围无效") }
+    let clock = score.clock
+    let length = min(seconds, clock.duration - clock.seconds(beat))
+    guard length > 0 else { throw OpusError("输入格式或录音范围无效") }
+    let solo = score.parts.contains(where: \.solo)
+    return files.enumerated().map { index, data in
+      let number = channels[index] + 1
+      let title = "\(name) · IN \(number)" + (stereo ? "–\(number + 1)" : "")
+      var part = Part3(name: title, instrument: 4)
+      part.solo = solo
+      if source != .multiple { part.sendA = 0 }
+      if let rig { part.rig = rig }
+      part.clips = [Clip3(name: title, audio: data, start: beat, duration: length)]
+      return part
+    }
   }
 }
 
@@ -568,6 +673,7 @@ final class Tape3 {
   private let inputChannels: Int?
   private var tracks: [[Int16]]
   private var levels: [Float]
+  private var peaks: [Float]
   private var frames = 0
   private var cursor: Double?
   private var finished = false
@@ -589,6 +695,7 @@ final class Tape3 {
     tracks = channels.map { _ in [] }
     for i in tracks.indices { tracks[i] = Array(repeating: 0, count: capacity) }
     levels = channels.map { _ in 0 }
+    peaks = channels.map { _ in 0 }
     if let rig { bus.configure(rig) }
   }
   var interrupted: Bool { lock.withLock { invalidated } }
@@ -624,6 +731,7 @@ final class Tape3 {
         peak = max(peak, abs(x))
       }
       levels[i] = peak
+      peaks[i] = max(peaks[i], peak)
     }
     frames += count
     return noErr
@@ -657,6 +765,7 @@ final class Tape3 {
     bus.run(output, active: true)
     for i in output.indices { output[i] = tanhf(output[i]) * 0.75 }
   }
+  var peakLevels: [Float] { lock.withLock { peaks.map { $0 } } }
   func status() -> (Double, [Float], Bool) {
     lock.lock()
     defer { lock.unlock() }
@@ -713,6 +822,9 @@ private final class Session3 {
   var engine: AVAudioEngine?
   var tape: Tape3?
   private var routeObserver: NSObjectProtocol?
+  #if os(macOS)
+    private var lease: CaptureLease3?
+  #endif
   private let guardLock = NSLock()
   private var cancelled = false
   private var stopped: Bool {
@@ -725,7 +837,10 @@ private final class Session3 {
     _ rig: GuitarRig?, _ stereo: Bool, _ output: String
   ) throws -> Tape3 {
     let unavailable = OpusError("输入通道不可用，请刷新声卡或减少通道数")
-    #if os(iOS)
+    guard !stopped else { throw CancellationError() }
+    #if os(macOS)
+      lease = try CaptureLease3()
+    #elseif os(iOS)
       let session = AVAudioSession.sharedInstance()
       try session.setCategory(.playAndRecord, options: [.defaultToSpeaker, .allowBluetoothA2DP])
       try session.setActive(true)
@@ -734,7 +849,9 @@ private final class Session3 {
           throw unavailable
         }
         try session.setPreferredInput(port)
+        guard session.currentRoute.inputs.first?.uid == uid else { throw unavailable }
       }
+      guard let expectedUID = session.currentRoute.inputs.first?.uid else { throw unavailable }
       if let highest = channels.max(), highest >= session.inputNumberOfChannels,
         highest < session.maximumInputNumberOfChannels
       {
@@ -799,6 +916,8 @@ private final class Session3 {
     ) { [weak tape] _ in tape?.interrupt() }
     #if os(macOS)
       guard AudioEngineAPI3.withUnit(input, { $0.deviceID }) == expected else { throw unavailable }
+    #elseif os(iOS)
+      guard session.currentRoute.inputs.first?.uid == expectedUID else { throw unavailable }
     #endif
     return tape
   }
@@ -812,6 +931,9 @@ private final class Session3 {
       engine?.stop()
       engine = nil
       tape = nil
+      #if os(macOS)
+        lease = nil
+      #endif
     }
   }
 }
@@ -823,6 +945,8 @@ final class Recorder3: ObservableObject {
   @Published var recording = false
   @Published var elapsed = 0.0
   @Published var levels = [Float]()
+  @Published var peaks = [Float]()
+  @Published var meterChannels = [Int]()
   private var session: Session3?
   private var tape: Tape3?
   private var timer: Timer?
@@ -840,6 +964,48 @@ final class Recorder3: ObservableObject {
       }
     }
   }
+  #if os(iOS)
+    /// iOS may expose no input ports in a playback-only session. Only the explicit
+    /// Refresh action asks permission and activates a route before recording.
+    func discover(input: String) {
+      guard !busy else { return }
+      busy = true
+      let request = Session3()
+      session = request
+      status = "等待麦克风权限…"
+      AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
+        DispatchQueue.main.async { [weak self] in
+          guard let self, self.session === request else { return }
+          guard granted else {
+            self.stop("麦克风权限未开启，请在系统隐私设置中允许访问")
+            return
+          }
+          self.status = "正在连接输入设备…"
+          request.queue.async { [weak self] in
+            var result = "选择输入后开始录音"
+            do {
+              let audio = AVAudioSession.sharedInstance()
+              try audio.setCategory(.playAndRecord, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+              try audio.setActive(true)
+              let port = audio.availableInputs?.first { $0.uid == input }
+              if !input.isEmpty && port == nil { throw OpusError("输入通道不可用，请刷新声卡或减少通道数") }
+              try audio.setPreferredInput(port)
+            } catch {
+              result = error.localizedDescription
+            }
+            let message = result
+            let ports = AudioPort3.list()
+            DispatchQueue.main.async { [weak self] in
+              guard let self, self.session === request else { return }
+              self.inputs = ports
+              self.stop(message)
+            }
+          }
+        }
+      }
+    }
+  #endif
+
   func begin(
     input: String, channels: [Int], duration: Double, bytes: Int, monitor: Bool, rig: GuitarRig?,
     stereo: Bool = false, output: String = "",
@@ -853,6 +1019,8 @@ final class Recorder3: ObservableObject {
     busy = true
     elapsed = 0
     levels = []
+    peaks = []
+    meterChannels = channels
     let take = Session3()
     session = take
     completion = done
@@ -899,6 +1067,7 @@ final class Recorder3: ObservableObject {
     if elapsed != position { lastChange = Date() }
     elapsed = position
     levels = values
+    peaks = tape.peakLevels
     if tape.interrupted {
       stop("输入中断，请检查声卡")
     } else if full {
@@ -925,11 +1094,14 @@ final class Recorder3: ObservableObject {
     status = "正在写入录音…"
     DispatchQueue.global().async { [weak self] in
       let files = tape.close()
-      let seconds = tape.status().0
+      let (seconds, levels, _) = tape.status()
+      let peaks = tape.peakLevels
       DispatchQueue.main.async { [weak self] in
         guard let self else { return }
         self.busy = false
         self.elapsed = seconds
+        self.levels = levels
+        self.peaks = peaks
         self.status = reason.isEmpty ? (files.isEmpty ? "未收到音频" : "已保留本次录音") : reason
         if !files.isEmpty { finish?(files, seconds) }
       }

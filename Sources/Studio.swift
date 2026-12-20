@@ -219,6 +219,9 @@ final class Studio: ObservableObject {
   private var recordingSnapshotted = false
   var mic = [Float](), timer: Timer?, origin = 0, limit = 0
   var queue = [Note](), next = 0, beat = 0, recorder: AVAudioRecorder?, preview: AVAudioPlayer?
+  #if os(macOS)
+    private var microphoneLease: CaptureLease3?
+  #endif
   private struct Workspace {
     var song: Song
     var track: Int, bar: Int
@@ -571,6 +574,16 @@ final class Studio: ObservableObject {
       alert = error.localizedDescription
       return
     }
+    let recordMic = record && track == 4
+    #if os(macOS)
+      if recordMic {
+        do { microphoneLease = try CaptureLease3(english: enMode) }
+        catch {
+          alert = error.localizedDescription
+          return
+        }
+      }
+    #endif
     if !audition && song.loop && !(song.lo...song.hi).contains(bar) { bar = song.lo }
     queueStart = bar
     let first = bar * 16
@@ -581,7 +594,6 @@ final class Studio: ObservableObject {
     }
     rec = record
     running = true
-    let recordMic = record && track == 4
     let delay = record ? (recordMic ? 0.32 : song.step * 16 + 0.08) : 0.045
     if recordMic && silent {
       stop()
@@ -729,6 +741,9 @@ final class Studio: ObservableObject {
         recorded.append(event)
       } catch { alert = l("未取得有效录音", "No recording captured") }
     }
+    #if os(macOS)
+      microphoneLease = nil
+    #endif
     if wasRecording {
       recordingSnapshotted = false
       lastTake = PerformanceTake3(song, events: recorded, first: queueStart * 16, micFrames: mic.count)

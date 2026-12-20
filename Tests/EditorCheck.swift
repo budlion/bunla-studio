@@ -437,6 +437,8 @@ import SwiftUI
   }
   static func main() throws {
     let app = NSApplication.shared
+    try TranscriptionCheck3.run(check)
+    try AudioScoreCheck3.run(check)
     try TransportCheck.run()
     try ArchitectureCheck.run()
     try CommandHistoryCheck.run()

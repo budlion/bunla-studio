@@ -6,6 +6,8 @@
 
 - Stage reserves the WAV buffer once per export to reduce memory growth across repeated mixes and stems.
 
+- Record a mic or a guitar through pedals on the selected interface channel. Audition the incoming take and transcribe a single melody from a waveform selection. The new note track follows the tempo map. Undo removes it without touching the original audio.
+
 - In lesson 3, fill beat three with any pitch. Notes offers optional key and pentatonic guides. Piano practice can show the gap between two correct notes. A selected note retains its original key when you page across a modulation. A duplicate MIDI Note On for a held key no longer counts as a second practice answer. On iOS the Stage audio engine starts on demand.
 
 - The clock displays rendering progress without moving the project title or transport controls. The Instruments button has a larger touch target.

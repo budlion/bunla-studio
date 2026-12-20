@@ -311,8 +311,123 @@ private final class SyntheticMIDI: MIDIInput3 {
     }
   }
 
+  private static func instrumentCapture() throws {
+    let mic = AudioTakePlan3(source: .mic, channels: [0], stereo: false)
+    let guitar = AudioTakePlan3(source: .guitar, channels: [1], stereo: false)
+    let pair = AudioTakePlan3(source: .multiple, channels: [0, 1], stereo: true)
+    precondition(mic.supports(1) && guitar.supports(2) && !guitar.supports(1))
+    precondition(pair.supports(2) && pair.trackCount == 1)
+    for preset in [CaptureSource3.mic, .guitar] {
+      precondition(preset.selecting(1, in: [0]) == [1])
+      precondition(preset.selecting(1, in: [1]) == [1])
+      for stereo in [false, true] {
+        precondition(!AudioTakePlan3(source: preset, channels: [0, 1], stereo: stereo).supports(2))
+      }
+    }
+    precondition(CaptureSource3.multiple.selecting(1, in: [0]) == [0, 1])
+
+    // A quiet first channel and a pedal signal on IN 2 must never be folded together.
+    let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
+    let pcm = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4800)!
+    pcm.frameLength = 4800
+    for i in 0..<4800 {
+      pcm.floatChannelData![0][i] = 0
+      pcm.floatChannelData![1][i] = Float(sin(Double(i) * 0.025) * 0.4)
+    }
+    pcm.floatChannelData![1][0] = 1.2
+    let silent = try Tape3(channels: mic.channels, hz: 48000, duration: 1, bytes: 1024, rig: nil)
+    precondition(silent.push(pcm.audioBufferList, 4800) == noErr)
+    precondition(silent.status().2 && silent.peakLevels == [0])
+    precondition(silent.close()[0].count <= 1024)
+    func signal(_ rig: GuitarRig?) throws -> Data {
+      let tape = try Tape3(channels: guitar.channels, hz: 48000, duration: 0.1, bytes: 20000, rig: rig)
+      precondition(tape.push(pcm.audioBufferList, 4800) == noErr)
+      precondition(tape.peakLevels == [1])
+      var monitor = [Float](repeating: 0, count: 256)
+      monitor.withUnsafeMutableBufferPointer { tape.listen($0) }
+      return tape.close()[0]
+    }
+    let raw = try signal(nil)
+    let monitored = try signal(.parallel)
+    precondition(raw == monitored && raw.count == 9644 && raw[22] == 1)
+    var score = Opus()
+    score.bars = [Bar3(n: 4, d: 4, bpm: 120, endBPM: 120)]
+    score.parts[0].solo = true
+    func take(_ files: [Data], _ at: Double) throws -> [Part3] {
+      try guitar.parts(files, seconds: 0.1, score: score, at: at, name: "Guitar 1", rig: nil)
+    }
+    precondition((try? take([], 1)) == nil && (try? take([raw], 4)) == nil)
+    let bounded = try take([raw], 3.9)[0].clips[0]
+    precondition(abs(bounded.duration - 0.05) < 0.000001 && bounded.audio == raw)
+    let track = try take([raw], 1)[0]
+    precondition(track.name == "Guitar 1 · IN 2" && track.instrument == 4)
+    precondition(track.solo && track.sendA == 0 && track.rig == GuitarRig())
+    score.parts.append(track)
+    let project = try Opus.read(JSONEncoder().encode(score))
+    precondition(project.parts[1].clips[0].audio == raw)
+    let bounce = try Render3.render(project)
+    precondition(bounce.left.prefix(20000).allSatisfy { abs($0) < 0.0001 })
+    precondition(bounce.left.dropFirst(22050).contains { abs($0) > 0.01 })
+    let export = try bounce.wav(rate: 48000, bits: 24)
+    precondition(export.count == 44 + 96000 * 6 && export[34] == 24)
+    while score.parts.count < Opus.trackLimit { score.parts.append(Part3(name: "Track", instrument: 4)) }
+    precondition((try? take([raw], 0)) == nil)
+    print("Mono presets, signal peaks, raw take isolation, project bounds and audio export passed")
+  }
+
+  #if os(macOS)
+    private static func leases() throws {
+      let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+      defer { try? FileManager.default.removeItem(at: directory) }
+      func child(_ workspace: Bool) throws -> Int32 {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
+        task.arguments = ["--capture-lease-probe", directory.path, workspace ? "workspace" : "capture"]
+        try task.run()
+        task.waitUntilExit()
+        return task.terminationStatus
+      }
+      func checkContention(_ workspace: Bool) throws {
+        let owner = try CaptureLease3(workspace: workspace, directory: directory)
+        try withExtendedLifetime(owner) {
+          let conflict = try child(workspace)
+          let independent = try child(!workspace)
+          precondition(conflict == 17 && independent == 0)
+          do {
+            _ = try CaptureLease3(workspace: workspace, english: false, directory: directory)
+            preconditionFailure("A second owner acquired a busy audio lease.")
+          } catch {
+            precondition(error.localizedDescription.contains(workspace ? "音频路由" : "采集音频"))
+          }
+        }
+      }
+      for workspace in [false, true] {
+        try checkContention(workspace)
+        let retry = try child(workspace)
+        precondition(retry == 0)
+        _ = try CaptureLease3(workspace: workspace, directory: directory)
+      }
+      print("Audio and routing leases exclude other processes and local owners, then release for retry")
+    }
+  #endif
+
   static func main() throws {
+    #if os(macOS)
+      let args = CommandLine.arguments
+      if args.count == 4, args[1] == "--capture-lease-probe" {
+        do {
+          _ = try CaptureLease3(workspace: args[3] == "workspace", english: true,
+            directory: URL(fileURLWithPath: args[2]))
+        } catch {
+          exit(error.localizedDescription.contains("already open")
+            || error.localizedDescription.contains("Another session") ? 17 : 18)
+        }
+        return
+      }
+      try leases()
+    #endif
     try interfaceCapture()
+    try instrumentCapture()
     let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
     let tape = try Tape3(
       channels: [1, 0], hz: 48000, duration: 0.1, bytes: 1_800_000, rig: GuitarRig.parallel)

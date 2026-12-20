@@ -316,6 +316,9 @@ struct StudioView3: View {
       }
     }
     .onChange(of: d.tab) { _, _ in folded = false }
+    .onChange(of: d.sheet) { old, new in
+      if old == .capture && new == nil && d.tab == 4 { folded = false }
+    }
     .onChange(of: phase) { _, p in
       if p == .background { d.stop() }
     }
@@ -492,6 +495,9 @@ struct StudioView3: View {
       footer
     }.padding(6)
       .onChange(of: d.tab) { _, _ in editing = true }
+      .onChange(of: d.sheet) { old, new in
+        if old == .capture && new == nil && d.tab == 4 { editing = true }
+      }
   }
 
   private func panel(_ tab: Int, height: CGFloat = 282) -> some View {
@@ -603,7 +609,7 @@ struct StudioView3: View {
     case 2:
       Mixer3(narrow: slimMixer, desk: d).equatable()
     case 3: TempoPanel3(d: d)
-    case 4: WaveEdit3(part: d.part, clock: d.score.clock, at: d.at, apply: d.apply).id(d.focus)
+    case 4: WaveEdit3(desk: d, part: d.part, clock: d.score.clock, at: d.at, apply: d.apply).id(d.focus)
     case 5: TonePanel3(d: d) { perform(.tool(.instruments)) }
     case 6: RoomPanel3(d: d)
     default: MasterPanel3(d: d)
