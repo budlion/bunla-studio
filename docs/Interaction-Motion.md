@@ -1,22 +1,22 @@
 # Interaction motion review
 
-## 交互分析与实现
+## Feedback during editing and playback
 
-Studio 3.2 · 以同一首曲子在两个工作区来回切换时，先保证光标、滚动位置和选轨不变，再给变化的区域加过渡。按压时只缩小按钮表面，松手后平滑恢复。打开 Strudel 时保留底下的编曲布局，避免跟着代码窗口反复改变轨道尺寸。蓝图只在缩放期间监听显示器刷新。直接拖动、捏合或接线会接管当前画面。
+Studio 3.2 preserves the cursor, scroll position and selected track when switching workspaces. Pressing a control shrinks its face while its hit area stays in place. The arrangement keeps its dimensions under Strudel. The effects blueprint follows the display clock during zoom. A drag, pinch or patch gesture takes control from the current position.
 
-设计参考 [Apple Motion](https://developer.apple.com/design/human-interface-guidelines/motion) 和 [Explore SwiftUI animation](https://developer.apple.com/videos/play/wwdc2023/10156/)。下表的时长是 Bandroom 的选择。
+The design draws on [Apple’s motion guidelines](https://developer.apple.com/design/human-interface-guidelines/motion) and [Explore SwiftUI animation](https://developer.apple.com/videos/play/wwdc2023/10156/). The durations below are Bandroom design choices.
 
-| 模块 | 用户动作和视觉反馈 | 保持实时的操作 |
+| Area | Visual response | Actions that stay immediate |
 | --- | --- | --- |
-| 制作台、演奏台 | 切换工作台时新界面轻微上移并渐显。按住按钮时只有按钮表面收缩 | 触键、MIDI、演奏和释放 |
-| 皮肤、窗口 | 同一套皮肤内的工作区底色平滑过渡，原生标题栏立即对齐新底色 | 系统窗口操作及浅深色对比 |
-| 时间线、混音 | 轨头、静音与独奏状态、所选通道的边框平滑改变。混音台滚动定位 | 播放头、拖动推子和旋钮 |
-| 音符、曲线、音频 | 切换编辑页、音符属性、自动化通道、波形片段与录音来源时，仅更新相应区域 | 绘制、裁剪、录音和电平采集 |
-| 双排钢琴、练习 | 切换排数时仅交叠键盘绘图层。判音结果和提示在原位更新 | 琴键亮灭、滑奏、判音和播放节拍 |
-| 踏板与蓝图 | 增删、重排和定位踏板有短过渡。蓝图缩放、适配共用同一时钟重绘端口与线路 | 平移、捏合、拖节点和接线会接管视图 |
-| AI 编曲 | 提案准备完成、切换原稿与候选时，差异与电平读数分别更新 | 试听开始、停止、取消、授权和采纳 |
+| Studio and Stage | The incoming workspace rises slightly and fades in. A press changes the button face. | Key presses, MIDI events, playback and release |
+| Appearance and windows | The workspace background eases between surfaces of a skin. The native title bar takes its new color immediately. | Window controls and contrast changes |
+| Timeline and mixer | Track headers, mute and solo states and the selected channel border change smoothly. The mixer scrolls to the selection. | Playhead, faders and knobs |
+| Notes, automation and audio | Only the affected area changes when switching pages, note details, lanes, clips or input sources. | Drawing, trimming, recording and meter sampling |
+| Two-row piano and practice | When the row count changes, the keyboard drawings briefly overlap. Pitch results and hints update in place. | Key lights, glissando, pitch checks and beat playback |
+| Pedals and blueprint | Adding, reordering or locating a pedal uses a short transition. Zoom and Fit all redraw ports and cables together. | Pan, pinch, drag and patch gestures |
+| AI Arrange | The comparison and level readings update as a proposal becomes ready or the player switches versions. | Audition, stop, cancel, permission checks and acceptance |
 
-启用系统「减少动态效果」后，自定义过渡即时完成，按压仍有明暗反馈。原生系统菜单和弹窗遵循系统设置。读屏标签、乐谱版本、撤销栈和试听资格独立于动画。切换工作台或录音来源不等待视觉效果结束。
+Reduce Motion completes custom transitions immediately and retains brightness feedback on press. Native menus and dialogs follow the system setting. Accessibility labels, score revisions, undo and audition eligibility are independent of animation. Switching workspaces or recording inputs takes effect without waiting for a transition.
 
 ## Timing and invariants
 

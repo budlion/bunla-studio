@@ -528,13 +528,16 @@ extension Song {
     let mic = try voice.map { try decode($0) } ?? []
     let mix = Mixer()
     mix.sequence(self, origin: 0, first: 0, stem: track == 1)
-    var data = Data()
+    let channels = stereo ? 2 : 1
+    guard count >= 0, count <= (Int(UInt32.max) - 36) / (2 * channels) else { throw Failure.invalid }
+    let pcmBytes = count * 2 * channels
+    // Reserve the complete PCM payload once for repeated Stage exports.
+    var data = Data(capacity: 44 + pcmBytes)
     func write(_ number: Int, _ len: Int = 4) {
       for j in 0..<len { data.append(UInt8(truncatingIfNeeded: number >> (8 * j))) }
     }
     data.append(contentsOf: "RIFF".utf8)
-    let channels = stereo ? 2 : 1
-    write(36 + count * 2 * channels)
+    write(36 + pcmBytes)
     data.append(contentsOf: "WAVEfmt ".utf8)
     write(16)
     write(1, 2)
@@ -544,7 +547,7 @@ extension Song {
     write(2 * channels, 2)
     write(16, 2)
     data.append(contentsOf: "data".utf8)
-    write(count * 2 * channels)
+    write(pcmBytes)
     func onset(_ e: Note) -> Int { sampleFrame(Double(e.s) * step + e.lag) }
     let list = events.filter { track == nil ? audible($0.t) : track == $0.t }.sorted {
       onset($0) < onset($1)

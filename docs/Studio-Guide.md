@@ -105,6 +105,8 @@ For immediate transitions, enable **Reduce Motion** in Accessibility settings on
 
 ## Play and arrange
 
+Stage exports mixes and individual tracks as 44.1 kHz, 16-bit WAV files. Each export reserves space for its audio up front. A longer or stereo bounce still needs more memory.
+
 Choose **Play instruments** at the top right or under **Tone & FX**. You land on the instrument itself. Use **Library** to change instruments, **Studio** to return and the diagonal arrows to show the timeline. The performance desk has its own song. If the production instrument is already in that song it is selected automatically.
 
 - **Piano → Double** starts with [large keys](images/LargeKeys.png). Each row covers an octave and both rows include the middle pitch. Use the octave arrows to reach all 88 notes. **Smaller** shows 48 notes or, with 1,716 usable points, all 88. **Larger** restores the 25-note range. Single and double rows remember their key sizes independently.

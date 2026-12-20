@@ -33,6 +33,10 @@ import Foundation
       "passes": cycles, "audio_seconds": cycles * 105, "sha256": first, "peak_rss_mib": trend,
       "elapsed_s": ProcessInfo.processInfo.systemUptime - start,
     ]
+    // Allow allocator variation after warmup. Retaining a WAV per export
+    // would add 30 payloads during this part of the run.
+    let growth = trend[cycles - 1] - trend[9]
+    precondition(growth < 8 * 9_261_044.0 / 1_048_576, "Canon export peak RSS keeps climbing")
     let data = try JSONSerialization.data(
       withJSONObject: stats, options: [.prettyPrinted, .sortedKeys])
     print(String(decoding: data, as: UTF8.self))
