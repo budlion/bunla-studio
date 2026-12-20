@@ -1,21 +1,34 @@
+import AVFoundation
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// A short, pitch-only exercise. Its state belongs to the current Stage session.
+/// A short pitch exercise with optional timing hints, local to this Stage session.
 struct Practice3 {
   enum Hint: String { case direction, note }
   enum Ending: Equatable { case listening, choosing, rest, note(Int) }
   enum Playback { case original, answer }
+  enum Input: Equatable { case surface, keyboard, midi(Int), accessible }
+  enum Timing: Equatable { case reference, steady, short(Int), long(Int) }
   private(set) var length = 4
   private(set) var high = false
   private(set) var matched = 0
   private(set) var difference: Int?
   private(set) var hint: Hint?
   private(set) var ending = Ending.listening
-  var playback: Playback?
+  var playback: Playback? {
+    didSet {
+      clearTiming()
+      // MIDI packets from the demonstration may still be queued on the main thread.
+      inputStart = mach_absolute_time()
+    }
+  }
+  private(set) var inputStart = mach_absolute_time()
   var beat = 0
   var showKeys = false
-  var slow = false
+  var slow = false { didSet { clearTiming() } }
+  var timingEnabled = false { didSet { clearTiming() } }
+  private(set) var timing: Timing?
+  private var previous: (input: Input, stamp: UInt64)?
   var adaptive = false
   private var misses = 0
 
@@ -63,7 +76,30 @@ struct Practice3 {
     let choice = adaptive ? proposed ?? fallback : fallback
     hint = choice == .direction && difference == nil ? .note : choice
   }
-  mutating func play(_ n: Int) {
+  mutating func clearTiming() {
+    previous = nil
+    timing = nil
+  }
+  // Only adjacent, correct onsets from one input form a pair. A long pause
+  // starts a new pair. Out-of-order packets cannot supply a reliable anchor.
+  private mutating func measure(_ input: Input, at stamp: UInt64) {
+    let last = previous
+    previous = (input, stamp)
+    timing = .reference
+    guard let last, last.input == input else { return }
+    guard stamp > last.stamp else { clearTiming(); return }
+    let elapsed = AVAudioTime.seconds(forHostTime: stamp - last.stamp)
+    let beat = 60 / bpm
+    guard elapsed <= 2 * beat else { return }
+    let targetMS = Int((beat * 1000).rounded())
+    let delta = Int((elapsed * 1000).rounded()) - targetMS
+    if abs(delta) <= targetMS / 10 {
+      timing = .steady
+    } else {
+      timing = delta < 0 ? .short(-delta) : .long(delta)
+    }
+  }
+  mutating func play(_ n: Int, input: Input = .keyboard, at stamp: UInt64 = mach_absolute_time()) {
     guard playback == nil, (21...108).contains(n) else { return }
     if ending == .choosing {
       ending = .note(n)
@@ -71,10 +107,12 @@ struct Practice3 {
     }
     guard let next else { return }
     if n == next {
+      if timingEnabled { measure(input, at: stamp) }
       matched += 1
       misses = 0
       hideHint()
     } else {
+      clearTiming()
       misses += 1
       difference = next - n
       if adaptive { requestHint(misses > 1 ? "note" : "direction") }
@@ -82,6 +120,7 @@ struct Practice3 {
   }
   mutating func rewrite(rest: Bool = false) {
     guard playback == nil else { return }
+    clearTiming()
     hideHint()
     ending = rest ? .rest : .choosing
   }
@@ -169,17 +208,18 @@ extension Studio {
   }
   func previewKey(_ n: Int, answer: Bool = false) {
     guard track == 0, (21...108).contains(n), practice?.playback == nil, !exporting else { return }
+    let stamp = mach_absolute_time()
     do {
       try audio.start()
       silent = audio.silent
-      auditionKey(n, answer: answer)
+      auditionKey(n, answer: answer, at: stamp)
     } catch { alert = error.localizedDescription }
   }
   // A bounded one-shot does not need key-up, ignores Hold, and never records.
-  func auditionKey(_ n: Int, answer: Bool) {
+  func auditionKey(_ n: Int, answer: Bool, at stamp: UInt64 = mach_absolute_time()) {
     guard track == 0, (21...108).contains(n), practice?.playback == nil else { return }
     audio.mix.add(Note(t: 0, n: n, s: -1, d: 1, v: 80), audio.mix.now, sampleFrame(0.28), song, [])
-    if answer && !rec && !running { practice?.play(n) }
+    if answer && !rec && !running { practice?.play(n, input: .accessible, at: stamp) }
   }
 }
 
@@ -188,6 +228,24 @@ struct PracticePanel3: View {
   let lesson: Practice3
   @Environment(\.studioSkin) private var skin
   private var playing: Bool { lesson.playback != nil }
+  private var timingStatus: String {
+    let finished = lesson.next == nil
+    let progress = finished
+      ? s.l("音高全对", "Pitches matched")
+      : s.l("第 \(lesson.matched) 音", "Note \(lesson.matched)")
+    switch lesson.timing {
+    case .short(let ms): return progress + s.l(" · 间隔短了 \(ms) 毫秒", " · Gap \(ms) ms too short")
+    case .long(let ms): return progress + s.l(" · 间隔长了 \(ms) 毫秒", " · Gap \(ms) ms too long")
+    case .steady: return progress + s.l(" · 间隔接近示范", " · Spacing matches")
+    case .reference:
+      return finished ? progress : s.l("以这个音为起点，一拍后再弹。", "Play the next note one beat from this one.")
+    case nil:
+      if finished { return progress }
+      return lesson.matched == 0
+        ? s.l("先听示范，再试着每拍弹一个音。", "Listen, then try one note per beat.")
+        : s.l("从下一个正确音重新计时。", "Timing restarts on the next correct note.")
+    }
+  }
   private var status: String {
     if playing {
       return lesson.playback == .answer
@@ -200,6 +258,7 @@ struct PracticePanel3: View {
     case .note(let n): return s.l("你用 \(pitch(n)) 收尾。听听两个版本。", "Your ending is \(pitch(n)). Compare both versions.")
     case .listening: break
     }
+    if lesson.timingEnabled && lesson.hint == nil && lesson.difference == nil { return timingStatus }
     guard let next = lesson.next else {
       return s.l("这句弹对了！试试换个八度或自己写结尾。", "You played it! Try another octave or write an ending.")
     }
@@ -240,6 +299,8 @@ struct PracticePanel3: View {
           s.pausePractice()
           s.practice?.slow = value
         }))
+      Toggle(s.l("相邻音间隔提示", "Note timing hints"), isOn: Binding(
+        get: { lesson.timingEnabled }, set: { s.practice?.timingEnabled = $0 }))
       Toggle(s.l("本机自动提示", "Automatic hints · on device"), isOn: Binding(
         get: { lesson.adaptive }, set: { value in
           s.practice?.hideHint()
@@ -248,7 +309,7 @@ struct PracticePanel3: View {
     } label: {
       let length = s.l("\(lesson.length) 个音", "\(lesson.length) notes")
       face("\(length) · \(Int(lesson.bpm)) BPM", "slider.horizontal.3", false, 29)
-    }.fixedSize().accessibilityLabel(s.l("乐句长度、速度和本机提示", "Length, tempo and local hints"))
+    }.fixedSize().accessibilityLabel(s.l("乐句长度、速度、间隔和音高提示", "Length, tempo, timing and pitch hints"))
   }
   private func slot(_ i: Int) -> some View {
     let current = playing ? lesson.beat == i : lesson.next != nil && i == lesson.matched
