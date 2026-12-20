@@ -225,16 +225,15 @@ struct Instrument: View {
           GeometryReader { box in
             let h = max(1, box.size.height)
             if t == 3 {
-              drum(w, h)
+              drum(w, h).reveal3(y: 4)
             } else if t == 1 || t == 2 {
-              neck(w, h)
+              neck(w, h).reveal3(y: 4)
             } else if t == 4 {
               voice
             } else {
               keyboard(w, h, split)
             }
           }.frame(width: w).background(skin == .classic ? Color.black : skin.base)
-            .settle3([t, split ? 1 : 0, large ? 1 : 0, focusedKeys ? 1 : 0], .selection, travel: 0)
             .clipShape(RoundedRectangle(cornerRadius: skin.isCandy ? 14 : 8))
           if wide { Dials(s: s).frame(width: PianoWindow3.dialsWidth).reveal3(x: 8, y: 0) }
         }
@@ -600,6 +599,7 @@ struct Instrument: View {
                 at: CGPoint(x: r.midX, y: y))
             }
           }.frame(width: width, height: height)
+            .drawingChange3([t, split ? 1 : 0, count, focusedKeys ? 1 : 0])
             .accessibilityChildren {
               if t == 0 { AccessiblePiano3(s: s, zones: zones, mapping: mapping) }
             }

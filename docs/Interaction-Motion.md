@@ -8,11 +8,11 @@ Studio 3.2 · 以同一首曲子在两个工作区来回切换时，先保证光
 
 | 模块 | 用户动作和视觉反馈 | 保持实时的操作 |
 | --- | --- | --- |
-| 制作台、演奏台 | 切换工作台时原位淡入。全屏乐器和种类切换使用轻微明暗反馈。点按按钮时轻微下压并加亮 | 触键、MIDI、演奏和释放 |
+| 制作台、演奏台 | 切换工作台时新界面轻微上移并渐显。按住按钮时只有按钮表面收缩 | 触键、MIDI、演奏和释放 |
 | 皮肤、窗口 | 同一套皮肤内的工作区底色平滑过渡，原生标题栏立即对齐新底色 | 系统窗口操作及浅深色对比 |
 | 时间线、混音 | 轨头、静音与独奏状态、所选通道的边框平滑改变。混音台滚动定位 | 播放头、拖动推子和旋钮 |
 | 音符、曲线、音频 | 切换编辑页、音符属性、自动化通道、波形片段与录音来源时，仅更新相应区域 | 绘制、裁剪、录音和电平采集 |
-| 双排钢琴、练习 | 排数与键宽变化仅轻微改变明暗。答对的音位、提示出现短促反馈 | 琴键亮灭、滑奏、判音和播放节拍 |
+| 双排钢琴、练习 | 切换排数时仅交叠键盘绘图层。判音结果和提示在原位更新 | 琴键亮灭、滑奏、判音和播放节拍 |
 | 踏板与蓝图 | 增删、重排和定位踏板有短过渡。蓝图缩放、适配共用同一时钟重绘端口与线路 | 平移、捏合、拖节点和接线会接管视图 |
 | AI 编曲 | 提案准备完成、切换原稿与候选时，差异与电平读数分别更新 | 试听开始、停止、取消、授权和采纳 |
 
@@ -22,18 +22,25 @@ Studio 3.2 · 以同一首曲子在两个工作区来回切换时，先保证光
 
 | Event | Duration | Reason |
 | --- | ---: | --- |
-| Press and release | 90 / 180 ms | The face contracts by 2.2% while the hit target stays fixed |
-| Selection | 170 ms | Track, pedal, practice and comparison feedback |
-| Panel | 210 ms | Short reveal for a tool, editor or Strudel inspector |
-| Navigation | 250 ms | Desk change and explicit scroll to selection |
-| Graph camera | 240 ms | Damped zoom and pan sampled on the same display refresh |
-| Palette | 220 ms | Background color while the native window updates |
+| Press and release | 120 / 300 ms | The face contracts by 1.8% while the hit target stays fixed |
+| Selection | 260 ms | Track, pedal, practice and comparison feedback |
+| Open | 440 ms | Ease into a tool, editor or Strudel inspector |
+| Close | 340 ms | Use less travel and return control to the desk immediately |
+| Navigation | 500 ms | Desk change and explicit scroll to selection |
+| Graph camera | 420 ms | Zoom and pan with zero endpoint velocity sampled on the same display refresh |
+| Palette | 480 ms | Background color while the native window updates |
 
-A spring duration describes the perceived response. Recording, playback, live edits and text input do not wait for it. During a switch, the old workspace relinquishes keyboard commands immediately. The Mac tool grid reads scrolling geometry in the scrollbar view. Moving the playhead within a page keeps the note drawing and mixer snapshot. Score revision, selected track, page, size, language and palette remain separate invalidation inputs where needed.
+The release spring uses a perceptual duration. Panels follow separate entry and exit curves. A card rises 14 points and grows from 98.2% of its final size. On dismissal it travels 9.1 points and shrinks to 99.1%. Only the incoming drawing and the outgoing drawing overlap on a piano layout, automation lane or clip change. Input remains on a single surface. Recording, playback, live edits and text input do not wait for it. During a switch, the old workspace relinquishes keyboard commands immediately. The Mac tool grid reads scrolling geometry in the scrollbar view. Moving the playhead within a page keeps the note drawing and mixer snapshot. Score revision, selected track, page, size, language and palette remain separate invalidation inputs where needed.
 
 The graph uses elapsed monotonic time. A late redraw skips to the current fraction. Zoom buttons accumulate against the pending target, while pointer input interrupts at the displayed transform. Resizing and first layout fit synchronously. An explicit **Fit all** animates. When Reduce Motion is enabled mid-flight the camera goes straight to its destination.
 
 Avoid implicit animation on an entire project or a changing playback time. A keyed visual effect must leave the underlying controls mounted. Never gate note-on, note-off, recording, preview approval or project edits on a visual completion callback.
+
+## Transport stability
+
+The Studio clock reserves separate space for the bar, clock and time signature. The compact clock shares the same fixed time slot. The render percentage temporarily replaces elapsed time while the playback button keeps its normal size. The Stage count-in and beat position also share one slot. These numbers follow the audio or rendering clock directly, without scrolling digits or fading the header.
+
+Run `bash Tests/editor.sh` on a Mac. `TransportCheck` measures six live SwiftUI frames at 420, 936, 990, 1180, 1700 and 2500 points, including both languages, centered controls and the combined toolbar. Verify 0%, 9%, 10%, 11%, 99% and 100%, resume the clock, move from 4/4 to 12/16 and stop. Require zero movement and no desk-wide render broadcasts. The readout must actually update. Separately press Space twice during a cold render, replay, and watch for a stale callback or a shifted title.
 
 ## Panel and gesture cases · 20 December 2026
 

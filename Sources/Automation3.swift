@@ -74,14 +74,13 @@ struct Automation3: View {
         header(compact)
         GeometryReader { graph in
           let plot = Plot(graph.size, window, range)
-          Canvas { context, _ in paint(&context, plot) }
+          Canvas { context, _ in paint(&context, plot) }.drawingChange3(lane)
             .background(skin.base)
             .clipShape(RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())
             .gesture(gesture(plot))
             .accessibilityLabel(Text(tr(Part3.channelNames[lane]) + tr("自动化", " automation")))
             .accessibilityValue(Text(readout))
-            .settle3(lane, travel: 0)
         }
         footer(compact)
       }

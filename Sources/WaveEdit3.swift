@@ -173,7 +173,7 @@ struct WaveEdit3: View {
               ? tr("拖选波形 · 点按定位切口", "Drag to select · Tap to set the cut") : tr(message)
           ).lineLimit(1)
         }.font(.system(size: 11, design: .monospaced)).foregroundStyle(skin.accent)
-        waveform(c).settle3(c.id, travel: 0)
+        waveform(c)
         tools(c)
         controls(c)
       } else {
@@ -335,6 +335,7 @@ struct WaveEdit3: View {
         context.fill(
           Path(CGRect(x: playhead, y: 0, width: 2, height: h)), with: .color(playheadColor))
       }
+      .drawingChange3(c.id)
       .background(skin.base).contentShape(Rectangle()).clipped()
       .gesture(
         DragGesture(minimumDistance: 0).onChanged { g in

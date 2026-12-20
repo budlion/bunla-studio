@@ -736,7 +736,7 @@ struct StrudelEditor3: View {
           .accessibilityLabel(tr("查找", "Find")).accessibilityIdentifier("strudel.find")
       }
     }.buttonStyle(StudioPress3()).foregroundStyle(skin.muted).padding(.horizontal, 9)
-      .settle3(searching, .selection, travel: 2)
+      .motion3(searching, .selection)
       .background(skin.panel)
   }
   private var gutter: some View {

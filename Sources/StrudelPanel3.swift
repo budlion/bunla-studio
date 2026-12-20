@@ -513,7 +513,7 @@ extension StrudelPanel3 {
       .foregroundStyle(skin.text).background(skin.base)
       .disabled(browser || inspector).accessibilityHidden(browser || inspector)
       .overlay {
-        StudioLayers3(key: browser || inspector) {
+        StudioLayers3(key: browser || inspector, kind: browser || inspector ? .panel : .dismissal) {
           if browser || inspector {
             Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { browser = false; inspector = false }
             Group {
@@ -524,7 +524,8 @@ extension StrudelPanel3 {
               }
             }.frame(maxWidth: 410, maxHeight: 650).clipShape(RoundedRectangle(cornerRadius: 15))
               .padding(8).accessibilityAddTraits(.isModal)
-              .transition(.opacity.combined(with: .offset(x: browser ? -12 : 12)))
+              .transaction { $0.animation = nil }
+              .reveal3(x: browser ? -18 : 18, y: 0)
           }
         }
       }

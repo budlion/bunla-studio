@@ -3,27 +3,32 @@ import QuartzCore
 
 /// Durations describe the perceived response. No command waits on an animation.
 enum StudioMotion3: CaseIterable {
-  case press, release, selection, panel, navigation, camera, palette
+  case press, release, selection, dismissal, panel, navigation, camera, palette
 
   func seconds(reduced: Bool) -> Double {
     if reduced { return 0 }
     switch self {
-    case .press: return 0.09
-    case .release: return 0.18
-    case .selection: return 0.17
-    case .panel: return 0.21
-    case .navigation: return 0.25
-    case .camera: return 0.24
-    case .palette: return 0.22
+    case .press: return 0.12
+    case .release: return 0.30
+    case .selection: return 0.26
+    case .dismissal: return 0.34
+    case .panel: return 0.44
+    case .navigation: return 0.50
+    case .camera: return 0.42
+    case .palette: return 0.48
     }
   }
   func curve(reduced: Bool) -> Animation? {
     guard !reduced else { return nil }
     let duration = seconds(reduced: false)
     switch self {
-    case .palette: return .easeInOut(duration: duration)
-    case .release: return .snappy(duration: duration, extraBounce: -0.1)
-    default: return .smooth(duration: duration)
+    case .press: return .easeOut(duration: duration)
+    case .release: return .smooth(duration: duration)
+    case .selection: return .timingCurve(0.24, 0.10, 0.24, 1, duration: duration)
+    case .panel: return .timingCurve(0.20, 0.55, 0.22, 1, duration: duration)
+    case .dismissal: return .timingCurve(0.36, 0, 0.42, 1, duration: duration)
+    case .navigation: return .timingCurve(0.28, 0.12, 0.22, 1, duration: duration)
+    case .camera, .palette: return .easeInOut(duration: duration)
     }
   }
 }
@@ -36,30 +41,9 @@ struct StudioPress3: ButtonStyle {
     let motion: StudioMotion3 = down ? .press : .release
     configuration.label
       .animation(motion.curve(reduced: reduced)) { face in
-        face.scaleEffect(down && !reduced ? 0.978 : 1).opacity(down ? 0.78 : 1)
+        face.scaleEffect(down && !reduced ? 0.982 : 1).opacity(down ? 0.84 : 1)
       }
       .contentShape(Rectangle())
-  }
-}
-
-/// Keep the mounted editor, selection and first responder. A second change
-/// retargets the current value instead of jumping back to a dim initial frame.
-private struct Settle3<Key: Equatable>: ViewModifier {
-  @Environment(\.accessibilityReduceMotion) private var reduced
-  let key: Key
-  let kind: StudioMotion3
-  let travel: CGFloat
-
-  func body(content: Content) -> some View {
-    let duration = kind.seconds(reduced: false)
-    let distance = reduced ? 0 : travel
-    let peak = reduced ? 0.0 : 1.0
-    return content.keyframeAnimator(initialValue: 0.0, trigger: reduced ? nil : key) { view, progress in
-      view.opacity(1 - 0.075 * progress * peak).offset(y: distance * progress * 0.5)
-    } keyframes: { _ in
-      CubicKeyframe(peak, duration: duration * 0.22, endVelocity: 0)
-      CubicKeyframe(0.0, duration: duration * 0.78, endVelocity: 0)
-    }
   }
 }
 
@@ -86,7 +70,7 @@ private struct HistoryArrow3: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduced
   let step: Int
   func body(content: Content) -> some View {
-    content.symbolEffect(.bounce, options: .speed(1.6), value: reduced ? nil : step)
+    content.symbolEffect(.bounce, options: .speed(1.1), value: reduced ? nil : step)
   }
 }
 
@@ -107,10 +91,44 @@ private struct Handle3: ViewModifier {
 /// a transition, so a slide never resizes the native code editor per frame.
 private struct Reveal3: ViewModifier {
   let x, y: CGFloat
+  var card = false
+  @Environment(\.accessibilityReduceMotion) private var reduced
+
+  private func phase(_ entering: Bool) -> AnyTransition {
+    let motion: StudioMotion3 = entering ? .panel : .dismissal
+    let distance: CGFloat = entering ? 1 : 0.65
+    var effect = AnyTransition.opacity.combined(with: .offset(x: x * distance, y: y * distance))
+    if card {
+      effect = effect.combined(with: .scale(scale: entering ? 0.982 : 0.991))
+    }
+    return effect.animation(motion.curve(reduced: reduced))
+  }
+
+  func body(content: Content) -> some View {
+    content.transition(reduced ? .identity :
+      .asymmetric(insertion: phase(true), removal: phase(false)))
+  }
+}
+
+/// Keep a stable surface under the new editor. Incoming text becomes legible
+/// immediately. An outgoing editor must relinquish input, audio and timers.
+private struct EditorArrival3: ViewModifier {
+  let overlay: Bool
   @Environment(\.accessibilityReduceMotion) private var reduced
   func body(content: Content) -> some View {
-    let reveal = AnyTransition.opacity.combined(with: .offset(x: x, y: y))
-    content.transition(reduced ? .identity : reveal.animation(StudioMotion3.panel.curve(reduced: false)))
+    let arrival = AnyTransition.modifier(
+      active: Arrival3(alpha: overlay ? 0 : 0.55, y: overlay ? 12 : 5),
+      identity: Arrival3(alpha: 1, y: 0))
+    content.transaction { $0.animation = nil }
+      .transition(reduced ? .identity : .asymmetric(insertion: arrival, removal: .identity))
+  }
+}
+
+private struct Arrival3: ViewModifier {
+  let alpha: Double
+  let y: CGFloat
+  func body(content: Content) -> some View {
+    content.opacity(alpha).offset(y: y)
   }
 }
 
@@ -144,8 +162,8 @@ extension View {
   /// its focus, audio or camera timer. Dim only an inert overlay.
   func behindWorkspace3(_ covered: Bool) -> some View {
     overlay {
-      Color.black.opacity(covered ? 0.22 : 0)
-        .motion3(covered, .panel).allowsHitTesting(false).accessibilityHidden(true)
+      Color.black.opacity(covered ? 0.36 : 0)
+        .motion3(covered, covered ? .panel : .dismissal).allowsHitTesting(false).accessibilityHidden(true)
     }
   }
 
@@ -156,19 +174,21 @@ extension View {
       .overlay { shape.strokeBorder(skin.muted.opacity(0.3)).allowsHitTesting(false) }
       .padding(8).accessibilityAddTraits(.isModal)
       .transaction { $0.animation = nil }
-      .transition(.opacity.combined(with: .offset(y: 8)))
+      .modifier(Reveal3(x: 0, y: 14, card: true))
   }
 
   /// Do not hold a disappearing editor alive. It may own the menu, a text
   /// selection, a recording session or the previous window size.
-  func workspaceTransition3() -> some View {
-    transaction { $0.animation = nil }
-      .transition(.asymmetric(insertion: .opacity, removal: .identity))
+  func workspaceTransition3(overlay: Bool = false) -> some View {
+    modifier(EditorArrival3(overlay: overlay))
   }
 
-  func settle3<Key: Equatable>(_ key: Key, _ kind: StudioMotion3 = .panel, travel: CGFloat = 4) -> some View {
-    modifier(Settle3(key: key, kind: kind, travel: travel))
+  /// Only for replaceable drawing layers. Gesture receivers, native views,
+  /// accessibility children and MIDI owners stay outside this boundary.
+  func drawingChange3<Key: Hashable>(_ key: Key) -> some View {
+    id(key).transition(.opacity).motion3(key, .selection)
   }
+
   func motion3<Key: Equatable>(_ key: Key, _ kind: StudioMotion3 = .selection) -> some View {
     modifier(Discrete3(key: key, kind: kind))
   }
@@ -191,9 +211,9 @@ extension BlueprintViewport3 {
   func interpolated(to target: Self, fraction: CGFloat) -> Self {
     if fraction <= 0 { return self }
     if fraction >= 1 { return target }
-    // Critically damped response normalized to land exactly at the end time.
-    let t = 8 * Double(fraction)
-    let value = CGFloat((1 - (1 + t) * exp(-t)) / (1 - 9 * exp(-8.0)))
+    // Zero velocity at both endpoints. Keep the second half of a zoom
+    // visible instead of covering most of the distance in the first frames.
+    let value = fraction * fraction * (3 - 2 * fraction)
     return Self(
       zoom: zoom + (target.zoom - zoom) * value,
       pan: CGPoint(x: pan.x + (target.pan.x - pan.x) * value,

@@ -13,8 +13,8 @@
 - Each skin has its own window and project title colors. The Mac title bar keeps a single colored title and its background when you switch desks. A rabbit wearing headphones appears in the Dock and on the Home Screen. Purple stays the default.
 - 九款皮肤各有对应的窗口标题和工程名颜色。切换工作台时，Mac 标题栏保留皮肤底色，只显示一个彩色标题。应用图标换成戴耳机的小兔，默认保留糖果紫。
 
-- The tools palette and Strudel side panels now use short transitions. Blueprint zoom follows the display and yields to gestures. Moving the playhead reuses unchanged note drawings.
-- 优化进阶工具、编辑页和 Strudel 侧栏切换。蓝图缩放跟随显示器刷新，手势可以随时接管。播放头移动时复用同页的音符绘制结果。
+- Tools and Strudel panels enter gradually and close with a shorter movement. Changing a clip or automation lane blends the two drawings in place. Blueprint zoom follows the display and yields to gestures. Moving the playhead reuses unchanged note drawings.
+- 工具和 Strudel 侧栏逐渐展开，收起时移动距离更短。切换波形和自动化曲线时只过渡绘图层。蓝图缩放跟随显示器刷新，手势可以随时接管。播放头移动时复用同页的音符绘制结果。
 
 - The Studio header reads the installed app version. 制作台顶部的版本号跟随安装包更新。
 

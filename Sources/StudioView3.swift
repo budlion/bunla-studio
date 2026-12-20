@@ -240,7 +240,7 @@ struct StudioView3: View {
     .disabled(coversDesk)
     .accessibilityHidden(coversDesk)
     .overlay {
-      StudioLayers3(key: coversDesk ? d.sheet : nil) {
+      StudioLayers3(key: coversDesk ? d.sheet : nil, kind: coversDesk ? .panel : .dismissal) {
         if let card {
           Color.black.opacity(0.43).ignoresSafeArea().onTapGesture {
             if d.sheet == .tools { d.sheet = nil }
@@ -252,12 +252,12 @@ struct StudioView3: View {
             d.sheet = nil
           }.frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { skin.base.ignoresSafeArea() }
-            .workspaceTransition3()
+            .workspaceTransition3(overlay: true)
         } else if d.sheet == .rig {
           RigSheet3(d: d) { d.sheet = nil }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { skin.base.ignoresSafeArea() }
-            .workspaceTransition3()
+            .workspaceTransition3(overlay: true)
         }
       }.allowsHitTesting(coversDesk).accessibilityHidden(!coversDesk)
     }
@@ -364,11 +364,14 @@ struct StudioView3: View {
             panel(primary, height: content).frame(width: split ? editorWidth : nil)
             if split { panel(2, height: content).reveal3(x: 10, y: 0) }
           }
-        }.frame(height: expanded ? nil : panelHeight).reveal3(y: 10)
+        }.transaction { $0.animation = nil }
+          .frame(height: expanded ? nil : panelHeight).reveal3(y: 14)
       }
       if statusBelow { footer }
     }.padding(.vertical, 4).padding(.horizontal, 6)
       .frame(width: width, height: layout.size.height)
+      .motion3(folded, folded ? .dismissal : .panel)
+      .motion3(expanded, .panel)
   }
 
   private func dock(_ layout: StudioLayout3, paired split: Bool, selected: Int, statusBelow: Bool,

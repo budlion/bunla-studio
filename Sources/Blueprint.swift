@@ -413,7 +413,7 @@ struct Blueprint: View {
             BlueprintDisplay3(tick: frame).allowsHitTesting(false).accessibilityHidden(true)
           }
         }
-        footer.settle3(edge?.endpoints, .selection, travel: 2)
+        footer.contentTransition(.opacity).motion3(edge?.endpoints)
       }.padding(.horizontal, short ? 6 : 8).padding(.vertical, 6)
     }.frame(idealWidth: 1180, maxWidth: .infinity, idealHeight: 740, maxHeight: .infinity)
     .background(finish([0x282a2e, 0x141517], [skin.surface, skin.panel]))

@@ -184,15 +184,26 @@ import SwiftUI
     for motion in StudioMotion3.allCases {
       try check(
         motion.seconds(reduced: true) == 0 && motion.curve(reduced: true) == nil
-          && (0.05...0.25).contains(motion.seconds(reduced: false)),
+          && motion.curve(reduced: false) != nil && (0.10...0.55).contains(motion.seconds(reduced: false)),
         "bounded and reduced motion \(motion)")
     }
+    let rhythm = [StudioMotion3.press, .selection, .release, .dismissal, .panel, .navigation]
+      .map { $0.seconds(reduced: false) }
+    try check(zip(rhythm, rhythm.dropFirst()).allSatisfy { $0 < $1 } &&
+      rhythm[0] <= 0.14 && rhythm[3] >= 0.30 && rhythm[4] >= 0.40,
+      "Direct feedback precedes dismissal, entry and workspace navigation")
     var camera = BlueprintViewport3(zoom: 0.6, pan: CGPoint(x: 240, y: 99))
     let anchor = CGPoint(x: 530, y: 310)
     let fixed = camera.world(anchor)
     let target = camera.zoomed(to: 2.4, around: anchor)
     let origin = camera
-    let flight = BlueprintFlight3(start: origin, end: target, began: 2, duration: 0.24)
+    let flight = BlueprintFlight3(start: origin, end: target, began: 2, duration: StudioMotion3.camera.seconds(reduced: false))
+    func travel(_ fraction: Double) -> CGFloat {
+      let tick = flight.sample(at: flight.began + fraction * flight.duration)
+      return (tick.camera.zoom - origin.zoom) / (target.zoom - origin.zoom)
+    }
+    try check(travel(0.05) < 0.01 && abs(travel(0.5) - 0.5) < 0.001 && travel(0.95) > 0.99,
+      "Camera starts and lands gently with half its travel left at the midpoint")
     let before = flight.sample(at: 1.99)
     try check(!before.finished && before.camera.pan == origin.pan, "A stale display tick cannot rewind the camera")
     for hz in [30, 60, 90, 120] {

@@ -1027,7 +1027,7 @@ struct Rack: View {
           if s.sheet == "blueprint" {
             Blueprint(s: s).frame(maxWidth: .infinity, maxHeight: .infinity)
               .background { skin.base.ignoresSafeArea() }
-              .workspaceTransition3()
+              .workspaceTransition3(overlay: true)
           }
         }.allowsHitTesting(s.sheet == "blueprint")
       }

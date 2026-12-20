@@ -99,7 +99,7 @@ The tools palette opens in place. Press **⇧⌘J** to move between the arrangem
 
 On Mac, **Learning center**, **Loop**, **Project versions** and the **JavaScript editor** open over your arrangement. Press Escape or use the close or cancel button to return. The learning center keeps its own practice score. Recording and file dialogs still use system sheets. On iPad, use the close button on the sheet.
 
-Fold the editor, open a Strudel side panel or reveal a lesson hint to see which part of the screen changed. A mixer handle lifts when you grab it. The value follows the pointer. After a successful undo or redo, the corresponding visible arrow responds even when you used ⌘Z or ⇧⌘Z.
+Tool panels take slightly longer to open than to close. You can reverse direction while a panel is moving. Changing a waveform clip or automation lane blends the drawing in place. Fold the editor, open a Strudel side panel or reveal a lesson hint to see which part of the screen changed. A mixer handle lifts when you grab it. The value follows the pointer. After a successful undo or redo, the corresponding visible arrow responds even when you used ⌘Z or ⇧⌘Z.
 
 For immediate transitions, enable **Reduce Motion** in Accessibility settings on Mac or iPad. Pressed buttons still change brightness. [Interaction checks](Interaction-Motion.md) cover both settings.
 
