@@ -12,7 +12,7 @@ struct AudioCompanion3: App {
       LoopWorkspace3(session: session)
         .environment(\.studioSkin, skin)
         .background { LoopCloseGuard3(blocked: session.protectsTake) }
-        .onAppear { termination.session = session }
+        .onAppear { termination.attach(session, embedded: false) }
     }
     .defaultSize(width: 1050, height: 760)
     .commands {
@@ -30,7 +30,7 @@ struct AudioCompanion3: App {
       }
       CommandGroup(replacing: .appTermination) {
         Button(tr("退出 Bunla Audio", "Quit Bunla Audio")) { NSApp.terminate(nil) }
-          .keyboardShortcut("q").disabled(session.protectsTake)
+          .keyboardShortcut("q")
       }
     }
     MenuBarExtra("Bunla Audio", systemImage: session.live ? "waveform.circle.fill" : "waveform.circle") {
@@ -39,14 +39,47 @@ struct AudioCompanion3: App {
   }
 }
 
-/// Dock and system quit requests do not pass through the custom menu item.
-@MainActor private final class AudioTermination3: NSObject, NSApplicationDelegate {
-  weak var session: LoopSession3?
-  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+/// The host owns its delegate. The embedded sheet owns its recording session.
+/// A request from the Dock or the Quit command follows the same decision.
+@MainActor final class AudioTermination3: NSObject, NSApplicationDelegate {
+  private weak var session: LoopSession3?
+  private var embedded = false
+
+  func attach(_ session: LoopSession3, embedded: Bool) {
+    guard self.session?.protectsTake != true || self.session === session else { return }
+    self.session = session
+    self.embedded = embedded
+  }
+
+  func requestQuit() -> NSApplication.TerminateReply {
     guard let session, session.protectsTake else { return .terminateNow }
-    sender.activate()
-    session.message = tr("请先停止录制，导出或清除待处理录音。", "Stop and export or clear pending takes before quitting.")
+    if session.locked {
+      session.message = tr("请先停止音频路由，再处理录音后退出。", "Stop audio routing and review any takes before quitting.")
+    } else if embedded {
+      session.message = tr("请先将录音写入工程，或逐个导出 WAV 后点「清除」，再退出。",
+        "Before quitting, add the takes to the project or export each WAV and choose Clear.")
+    } else {
+      session.message = tr("请先逐个导出 WAV，再点「清除」后退出。",
+        "Before quitting, export each WAV and choose Clear.")
+    }
     return .terminateCancel
+  }
+
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    let reply = requestQuit()
+    if reply == .terminateCancel { sender.activate() }
+    return reply
+  }
+}
+
+private struct AudioTerminationKey3: EnvironmentKey {
+  static let defaultValue: AudioTermination3? = nil
+}
+
+extension EnvironmentValues {
+  var audioTermination3: AudioTermination3? {
+    get { self[AudioTerminationKey3.self] }
+    set { self[AudioTerminationKey3.self] = newValue }
   }
 }
 
@@ -124,11 +157,12 @@ struct EmbeddedAudio3: View {
   let accept: () -> Void
   @StateObject private var session = LoopSession3()
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.audioTermination3) private var termination
   var body: some View {
     LoopWorkspace3(session: session, desk: desk, done: { dismiss() }, accepted: {
       dismiss()
       DispatchQueue.main.async { accept() }
-    })
+    }).onAppear { termination?.attach(session, embedded: true) }
   }
 }
 #endif

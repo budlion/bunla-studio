@@ -1,4 +1,5 @@
 #if os(macOS)
+import AppKit
 import Foundation
 
 /// Local fixtures only. Never open a workspace, enumerate devices or start audio.
@@ -214,6 +215,54 @@ struct LoopRoutingCheck3 {
     try check(bank.isEmpty && session.edits.patch == patch, "Removing a preset leaves the active graph intact")
   }
 
+  @MainActor private static func quit(
+    _ takes: [LoopTake3], folder: URL, _ check: (Bool, String) throws -> Void
+  ) throws {
+    let previous = StudioLanguage.shared.english
+    defer { StudioLanguage.shared.english = previous }
+    let file = folder.appending(path: "Quit-fixture.json")
+    let idle = LoopSession3(testPresetURL: file)
+    let normal = AudioTermination3()
+    try check(normal.requestQuit() == .terminateNow, "Studio quits normally without a routing sheet")
+    normal.attach(idle, embedded: true)
+    try check(normal.requestQuit() == .terminateNow && idle.message.isEmpty, "An idle sheet allows Quit")
+
+    for embedded in [true, false] {
+      for phase in [LoopSession3.Phase.starting, .running, .stopping] {
+        let gate = AudioTermination3()
+        let session = LoopSession3(testPresetURL: file, phase: phase)
+        gate.attach(session, embedded: embedded)
+        gate.attach(idle, embedded: embedded)
+        try check(gate.requestQuit() == .terminateCancel && session.phase == phase && !session.message.isEmpty,
+          "A second view cannot bypass active routing protection")
+      }
+      let gate = AudioTermination3()
+      let session = LoopSession3(testPresetURL: file, takes: takes)
+      gate.attach(session, embedded: embedded)
+      StudioLanguage.shared.english = true
+      try check(gate.requestQuit() == .terminateCancel && session.message.contains("Clear")
+        && session.message.contains("project") == embedded, "Pending takes explain the available English actions")
+      StudioLanguage.shared.english = false
+      try check(gate.requestQuit() == .terminateCancel && session.message.contains("清除")
+        && session.message.contains("写入工程") == embedded, "Pending takes explain the available Chinese actions")
+      for take in takes {
+        let wav = folder.appending(path: take.name + ".wav")
+        try session.export(take, to: wav)
+        try check((try? Data(contentsOf: wav)) == take.wav && gate.requestQuit() == .terminateCancel
+          && session.takes.count == takes.count, "Export keeps pending takes protected until explicit Clear")
+      }
+      session.discard()
+      try check(gate.requestQuit() == .terminateNow && session.takes.isEmpty, "Clear releases Quit protection")
+    }
+    weak var released: LoopSession3?
+    do {
+      let sheet = LoopSession3(testPresetURL: file)
+      released = sheet
+      normal.attach(sheet, embedded: true)
+    }
+    try check(released == nil && normal.requestQuit() == .terminateNow, "The delegate never retains a dismissed sheet")
+  }
+
   @MainActor private static func insert(folder: URL, _ check: (Bool, String) throws -> Void) throws {
     var score = Opus()
     score.parts[0].solo = true
@@ -231,11 +280,16 @@ struct LoopRoutingCheck3 {
       && (try? desk.insertRoutes([takes[0], tooLong], selection: selection)) == nil
       && desk.revision == selection.revision && !desk.canUndo,
       "Empty and partially invalid takes install nothing")
+    try quit(takes, folder: folder, check)
+    let session = LoopSession3(testPresetURL: folder.appending(path: "Pending.json"), takes: takes, selection: selection)
+    let gate = AudioTermination3()
+    gate.attach(session, embedded: true)
     desk.at += 1
-    try check((try? desk.insertRoutes(takes, selection: selection)) == nil && desk.score == before,
-      "A moved cursor invalidates the pending destination")
+    try check(!session.insert(desk) && desk.score == before && gate.requestQuit() == .terminateCancel,
+      "A moved cursor invalidates insertion and keeps pending takes protected")
     desk.at = selection.at
-    try desk.insertRoutes(takes, selection: selection)
+    try check(session.insert(desk) && gate.requestQuit() == .terminateNow,
+      "Successful insertion allows Studio to quit")
     let after = desk.score
     let parts = Array(after.parts.dropFirst(before.parts.count))
     try check(parts.count == takes.count && parts.map(\.name) == takes.map(\.name)
