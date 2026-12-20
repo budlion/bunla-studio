@@ -73,9 +73,17 @@ final class StageLifecycle: XCTestCase {
       picture.lifetime = .keepAlways
       add(picture)
     }
-    let instruments = action("studio.instruments")
-    XCTAssertGreaterThanOrEqual(instruments.frame.height, 44)
-    instruments.tap()
+    // Exercise the semantic button with an actual tap and check the
+    // destination. A visible frame alone does not prove the handoff works.
+    func enterStage() {
+      let instruments = app.buttons["studio.instruments"].firstMatch
+      XCTAssertTrue(instruments.waitForExistence(timeout: 35))
+      XCTAssertTrue(instruments.isEnabled)
+      XCTAssertGreaterThanOrEqual(instruments.frame.height, 44)
+      instruments.tap()
+      _ = action("stage.record")
+    }
+    enterStage()
     snapshot("Stage portrait")
     action("stage.record").tap()
     _ = action("stage.stop-recording")
@@ -89,11 +97,13 @@ final class StageLifecycle: XCTestCase {
     _ = action("stage.record")
     device.orientation = .portrait
     action("stage.studio").tap()
-    _ = action("studio.instruments")
     XCTAssertLessThan(app.frame.width, app.frame.height)
     let bar = action("studio.bar")
     XCTAssertEqual(bar.value as? String, "1")
     XCTAssertGreaterThanOrEqual(bar.frame.width, 24)
     snapshot("Returned to Studio")
+    enterStage()
+    action("stage.studio").tap()
+    _ = action("studio.bar")
   }
 }

@@ -162,8 +162,10 @@ extension View {
   /// its focus, audio or camera timer. Dim only an inert overlay.
   func behindWorkspace3(_ covered: Bool) -> some View {
     overlay {
-      Color.black.opacity(covered ? 0.36 : 0)
-        .motion3(covered, covered ? .panel : .dismissal).allowsHitTesting(false).accessibilityHidden(true)
+      if covered {
+        Color.black.opacity(0.36).allowsHitTesting(false).accessibilityHidden(true)
+          .reveal3(y: 0)
+      }
     }
   }
 

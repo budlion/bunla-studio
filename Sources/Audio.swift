@@ -367,7 +367,9 @@ final class Mixer {
   }
 }
 final class Audio {
-  private var engine = AVAudioEngine()
+  // Only the device queue creates the engine. In particular, opening an
+  // arrangement on iOS must not initialize RemoteIO for the unused Stage.
+  private lazy var engine = AVAudioEngine()
   let mix = Mixer()
   private var route: (AVAudioEngine) throws -> Void
   private var outputUID = ""
@@ -398,7 +400,9 @@ final class Audio {
   }
   init(output: @escaping (AVAudioEngine) throws -> Void = { _ in }) {
     route = output
-    worker.async { [self] in prepare() }
+    #if os(macOS)
+      worker.async { [self] in prepare() }
+    #endif
   }
   // Called between performance sessions. Discard callbacks for a previous output.
   func chooseOutput(_ uid: String, configure: @escaping (AVAudioEngine) throws -> Void) {
@@ -420,7 +424,7 @@ final class Audio {
     fallback = nil
     starting = false
     online = false
-    worker.async { [self] in engine.stop() }
+    worker.async { [self] in if attached { engine.stop() } }
   }
   private func prepare() {
     guard !attached else { return }

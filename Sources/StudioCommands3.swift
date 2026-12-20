@@ -72,7 +72,10 @@ extension StudioView3 {
       face(compact ? s.l("乐器", "Instruments") : title, "pianokeys", true, 33)
         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }.buttonStyle(StudioPress3())
-      .accessibilityLabel(title).accessibilityIdentifier("studio.instruments").help(title)
+      .accessibilityLabel(title).accessibilityIdentifier("studio.instruments")
+      #if os(macOS)
+        .help(title)
+      #endif
   }
   func clockText(_ sec: Double) -> String {
     String(format: "%02d:%02d", Int(sec) / 60, Int(sec) % 60)
