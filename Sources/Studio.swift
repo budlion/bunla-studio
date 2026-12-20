@@ -843,6 +843,9 @@ final class Studio: ObservableObject {
     }
     let note = track == 3 ? drums.firstIndex(of: a) ?? -1 : a
     guard (low[track]...high[track]).contains(note) else { return }
+    // In practice a held key answers only once. A pedal-held voice has
+    // already received Note Off, so pressing that key again is a new answer.
+    if practice != nil && held[key] != nil && !sustainedMIDI.contains(key) { return }
     sustainedMIDI.remove(key)
     release(key)
     strike(key, note, b, nil, nil, input: .midi(channel), at: stamp)
