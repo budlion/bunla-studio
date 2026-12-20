@@ -58,12 +58,20 @@ Bunla Studio renamed the file without changing its audio. The
 [impulse response credits](Art/ImpulseCredits.txt) include the original filename
 and checksum.
 
+## Three Violins cover
+
+`assets/classical.webp` shows Johannes Vermeer’s [*Young Woman with a Lute*](https://www.metmuseum.org/art/collection/search/437880), ca. 1662–63, oil on canvas. The Metropolitan Museum of Art, New York. Bequest of Collis P. Huntington, 1900. Accession 25.110.24.
+
+The [museum photograph](https://images.metmuseum.org/CRDImages/ep/web-large/DP354965.jpg) is available through [The Met Open Access program](https://www.metmuseum.org/policies/image-resources) under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The site converts the photograph to WebP and displays a square crop on the sleeve.
+
 ## Music
 
 The arrangements in `Sources/Canon.swift`, `Art/Jade.json` and `Art/Yanyu.json`
 draw on Johann Pachelbel's [*Canon in D major*, P.37](https://imslp.org/wiki/Canon_and_Gigue_in_D_%28Pachelbel%2C_Johann%29).
 The underlying composition is in the public domain. These files contain
 note and arrangement data.
+
+The Three Violins project (`examples/Canon-Classical.json`) follows the public-domain score of Johann Pachelbel’s *Canon in D major*, edited by Max Seiffert (1929), [IMSLP #44549](https://imslp.org/wiki/Canon_and_Gigue_in_D_%28Pachelbel%2C_Johann%29#Full_Scores). Bunla Studio rendered the five instrumental parts for `audio/Classical.mp3` and `audio/Classical-full.mp3`.
 
 The score for 星河 (*Starlight*) in `Art/Stars.csv` is an original Bunla Studio
 miniature. Run `python3 scripts/compose_stars.py` to regenerate it from the

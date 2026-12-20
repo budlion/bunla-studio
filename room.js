@@ -1,4 +1,4 @@
-import { waves } from "./waveforms.js";
+import { waves } from "./waveforms.js?v=3";
 
 const one = (selector) => document.querySelector(selector);
 const all = (selector) => Array.from(document.querySelectorAll(selector));
@@ -22,17 +22,22 @@ const t = (zh, en) => english ? en : zh;
 const bilingual = all("[data-en]").map(el => [el, el.textContent, el.dataset.en]);
 const translatedArt = all("[data-alt]").map(el => [el, el.alt, el.dataset.alt]);
 
-// A single media element keeps one side from playing over the other.
+// A single media element keeps the three performances mutually exclusive.
 const tracks = [
   {
-    name: "Jiangyue", title: ["江月", "Jiangyue"], duration: 98.2575,
+    side: "A", name: "Jiangyue", title: ["江月", "Jiangyue"], duration: 98.2575, parts: 17,
     cue: ["听古筝的快音，二胡在上方拉出长句。", "Follow the long erhu line above the rippling guzheng."],
     opening: ["记住大提琴的八个低音，听它们在每四小节回来。", "Count the eight cello notes. They return every four bars."]
   },
   {
-    name: "Twin", title: ["双弦回声", "Twin Echoes"], duration: 85.9665,
+    side: "B", name: "Twin", title: ["双弦回声", "Twin Echoes"], duration: 85.9665, parts: 17,
     cue: ["听节奏吉他突然收住，弦乐接过旋律。", "Listen for the strings when the rhythm guitars drop out."],
     opening: ["先是清音分解和弦，再是两把吉他从左右进入。", "The clean arpeggio gives way to guitars on the left and right."]
+  },
+  {
+    side: "C", name: "Classical", title: ["三把小提琴", "Three Violins"], duration: 248.845, parts: 5,
+    cue: ["听第 19 小节那串三十二分音符。哪把小提琴接了下一句？", "Bar 19 brings a rush of 32nd notes. Which violin takes it next?"],
+    opening: ["大提琴与羽管键琴铺底，三把小提琴在第 3、5、7 小节依次进入。", "Over cello and harpsichord, the violins enter in bars 3, 5 and 7."]
   }
 ];
 const song = one("#song");
@@ -40,7 +45,7 @@ const seek = one("#seek");
 const toggle = one("#toggle");
 const record = one("#record");
 const sessionChoice = new URL(location.href).searchParams;
-let side = sessionChoice.get("side") === "B" ? 1 : 0;
+let side = Math.max(0, tracks.findIndex(track => track.side === sessionChoice.get("side")));
 let full = sessionChoice.get("take") === "full";
 const edition = one("#edition");
 const duration = () => full ? tracks[side].duration : 30;
@@ -70,16 +75,17 @@ function displayTime(seconds) {
 function drawTrack() {
   all("[data-track]").forEach((button, i) => press(button, i === side));
   all(".sleeve img").forEach((image, i) => { image.hidden = i !== side; });
-  record.classList.toggle("side-b", side === 1);
   one("#playError a").href = recording();
   one("#score-file").href = "examples/Canon-" + tracks[side].name + ".json";
+  const parts = tracks[side].parts;
+  one("#score-file span").textContent = t("下载 " + parts + " 轨工程", "Get the " + parts + "-track project");
   label(one("#score-file"), t(...tracks[side].title) + " · " + one("#score-file span").textContent);
   seek.max = duration();
   one(".total").textContent = "/ " + stamp(Math.round(duration()));
   one("#edition span").textContent = full ? t("试听 30 秒", "Play excerpt") :
     t("听全曲", "Play full track") + "  " + stamp(Math.round(tracks[side].duration));
   displayTime(seekTo ?? (song.ended ? 0 : song.currentTime));
-  one("#peaks").setAttribute("d", waves[side + (full ? 2 : 0)].map((height, i) =>
+  one("#peaks").setAttribute("d", waves[side + (full ? tracks.length : 0)].map((height, i) =>
     "M" + (2 + i * 4) + " " + (30 - height * .28) + "v" + (height * .56)
   ).join(""));
   one("#listen-for span").textContent = t(...(full ? tracks[side].opening : tracks[side].cue));
@@ -117,7 +123,7 @@ function selectRecording(index, complete) {
     seekTo = null;
     song.src = recording();
     const url = new URL(location.href);
-    if (side) url.searchParams.set("side", "B"); else url.searchParams.delete("side");
+    if (side) url.searchParams.set("side", tracks[side].side); else url.searchParams.delete("side");
     if (full) url.searchParams.set("take", "full"); else url.searchParams.delete("take");
     history.replaceState(null, "", url);
     drawTrack();
@@ -483,10 +489,10 @@ for (const link of all("[data-jump]")) {
 function translate() {
   document.documentElement.lang = t("zh-CN", "en");
   one('meta[name="description"]').content = t(
-    "听古筝与双吉他演奏两版卡农，在一小节里试出自己的旋律。Bunla Studio 是一款开源的音乐编曲软件。",
-    "Hear two arrangements of Canon in D, then play a bar on piano, guzheng or guitar with Bunla Studio."
+    "听民乐、摇滚、古典三版《D 大调卡农》，或在 Bunla Studio 里打开工程，试着改写一小节。",
+    "Hear Pachelbel’s Canon on guzheng and erhu, electric guitars or three solo violins. Open any of the three scores in Bunla Studio."
   );
-  document.title = "Bunla Studio · " + t("同一首卡农，换支乐队", "One canon, two ensembles");
+  document.title = "Bunla Studio · " + t("同一首卡农，三种编配", "One canon, three ensembles");
   one("#lang span").textContent = t("EN", "中文");
   label(one("#lang"), t("Switch to English", "切换到中文"));
   for (const [element, zh, en] of bilingual) element.textContent = t(zh, en);

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#232044">
-  <title>Bunla Studio · 同一首卡农，换支乐队</title>
-  <meta name="description" content="听古筝与双吉他演奏两版卡农，在一小节里试出自己的旋律。Bunla Studio 是一款开源的音乐编曲软件。">
-  <meta property="og:title" content="Bunla Studio · One canon, two ensembles">
-  <meta property="og:description" content="Listen to Pachelbel on guzheng and electric guitar, then play a bar of your own.">
+  <title>Bunla Studio · 同一首卡农，三种编配</title>
+  <meta name="description" content="听民乐、摇滚、古典三版《D 大调卡农》，或在 Bunla Studio 里打开工程，试着改写一小节。">
+  <meta property="og:title" content="Bunla Studio · One canon, three ensembles">
+  <meta property="og:description" content="Hear Pachelbel’s Canon on guzheng and erhu, electric guitars or three solo violins. Open any of the three scores in Bunla Studio.">
   <meta property="og:url" content="https://budlion.github.io/bunla-studio/">
   <meta property="og:image" content="https://budlion.github.io/bunla-studio/assets/jiangyue.webp">
   <meta property="og:site_name" content="Bunla Studio">
@@ -16,8 +16,8 @@
   <link rel="icon" href="assets/rabbit-small.png" type="image/png" sizes="32x32">
   <link rel="alternate" hreflang="en" href="https://budlion.github.io/bunla-studio/?lang=en">
   <link rel="alternate" hreflang="zh-CN" href="https://budlion.github.io/bunla-studio/?lang=zh">
-  <link rel="stylesheet" href="room.css">
-  <script type="module" src="room.js"></script>
+  <link rel="stylesheet" href="room.css?v=3">
+  <script type="module" src="room.js?v=3"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -56,21 +56,23 @@
 <main>
   <section id="listen" class="wrap split hero" aria-labelledby="headline">
     <div class="intro">
-      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="The listening room">编曲听音室</span> <i></i> VOL. 02</p>
-      <h1 id="headline"><span data-en="One canon,">同一首卡农，</span><br><span data-en="two ensembles">换支乐队</span><b><span data-en=".">。</span></b></h1>
-      <p class="lead"><span data-en="We arranged Pachelbel’s Canon twice in Bunla Studio. Follow the bass under the guzheng and erhu, then hear it with the band.">我们在 Bunla Studio 里编了两版卡农。跟着八个低音，先听古筝和二胡接句，再听左右两把电吉他怎样回应。</span></p>
+      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="The listening room">编曲听音室</span> <i></i> VOL. 03</p>
+      <h1 id="headline"><span data-en="One canon,">同一首卡农，</span><br><span data-en="three ensembles">三种编配</span><b><span data-en=".">。</span></b></h1>
+      <p class="lead"><span data-en="Follow Pachelbel’s eight bass notes under the guzheng and erhu, a pair of electric guitars, then three solo violins.">古筝和二胡接句，两把电吉他对答，三把小提琴依次进入。换了三组乐器，你还能跟上那八个反复出现的低音吗？</span></p>
     </div>
     <button id="record" type="button" aria-label="播放江月">
       <span class="disc" aria-hidden="true"><span class="label"></span></span>
       <span class="sleeve">
         <img width="1024" height="1024" src="assets/jiangyue.webp" fetchpriority="high" alt="江月唱片封面，松树与山间的小舟" data-alt="Jiangyue sleeve with pines and a boat between blue hills">
         <img width="1024" height="1024" src="assets/twin.webp" fetchpriority="low" alt="双弦回声唱片封面，夕阳中的电吉他" data-alt="Twin Echoes sleeve with a guitar at sunset" hidden>
+        <img width="544" height="624" src="assets/classical.webp" fetchpriority="low" alt="《三把小提琴》封面，维米尔笔下的黄衣女子在窗边为鲁特琴调弦" data-alt="Three Violins sleeve, Vermeer’s woman in a yellow jacket tuning a lute beside a window" hidden>
       </span>
     </button>
     <div class="player">
       <div class="sides">
         <button data-track="0" aria-pressed="true"><strong>A</strong> <span data-en="Jiangyue">江月</span> <small><span data-en="Chamber">民乐与弦乐</span></small></button>
         <button data-track="1" aria-pressed="false"><strong>B</strong> <span data-en="Twin Echoes">双弦回声</span> <small><span data-en="Rock">摇滚</span></small></button>
+        <button data-track="2" aria-pressed="false"><strong>C</strong> <span data-en="Three Violins">三把小提琴</span> <small><span data-en="Classical">古典</span></small></button>
       </div>
       <div class="transport">
         <button id="toggle" aria-label="播放江月"><svg class="icon" aria-hidden="true"><use href="#play"/></svg> <svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
@@ -86,11 +88,11 @@
       <p id="listen-for" class="hint" aria-live="polite"><svg class="icon" aria-hidden="true"><use href="#ear"/></svg> <span></span></p>
       <div class="session-files">
         <button type="button" id="edition"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span></span></button>
-        <a id="score-file" download href="examples/Canon-Jiangyue.json"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span data-en="Get the 17-track project">下载 17 轨工程</span></a>
+        <a id="score-file" download href="examples/Canon-Jiangyue.json"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span>下载 17 轨工程</span></a>
       </div>
       <p class="error" id="playError" role="status" hidden><span data-en="Playback failed.">暂时无法播放。</span> <a href="audio/Jiangyue.mp3"><span data-en="Open the audio file">打开音频文件</span></a></p>
       <audio id="song" src="audio/Jiangyue.mp3" preload="none"></audio>
-      <noscript><p><a href="audio/Jiangyue.mp3">江月 · Jiangyue</a> / <a href="audio/Twin.mp3">双弦回声 · Twin Echoes</a></p></noscript>
+      <noscript><p><a href="audio/Jiangyue-full.mp3">江月 · Jiangyue</a> / <a href="audio/Twin-full.mp3">双弦回声 · Twin Echoes</a> / <a href="audio/Classical-full.mp3">三把小提琴 · Three Violins</a></p></noscript>
     </div>
   </section>
   <section id="playground" class="band" aria-labelledby="try-title">
@@ -146,7 +148,7 @@
   <section class="wrap studio" id="studio" aria-labelledby="studio-title">
     <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Inside the 3.2 preview">走进 3.2 预览版</span></p>
     <h2 id="studio-title"><span data-en="From a phrase to a full band">从一句旋律到一支乐队</span></h2>
-    <p class="lead"><span data-en="Bunla Studio is an open-source music workstation. We used it to render both arrangements and every note on the keyboard above.">Bunla Studio 是一款开源编曲软件。刚才听到的两版卡农和弹过的琴声，都由它渲染。</span></p>
+    <p class="lead"><span data-en="Bunla Studio is an open-source music workstation. We used it to render all three arrangements and every note on the keyboard above.">Bunla Studio 是一款开源编曲软件。刚才听到的三版卡农和弹过的琴声，都由它渲染。</span></p>
     <div class="walk">
       <div class="chapters">
         <div class="chapter">

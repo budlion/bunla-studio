@@ -40,7 +40,7 @@ async function checkLanguages(browser, base) {
     await page.waitForSelector("#keys button");
     assert.equal(await page.locator("html").getAttribute("lang"), expected);
     assert.equal(await page.locator("#lang span").innerText(), expected === "en" ? "中文" : "EN");
-    assert.match(await page.title(), expected === "en" ? /One canon/ : /同一首卡农/);
+    assert.match(await page.title(), expected === "en" ? /One canon, three ensembles/ : /同一首卡农，三种编配/);
   };
   for (const [locale, expected] of [["en-US", "en"], ["ja-JP", "en"], ["zh-CN", "zh-CN"], ["zh-Hant-TW", "zh-CN"]]) {
     const reader = await browser.newPage({locale});
@@ -65,6 +65,8 @@ async function checkLanguages(browser, base) {
   }));
   await visit(reader, "en");
   await visit(reader, "zh-CN", "?lang=zh");
+  await visit(reader, "en", "?side=unknown&take=unknown");
+  assert.ok(await reader.locator("#song").evaluate(el => el.paused && el.src.endsWith("Jiangyue.mp3")));
   await reader.close();
   console.log("Browser locale, legacy and current preferences, URL overrides and disabled storage");
 }
@@ -140,9 +142,12 @@ async function run() {
     assert.match(source, /f#5/);
     assert.ok(source.includes('.s("pipa")'));
     assert.equal(await page.locator("#song").evaluate(el => el.paused), true);
+    assert.equal(await page.locator("[data-track]").count(), 3);
     for (const lang of ["zh", "en"]) {
       if (lang === "en") await click("#lang");
       assert.match(await page.title(), /^Bunla Studio · /);
+      assert.match(await page.locator('[data-track="2"]').innerText(), lang === "en" ? /Three Violins/ : /三把小提琴/);
+      assert.equal(await page.locator('[data-track="2"] small').innerText(), lang === "en" ? "Classical" : "古典");
       assert.equal(await page.locator("#top").getAttribute("aria-label"), "Bunla Studio");
       assert.equal(await page.locator("#film-title").innerText(), lang === "en" ? "Three replies" : "三声应答");
       assert.match(await page.locator('[data-cue="5"]').getAttribute("aria-label"), lang === "en" ? /Play from Guzheng/ : /从古筝开始播放/);
@@ -172,6 +177,14 @@ async function run() {
         await page.mouse.move(2,2);
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         await layout();
+        assert.ok(await page.locator("[data-track]").evaluateAll(buttons => buttons.every(button => {
+          const box = button.getBoundingClientRect();
+          return box.height >= 44 && [...button.children].every(child => {
+            const part = child.getBoundingClientRect();
+            return part.width > 0 && part.left >= box.left - 1 && part.right <= box.right + 1 &&
+              part.height <= parseFloat(getComputedStyle(child).lineHeight) + 2;
+          });
+        })), "Three readable track names and genres in " + lang + " at " + width);
         assert.ok(await page.locator("#top .studio-name").isVisible(), "Full wordmark at " + width);
         await shot(lang + "-" + width);
         if (output && [390,1280].includes(width)) {
@@ -195,6 +208,22 @@ async function run() {
       return !a.paused && a.currentTime > .08 && a.readyState >= 2;
     });
     const paused = () => page.locator("#song").evaluate(el => el.paused);
+    const projectLinks = new Map();
+    const rememberProject = async title => {
+      const link = await page.locator("#score-file[download]").evaluate(el => el.href);
+      assert.equal(link, new URL("examples/Canon-" + title + ".json", page.url()).href);
+      projectLinks.set(title, link);
+    };
+    const waveforms = new Set();
+    async function checkWave(index) {
+      const waveform = await page.locator("#peaks").getAttribute("d");
+      const peaks = await page.evaluate(async i => (await import(new URL("./waveforms.js?v=3", document.baseURI).href)).waves[i], index);
+      assert.equal(peaks.length, 110);
+      assert.deepEqual([...waveform.matchAll(/v([\d.]+)/g)].map(match => Math.round(Number(match[1]) / .56)), peaks);
+      waveforms.add(waveform);
+    }
+    await checkWave(0);
+    await rememberProject("Jiangyue");
     await click("#toggle");
     await ready();
     await click("#lang");
@@ -210,19 +239,65 @@ async function run() {
     await ready();
     assert.ok(await page.locator("#song").evaluate(el => el.currentTime < 12 && el.src.endsWith("Twin.mp3")));
     assert.equal(await page.locator("#playError a").getAttribute("href"),"audio/Twin.mp3");
+    await checkWave(1);
     await page.mouse.move(3,3);
     await page.waitForFunction(() => document.querySelector(".sleeve img:not([hidden])").naturalWidth > 0);
     await shot("twin-en");
     await click("#edition");
     await ready();
     assert.equal(await page.locator("#song").evaluate(el => el.src.endsWith("Twin-full.mp3") && el.duration > 85), true);
+    await checkWave(4);
+    await rememberProject("Twin");
     const shared = await browser.newPage({locale:"en-US"});
     await shared.goto(page.url());
     assert.ok(await shared.locator("#song").evaluate(el=>el.paused && el.src.endsWith("Twin-full.mp3")));
     assert.equal(await shared.locator("#score-file").getAttribute("href"),"examples/Canon-Twin.json");
+    await click('[data-track="2"]');
+    await ready();
+    await checkWave(5);
+    assert.ok(await page.locator("#song").evaluate(el => el.src.endsWith("Classical-full.mp3") &&
+      Math.abs(el.duration - Number(document.querySelector("#seek").max)) < .1 && el.duration > 30));
+    assert.equal(await page.locator("#playError a").getAttribute("href"), "audio/Classical-full.mp3");
+    await rememberProject("Classical");
+    assert.equal(await page.locator(".total").innerText(), "/ 4:09");
+    assert.match(await page.locator("#listen-for").innerText(), /bars 3, 5 and 7/);
+    assert.equal(await page.locator("#score-file").getAttribute("aria-label"), "Three Violins · Get the 5-track project");
+    assert.equal(new URL(page.url()).searchParams.get("side"), "C");
+    assert.equal(new URL(page.url()).searchParams.get("take"), "full");
+    await shared.goto(page.url());
+    await shared.waitForSelector('[data-track="2"][aria-pressed="true"]');
+    assert.ok(await shared.locator("#song").evaluate(el => el.paused && !el.currentTime && el.src.endsWith("Classical-full.mp3")));
+    assert.equal(await shared.locator("#toggle").getAttribute("aria-label"), "Play Three Violins");
+    assert.equal(await shared.locator("#score-file").getAttribute("href"), "examples/Canon-Classical.json");
+    await shared.click("#lang");
+    assert.equal(await shared.locator("#record").getAttribute("aria-label"), "播放三把小提琴");
+    assert.match(await shared.locator("#listen-for").innerText(), /羽管键琴/);
+    assert.equal(await shared.locator("#score-file").innerText(), "下载 5 轨工程");
+    assert.equal(new URL(shared.url()).searchParams.get("side"), "C");
+    assert.ok(await shared.locator("#song").evaluate(el => el.paused));
     await shared.close();
+    await page.waitForFunction(() => document.querySelector(".sleeve img:not([hidden])").src.endsWith("classical.webp") &&
+      document.querySelector(".sleeve img:not([hidden])").naturalWidth > 0);
+    await page.mouse.move(3,3);
+    await shot("classical-full-en");
+    await page.locator("#seek").fill("193");
+    await page.waitForFunction(() => document.querySelector("#song").currentTime >= 192.9 &&
+      document.querySelector("#elapsed").textContent.startsWith("3:"));
+    await click("#edition");
+    await ready();
+    await checkWave(2);
+    assert.match(await page.locator("#listen-for").innerText(), /32nd notes/);
+    assert.ok(await page.locator("#song").evaluate(el => el.src.endsWith("Classical.mp3") && Math.abs(el.duration - 30) < .1));
+    assert.equal(new URL(page.url()).searchParams.get("side"), "C");
+    assert.ok(!new URL(page.url()).searchParams.has("take"));
+    assert.equal(await page.locator("#seek").getAttribute("max"), "30");
+    await click("#edition");
+    await ready();
     await click('[data-track="0"]');
     await ready();
+    await checkWave(3);
+    assert.equal(waveforms.size, 6);
+    assert.ok(!new URL(page.url()).searchParams.has("side"));
     assert.equal(await page.locator("#song").evaluate(el => el.src.endsWith("Jiangyue-full.mp3") && el.duration > 98), true);
     await page.locator("#seek").fill("72");
     await page.waitForFunction(() => document.querySelector("#elapsed").textContent.startsWith("1:"));
@@ -232,15 +307,25 @@ async function run() {
     await click("#edition");
     await ready();
     assert.equal(await page.locator("#seek").getAttribute("max"), "30");
-    for(const title of ["Jiangyue", "Twin"]){
-      const resource = await page.request.get(new URL("examples/Canon-" + title + ".json", page.url()).href);
+    for (const [title, bars, parts, notes] of [
+      ["Jiangyue", 37, 17, 2211],
+      ["Twin", 37, 17, 2822],
+      ["Classical", 57, 5, 2894]
+    ]) {
+      const resource = await page.request.get(projectLinks.get(title));
+      assert.ok(resource.ok());
       const project = await resource.json();
-      assert.equal(project.bars.length, 37);
-      assert.equal(project.parts.length, 17);
-      assert.equal(project.parts.reduce((n,p)=>n+p.notes.length,0), title === "Jiangyue"?2211:2822);
+      assert.equal(project.bars.length, bars);
+      assert.equal(project.parts.length, parts);
+      assert.equal(project.parts.reduce((n,part) => n + part.notes.length, 0), notes);
+      if (title === "Classical") {
+        assert.deepEqual(project.parts.map(part => part.name), ["Violin I", "Violin II", "Violin III", "Violoncello", "Cembalo"]);
+        assert.deepEqual(project.parts.map(part => part.notes[0].start), [8, 16, 24, 0, 0]);
+      }
     }
     assert.ok((await page.locator("#score-file").getAttribute("href")).endsWith("Canon-Jiangyue.json"));
-    console.log("Both full arrangements, projects, excerpt switch, minute seek and language persistence");
+    assert.equal(await page.locator("#score-file").innerText(), "Get the 17-track project");
+    console.log("All three arrangements, six waveforms, projects, shared links, minute seek and language persistence");
     await click("#phrase");
     await page.waitForFunction(() => window.notesPlayed.length >= 3);
     assert.ok(await paused());
@@ -390,6 +475,25 @@ async function run() {
     assert.equal(await phone.locator("#beats button:nth-child(3) span").textContent(),"Fa");
     await phone.evaluate(() => document.querySelector("#playground").scrollIntoView({behavior:"instant"}));
     if (output) await phone.screenshot({path:path.join(output,"phone-play.png")});
+    await phone.setViewportSize({width:320,height:640});
+    await phone.goto(new URL("./?side=C&take=full#listen", base).href);
+    await phone.waitForSelector('[data-track="2"][aria-pressed="true"]');
+    assert.ok(await phone.locator("#song").evaluate(el => el.paused && el.src.endsWith("Classical-full.mp3")));
+    if (output) await phone.locator("#listen").screenshot({path:path.join(output,"classical-zh-320.png")});
+    await phone.tap("#edition");
+    await phone.waitForFunction(() => document.querySelector("#song").currentTime > .05);
+    assert.equal(new URL(phone.url()).hash, "#listen");
+    assert.equal(new URL(phone.url()).searchParams.get("side"), "C");
+    assert.ok(!new URL(phone.url()).searchParams.has("take"));
+    await phone.tap('[data-track="0"]');
+    await phone.tap('[data-track="2"]');
+    await phone.waitForFunction(() => document.querySelector("#song").currentTime > .05 &&
+      document.querySelector("#song").src.endsWith("Classical.mp3"));
+    await phone.tap("#toggle");
+    assert.ok(await phone.locator("#song").evaluate(el => el.paused));
+    await phone.reload();
+    await phone.waitForSelector('[data-track="2"][aria-pressed="true"]');
+    assert.ok(await phone.locator("#song").evaluate(el => el.paused && el.src.endsWith("Classical.mp3")));
     await phone.close();
     console.log("Saved language, 7 chapter images and dialogs on desktop and mobile, touch input");
     if (!target) {
