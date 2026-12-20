@@ -86,3 +86,76 @@ The first debug experiment increased p99 from 205.92 to 223.30 ms. A short profi
 The final synthetic audio run recorded 0 late blocks out of 132,898. Correctness passed, along with 1,000 simulated edits, 161 tempo cases and 5,475 key checks. Earlier builds recorded five and three late blocks respectively out of 132,898. During a separate isolated run, two blocks exceeded the deadline in the maximum-load 256-frame case. Its p99 was 0.411 ms. The same workload at 512 frames had no late blocks, with p99 of 0.632 ms. These figures are specific to this host.
 
 Physical iPad gestures, external MIDI, live monitoring on an audio interface, VoiceOver, high-load recording, older hardware and signed distribution remain separate checks. A camera test verifies 30, 60, 90 and 120 Hz sample times, interrupted zoom, skipped ticks and the reduced-motion endpoint. It does not establish a sustained hardware refresh rate. Undo applies to editable app state. External files, previous audio output and hardware actions are outside the history.
+
+## Learning and motion verification
+
+21 December 2026 · [Final candidate](https://github.com/budlion/bandroom-studio/tree/0dfb7ed157d02b3e4292dbcc4670f1cd35b476e5) · [Learning and motion candidate](https://github.com/budlion/bandroom-studio/tree/211589806d9d70a00c50422e45646234a79b9618) · [Comparison base](https://github.com/budlion/bandroom-studio/tree/653e520) · [Design review](https://github.com/budlion/bandroom-studio/issues/13)
+
+The Apple silicon test Mac ran macOS 27.3 and Xcode 27.2. Fixtures used disposable preferences and projects. The local checks built native arm64 macOS and iOS Simulator targets. The package identifiers are `3.2.0-dev.5` and `3.2.0-dev.6`. These unsigned builds are intended for testing.
+
+### Export memory and audio output
+
+Forty consecutive Stage exports of the 105-second Canon exposed increasing peak resident memory. A standalone test reproduced the growth by appending bytes to an empty buffer. The [fix](https://github.com/budlion/bandroom-studio/commit/0dfb7ed) reserves space for the 44-byte header and the complete PCM payload before writing. The separate Studio mastering path already allocated its output up front.
+
+| Peak RSS | Pass 1 | Pass 10 | Pass 20 | Pass 30 | Pass 40 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2115898 | 33.55 MiB | 114.69 MiB | 204.06 MiB | 292.66 MiB | 381.27 MiB |
+| 0dfb7ed | 31.81 MiB | 33.75 MiB | 33.75 MiB | 33.75 MiB | 33.75 MiB |
+
+The final peaks differed by 91.1% in this pair of runs. The 9,261,044-byte output had the same SHA-256 across both runs. The [regression case](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/Soak.swift) checks output consistency on every pass and limits peak growth after ten warmup passes to less than eight output buffers. Run `bash Tests/stress.sh --soak` on each revision. Compare the returned digest and memory series. The packaged apps also produced byte-identical mixes and track 0 stems for `--cli render --from canon` and `--cli render --from jade`, covering mono and stereo at 44.1 kHz.
+
+### Three musical tasks
+
+| Action | Expected result and evidence |
+| --- | --- |
+| Place a piano note in bar 1 | [Lesson tests](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/LearningCheck.swift) accept C4 at beat three and D4 halfway through it. Starts on beats one, two and four fail. Changing a source note or moving to another bar fails. Undo and redo refresh the current result. Historical credit is awarded once. |
+| Inspect a note after changing pages | [Editor tests](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/EditorCheck.swift) retain the key at the note onset even outside the current page. Inherited, absent and changed keys are distinct. The optional major, natural minor and pentatonic guides preserve the score, revision and redo history. E-flat remains editable outside A minor pentatonic and a single undo removes it. |
+| Play uneven quarter notes | [Practice tests](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/StudioCheck.swift) separate pitch success from interval feedback. At 80 BPM the 920 ms gap is 170 ms long. The next 750 ms gap is steady. Wrong pitches, demonstration events, repeated MIDI note-on messages, release, interruption and disconnect have separate cases. Practice does not write to the song. |
+
+Two defects emerged during cross-review. The key inspector had used the visible page for an offscreen selection. A repeated MIDI press could count a held key twice. Both corrections are in the tested source. An additional model sweep covered 20,400 inspector cases, including 16,260 selections outside the visible page.
+
+### Playback and motion
+
+The extra window and panel samples below used 2115898. The follow-up commit changes only the WAV writer, its test and documentation. Both revisions ran the transport layout test.
+
+At 1180 points the earlier transport shifted by up to 81 points and issued six document notifications as the percentage changed. [TransportCheck](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/TransportCheck.swift) measured six SwiftUI frames through 0%, 9%, 10%, 11%, 99%, 100%, elapsed time and a 12/16 bar. Every tested width had **zero displacement and zero document notifications from progress**. The English widths were 420, 1180 and 1700 points. The Chinese widths were 936, 990 and 2500 points. The counter resumed at 00:02.
+
+An optimized test window passed 92 checks. Space started a cold render and cancelled it after the counter reached 10%. The display returned to 00:00 without stale progress. The native title and the Studio controls held their positions. Escape closed five panels. Menu routing, keyboard undo and redo, the native scrollbar and 20 Strudel round trips passed. During the workspace loop, the 99th percentile callback interval was 150.97 ms and the longest was 191.67 ms. Other verification jobs ran concurrently, so use this as a responsiveness warning. The screenshot strip uses controlled percentages to compare identical positions. A separate log records the live render.
+
+The following samples cover the same three cycles of All tools, Learning center, Blueprint, Mixer and Notes, plus interrupted transitions. The original run used a native learning sheet. Subsequent runs used an in-window card. See [interaction cases](Interaction-Motion.md) and the [panel harness](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/PanelMotionCheck.swift).
+
+| Window callback interval | 653e520 | b7c5a5b | 2115898 during build | 2115898 after build |
+| --- | ---: | ---: | ---: | ---: |
+| Samples | 2,035 | 2,179 | 2,135 | 2,209 |
+| Median | 8.33 ms | 8.33 ms | 8.33 ms | 8.33 ms |
+| 99th percentile | 33.33 ms | 29.65 ms | 25.64 ms | 30.74 ms |
+| Longest | 395.17 ms | 149.99 ms | 201.53 ms | 141.68 ms |
+| Over 50 ms | 14 | 7 | 13 | 10 |
+| First learning open | 395.17 ms | 60.48 ms | 75.01 ms | 66.67 ms |
+| First blueprint open | 75.00 ms | 91.66 ms | 144.93 ms | 75.00 ms |
+
+Each column represents one run. Both candidate passes used the same executable. All 35 panel checks passed each time. A native sheet can interrupt callbacks to its parent window. The figures describe delivery of callbacks to that window. Displayed frames and audio latency need separate measurements. First opening costs varied with the workload. Cold panels and repeated workspace changes still need profiling.
+
+### Reproduction and results
+
+Run the following in a clean checkout of the tested revision. The last two commands require a logged-in Mac desktop.
+
+```sh
+BANDROOM_GATE_VERSION=3.2.0-dev.6 bash scripts/merge-gate.sh 653e520
+bash Tests/workspace-switch.sh --panels
+bash Tests/workspace-switch.sh
+```
+
+On 2115898, the local gate passed all eight stages in 1,174 seconds. The 96-track fixture contained 8,640 notes. Its 16.72 seconds of audio took 1.24 seconds to render in audio-only mode. The frozen-project test completed 16 renders. Both DSP runs on that version passed correctness checks. During parallel builds, 21 of 132,898 simulated blocks exceeded their time budget. The separate run recorded two over budget across the same number of blocks. Both occurred on the maximum workload with 256-frame buffers. These tests use no external audio interface.
+
+The final 0dfb7ed gate passed in 1,013 seconds. The same 96-track audio-only render took 1.39 seconds. The final DSP correctness run measured zero over-budget blocks out of 132,898. Scheduling numbers vary with load. They cannot establish a guarantee against dropouts. The [final workflow](https://github.com/budlion/bandroom-studio/actions/runs/50649945981) passed, including both iPhone Air Simulator tests, the Apple builds, downloaded archives and the merge gate.
+
+Screenshot review covered 43 lesson and editor captures, 65 layout and theme captures, six panels and three mobile states per build. All 65 theme images matched byte for byte. The changed editor captures were reviewed separately. The 1.3 beat label and empty third beat were visible. Scale captions distinguished a missing key from a subsequent D major declaration. English and Chinese timing feedback appeared above the keyboard in the tall layout. All three local archive checksums matched. The extracted Mac app required native arm64 execution. Its CLI capability and catalog results matched the earlier comparison.
+
+The [learning and motion workflow](https://github.com/budlion/bandroom-studio/actions/runs/50647149580) passed repository, simulator, palette, build, archive and download checks and the merge gate. Both [mobile UI tests](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/Mobile/StageLifecycle.swift) passed on an arm64 iPhone Air Simulator running iOS 26.5. The test enters Stage twice with real taps and checks its controls, rotates during recording, backgrounds and resumes the app, restores the bar and exercises search, advanced tools, Strudel and settings. In the reviewed screenshots, the stop control remained visible in landscape and Studio returned to bar 1. At accessibility text sizes, horizontal help text extends beyond the phone viewport. Test its discoverability with a screen reader.
+
+An [earlier attempt](https://github.com/budlion/bandroom-studio/actions/runs/50644140307) exposed Stage entry and audio startup failures. iOS now defers Stage audio setup until needed. The correction passed on [two](https://github.com/budlion/bandroom-studio/actions/runs/50646457450) [runs](https://github.com/budlion/bandroom-studio/actions/runs/50647149580). A separate dispatch failure came from comparing a multi-commit feature to its last parent. The documentation check now uses the common ancestor with the default branch for that workflow.
+
+### Remaining evidence
+
+Test touch targets, VoiceOver, large text and Reduce Motion on a physical iPad. Check first-note latency, pedal release, disconnects and reconnects with a MIDI keyboard and an audio interface. The classroom question remains open. Can a first-time player hear the change, repeat it without a hint and explain their choice? No learner study was conducted.
