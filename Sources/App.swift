@@ -26,9 +26,15 @@ import SwiftUI
 }
 struct BunlaApp: App {
   @StateObject var studio = Studio()
+  #if os(macOS)
+    @NSApplicationDelegateAdaptor(AudioTermination3.self) private var termination
+  #endif
   var body: some Scene {
     #if os(macOS)
-      Window("Bunla Studio", id: "studio") { Root3(s: studio).frame(minWidth: 410, minHeight: 395) }
+      Window("Bunla Studio", id: "studio") {
+        Root3(s: studio).frame(minWidth: 410, minHeight: 395)
+          .environment(\.audioTermination3, termination)
+      }
         .defaultSize(width: 1380, height: 900)
         .commands { StudioMenus3(); EditCommands3() }
       Settings { StudioPreferences3(s: studio) }

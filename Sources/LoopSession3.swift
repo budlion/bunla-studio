@@ -75,7 +75,10 @@ extension Desk3 {
   init() {}
   #if BANDROOM_TESTING
     private var overrideURL: URL?
-    init(testPresetURL: URL) {
+    init(testPresetURL: URL, phase: Phase = .idle, takes: [LoopTake3] = [], selection: PhraseSelection3? = nil) {
+      self.phase = phase
+      self.takes = takes
+      self.selection = selection
       overrideURL = testPresetURL
       ownsWorkspace = true
     }
@@ -336,7 +339,7 @@ extension Desk3 {
     workspace = nil
     ownsWorkspace = false
   }
-  func discard() { takes = []; selection = nil }
+  func discard() { takes = []; selection = nil; message = "" }
   func insert(_ desk: Desk3) -> Bool {
     guard let selection else { return false }
     do { try desk.insertRoutes(takes, selection: selection); discard(); return true }
@@ -347,9 +350,13 @@ extension Desk3 {
     panel.allowedContentTypes = [.wav]
     panel.nameFieldStringValue = take.name + ".wav"
     if panel.runModal() == .OK, let url = panel.url {
-      do { try take.wav.write(to: url, options: .atomic); message = url.lastPathComponent }
+      do { try export(take, to: url) }
       catch { message = error.localizedDescription }
     }
+  }
+  func export(_ take: LoopTake3, to url: URL) throws {
+    try take.wav.write(to: url, options: .atomic)
+    message = url.lastPathComponent
   }
 }
 #endif
