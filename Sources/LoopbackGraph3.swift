@@ -25,14 +25,58 @@ struct LoopBus3: Codable, Equatable, Identifiable {
   var record = true
 }
 
+struct LoopSourceMix3: Codable, Equatable {
+  var gainDB = 0.0
+  var muted = false
+}
+
 struct LoopGraph3: Codable, Equatable {
   var device = ""
   var output = ""
   var buses = [LoopBus3(name: "Mix")]
   var cables: [LoopCable3] = []
+  // Optional so older presets keep their original sound. Store overrides only.
+  private(set) var sourceMix: [LoopSource3: LoopSourceMix3]?
+
+  var connectedSources: [LoopSource3] {
+    var seen = Set<LoopSource3>()
+    return cables.compactMap {
+      let key = $0.source.mixKey
+      return seen.insert(key).inserted ? key : nil
+    }
+  }
+  func mix(for source: LoopSource3) -> LoopSourceMix3 {
+    sourceMix?[source.mixKey] ?? LoopSourceMix3()
+  }
+  mutating func setMix(_ mix: LoopSourceMix3, for source: LoopSource3) {
+    let key = source.mixKey
+    if mix == LoopSourceMix3() {
+      sourceMix?.removeValue(forKey: key)
+      if sourceMix?.isEmpty == true { sourceMix = nil }
+    } else {
+      if sourceMix == nil { sourceMix = [:] }
+      sourceMix?[key] = mix
+    }
+  }
+  var validSourceMix: Bool {
+    guard let sourceMix else { return true }
+    return sourceMix.count <= 96 && sourceMix.allSatisfy {
+      $0.key == $0.key.mixKey && (-60...12).contains($0.value.gainDB)
+    }
+  }
+  mutating func copySourceMix(from graph: Self) { sourceMix = graph.sourceMix }
 }
 
 extension LoopSource3 {
+  /// App/system stereo is one source, including a right-only connection.
+  /// Interface inputs can carry unrelated instruments and stay independent.
+  var mixKey: Self {
+    switch self {
+    case .application(let id, _): return .application(id, 0)
+    case .system: return .system(0)
+    case .input: return self
+    }
+  }
   var app: String? {
     if case .application(let id, _) = self { return id }
     return nil
@@ -72,6 +116,10 @@ struct LoopPatch3: Codable, Equatable {
       graph.device.utf8.count <= 1024, graph.output.utf8.count <= 1024,
       graph.buses.allSatisfy({ (-60...12).contains($0.gainDB) && !$0.name.isEmpty && $0.name.utf8.count <= 100 })
     else { throw invalid }
+    let groups = Set(sources.map(\.mixKey))
+    guard graph.validSourceMix, graph.sourceMix?.keys.allSatisfy(groups.contains) != false else {
+      throw invalid
+    }
     for source in sources {
       switch source {
       case .input(let c): guard (0..<96).contains(c) else { throw invalid }
@@ -127,6 +175,9 @@ struct LoopPatch3: Codable, Equatable {
   mutating func remove(_ source: LoopSource3) {
     sources.removeAll { $0 == source }
     graph.cables.removeAll { $0.source == source }
+    if !sources.contains(where: { $0.mixKey == source.mixKey }) {
+      graph.setMix(LoopSourceMix3(), for: source)
+    }
   }
   mutating func removeBus(_ id: UUID) {
     guard graph.buses.count > 1 else { return }
@@ -135,6 +186,7 @@ struct LoopPatch3: Codable, Equatable {
   }
   func topologyMatches(_ next: Self) -> Bool {
     var other = next
+    other.graph.copySourceMix(from: graph)
     for i in other.graph.cables.indices where i < graph.cables.count {
       other.graph.cables[i].pan = graph.cables[i].pan
       other.graph.cables[i].gainDB = graph.cables[i].gainDB
@@ -153,8 +205,16 @@ struct LoopEdits3 {
   private var history = CommandHistory3<LoopPatch3, String>(equivalent: ==)
   var canUndo: Bool { history.undoAction != nil }
   var canRedo: Bool { history.redoAction != nil }
+  func canStep(_ forward: Bool, live: Bool) -> Bool {
+    guard let destination = history.next(forward: forward) else { return false }
+    return !live || patch.topologyMatches(destination)
+  }
   mutating func drag(_ active: Bool) {
-    if active { history.begin() } else { history.end() }
+    if active {
+      if !history.isGrouping { history.begin() }
+    } else {
+      history.finish()
+    }
   }
   mutating func edit(_ next: LoopPatch3, live: Bool) throws {
     try next.validate()

@@ -120,8 +120,65 @@ struct LoopRoutingCheck3 {
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: folder) }
+    try sourceMix(patch, folder: folder, check)
     try presets(patch, folder: folder, check)
     try insert(folder: folder, check)
+  }
+
+  @MainActor private static func sourceMix(
+    _ patch: LoopPatch3, folder: URL, _ check: (Bool, String) throws -> Void
+  ) throws {
+    let left = patch.sources[1], right = patch.sources[2]
+    let legacy = try JSONEncoder().encode(patch)
+    let restored = try JSONDecoder().decode(LoopPatch3.self, from: legacy)
+    try check(!String(decoding: legacy, as: UTF8.self).contains("sourceMix")
+      && restored.graph.mix(for: left) == LoopSourceMix3(),
+      "Older patches without source controls open at unity")
+    var edits = LoopEdits3()
+    try edits.edit(restored, live: false)
+    try check(!edits.canStep(false, live: true), "Live undo is disabled at a wiring boundary")
+    edits.drag(true)
+    for db in 1...8 {
+      var next = edits.patch
+      next.graph.setMix(LoopSourceMix3(gainDB: -Double(db)), for: right)
+      try edits.edit(next, live: true)
+    }
+    edits.drag(false)
+    let adjusted = edits.patch
+    try check(adjusted.graph.mix(for: left).gainDB == -8 && adjusted.graph.cables == patch.graph.cables
+      && adjusted.graph.connectedSources == [.input(1), left], "One app control leaves the cable mix intact")
+    try edits.step(false, live: true)
+    try check(edits.patch == restored && edits.canStep(true, live: true),
+      "One live undo restores every stereo route after a drag")
+    try edits.step(true, live: true)
+    try check(edits.patch == adjusted, "One live redo restores the grouped level")
+    var removed = adjusted
+    removed.remove(left)
+    try check(removed.graph.mix(for: right).gainDB == -8, "A right-only app keeps its source control")
+    removed.remove(right)
+    try removed.validate()
+    try check(removed.graph.sourceMix == nil, "Removing the last app port clears its source control")
+    var bad = adjusted
+    bad.graph.setMix(LoopSourceMix3(gainDB: .nan), for: left)
+    try check((try? bad.validate()) == nil, "Nonfinite source gain is rejected")
+    bad.graph.setMix(LoopSourceMix3(gainDB: -1), for: left)
+    bad.graph.setMix(LoopSourceMix3(muted: true), for: .system(0))
+    try check((try? bad.validate()) == nil, "A stale source control cannot target a missing port")
+    let file = folder.appending(path: "Source-controls.json")
+    let session = LoopSession3(testPresetURL: file)
+    session.edit { $0 = adjusted }
+    session.editSource(right) { $0.muted = true }
+    let muted = session.edits.patch
+    session.savePreset("Reference")
+    session.history(false)
+    try check(session.edits.patch == adjusted, "Source mute is a separate undo action")
+    session.loadPreset("Reference")
+    try check(session.edits.patch == muted && session.graph.mix(for: left).muted && !session.protectsTake,
+      "Saved stereo source mute and gain return without starting a session")
+    session.close()
+    session.editSource(right) { $0.muted = false }
+    try check(!session.canMix && !session.ownsWorkspace && session.edits.patch == muted,
+      "The menu cannot edit a closed workspace")
   }
 
   @MainActor private static func presets(
