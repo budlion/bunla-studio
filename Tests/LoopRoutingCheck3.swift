@@ -1,0 +1,202 @@
+#if os(macOS)
+import Foundation
+
+/// Local fixtures only. Never open a workspace, enumerate devices or start audio.
+struct LoopRoutingCheck3 {
+  @MainActor static func run(_ check: (Bool, String) throws -> Void) throws {
+    let input = AudioPort3(id: "interface", name: "Fixture in", channels: 2)
+    let out = AudioPort3(id: "headphones", name: "Fixture out", channels: 2)
+    let mono = AudioPort3(id: "mono", name: "Mono out", channels: 1)
+    let app = "test.bandroom.reference"
+    let mic = LoopSource3.input(1)
+    let left = LoopSource3.application(app, 0)
+    let right = LoopSource3.application(app, 1)
+    var patch = LoopPatch3()
+    let id = patch.graph.buses[0].id
+    patch.graph.device = input.id
+    patch.graph.output = out.id
+    patch.graph.buses[0].monitor = true
+    func ready(_ p: LoopPatch3, available: Set<String> = []) -> Bool {
+      (try? p.ready(inputs: [input], outputs: [input, out, mono], available: available)) != nil
+    }
+    try check(!ready(patch), "An empty routing board cannot start")
+    patch.connect(mic, to: id)
+    patch.connect(mic, to: id)
+    try check(ready(patch) && patch.sources == [mic] && patch.graph.cables.count == 1,
+      "Connecting one named hardware channel twice is idempotent")
+    var bad = patch
+    bad.graph.output = input.id
+    try check(!ready(bad), "Shared input and monitor devices cannot feed back")
+    bad.graph.output = mono.id
+    try check(!ready(bad), "Monitoring requires an available stereo output")
+    bad.graph.buses[0].monitor = false
+    try check(ready(bad), "Record-only patches do not require a monitor device")
+    bad.graph.buses[0].record = false
+    try check(!ready(bad), "At least one destination must be active")
+    bad = patch
+    bad.graph.device = "missing"
+    try check(!ready(bad), "A missing input cannot fall back to a default device")
+    bad = patch
+    bad.connect(.input(2), to: id)
+    try check(!ready(bad), "A third channel cannot be taken from a two-channel device")
+    bad = patch
+    bad.graph.buses.append(LoopBus3(name: "Unwired"))
+    try check(!ready(bad), "Every active bus must have an incoming cable")
+    bad.connect(mic, to: bad.graph.buses[1].id)
+    try check(ready(bad), "A single source may feed two buses")
+    bad.removeBus(bad.graph.buses[1].id)
+    bad.removeBus(id)
+    try check(bad == patch, "Removing a bus removes its cables and protects the last bus")
+
+    patch.connect(left, to: id)
+    patch.connect(right, to: id)
+    try check(!ready(patch) && ready(patch, available: [app]) && patch.apps == [app]
+      && patch.graph.cables.map(\.pan) == [0, -1, 1],
+      "App scope requires the selected app and preserves stereo pan beside hardware")
+    bad = patch
+    bad.connect(.system(0), to: id)
+    try check((try? bad.validate()) == nil, "A preset cannot combine whole-system and per-app scopes")
+    bad.remove(left)
+    bad.remove(right)
+    try check(ready(bad) && bad.wholeSystem && bad.apps.isEmpty, "System audio can accompany hardware")
+    bad = patch
+    bad.sources.append(.application("unused.reference", 0))
+    try check(ready(bad, available: [app]) && bad.apps == [app],
+      "An unpatched app requests no capture scope")
+    bad = patch
+    for i in 0..<8 { bad.connect(.application("test.extra.\(i)", 0), to: id) }
+    try check((try? bad.validate()) == nil, "Reject more than eight application streams")
+    func invalid(_ change: (inout LoopPatch3) -> Void) -> Bool {
+      var p = patch
+      change(&p)
+      return (try? p.validate()) == nil
+    }
+    try check(invalid { $0.graph.cables.append(LoopCable3(source: mic, bus: id)) }
+      && invalid { $0.graph.cables[1].id = $0.graph.cables[0].id }
+      && invalid { $0.sources.append(mic) }
+      && invalid { $0.graph.buses.append($0.graph.buses[0]) },
+      "Reject duplicate endpoints, cable IDs, sources and bus IDs")
+    try check(invalid { $0.graph.cables[0] = LoopCable3(source: .input(1), bus: UUID()) } && invalid { $0.sources.removeFirst() }
+      && invalid { $0.graph.cables[0].pan = .nan } && invalid { $0.graph.buses[0].gainDB = 13 }
+      && invalid { $0.sources.append(.system(2)) }
+      && invalid { $0.sources.append(.application("studio.rebuilt.bandroom3", 0)) }
+      && invalid { $0.sources.append(.application("studio.rebuilt.bandroom3.audio", 1)) },
+      "Reject dangling connections, invalid gain, pan, channels and self capture")
+
+    var changes = LoopEdits3()
+    let empty = changes.patch
+    try changes.edit(patch, live: false)
+    changes.drag(true)
+    var mix = patch
+    for step in 1...12 {
+      mix.graph.cables[0].gainDB = -Double(step)
+      mix.graph.cables[0].pan = Double(step) / 12
+      try changes.edit(mix, live: true)
+    }
+    changes.drag(false)
+    try changes.step(false, live: true)
+    try check(changes.patch == patch && changes.canRedo, "A continuous live drag undoes in one step")
+    changes.drag(true)
+    try changes.edit(mix, live: true)
+    try changes.edit(patch, live: true)
+    changes.drag(false)
+    try changes.edit(patch, live: true)
+    try check(changes.canRedo && (try? changes.step(false, live: true)) == nil
+      && changes.patch == patch && changes.canUndo && changes.canRedo,
+      "An unchanged drag and a blocked live topology undo preserve the redo branch")
+    try changes.step(true, live: true)
+    try check(changes.patch == mix, "Live redo restores all fader and pan changes")
+    var rewired = mix
+    rewired.remove(right)
+    try check((try? changes.edit(rewired, live: true)) == nil && changes.patch == mix,
+      "A live edit cannot disconnect a feed")
+    try changes.step(false, live: false)
+    try changes.step(false, live: false)
+    try check(changes.patch == empty && (try? changes.step(true, live: true)) == nil
+      && changes.canRedo, "A live topology redo is blocked without consuming history")
+    try changes.step(true, live: false)
+    try check(changes.patch == patch, "Stopped redo restores wiring without starting audio")
+
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try presets(patch, folder: folder, check)
+    try insert(folder: folder, check)
+  }
+
+  @MainActor private static func presets(
+    _ patch: LoopPatch3, folder: URL, _ check: (Bool, String) throws -> Void
+  ) throws {
+    let file = folder.appending(path: "Test-presets.json")
+    let first = LoopSession3(testPresetURL: file)
+    first.edit { $0 = patch }
+    first.savePreset("  Lesson  ")
+    let saved = try Data(contentsOf: file)
+    first.edit { $0.graph.buses[0].name = "Modified" }
+    first.savePreset("Lesson")
+    try check(first.presetNames == ["Lesson"] && !first.message.isEmpty
+      && (try? Data(contentsOf: file)) == saved, "Duplicate preset names preserve saved data")
+    let session = LoopSession3(testPresetURL: file)
+    let before = session.edits.patch
+    session.loadPreset("Lesson")
+    try check(session.edits.patch == patch && !session.locked && session.inputs.isEmpty
+      && session.outputs.isEmpty && session.apps.isEmpty && session.takes.isEmpty,
+      "Loading a saved preset restores routing without opening devices or apps")
+    session.history(false)
+    try check(session.edits.patch == before && session.edits.canRedo, "Preset load is one undo step")
+    var invalid = patch
+    invalid.graph.cables[0] = LoopCable3(source: .input(1), bus: UUID())
+    try JSONEncoder().encode(["Broken": invalid]).write(to: file, options: .atomic)
+    session.loadPreset("Broken")
+    try check(!session.message.isEmpty && session.edits.patch == before && session.edits.canRedo,
+      "Invalid stored wiring preserves the current graph and redo")
+    session.history(true)
+    try check(session.edits.patch == patch && !session.locked, "Redo uses saved state without rereading the preset")
+    session.removePreset("Broken")
+    let bank = try JSONDecoder().decode([String: LoopPatch3].self, from: Data(contentsOf: file))
+    try check(bank.isEmpty && session.edits.patch == patch, "Removing a preset leaves the active graph intact")
+  }
+
+  @MainActor private static func insert(folder: URL, _ check: (Bool, String) throws -> Void) throws {
+    var score = Opus()
+    score.parts[0].solo = true
+    let desk = Desk3(exercise: try score.checked())
+    desk.at = 1.25
+    let before = desk.score
+    let selection = PhraseSelection3(desk)
+    let takes = ["Dry", "Reference"].enumerated().map { i, name in
+      var wav = Bounce3.wavHeader(frames: 4800, rate: 48000, bits: 16)
+      wav.append(Data(repeating: UInt8(i + 1), count: 4800 * 4))
+      return LoopTake3(name: name, wav: wav, duration: 0.1)
+    }
+    let tooLong = LoopTake3(name: "Too long", wav: takes[0].wav, duration: 901)
+    try check((try? desk.insertRoutes([], selection: selection)) == nil
+      && (try? desk.insertRoutes([takes[0], tooLong], selection: selection)) == nil
+      && desk.revision == selection.revision && !desk.canUndo,
+      "Empty and partially invalid takes install nothing")
+    desk.at += 1
+    try check((try? desk.insertRoutes(takes, selection: selection)) == nil && desk.score == before,
+      "A moved cursor invalidates the pending destination")
+    desk.at = selection.at
+    try desk.insertRoutes(takes, selection: selection)
+    let after = desk.score
+    let parts = Array(after.parts.dropFirst(before.parts.count))
+    try check(parts.count == takes.count && parts.map(\.name) == takes.map(\.name)
+      && parts.allSatisfy { $0.solo && $0.instrument == 4 && $0.clips.count == 1 }
+      && parts.flatMap(\.clips).map(\.audio) == takes.map(\.wav)
+      && parts.flatMap(\.clips).allSatisfy { $0.start == selection.at && $0.duration == 0.1 }
+      && desk.focus == parts.first?.id, "Insert two aligned solo-aware audio tracks with exact WAV bytes")
+    let file = folder.appending(path: "Fixture.json")
+    try after.data3().write(to: file, options: .atomic)
+    let read = try Opus.read(Files3.read(file))
+    try check(read == after, "Routed audio survives project save and reload")
+    desk.history(false)
+    try check(desk.score == before && !desk.canUndo && desk.canRedo,
+      "One undo removes both inserted tracks")
+    try check((try? desk.insertRoutes(takes, selection: selection)) == nil
+      && desk.score == before && desk.canRedo, "Stale selection cannot overwrite the redo branch")
+    desk.history(true)
+    try check(desk.score == after && !desk.canRedo, "Redo restores original audio without recording")
+  }
+}
+#endif

@@ -215,6 +215,18 @@ Choose **Record → Audio**. Choose **Mic** for a shotgun mic connected by USB o
 
 Detection runs locally on selections of at least 80 ms. The stronger stereo channel is analyzed. Use a solo between E1 and E7, with minimal distortion, echo or accompaniment. This mode estimates pitch, timing and velocity. It does not separate chords, infer fingerings or produce exact notation for every ornament. A sustained note may need joining. If no stable notes are found, select a shorter, clearer phrase.
 
+## Patch an app and an interface on Mac
+
+Open **Record → Audio → Loopback** in Studio, or launch the separate **Bandroom Audio** preview. Only one routing window and one active capture session can own audio per Mac login. Close the other window and retry if it is in use. Standalone mode opens without an arrangement and includes a small menu bar mixer.
+
+1. Select the interface. **Add input** lists its reported channels. Pick the driver return by its name. A device without a return cannot supply one here. **Add app** lists running applications. Connect a chosen app or **System audio**, which can include alerts and calls. The latter and individual apps are mutually exclusive. Review every connected source, including muted ones, before starting.
+2. The first connection goes to Mix. Add another stereo bus for a separate stem. Drag a port to a destination, or select the two ends in order. Select a cable to change gain or pan. Its menu can disconnect the cable, reset it or remove its source. **Quick mix** shows one row per connection. Left and right start hard-panned. The wiring and quick controls change the same patch.
+3. Choose **Record** on each bus you want to keep. For a headphone return choose a separate stereo output and turn on **Monitor**. A shared input and monitor device is refused to reduce feedback risk. Leave software monitoring off for live playing. It adds an 80 ms alignment buffer. Check any external routing for additional feedback paths.
+4. **Start** requests only the applicable permissions. Allow the microphone for physical inputs and Screen & System Audio Recording for apps. A macOS relaunch may be required. Only audio is retained. Monitor levels, gain, mute and pan while running. Stop to rewire. Undo and redo stay local to the patch. Saving or loading a named preset never starts capture.
+5. Choose **Stop**. Export the 48 kHz stereo WAV for each bus, or **Add to project** to insert all takes at the cursor in a single edit. Clear the takes before closing the standalone window. No recorded file is created for a monitor-only bus. The limit is eight buses, 128 connections and 96 MiB of audio per session, further limited by project room and the timeline.
+
+This Mac preview mixes a captured copy. It leaves the original application's playback and volume intact. It does not install a virtual audio device. On iPhone and iPad, use **Record → Audio** with the current input route. App capture and the standalone mixer are Mac-only.
+
 ## Connect an audio interface or MIDI keyboard
 
 1. On Mac, choose **Master → Audio output** on the production desk. Select the interface or keep the system default. This changes the app's stereo output without rewriting the system default. On iPhone and iPad, audio output follows the system route.

@@ -1,0 +1,75 @@
+#!/bin/bash
+# Repackage a trusted, unsigned Mac release built with the BandroomAudioOnly entry.
+# No launch, signing, sample banks or changes to the source bundle.
+set -euo pipefail
+unset CDPATH
+if [[ $# != 2 || -z $1 || -z $2 ]]; then
+  echo "Usage: bash scripts/audio-companion.sh SOURCE_BANDROOM_APP DESTINATION_AUDIO_APP" >&2
+  exit 2
+fi
+repo=$(cd "$(dirname "$0")/.." && pwd -P)
+python3 -I - "$repo" "$1" "$2" <<'PY'
+import os
+from pathlib import Path
+import plistlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+repo, source, target = map(Path, sys.argv[1:])
+if source.suffix != ".app" or target.suffix != ".app":
+    sys.exit("Both paths must end in .app")
+if target.exists() or target.is_symlink():
+    sys.exit(f"Destination already exists: {target}")
+source = source.resolve(strict=True)
+target = target.parent.resolve() / target.name
+if source in target.parents:
+    sys.exit("Choose a destination outside the source app")
+
+contents = source / "Contents"
+resources = contents / "Resources"
+binary = contents / "MacOS/Bandroom"
+info = contents / "Info.plist"
+for item in (contents, resources, binary.parent, binary, info):
+    if item.is_symlink() or not item.exists():
+        sys.exit(f"Missing or linked bundle component: {item}")
+if not binary.is_file() or not os.access(binary, os.X_OK):
+    sys.exit("Expected an executable Contents/MacOS/Bandroom")
+if (contents / "_CodeSignature").exists() or (binary.parent / "Bandroom.debug.dylib").exists():
+    sys.exit("Use an unsigned Release build without a debug loader")
+
+meta = plistlib.loads(info.read_bytes())
+if (meta.get("CFBundleIdentifier") != "studio.rebuilt.bandroom3"
+        or meta.get("CFBundleExecutable") != "Bandroom"
+        or meta.get("CFBundlePackageType") != "APPL"):
+    sys.exit("Expected the Bandroom Mac app bundle")
+icons = [p for p in resources.iterdir() if p.name == "Assets.car" or p.suffix == ".icns"]
+if not icons or any(p.is_symlink() or not p.is_file() or not p.stat().st_size for p in icons):
+    sys.exit("Expected regular, nonempty Mac icon resources")
+icon = meta.get("CFBundleIconFile")
+if icon and not any(p.name == icon or p.name == f"{icon}.icns" for p in icons):
+    sys.exit("The declared app icon is missing")
+meta.update(BandroomAudioOnly=True, CFBundleIdentifier="studio.rebuilt.bandroom3.audio",
+            CFBundleName="Bandroom Audio", CFBundleDisplayName="Bandroom Audio")
+
+# Stage on the destination volume. Reserve the final name exclusively only after
+# all copies and checks succeed, including when another build wins the race.
+target.parent.mkdir(parents=True, exist_ok=True)
+with tempfile.TemporaryDirectory(prefix=".bandroom-audio-", dir=target.parent) as tmp:
+    staged = Path(tmp) / "Contents"
+    (staged / "MacOS").mkdir(parents=True)
+    (staged / "Resources").mkdir()
+    shutil.copy(binary, staged / "MacOS/Bandroom")
+    for path in icons:
+        shutil.copy(path, staged / "Resources" / path.name)
+    (staged / "Info.plist").write_bytes(plistlib.dumps(meta, fmt=plistlib.FMT_BINARY))
+    subprocess.run(["bash", repo / "Tests/native-mac.sh", tmp], check=True)
+    target.mkdir()
+    try:
+        staged.rename(target / "Contents")
+    except OSError:
+        target.rmdir()
+        raise
+print(f"Created unsigned Bandroom Audio at {target}")
+PY

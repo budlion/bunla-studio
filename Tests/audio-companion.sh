@@ -1,0 +1,69 @@
+#!/bin/bash
+# Exercise packaging with a tiny, never-launched Mach-O fixture and generated resources.
+set -euo pipefail
+unset CDPATH
+repo=$(cd "$(dirname "$0")/.." && pwd -P)
+bash "$repo/Tests/native-mac.sh"
+scratch=$(cd "$(getconf DARWIN_USER_TEMP_DIR)" && mktemp -d "$PWD/bandroom-audio-test.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+cd "$scratch"
+src="Mac Build/Bandroom.app"
+dst="Audio Build/Bandroom Audio.app"
+contents="$src/Contents"
+mkdir -p "$contents/MacOS" "$contents/Resources"
+xcrun clang -arch arm64 -Wl,-no_adhoc_codesign -x c - -o "$contents/MacOS/Bandroom" <<'C'
+int main(void) { return 77; }
+C
+cat > "$contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleExecutable</key><string>Bandroom</string>
+  <key>CFBundleIdentifier</key><string>studio.rebuilt.bandroom3</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleVersion</key><string>123</string>
+  <key>LSRequiresNativeExecution</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>Test mic</string>
+</dict></plist>
+PLIST
+for name in AppIcon.icns Assets.car Ensemble.dat Sample.wav; do
+  printf '%s\n' "$name" > "$contents/Resources/$name"
+done
+cp "$contents/Info.plist" original.plist
+helper="$repo/scripts/audio-companion.sh"
+bash "$helper" "$src" "$dst"
+out="$dst/Contents"
+cmp "$contents/MacOS/Bandroom" "$out/MacOS/Bandroom"
+[[ -x "$out/MacOS/Bandroom" && ! -e "$out/_CodeSignature" ]]
+for name in AppIcon.icns Assets.car; do
+  cmp "$contents/Resources/$name" "$out/Resources/$name"
+done
+[[ $(find "$out/Resources" -type f | wc -l) -eq 2 ]]
+plist="$out/Info.plist"
+[[ $(plutil -extract BandroomAudioOnly raw -expect bool "$plist") == true ]]
+[[ $(plutil -extract CFBundleIdentifier raw "$plist") == studio.rebuilt.bandroom3.audio ]]
+[[ $(plutil -extract CFBundleExecutable raw "$plist") == Bandroom ]]
+for key in CFBundleDisplayName CFBundleName; do
+  [[ $(plutil -extract "$key" raw "$plist") == "Bandroom Audio" ]]
+done
+[[ $(plutil -extract CFBundleVersion raw "$plist") == 123 ]]
+[[ $(plutil -extract NSMicrophoneUsageDescription raw "$plist") == "Test mic" ]]
+refuse() {
+  if bash "$helper" "$src" "$1" > rejected.log 2>&1; then
+    echo "Unexpected success for $1" >&2
+    exit 1
+  fi
+}
+touch "$out/keep"
+refuse "$dst"
+[[ -f "$out/keep" ]]
+refuse "$contents/Nested.app"
+[[ ! -e "$contents/Nested.app" ]]
+ln -s missing.app link.app
+refuse link.app
+[[ -L link.app && ! -e missing.app ]]
+mkdir "$contents/_CodeSignature"
+refuse signed.app
+[[ ! -e signed.app ]]
+cmp original.plist "$contents/Info.plist"
+echo "PASS standalone identity, executable, icon-only resources, privacy keys and overwrite protection"

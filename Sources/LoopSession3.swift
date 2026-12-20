@@ -1,0 +1,331 @@
+#if os(macOS)
+import AVFoundation
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct LoopTake3: Identifiable {
+  let id = UUID()
+  let name: String
+  let wav: Data
+  let duration: Double
+}
+
+extension Desk3 {
+  func insertRoutes(_ takes: [LoopTake3], selection: PhraseSelection3) throws {
+    try selection.validate(self)
+    guard !takes.isEmpty, !isGrouping, progress == nil else { throw Failure.invalid }
+    var next = score
+    let remaining = next.clock.duration - next.clock.seconds(selection.at)
+    let solo = next.parts.contains(where: \.solo)
+    for take in takes {
+      guard take.duration > 0 && take.duration <= remaining + 1.0 / 48000 else {
+        throw OpusError(tr("请在工程末尾增加小节。", "Add more bars at the end of the project."))
+      }
+      var part = Part3(name: take.name, instrument: 4)
+      part.solo = solo
+      part.sendA = 0
+      part.clips = [Clip3(name: take.name, audio: take.wav, start: selection.at, duration: take.duration)]
+      next.parts.append(part)
+    }
+    let first = next.parts[score.parts.count].id
+    install(try next.checked(), action: .recording)
+    guard score == next else { throw OpusError(error) }
+    focus = first
+    tab = 4
+  }
+}
+
+/// Only the control actor touches adapters. Audio callback queues see the
+/// bounded mixer, never the document, history, preferences or UI.
+@MainActor final class LoopSession3: ObservableObject {
+  enum Phase { case idle, starting, running, stopping }
+  @Published private(set) var phase = Phase.idle
+  @Published private(set) var ownsWorkspace = false
+  @Published private(set) var inputs = [AudioPort3]()
+  @Published private(set) var outputs = [AudioPort3]()
+  @Published private(set) var apps = [(id: String, name: String)]()
+  @Published private(set) var edits = LoopEdits3()
+  @Published private(set) var levels = [Float]()
+  @Published private(set) var elapsed = 0.0
+  @Published private(set) var takes = [LoopTake3]()
+  @Published var message = ""
+  @Published var selected: UUID?
+  @Published var presetNames = [String]()
+  private var lease, workspace: CaptureLease3?
+  private var mixer: LoopMixer3?
+  private let hardware = LoopHardware3()
+  private var streams = [AppAudioCapture3]()
+  private var starting, polling: Task<Void, Never>?
+  private var closing = false
+  private var selection: PhraseSelection3?
+  private var scan = UUID()
+  var graph: LoopGraph3 { edits.patch.graph }
+  var locked: Bool { phase != .idle }
+  var live: Bool { phase == .running }
+  var readyToEdit: Bool { ownsWorkspace && !locked && takes.isEmpty }
+  var canMix: Bool { ownsWorkspace && (live || readyToEdit) }
+  var target: EditTarget3 {
+    EditTarget3(undoTitle: tr("撤销路由调整", "Undo routing edit"),
+      redoTitle: tr("重做路由调整", "Redo routing edit"),
+      canUndo: canMix && edits.canUndo, canRedo: canMix && edits.canRedo,
+      step: { [weak self] in self?.history($0) })
+  }
+  init() {}
+  #if BANDROOM_TESTING
+    private var overrideURL: URL?
+    init(testPresetURL: URL) {
+      overrideURL = testPresetURL
+      ownsWorkspace = true
+    }
+  #endif
+  private var presetURL: URL {
+    #if BANDROOM_TESTING
+      if let overrideURL { return overrideURL }
+    #endif
+    return URL.applicationSupportDirectory.appending(path: "Bandroom Audio/Patches.json")
+  }
+  private func presets() throws -> [String: LoopPatch3] {
+    if !FileManager.default.fileExists(atPath: presetURL.path(percentEncoded: false)) { return [:] }
+    let data = try Data(contentsOf: presetURL, options: .mappedIfSafe)
+    guard data.count <= 4 * 1024 * 1024 else { throw Failure.invalid }
+    return try JSONDecoder().decode([String: LoopPatch3].self, from: data)
+  }
+  func savePreset(_ name: String) {
+    guard readyToEdit else { return }
+    do {
+      let key = name.trimmingCharacters(in: .whitespacesAndNewlines)
+      var bank = try presets()
+      guard !key.isEmpty, key.utf8.count <= 100, bank[key] == nil, bank.count < 32 else {
+        throw OpusError(tr("名称重复或预设已满。最多 32 个。", "Use a new name. Up to 32 presets are allowed."))
+      }
+      bank[key] = edits.patch
+      try write(bank)
+    } catch { message = error.localizedDescription }
+  }
+  func removePreset(_ name: String) {
+    guard readyToEdit else { return }
+    do {
+      var bank = try presets()
+      bank.removeValue(forKey: name)
+      try write(bank)
+    } catch { message = error.localizedDescription }
+  }
+  private func write(_ bank: [String: LoopPatch3]) throws {
+    let file = presetURL
+    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let data = try JSONEncoder().encode(bank)
+    guard data.count <= 4 * 1024 * 1024 else { throw Failure.invalid }
+    try data.write(to: file, options: .atomic)
+    presetNames = bank.keys.sorted()
+    message = ""
+  }
+  func loadPreset(_ name: String) {
+    guard readyToEdit else { return }
+    do {
+      guard let saved = try presets()[name] else { throw Failure.invalid }
+      try edits.edit(saved, live: false)
+      selected = nil
+      message = tr("请核对声音来源和监听设备，再手动启动。", "Check sources and monitoring before starting.")
+    } catch { message = error.localizedDescription }
+  }
+  func open() {
+    guard !locked else { return }
+    closing = false
+    do {
+      if workspace == nil { workspace = try CaptureLease3(workspace: true, english: StudioLanguage.shared.english) }
+      ownsWorkspace = true
+      message = ""
+      refresh()
+      presetNames = try presets().keys.sorted()
+    } catch { message = error.localizedDescription }
+  }
+  func refresh() {
+    guard readyToEdit else { return }
+    let token = UUID()
+    scan = token
+    Task {
+      let ports = await Task.detached { (AudioPort3.list(), AudioPort3.list(outputs: true)) }.value
+      guard scan == token && readyToEdit else { return }
+      (inputs, outputs) = ports
+    }
+  }
+  func listApps() {
+    guard readyToEdit else { return }
+    apps = AppAudioCapture3.apps().filter { !$0.id.hasPrefix("studio.rebuilt.bandroom3") }
+    if apps.isEmpty { message = tr("请先打开音源应用。", "Open the source app first.") }
+  }
+  func label(_ source: LoopSource3) -> String {
+    switch source {
+    case .input(let c):
+      let labels = inputs.first(where: { $0.id == graph.device })?.labels ?? []
+      return "IN \(c+1)" + (labels.indices.contains(c) && !labels[c].isEmpty ? " · " + labels[c] : "")
+    case .system(let c): return tr("系统声音", "System audio") + (c == 0 ? " · L" : " · R")
+    case .application(let id, let c):
+      return (apps.first(where: { $0.id == id })?.name ?? id) + (c == 0 ? " · L" : " · R")
+    }
+  }
+  func edit(_ change: (inout LoopPatch3) -> Void) {
+    guard canMix else { return }
+    var next = edits.patch
+    change(&next)
+    do { try edits.edit(next, live: live); changed() } catch { message = error.localizedDescription }
+  }
+  private func changed() {
+    if !graph.cables.contains(where: { $0.id == selected }) { selected = nil }
+    message = ""
+    mixer?.update(graph)
+  }
+  func drag(_ active: Bool) { edits.drag(active) }
+  func history(_ forward: Bool) {
+    guard canMix else { return }
+    do { try edits.step(forward, live: live); changed() } catch { message = error.localizedDescription }
+  }
+  func add(_ sources: [LoopSource3], to bus: UUID) {
+    edit { patch in for source in sources { patch.connect(source, to: bus) } }
+    selected = graph.cables.first(where: { $0.source == sources.first && $0.bus == bus })?.id
+  }
+  func patch(_ source: LoopSource3, to bus: UUID) {
+    if let link = graph.cables.first(where: { $0.source == source && $0.bus == bus }) {
+      selected = link.id
+    } else { add([source], to: bus) }
+  }
+  private func budget(_ desk: Desk3?) -> Int {
+    guard let score = desk?.score else { return 96 * 1024 * 1024 }
+    var bytes = score.impulses.reduce(0) { $0 + $1.count }
+    for part in score.parts {
+      bytes += part.sample?.count ?? 0
+      for c in part.clips { bytes += c.audio.count }
+      for z in part.zones { bytes += z.audio.count }
+    }
+    return min(96 * 1024 * 1024, max(0, 180 * 1024 * 1024 - bytes))
+  }
+  func seconds(_ desk: Desk3?) -> Double {
+    let clock = desk?.score.clock
+    let duration = (clock?.duration ?? 900) - (clock?.seconds(desk?.at ?? 0) ?? 0)
+    let count = edits.patch.recordings
+    return count == 0 ? 900 : min(duration, Double(max(0, budget(desk) / count - 44)) / 192000)
+  }
+  func start(_ desk: Desk3?) {
+    guard readyToEdit else { return }
+    do {
+      let patch = edits.patch
+      if !patch.apps.isEmpty { listApps() }
+      try patch.ready(inputs: inputs, outputs: outputs, available: Set(apps.map(\.id)))
+      guard (desk?.score.parts.count ?? 0) + patch.recordings <= Opus.trackLimit else {
+        throw OpusError(tr("音轨数超限。", "Not enough tracks available."))
+      }
+      lease = try CaptureLease3(english: StudioLanguage.shared.english)
+      desk?.stop()
+      selection = desk.map(PhraseSelection3.init)
+      let duration = seconds(desk)
+      let capacity = budget(desk)
+      phase = .starting
+      elapsed = 0
+      levels = []
+      message = ""
+      starting = Task { [weak self] in
+        guard let self else { return }
+        do {
+          if patch.needsInput {
+            guard await AVCaptureDevice.requestAccess(for: .audio) else {
+              throw OpusError(tr("请允许访问麦克风。", "Allow microphone access in System Settings."))
+            }
+          }
+          try Task.checkCancellation()
+          let mix = try await Task.detached {
+            try LoopMixer3(graph: patch.graph, seconds: duration, bytes: capacity)
+          }.value
+          try Task.checkCancellation()
+          mixer = mix
+          let failure: @Sendable (String) -> Void = { [weak self, weak mix] reason in
+            Task { @MainActor in
+              guard let self, let mix, self.mixer === mix else { return }
+              self.stop(reason)
+            }
+          }
+          let scopes: [String?] = patch.wholeSystem ? [nil] : patch.apps.sorted().map { $0 }
+          for bundle in scopes {
+            try Task.checkCancellation()
+            let stream = AppAudioCapture3()
+            streams.append(stream)
+            let left: LoopSource3 = bundle.map { .application($0, 0) } ?? .system(0)
+            let right: LoopSource3 = bundle.map { .application($0, 1) } ?? .system(1)
+            try await stream.start(bundleID: bundle, receive: { stamp, l, r in
+              l.withUnsafeBufferPointer { mix.push(left, host: stamp, samples: $0) }
+              r.withUnsafeBufferPointer { mix.push(right, host: stamp, samples: $0) }
+            }, failed: failure)
+          }
+          try Task.checkCancellation()
+          try await Task.detached { [hardware] in
+            try hardware.start(patch.graph, mixer: mix, failed: failure)
+          }.value
+          try Task.checkCancellation()
+          mix.begin(at: mach_absolute_time())
+          phase = .running
+          polling = Task { [weak self] in
+            while !Task.isCancelled {
+              let result = mix.status()
+              self?.elapsed = result.elapsed
+              self?.levels = result.levels
+              if result.full { self?.stop(); return }
+              try? await Task.sleep(for: .milliseconds(65))
+            }
+          }
+        } catch {
+          if !Task.isCancelled { stop(error.localizedDescription) }
+        }
+      }
+    } catch { message = error.localizedDescription }
+  }
+  func stop(_ reason: String = "") {
+    guard phase == .running || phase == .starting else { return }
+    let wasRunning = live
+    mixer?.stopReceiving()
+    phase = .stopping
+    polling?.cancel()
+    starting?.cancel()
+    Task {
+      await starting?.value
+      starting = nil
+      polling = nil
+      for stream in streams { await stream.stop() }
+      streams = []
+      await Task.detached { [hardware] in hardware.stop() }.value
+      if let current = mixer, wasRunning {
+        do {
+          takes = try await Task.detached {
+            try current.close().map { LoopTake3(name: $0.bus.name, wav: $0.wav, duration: $0.duration) }
+          }.value
+        } catch { message = error.localizedDescription }
+      }
+      if !reason.isEmpty { message = reason }
+      levels = []
+      mixer = nil
+      lease = nil
+      phase = .idle
+      if closing { close() }
+    }
+  }
+  func close() {
+    closing = true
+    if locked { stop(); return }
+    workspace = nil
+    ownsWorkspace = false
+  }
+  func discard() { takes = []; selection = nil }
+  func insert(_ desk: Desk3) -> Bool {
+    guard let selection else { return false }
+    do { try desk.insertRoutes(takes, selection: selection); discard(); return true }
+    catch { message = error.localizedDescription; return false }
+  }
+  func export(_ take: LoopTake3) {
+    let panel = NSSavePanel()
+    panel.allowedContentTypes = [.wav]
+    panel.nameFieldStringValue = take.name + ".wav"
+    if panel.runModal() == .OK, let url = panel.url {
+      do { try take.wav.write(to: url, options: .atomic); message = url.lastPathComponent }
+      catch { message = error.localizedDescription }
+    }
+  }
+}
+#endif

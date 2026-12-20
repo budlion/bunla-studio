@@ -1,0 +1,367 @@
+#if os(macOS)
+import AVFoundation
+import CoreAudio
+
+/// Called on the routing queue. Separate engines prevent a headphone output UID
+/// from replacing the chosen HAL input. App-only graphs never access inputNode.
+final class LoopHardware3: @unchecked Sendable {
+  private var engines = [AVAudioEngine]()
+  private var observations = [NSObjectProtocol]()
+  private var inputStream: LoopInputStream3?
+  private var fault: LoopFault3?
+
+  func start(
+    _ graph: LoopGraph3, mixer: LoopMixer3, failed: @escaping @Sendable (String) -> Void
+  ) throws {
+    stop()
+    let channels = Set(graph.cables.compactMap(\.source.inputIndex)).sorted()
+    let monitor = graph.buses.contains(where: \.monitor)
+    guard !channels.isEmpty || monitor else { return }
+
+    // Dispatch a single interruption off the audio thread. Never re-open a
+    // different interface or switch to speakers automatically after a change.
+    let signal = LoopFault3(failed)
+    fault = signal
+    do {
+      if !channels.isEmpty {
+        try startInput(graph.device, channels: channels, mixer: mixer, signal: signal)
+      }
+      if monitor { try startMonitor(graph.output, mixer: mixer, signal: signal) }
+      for engine in engines {
+        guard engine.isRunning else { throw Self.unavailable }
+      }
+    } catch {
+      stop()
+      throw error
+    }
+  }
+
+  func stop() {
+    fault?.cancel()
+    fault = nil
+    for observer in observations { NotificationCenter.default.removeObserver(observer) }
+    observations.removeAll()
+    for engine in engines { engine.stop() }
+    engines.removeAll()
+    inputStream?.finish()
+    inputStream = nil
+  }
+
+  deinit { stop() }
+
+  private static var unavailable: OpusError {
+    OpusError(tr("无法连接所选声卡或输入通道。请刷新并重新选择。",
+      "The selected interface or input channel is unavailable. Refresh and select it again."))
+  }
+
+  private func startInput(
+    _ uid: String, channels: [Int], mixer: LoopMixer3, signal: LoopFault3
+  ) throws {
+    let engine = AVAudioEngine()
+    engines.append(engine)
+    let node = engine.inputNode
+    let requested = try uid.isEmpty ? nil : AudioPort3.resolve(uid, outputs: false)
+    let expected = requested ?? AudioEngineAPI3.withUnit(node) { $0.deviceID }
+    guard expected != kAudioObjectUnknown else { throw Self.unavailable }
+    try AudioEngineAPI3.withUnit(node) { unit in
+      if unit.deviceID != expected { try unit.setDeviceID(expected) }
+      guard unit.deviceID == expected else { throw Self.unavailable }
+    }
+    let format = node.outputFormat(forBus: 0)
+    let physical = node.inputFormat(forBus: 0)
+    guard !format.isInterleaved, format.commonFormat == .pcmFormatFloat32,
+      format.sampleRate == physical.sampleRate, format.channelCount == physical.channelCount,
+      (8000...384000).contains(format.sampleRate),
+      AudioPort3.supports(channels, stereo: false, available: Int(format.channelCount))
+    else { throw Self.unavailable }
+
+    // A sink must match the hardware format. Convert only the requested planes.
+    let stream = try LoopInputStream3(
+      channels: channels, nativeCount: Int(format.channelCount),
+      rate: format.sampleRate, mixer: mixer, signal: signal)
+    inputStream = stream
+    let sink = AVAudioSinkNode { timestamp, frames, buffers in
+      stream.receive(timestamp.pointee, frames: Int(frames), buffers: buffers)
+    }
+    engine.attach(sink)
+    try AudioEngineAPI3.connect(engine, node, to: sink, format: format)
+    try run(engine, signal)
+    guard AudioEngineAPI3.withUnit(node, { $0.deviceID }) == expected else { throw Self.unavailable }
+  }
+
+  private func startMonitor(
+    _ uid: String, mixer: LoopMixer3, signal: LoopFault3
+  ) throws {
+    let engine = AVAudioEngine()
+    engines.append(engine)
+    try AudioPort3.route(engine, to: uid)
+    let output = engine.outputNode
+    let format = output.outputFormat(forBus: 0)
+    guard format.channelCount > 0, format.sampleRate > 0,
+      let stereo = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)
+    else { throw Self.unavailable }
+    let source = AVAudioSourceNode(format: stereo) { _, _, frames, list in
+      Self.monitor(list, frames: Int(frames), mixer: mixer, signal: signal)
+    }
+    engine.attach(source)
+    try AudioEngineAPI3.connect(engine, source, to: engine.mainMixerNode, format: stereo)
+    try run(engine, signal)
+    if !uid.isEmpty {
+      let expected = try AudioPort3.resolve(uid, outputs: true)
+      guard AudioEngineAPI3.withUnit(output, { $0.deviceID }) == expected else { throw Self.unavailable }
+    }
+  }
+
+  static func monitor(
+    _ list: UnsafeMutablePointer<AudioBufferList>, frames n: Int,
+    mixer: LoopMixer3, signal: LoopFault3
+  ) -> OSStatus {
+    guard n > 0 else { return noErr }
+    let buffers = UnsafeMutableAudioBufferListPointer(list)
+    guard buffers.count == 2, buffers[0].mNumberChannels == 1, buffers[1].mNumberChannels == 1,
+      Int(buffers[0].mDataByteSize) >= n * 4, Int(buffers[1].mDataByteSize) >= n * 4,
+      let l = buffers[0].mData, let r = buffers[1].mData
+    else {
+      signal.report()
+      return kAudio_ParamError
+    }
+    let left = UnsafeMutableBufferPointer(start: l.assumingMemoryBound(to: Float.self), count: n)
+    let right = UnsafeMutableBufferPointer(start: r.assumingMemoryBound(to: Float.self), count: n)
+    if signal.cancelled {
+      left.update(repeating: 0)
+      right.update(repeating: 0)
+    } else {
+      mixer.listen(left: left, right: right)
+    }
+    return noErr
+  }
+
+  private func run(_ engine: AVAudioEngine, _ signal: LoopFault3) throws {
+    try engine.start()
+    observations.append(NotificationCenter.default.addObserver(
+      forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
+    ) { _ in signal.report() })
+  }
+}
+
+/// A device unplug can interrupt both engines and several pending callbacks.
+/// Trigger one recovery on a dispatch queue, never directly on an IO thread.
+final class LoopFault3: @unchecked Sendable {
+  private let event = DispatchSource.makeUserDataAddSource(queue: .global(qos: .userInitiated))
+  init(_ failed: @escaping @Sendable (String) -> Void) {
+    let message = tr("音频设备已更改或无法及时传输，请检查输入和耳机后重新连接。",
+      "Audio routing was interrupted. Check the input and headphones before reconnecting.")
+    event.setEventHandler { [weak self] in
+      guard let self, !self.event.isCancelled else { return }
+      self.event.cancel()
+      failed(message)
+    }
+    event.activate()
+  }
+  var cancelled: Bool { event.isCancelled }
+  func report() { event.add(data: 1) }
+  func cancel() { event.cancel() }
+}
+
+/// Each slot belongs to the capture callback or the conversion queue, never
+/// both. Neither the converter nor the downstream mixer runs on the input IO thread.
+final class LoopInputStream3: @unchecked Sendable {
+  private static let block = 1024
+  private static let depth = 64
+  private let queue = DispatchQueue(label: "studio.bandroom.loop.input", qos: .userInteractive)
+  private let wake: DispatchSourceUserDataAdd
+  private let signal: LoopFault3
+  private let available = DispatchSemaphore(value: depth)
+  private let pending = DispatchSemaphore(value: 0)
+  private let channels: [Int]
+  private let nativeCount: Int
+  private let rate: Double
+  private let mixer: LoopMixer3
+  private let converter: AVAudioConverter?
+  private let output: AVAudioPCMBuffer
+  private final class Slot {
+    let buffer: AVAudioPCMBuffer
+    var host: UInt64 = 0
+    init(_ buffer: AVAudioPCMBuffer) { self.buffer = buffer }
+  }
+  private let slots: [Slot]
+  private var inputFailed = false
+  private var write = 0
+  private var read = 0
+  private var nextHost: UInt64 = 0
+  private var inputFrames: Int64 = 0
+  private var outputFrames: Int64 = 0
+  private var origin: UInt64 = 0
+  private var interrupted = false
+  private var finished = false
+  private var lastHost: UInt64 = 0
+
+  init(
+    channels: [Int], nativeCount: Int, rate: Double, mixer: LoopMixer3, signal: LoopFault3
+  ) throws {
+    self.channels = channels
+    self.nativeCount = nativeCount
+    self.rate = rate
+    self.mixer = mixer
+    self.signal = signal
+    guard (8000...384000).contains(rate),
+      AudioPort3.supports(channels, stereo: false, available: nativeCount),
+      let layout = AVAudioChannelLayout(
+        layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | UInt32(channels.count))
+    else { throw Failure.invalid }
+    let source = AVAudioFormat(standardFormatWithSampleRate: rate, channelLayout: layout)
+    let target = AVAudioFormat(standardFormatWithSampleRate: 48000, channelLayout: layout)
+    guard let result = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: 8192)
+    else { throw Failure.invalid }
+    output = result
+    if rate != 48000 {
+      guard let conversion = AVAudioConverter(from: source, to: target) else { throw Failure.invalid }
+      conversion.sampleRateConverterQuality = AVAudioQuality.high.rawValue
+      converter = conversion
+    } else {
+      converter = nil
+    }
+    slots = try (0..<Self.depth).map { _ in
+      guard let slot = AVAudioPCMBuffer(pcmFormat: source, frameCapacity: UInt32(Self.block))
+      else { throw Failure.invalid }
+      return Slot(slot)
+    }
+    wake = DispatchSource.makeUserDataAddSource(queue: queue)
+    wake.setEventHandler { [weak self] in self?.drain() }
+    wake.activate()
+  }
+
+  func receive(_ time: AudioTimeStamp, frames: Int, buffers: UnsafePointer<AudioBufferList>) -> OSStatus {
+    guard frames > 0 else { return noErr }
+    guard !inputFailed, !signal.cancelled else { return kAudio_ParamError }
+    let input = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: buffers))
+    guard input.count == nativeCount, channels.allSatisfy({ index in
+      input[index].mNumberChannels == 1 && input[index].mData != nil
+        && Int(input[index].mDataByteSize) >= frames * 4
+    }) else {
+      inputFailed = true
+      signal.report()
+      return kAudio_ParamError
+    }
+    let span = AVAudioTime.hostTime(forSeconds: Double(frames) / rate)
+    let host: UInt64
+    if time.mFlags.contains(.hostTimeValid), time.mHostTime != 0 {
+      host = time.mHostTime
+    } else {
+      host = nextHost > 0 ? nextHost : mach_absolute_time() &- span
+    }
+    nextHost = host &+ span
+    var offset = 0
+    while offset < frames {
+      guard available.wait(timeout: .now()) == .success else {
+        inputFailed = true
+        signal.report()
+        return kAudio_ParamError
+      }
+      let slot = slots[write]
+      let block = slot.buffer
+      let n = min(Self.block, frames - offset)
+      block.frameLength = UInt32(n)
+      for plane in channels.indices {
+        let src = input[channels[plane]].mData!.assumingMemoryBound(to: Float.self)
+        block.floatChannelData![plane].update(from: src + offset, count: n)
+      }
+      slot.host = host &+ AVAudioTime.hostTime(forSeconds: Double(offset) / rate)
+      write = (write + 1) % Self.depth
+      pending.signal()
+      wake.add(data: 1)
+      offset += n
+    }
+    return noErr
+  }
+
+  private func drain() {
+    while pending.wait(timeout: .now()) == .success {
+      let slot = slots[read]
+      let block = slot.buffer
+      if !interrupted {
+        let host = slot.host
+        let expected = origin &+ AVAudioTime.hostTime(forSeconds: Double(inputFrames) / rate)
+        let delta = host > expected ? host - expected : expected - host
+        if origin == 0 {
+          origin = host
+        } else if delta > AVAudioTime.hostTime(forSeconds: 0.001) {
+          // Drain the previous region before advancing the timestamp. A
+          // converter may still hold its last few frames at a discontinuity.
+          if converter != nil { convert(nil) }
+          if host < expected {
+            interrupted = true
+            signal.report()
+          } else {
+            converter?.reset()
+            inputFrames = 0
+            outputFrames = 0
+            origin = host
+          }
+        } else if delta > AVAudioTime.hostTime(forSeconds: 1.0 / 48000) {
+          // Follow small clock drift before it accumulates into a larger gap.
+          let elapsed = AVAudioTime.hostTime(forSeconds: Double(inputFrames) / rate)
+          if host > elapsed { origin = host - elapsed }
+        }
+        if !interrupted {
+          inputFrames += Int64(block.frameLength)
+          if converter == nil { deliver(block) } else { convert(block) }
+        }
+      }
+      read = (read + 1) % Self.depth
+      available.signal()
+    }
+  }
+
+  private func convert(_ input: AVAudioPCMBuffer?) {
+    guard let converter else { return }
+    var supplied = false
+    var error: NSError?
+    repeat {
+      output.frameLength = 0
+      let status = converter.convert(to: output, error: &error) { _, state in
+        guard let input else { state.pointee = .endOfStream; return nil }
+        guard !supplied else { state.pointee = .noDataNow; return nil }
+        supplied = true
+        state.pointee = .haveData
+        return input
+      }
+      if status == .error || error != nil {
+        interrupted = true
+        signal.report()
+        return
+      }
+      guard output.frameLength > 0 else { return }
+      deliver(output)
+      if status != .haveData { return }
+    } while true
+  }
+
+  private func deliver(_ buffer: AVAudioPCMBuffer) {
+    let count = Int(buffer.frameLength)
+    let host = origin &+ AVAudioTime.hostTime(forSeconds: Double(outputFrames) / 48000)
+    guard host > lastHost else {
+      interrupted = true
+      signal.report()
+      return
+    }
+    lastHost = host
+    for plane in channels.indices {
+      mixer.push(.input(channels[plane]), host: host,
+        samples: UnsafeBufferPointer(start: buffer.floatChannelData![plane], count: count))
+    }
+    outputFrames += Int64(count)
+  }
+
+  /// Stop the input engine before calling this so no slot can arrive after EOF.
+  func finish() {
+    wake.cancel()
+    queue.sync {
+      guard !finished else { return }
+      finished = true
+      drain()
+      if !interrupted && inputFrames > 0 { convert(nil) }
+    }
+  }
+}
+#endif

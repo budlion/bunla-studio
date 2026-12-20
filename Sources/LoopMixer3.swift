@@ -1,0 +1,319 @@
+#if os(macOS)
+import AVFoundation
+import Accelerate
+import Foundation
+
+/// One take. Input timestamps are mach host ticks for the first 48 kHz frame.
+/// A short floating-point history absorbs delivery skew between independent
+/// applications and hardware. Older audio goes straight into the WAV allocation.
+final class LoopMixer3: @unchecked Sendable {
+  private typealias Stereo = SIMD2<Float>
+  private static let rate = 48000
+  private static let history = 65536
+  private static let delay = 3840
+  private static let minimum = 4800
+  private static let header = 44
+
+  /// Preserve channel balance and unity gain up to the last dB of headroom.
+  /// Apply only to the complete sum so opposing sources can cancel cleanly.
+  @inline(__always) private static func limited(_ sample: Stereo) -> Stereo {
+    let peak = max(abs(sample.x), abs(sample.y))
+    guard peak > 0.90 else { return sample }
+    let excess = peak - 0.90
+    return sample * ((0.90 + excess / (1 + 10 * excess)) / peak)
+  }
+
+  private final class Lane {
+    let bus: LoopBus3
+    let ring = UnsafeMutableBufferPointer<Stereo>.allocate(capacity: history)
+    private var file: UnsafeMutableRawPointer?
+    var first = 0
+    var end = 0
+    var opened = false
+
+    init(_ bus: LoopBus3, capacity: Int) throws {
+      self.bus = bus
+      ring.initialize(repeating: .zero)
+      if bus.record {
+        file = calloc(1, header + capacity * 4)
+        guard file != nil else { throw OpusError("Insufficient recording memory.") }
+      }
+    }
+    deinit {
+      ring.deinitialize()
+      ring.deallocate()
+      free(file)
+    }
+
+    // Frames outside the history window are immutable. Skip arbitrary gaps
+    // in constant time after draining the live window. calloc supplies silence.
+    func seal(before frame: Int) {
+      guard frame > first else { return }
+      let stop = min(frame, end)
+      if first < stop {
+        let out = file?.advanced(by: header).assumingMemoryBound(to: Int16.self)
+        for j in first..<stop {
+          let index = j & (history - 1)
+          if let out {
+            let v = limited(ring[index]) * 32767
+            out[2 * j] = Int16(v.x.rounded()).littleEndian
+            out[2 * j + 1] = Int16(v.y.rounded()).littleEndian
+          }
+          ring[index] = .zero
+        }
+      }
+      first = frame
+    }
+
+    func finish(frames: Int) throws -> Data {
+      seal(before: frames)
+      guard let file else { throw OpusError("Missing recording buffer.") }
+      let bytes = header + frames * 4
+      let prefix = Bounce3.wavHeader(frames: frames, rate: rate, bits: 16)
+      guard prefix.count == header else { throw OpusError("Invalid stereo WAV header.") }
+      prefix.copyBytes(to: file.assumingMemoryBound(to: UInt8.self), count: header)
+      // Shrink short takes before handing ownership to the project.
+      let result = realloc(file, bytes) ?? file
+      self.file = nil
+      return Data(bytesNoCopy: result, count: bytes, deallocator: .free)
+    }
+  }
+
+  private final class Route {
+    let lane: Lane
+    var gain: Stereo
+    var target: Stereo
+    init(_ lane: Lane, _ gain: Stereo) {
+      self.lane = lane
+      self.gain = gain
+      target = gain
+    }
+
+    func add(_ input: UnsafePointer<Float>, at start: Int, count: Int) {
+      guard target != .zero else { return }
+      let stop = start + count
+      lane.seal(before: stop - history)
+      let begin = max(start, lane.first)
+      guard begin < stop else { return }
+      lane.opened = true
+      lane.end = max(lane.end, stop)
+      let ramp = gain == target ? 0 : min(240, stop - begin)
+      let increment = (target - gain) / Float(max(1, ramp))
+      var current = gain
+      for frame in begin..<stop {
+        if frame - begin < ramp { current += increment }
+        let value = input[frame - start]
+        if value.isFinite {
+          lane.ring[frame & (history - 1)] += current * min(64, max(-64, value))
+        }
+      }
+      gain = target
+    }
+  }
+
+  private final class Feed {
+    var routes = [Route]()
+    var next: Int?
+  }
+
+  private let graph: LoopGraph3
+  private let capacity: Int
+  private let lanes: [Lane]
+  private let routes: [Route]
+  private let feeds: [LoopSource3: Feed]
+  private let clock: @Sendable () -> UInt64
+  private let lock = NSLock()
+  private var origin: UInt64?
+  private var closedAt: Int?
+  private var stopAt: Int?
+  private var cue: Int?
+  private var received = false
+
+  private static func gains(_ graph: LoopGraph3) -> [Stereo]? {
+    guard graph.buses.allSatisfy({ (-60...12).contains($0.gainDB) }) else { return nil }
+    var gains = [Stereo]()
+    for cable in graph.cables {
+      guard let bus = graph.buses.first(where: { $0.id == cable.bus }),
+        (-60...12).contains(cable.gainDB), (-1...1).contains(cable.pan) else { return nil }
+      let scale = bus.muted || cable.muted ? 0 : pow(10, (bus.gainDB + cable.gainDB) / 20)
+      let angle = (cable.pan + 1) * .pi / 4
+      gains.append(Stereo(cable.pan == 1 ? 0 : Float(scale * cos(angle)), Float(scale * sin(angle))))
+    }
+    return gains
+  }
+
+  init(graph: LoopGraph3, seconds: Double, bytes: Int,
+    clock: @escaping @Sendable () -> UInt64 = { mach_absolute_time() }) throws
+  {
+    guard (0.1...900).contains(seconds), bytes >= 0, (1...8).contains(graph.buses.count),
+      (1...128).contains(graph.cables.count), Set(graph.buses.map(\.id)).count == graph.buses.count,
+      Set(graph.cables.map(\.id)).count == graph.cables.count,
+      graph.buses.contains(where: { $0.monitor || $0.record }), let gains = Self.gains(graph)
+    else { throw OpusError("Invalid routing, gain or recording duration.") }
+    let armed = graph.buses.filter(\.record).count
+    let frames = Int((seconds * Double(Self.rate)).rounded(.down))
+    let budget = min(96 * 1024 * 1024, bytes)
+    let limit = armed > 0 ? min(frames, (budget / armed - Self.header) / 4) : frames
+    guard limit >= Self.minimum else { throw OpusError("Insufficient space for a stereo recording.") }
+    let lanes = try graph.buses.map { try Lane($0, capacity: limit) }
+    var feeds = [LoopSource3: Feed]()
+    var routes = [Route]()
+    for (cable, gain) in zip(graph.cables, gains) {
+      guard let lane = lanes.first(where: { $0.bus.id == cable.bus }) else {
+        throw OpusError("Unknown mix bus.")
+      }
+      let route = Route(lane, gain)
+      routes.append(route)
+      let feed = feeds[cable.source] ?? Feed()
+      feed.routes.append(route)
+      feeds[cable.source] = feed
+    }
+    self.graph = graph
+    self.clock = clock
+    self.capacity = limit
+    self.lanes = lanes
+    self.routes = routes
+    self.feeds = feeds
+  }
+
+  /// Compile on the control thread. A take cannot switch sources, destinations
+  /// or record arms. Only gain, pan and mute can change under the audio lock.
+  func update(_ graph: LoopGraph3) {
+    guard graph.device == self.graph.device, graph.output == self.graph.output,
+      graph.buses.count == lanes.count, graph.cables.count == routes.count,
+      zip(graph.buses, self.graph.buses).allSatisfy({
+        $0.id == $1.id && $0.record == $1.record && $0.monitor == $1.monitor
+      }), zip(graph.cables, self.graph.cables).allSatisfy({
+        $0.id == $1.id && $0.source == $1.source && $0.bus == $1.bus
+      }), let gains = Self.gains(graph) else { return }
+    lock.lock()
+    defer { lock.unlock() }
+    guard closedAt == nil else { return }
+    for i in routes.indices {
+      routes[i].target = gains[i]
+      if gains[i] == .zero || origin == nil { routes[i].gain = gains[i] }
+    }
+  }
+
+  func begin(at host: UInt64) {
+    lock.lock()
+    defer { lock.unlock() }
+    guard host > 0, origin == nil, closedAt == nil else { return }
+    origin = host
+  }
+
+  private func frame(_ host: UInt64, from start: UInt64) -> Int {
+    let ticks = host >= start ? host - start : start - host
+    let distance = AVAudioTime.seconds(forHostTime: ticks) * Double(Self.rate)
+    return Int(min(distance.rounded(), Double(Int.max / 2))) * (host >= start ? 1 : -1)
+  }
+
+  func push(_ source: LoopSource3, host: UInt64, samples: UnsafeBufferPointer<Float>) {
+    guard host > 0, let feed = feeds[source], let base = samples.baseAddress else { return }
+    lock.lock()
+    defer { lock.unlock() }
+    guard let origin, closedAt == nil else { return }
+    var start = frame(host, from: origin)
+    // The device resampler can round adjacent timestamps one frame apart.
+    if let next = feed.next, abs(start - next) <= 1 { start = next }
+    let first = max(0, start, feed.next ?? 0)
+    let skip = first - start
+    guard first < capacity, skip < samples.count else { return }
+    let count = min((stopAt ?? capacity) - first, samples.count - skip)
+    guard count > 0 else { return }
+    feed.next = first + count
+    received = true
+    var done = 0
+    while done < count {
+      let n = min(2048, count - done)
+      for route in feed.routes {
+        route.add(base + skip + done, at: first + done, count: n)
+      }
+      done += n
+    }
+  }
+
+  func listen(left: UnsafeMutableBufferPointer<Float>, right: UnsafeMutableBufferPointer<Float>) {
+    left.update(repeating: 0)
+    right.update(repeating: 0)
+    guard left.count == right.count, !left.isEmpty, lock.try() else { return }
+    defer { lock.unlock() }
+    guard let origin, closedAt == nil else { return }
+    guard stopAt == nil else { return }
+    let target = frame(clock(), from: origin) - Self.delay
+    guard target >= 0, target < capacity else { return }
+    let start = max(cue ?? target, target - max(left.count, 480))
+    guard start < capacity else { return }
+    let stop = min(capacity, start + left.count)
+    for j in start..<stop {
+      var sample = Stereo.zero
+      for lane in lanes where lane.bus.monitor && j >= lane.first && j < lane.end {
+        sample += lane.ring[j & (Self.history - 1)]
+      }
+      let out = Self.limited(sample)
+      left[j-start] = out.x
+      right[j-start] = out.y
+    }
+    cue = stop
+  }
+
+  func status() -> (elapsed: Double, levels: [Float], full: Bool) {
+    var levels = [Float](repeating: 0, count: lanes.count)
+    lock.lock()
+    defer { lock.unlock() }
+    guard let origin else { return (0, levels, false) }
+    let n = closedAt ?? min(capacity, max(0, frame(clock(), from: origin)))
+    if closedAt == nil {
+      for (i, lane) in lanes.enumerated() {
+        let start = max(0, n - 4800, lane.first)
+        let stop = min(n, lane.end)
+        if start >= stop { continue }
+        // A meter can straddle the circular buffer boundary. Inspect its
+        // two contiguous spans with vDSP while keeping the audio lock short.
+        var a = start
+        while a < stop {
+          let index = a & (Self.history - 1)
+          let count = min(stop - a, Self.history - index)
+          var peak: Float = 0
+          (lane.ring.baseAddress! + index).withMemoryRebound(to: Float.self, capacity: 2 * count) {
+            vDSP_maxmgv($0, 1, &peak, vDSP_Length(count * 2))
+          }
+          levels[i] = min(1, max(levels[i], peak))
+          a += count
+        }
+      }
+    }
+    return (Double(n) / Double(Self.rate), levels, n == capacity)
+  }
+
+  // Silence monitoring immediately and bound late, time-stamped packets to
+  // the button press, even when shutting the device down takes longer.
+  func stopReceiving() {
+    lock.lock()
+    defer { lock.unlock() }
+    guard let origin, closedAt == nil, stopAt == nil else { return }
+    stopAt = min(capacity, max(0, frame(clock(), from: origin)))
+  }
+
+  func close() throws -> [(bus: LoopBus3, wav: Data, duration: Double)] {
+    lock.lock()
+    guard let origin, closedAt == nil else {
+      lock.unlock()
+      throw OpusError("No active loopback take.")
+    }
+    let n = stopAt ?? min(capacity, max(0, frame(clock(), from: origin)))
+    closedAt = n
+    lock.unlock()
+    // No callback can mutate a sealed take. Final conversion and ownership
+    // transfer happen outside the critical section, on the caller's worker.
+    guard n >= Self.minimum else { throw OpusError("Record at least 0.1 seconds.") }
+    guard received || !lanes.contains(where: { $0.bus.record }) else {
+      throw OpusError("No audio buffers arrived. Check the selected sources.")
+    }
+    return try lanes.compactMap { lane in
+      guard lane.bus.record, lane.opened else { return nil }
+      return (lane.bus, try lane.finish(frames: n), Double(n) / Double(Self.rate))
+    }
+  }
+}
+#endif

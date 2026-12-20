@@ -1,0 +1,165 @@
+#if os(macOS)
+import AVFoundation
+
+/// Offline host timestamps. No microphone, installed applications or system audio.
+enum LoopMixerCheck3 {
+  private static func stamp(_ frame: Int) -> UInt64 {
+    AVAudioTime.hostTime(forSeconds: 12 + Double(frame) / 48000)
+  }
+  private final class Clock: @unchecked Sendable {
+    var frame = 0
+    func now() -> UInt64 { stamp(frame) }
+  }
+  private static func push(_ mixer: LoopMixer3, _ source: LoopSource3, _ frame: Int, _ samples: [Float]) {
+    samples.withUnsafeBufferPointer { mixer.push(source, host: stamp(frame), samples: $0) }
+  }
+  private static func value(_ file: Data, _ frame: Int, _ channel: Int) -> Float {
+    let i = 44 + 4 * frame + channel * 2
+    guard file.count >= i + 2 else { return .nan }
+    return Float(Int16(bitPattern: UInt16(file[i]) | UInt16(file[i+1]) << 8)) / 32767
+  }
+  private static func monitor(_ mixer: LoopMixer3, _ count: Int) -> ([Float], [Float]) {
+    var left = [Float](repeating: .nan, count: count), right = left
+    left.withUnsafeMutableBufferPointer { l in
+      right.withUnsafeMutableBufferPointer { r in mixer.listen(left: l, right: r) }
+    }
+    return (left, right)
+  }
+
+  static func run(_ check: (Bool, String) throws -> Void) throws {
+    let mic = LoopSource3.input(0), app = LoopSource3.application("test.music", 1)
+    let a = LoopBus3(name: "Print", monitor: true)
+    let b = LoopBus3(name: "Reference")
+    let muted = LoopBus3(name: "Off", muted: true, monitor: true)
+    let cue = LoopBus3(name: "Cue", monitor: true, record: false)
+    let clock = Clock()
+    var graph = LoopGraph3()
+    graph.buses = [a, b, muted, cue]
+    graph.cables = [
+      LoopCable3(source: mic, bus: a.id, pan: -1),
+      LoopCable3(source: app, bus: a.id, pan: 1),
+      LoopCable3(source: app, bus: b.id, gainDB: -6.020599913, pan: -1),
+      LoopCable3(source: mic, bus: muted.id, pan: 1),
+      LoopCable3(source: mic, bus: cue.id, pan: 1)
+    ]
+    let mixer = try LoopMixer3(graph: graph, seconds: 2, bytes: 2000000, clock: { clock.now() })
+    push(mixer, mic, 0, [0.75])
+    try check((try? mixer.close()) == nil && monitor(mixer, 3).0 == [0,0,0],
+      "no recording or monitor before an explicit begin")
+    mixer.begin(at: stamp(0))
+    mixer.begin(at: stamp(100))
+    push(mixer, app, 1000, [0.4, .nan, .infinity, -0.4])
+    push(mixer, mic, -2, [1, 1, 0.25, 0.5])
+    push(mixer, mic, 0, [0.5, 0.5])
+    push(mixer, mic, 1000, [0.25, 0, 0, -0.25])
+    push(mixer, .system(0), 1002, [1])
+    clock.frame = 3840
+    let first = monitor(mixer, 1004)
+    try check(first.0[0] == 0.25 && first.1[0] == 0.25 && first.0[1000] == 0.25
+      && abs(first.1[1000] - 0.65) < 1e-5 && first.1[1001] == 0,
+      "delayed stereo monitor uses only enabled returns and rejects invalid samples")
+    clock.frame = 4800
+    let status = mixer.status()
+    try check(status.levels.count == 4 && status.levels[0] == 0.5 && status.levels[2] == 0
+      && abs(status.levels[1] - 0.2) < 1e-5 && status.levels[3] == 0.5 && !status.full,
+      "meters measure actual bus sums in graph order")
+    mixer.stopReceiving()
+    push(mixer, mic, 4800, [0.9, 0.9])
+    clock.frame = 9600
+    try check(monitor(mixer, 10).0.allSatisfy { $0 == 0 }, "Stop silences monitoring during adapter shutdown")
+    let take = try mixer.close()
+    try check(take.map { $0.bus.id } == [a.id, b.id] && take.allSatisfy {
+      $0.wav.count == 44 + 4800 * 4 && $0.duration == 0.1
+        && $0.wav.prefix(44) == Bounce3.wavHeader(frames: 4800, rate: 48000, bits: 16)
+    }, "one common timeline and WAV header, muted and monitor-only buses excluded")
+    if take.count == 2 {
+      let file = take[0].wav
+      try check(abs(value(file, 0, 0) - 0.25) < 0.0001 && value(file, 0, 1) == 0
+        && value(file, 999, 1) == 0 && abs(value(file, 1000, 1) - 0.4) < 0.0001
+        && value(file, 1002, 1) == 0 && abs(value(take[1].wav, 1003, 0) + 0.2) < 0.0001
+        && value(file, 4799, 0) == 0,
+        "source skew, pre-roll trimming, duplicate suppression, channel order and trailing silence")
+    }
+    try check((try? mixer.close()) == nil && monitor(mixer, 2).1 == [0, 0],
+      "closing is terminal and stops all monitor samples")
+    graph.buses = [a]
+    graph.cables = [LoopCable3(source: mic, bus: a.id, pan: -1)]
+    let budget = 44 + 4800 * 4
+    try check((try? LoopMixer3(graph: graph, seconds: 1, bytes: budget - 1)) == nil
+      && (try? LoopMixer3(graph: graph, seconds: .nan, bytes: budget)) == nil,
+      "minimum space includes the WAV header and duration must be finite")
+    let live = try LoopMixer3(graph: graph, seconds: 1, bytes: budget, clock: { clock.now() })
+    live.begin(at: stamp(0))
+    let block = [Float](repeating: 0.5, count: 480)
+    push(live, mic, 0, block)
+    graph.cables[0].pan = 1
+    graph.cables[0].gainDB = -6.020599913
+    graph.buses[0].gainDB = -6.020599913
+    live.update(graph)
+    push(live, mic, 480, block)
+    graph.buses[0].muted = true
+    live.update(graph)
+    push(live, mic, 960, block)
+    graph.buses[0].muted = false
+    graph.cables[0].muted = true
+    live.update(graph)
+    push(live, mic, 1440, block)
+    graph.cables[0].muted = false
+    live.update(graph)
+    graph.cables = [LoopCable3(source: app, bus: a.id)]
+    live.update(graph)
+    push(live, mic, 1920, block)
+    clock.frame = 48000
+    try check(live.status().full && live.status().elapsed == 0.1,
+      "recording ends exactly at the byte ceiling")
+    let updated = try live.close()
+    try check(updated.first?.wav.count == budget, "live changes keep one continuous WAV")
+    if let file = updated.first?.wav {
+      try check(abs(value(file, 100, 0) - 0.5) < 0.0001 && abs(value(file, 950, 1) - 0.125) < 0.0001
+        && value(file, 1000, 1) == 0 && value(file, 1500, 1) == 0
+        && abs(value(file, 2320, 1) - 0.125) < 0.0001,
+        "gain, pan and mutes affect future audio only and live rewiring is ignored")
+    }
+    graph.buses[0].record = false
+    let monitorOnly = try LoopMixer3(graph: graph, seconds: 1, bytes: 0, clock: { clock.now() })
+    monitorOnly.begin(at: stamp(0))
+    push(monitorOnly, app, 0, block)
+    let noFiles = try monitorOnly.close()
+    try check(noFiles.isEmpty, "monitor-only session needs no recording budget")
+    try stress(check)
+  }
+
+  /// Sixteen input channels feeding all eight buses. Cross the circular
+  /// history boundary, then verify both the committed prefix and pending tail.
+  private static func stress(_ check: (Bool, String) throws -> Void) throws {
+    var graph = LoopGraph3()
+    graph.buses = (0..<8).map { LoopBus3(name: "Bus \($0)", monitor: true) }
+    for ch in 0..<16 {
+      for bus in graph.buses {
+        graph.cables.append(LoopCable3(source: .input(ch), bus: bus.id, pan: ch < 8 ? -1 : 1))
+      }
+    }
+    let clock = Clock()
+    let mix = try LoopMixer3(graph: graph, seconds: 2, bytes: 4000000, clock: { clock.now() })
+    mix.begin(at: stamp(0))
+    let block = [Float](repeating: 0.25, count: 512)
+    for base in stride(from: 0, to: 96000, by: 512) {
+      DispatchQueue.concurrentPerform(iterations: 16) { channel in
+        push(mix, .input(channel), base, block)
+      }
+      clock.frame = base + 512
+      if base % 4096 == 0 { _ = mix.status() }
+    }
+    let cue = monitor(mix, 512)
+    try check(cue.0.allSatisfy { $0 > 0.9 && $0 < 1 } && cue.0 == cue.1,
+      "linked monitor limiter keeps stereo balance with 128 concurrent routes")
+    let files = try mix.close()
+    try check(files.count == 8 && files.allSatisfy { file in
+      [0, 30000, 65535, 65536, 95999].allSatisfy { frame in
+        let left = value(file.wav, frame, 0)
+        return left > 0.9 && left < 1 && left == value(file.wav, frame, 1)
+      }
+    }, "eight simultaneous recorded buses survive history wrap and summed peaks")
+  }
+}
+#endif

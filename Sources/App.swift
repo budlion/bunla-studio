@@ -8,6 +8,11 @@ import SwiftUI
   @MainActor static func main() {
     #if os(macOS)
       let args = CommandLine.arguments
+      if Bundle.main.object(forInfoDictionaryKey: "BandroomAudioOnly") as? Bool == true
+        || args.dropFirst().first == "--audio" {
+        AudioCompanion3.main()
+        return
+      }
       if args.dropFirst().first == "--cli" {
         do { try Commands.main(Array(args.dropFirst(2))) } catch {
           try? FileHandle.standardError.write(contentsOf: Data((error.localizedDescription + "\n").utf8))

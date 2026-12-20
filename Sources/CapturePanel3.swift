@@ -369,6 +369,7 @@ struct CapturePanel3: View {
   @State private var auditioned: UUID?
   @State private var channels: Set<Int> = [0]
   @State private var stereo = false
+  @State private var routing = false
   @State private var page = 0
   @State private var selection: PhraseSelection3?
   @State private var phraseBusy = false
@@ -449,6 +450,11 @@ struct CapturePanel3: View {
     .background(skin == .classic ? rgb(0x171717) : skin.panel).preferredColorScheme(skin.scheme)
     .tint(skin.accent)
     .interactiveDismissDisabled(engaged || changed || phraseBusy)
+    #if os(macOS)
+      .sheet(isPresented: $routing) {
+        if let desk { EmbeddedAudio3(desk: desk, accept: { dismiss() }) }
+      }
+    #endif
     .onAppear {
       midi.outputUID = output
       midi.scan()
@@ -656,6 +662,18 @@ struct CapturePanel3: View {
   }
   @ViewBuilder private var microphone: some View {
     Group {
+      #if os(macOS)
+        if desk != nil {
+          HStack {
+            pad(tr("回环蓝图", "Loopback"), "point.3.connected.trianglepath.dotted", false, 30) {
+              stopPreview()
+              routing = true
+            }.disabled(changed).accessibilityIdentifier("capture.routing")
+            Text(changed ? tr("请先处理本次录音。", "Finish this take first.") :
+              tr("为声卡和应用声音接线。", "Route interface and app audio.")).font(.caption).foregroundStyle(.secondary)
+          }
+        }
+      #endif
       Picker(tr("录音来源", "Setup"), selection: $setup) {
         Text(tr("麦克风", "Mic")).tag(CaptureSource3.mic)
         Text(tr("吉他", "Guitar")).tag(CaptureSource3.guitar)

@@ -154,3 +154,7 @@ Run `bash Tests/editor.sh` on a logged-in Mac. The merge gate saves the director
 ## Studio 3.2 integration
 
 `Tests/ArchitectureCheck.swift` is part of the editor suite. It checks every directory command against 24 contexts, stale menu dispatch, capacity limits, stage handoff, failed validation during gestures and competing Live transports. The history suite injects storage failures and delayed writes. The graph suite tests net-zero edits and stale destinations. The linked pattern suite checks track identity after a restore. On a logged-in Mac also run the separate window test and inspect both menu clicks and keyboard result states. At 936 × 560 check that the rightmost tiles are fully visible, the scrollbar reaches Settings and scrolling back moves its thumb. The unsigned documentation kit contains the [architecture review](Architecture-3.2.md).
+
+### Recording and routing
+
+Use `bash Tests/editor.sh` for synthetic app packets, named source scope, 44.1/48/96 kHz interface conversion, monitor shutdown, overload, cable edits, presets, take insertion, melodic conversion and MIDI/MusicXML round trips. `bash Tests/check-modules.sh` checks process contention and channel isolation. `bash Tests/audio-companion.sh` exercises packaging without launching a companion. These checks use local fixtures. For the physical acceptance checklist and limitations, see [the routing review](https://github.com/budlion/bandroom-studio/issues/14). Record exact devices, driver, sample rate, OS and elapsed time in the test report.

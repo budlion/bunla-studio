@@ -14,6 +14,8 @@
 
 - On Mac, All tools, Learning center, Loop, Project versions and JavaScript open inside Studio. Drag handles respond to contact. Undo and Redo signal a successful edit, including a keyboard command. The Strudel side panels move independently of the text view.
 
+- On Mac, Record → Audio → Loopback combines driver inputs with selected application audio. A separate Bandroom Audio preview shares the same exclusive workspace and recording locks. The patch and quick mixer use the current theme. This preview does not change system playback or install a virtual microphone.
+
 - Each skin has its own window and project title colors. The Mac title bar keeps a single colored title and its background when you switch desks. A rabbit wearing headphones appears in the Dock and on the Home Screen. Purple stays the default.
 - 九款皮肤各有对应的窗口标题和工程名颜色。切换工作台时，Mac 标题栏保留皮肤底色，只显示一个彩色标题。应用图标换成戴耳机的小兔，默认保留糖果紫。
 

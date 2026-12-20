@@ -1,0 +1,176 @@
+#if os(macOS)
+import Foundation
+
+enum LoopSource3: Hashable, Codable {
+  case input(Int)
+  case application(String, Int)
+  case system(Int)
+}
+
+struct LoopCable3: Codable, Equatable, Identifiable {
+  var id = UUID()
+  let source: LoopSource3
+  let bus: UUID
+  var gainDB = 0.0
+  var pan = 0.0
+  var muted = false
+}
+
+struct LoopBus3: Codable, Equatable, Identifiable {
+  var id = UUID()
+  var name: String
+  var gainDB = 0.0
+  var muted = false
+  var monitor = false
+  var record = true
+}
+
+struct LoopGraph3: Codable, Equatable {
+  var device = ""
+  var output = ""
+  var buses = [LoopBus3(name: "Mix")]
+  var cables: [LoopCable3] = []
+}
+
+extension LoopSource3 {
+  var app: String? {
+    if case .application(let id, _) = self { return id }
+    return nil
+  }
+  var wholeSystem: Bool {
+    if case .system = self { return true }
+    return false
+  }
+  var inputIndex: Int? {
+    if case .input(let c) = self { return c }
+    return nil
+  }
+  var defaultPan: Double {
+    switch self {
+    case .input: return 0
+    case .system(let c), .application(_, let c): return c == 0 ? -1 : 1
+    }
+  }
+}
+
+struct LoopPatch3: Codable, Equatable {
+  var graph = LoopGraph3()
+  var sources: [LoopSource3] = []
+  private var feeds: Set<LoopSource3> { Set(graph.cables.map(\.source)) }
+  var apps: Set<String> { Set(feeds.compactMap(\.app)) }
+  var wholeSystem: Bool { feeds.contains(where: \.wholeSystem) }
+  var needsInput: Bool { feeds.contains { $0.inputIndex != nil } }
+  var monitored: Bool { graph.buses.contains(where: \.monitor) }
+  var recordings: Int { graph.buses.filter(\.record).count }
+
+  func validate() throws {
+    let invalid = OpusError(tr("请检查线路、音量和通道。", "Check the wiring, levels and channels."))
+    guard sources.count <= 96, sources.count == Set(sources).count,
+      (1...8).contains(graph.buses.count), graph.cables.count <= 128,
+      Set(graph.buses.map(\.id)).count == graph.buses.count,
+      Set(graph.cables.map(\.id)).count == graph.cables.count,
+      graph.device.utf8.count <= 1024, graph.output.utf8.count <= 1024,
+      graph.buses.allSatisfy({ (-60...12).contains($0.gainDB) && !$0.name.isEmpty && $0.name.utf8.count <= 100 })
+    else { throw invalid }
+    for source in sources {
+      switch source {
+      case .input(let c): guard (0..<96).contains(c) else { throw invalid }
+      case .system(let c): guard (0...1).contains(c) else { throw invalid }
+      case .application(let id, let c):
+        guard (0...1).contains(c), !id.isEmpty, id.utf8.count <= 512, id != Bundle.main.bundleIdentifier,
+          !["studio.rebuilt.bandroom3","studio.rebuilt.bandroom3.audio"].contains(id) else { throw invalid }
+      }
+    }
+    for bus in graph.buses {
+      let links = graph.cables.filter { $0.bus == bus.id }
+      guard Set(links.map(\.source)).count == links.count else { throw invalid }
+    }
+    for c in graph.cables {
+      guard sources.contains(c.source), graph.buses.contains(where: { $0.id == c.bus }),
+        (-60...12).contains(c.gainDB), (-1...1).contains(c.pan) else { throw invalid }
+    }
+    guard apps.count <= 8, !wholeSystem || apps.isEmpty else {
+      throw OpusError(tr("请连接最多八个应用，或仅接入系统声音。", "Connect up to eight apps or choose system audio alone."))
+    }
+  }
+
+  func ready(inputs: [AudioPort3], outputs: [AudioPort3], available: Set<String>) throws {
+    try validate()
+    guard !graph.cables.isEmpty, graph.buses.contains(where: { $0.record || $0.monitor }),
+      graph.buses.allSatisfy({ bus in
+        !(bus.monitor || bus.record) || graph.cables.contains(where: { $0.bus == bus.id })
+      }) else { throw OpusError(tr("请给每条启用的总线连接音源。", "Connect a source to each active bus.")) }
+    guard apps.isSubset(of: available) else {
+      throw OpusError(tr("请打开所选应用或移除其连线。", "Launch the selected apps or disconnect their cables."))
+    }
+    if needsInput {
+      guard !graph.device.isEmpty, let input = inputs.first(where: { $0.id == graph.device }),
+        feeds.compactMap(\.inputIndex).allSatisfy({ $0 < input.channels })
+      else { throw OpusError(tr("输入设备或通道不可用，请刷新。", "Input or channel unavailable. Refresh devices.")) }
+      // Driver labels can be empty or localized. Reject a shared device rather
+      // than infer whether the driver returns its own mix on a selected channel.
+      if monitored && graph.device == graph.output {
+        throw OpusError(tr("为防止回授，请改用另一台设备监听。", "To prevent feedback, monitor on a different device."))
+      }
+    }
+    if monitored && (graph.output.isEmpty || !outputs.contains(where: { $0.id == graph.output && $0.channels >= 2 })) {
+      throw OpusError(tr("请选择可用的立体声监听输出。", "Choose an available stereo monitor output."))
+    }
+  }
+
+  mutating func connect(_ source: LoopSource3, to bus: UUID) {
+    if !sources.contains(source) { sources.append(source) }
+    if !graph.cables.contains(where: { $0.source == source && $0.bus == bus }) {
+      graph.cables.append(LoopCable3(source: source, bus: bus, pan: source.defaultPan))
+    }
+  }
+  mutating func remove(_ source: LoopSource3) {
+    sources.removeAll { $0 == source }
+    graph.cables.removeAll { $0.source == source }
+  }
+  mutating func removeBus(_ id: UUID) {
+    guard graph.buses.count > 1 else { return }
+    graph.buses.removeAll { $0.id == id }
+    graph.cables.removeAll { $0.bus == id }
+  }
+  func topologyMatches(_ next: Self) -> Bool {
+    var other = next
+    for i in other.graph.cables.indices where i < graph.cables.count {
+      other.graph.cables[i].pan = graph.cables[i].pan
+      other.graph.cables[i].gainDB = graph.cables[i].gainDB
+      other.graph.cables[i].muted = graph.cables[i].muted
+    }
+    for i in other.graph.buses.indices where i < graph.buses.count {
+      other.graph.buses[i].gainDB = graph.buses[i].gainDB
+      other.graph.buses[i].muted = graph.buses[i].muted
+    }
+    return other == self
+  }
+}
+
+struct LoopEdits3 {
+  private(set) var patch = LoopPatch3()
+  private var history = CommandHistory3<LoopPatch3, String>(equivalent: ==)
+  var canUndo: Bool { history.undoAction != nil }
+  var canRedo: Bool { history.redoAction != nil }
+  mutating func drag(_ active: Bool) {
+    if active { history.begin() } else { history.end() }
+  }
+  mutating func edit(_ next: LoopPatch3, live: Bool) throws {
+    try next.validate()
+    guard next != patch else { return }
+    guard !live || patch.topologyMatches(next) else { throw Failure.invalid }
+    history.record(from: patch, to: next, label: "Routing")
+    patch = next
+  }
+  mutating func step(_ forward: Bool, live: Bool) throws {
+    let old = patch
+    if let value = try history.step(forward: forward, current: old, validate: { next in
+      try next.validate()
+      guard !live || old.topologyMatches(next) else {
+        throw OpusError(tr("停止后再更改接线。", "Stop before changing the wiring."))
+      }
+    }) { patch = value }
+  }
+}
+#endif
