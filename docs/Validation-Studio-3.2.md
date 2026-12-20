@@ -1,6 +1,6 @@
 # Studio 3.2 verification
 
-19 December 2026 · [Architecture decision](https://github.com/budlion/bandroom-studio/issues/12) · [Regression procedure](Verification.md) · [Architecture supplement](pdf/Bandroom-Studio-Architecture-3.2.pdf)
+19 December 2026 · [Architecture decision](https://github.com/budlion/bunla-studio/issues/12) · [Regression procedure](Verification.md) · [Architecture supplement](pdf/Bandroom-Studio-Architecture-3.2.pdf)
 
 ## Candidate and scope
 
@@ -24,7 +24,7 @@ Base `79ef583`. Candidate `31cf871` includes the menu, history, project/session,
 | MOTION-32 | Direct Mac UI test on `3bc3ec9` | The Studio header read 3.2. On the 13-track demo, Blueprint went from 120% to 150%, reset to 100%, then fit at 120%. The inspector and file browser closed and reopened independently. The source stayed available. Returning from Strudel restored Mixer. Both history buttons remained disabled. |
 | TITLE-32 | `Tests/studio3.sh --themes` | All nine themes retained the system window title. Exactly one visible label fit beside the controls across five layouts and repeated palette changes. The smallest calculated contrast of the title against the three primary backgrounds was 5.47 to 1. |
 | ICON-32 | Catalog and icon tests | Three primary images plus the eight pairs of Dock and Home Screen icons decoded. Alternate files had distinct content. Inspected the simplified 16 and 32 px artwork, full purple icon and light variants. |
-| MOBILE-32 | `Tests/ios-smoke.sh RESULTS --build-only` | App and UI tests compiled for the generic iOS Simulator. The local host lacked a runnable simulator. The separate [GitHub iPhone test](https://github.com/budlion/bandroom-studio/actions/runs/50452106731/job/155672594196) passed recording, rotation and recovery after backgrounding. |
+| MOBILE-32 | `Tests/ios-smoke.sh RESULTS --build-only` | App and UI tests compiled for the generic iOS Simulator. The local host lacked a runnable simulator. The separate [GitHub iPhone test](https://github.com/budlion/bunla-studio/actions/runs/50452106731/job/155672594196) passed recording, rotation and recovery after backgrounding. |
 
 ## Mac title bar and Dock
 
@@ -39,16 +39,16 @@ A plain `NSWindow` test missed an opaque toolbar material applied later by the S
 - One rehearsal attempted to apply while the audio comparison was still rendering. The editor blocked the action. Waiting for preview completion allowed the linked edit in both languages.
 - A raw Data export prototype lost file-specific types. The shared typed Transferable keeps the advertised type and payload together. A synthetic save-button press could not submit the system panel. Clicking the actual Export button verified the file.
 - Xcode 26 flagged an availability annotation on the private compatibility adapter. The annotation and the three replacement audio methods now use the same compiler boundary. Xcode 27 uses the new methods from system version 27. Earlier supported SDKs and systems keep the private compatibility path for playback, monitoring and recording.
-- A simulator test initially polled for the Stop control and its hit target in two separate waits. The test now checks both together during the rolling playhead. The corrected [integration run](https://github.com/budlion/bandroom-studio/actions/runs/50444888623) passed iPhone rotation, stop and background recovery.
+- A simulator test initially polled for the Stop control and its hit target in two separate waits. The test now checks both together during the rolling playhead. The corrected [integration run](https://github.com/budlion/bunla-studio/actions/runs/50444888623) passed iPhone rotation, stop and background recovery.
 - The workspace test needs a foreground key window. Its runner now launches an isolated app bundle through Launch Services. The test uses the current activation API. It exercises real window commands without touching an existing library.
 
 ## Offline documentation
 
-The [first main build](https://github.com/budlion/bandroom-studio/actions/runs/50454352079) failed because the verification index linked to this report after the candidate build and the archive omitted the new file. The repository link checker saw a valid path. The staged archive did not contain that path. The delivery change shares the same staging script between CI and packaging. The positive test compares this offline report with its source. The negative fixture removes the staged report and confirms that the checker identifies the missing target. Run `bash Tests/offline-kit.sh` on the exact documentation commit before merging.
+The [first main build](https://github.com/budlion/bunla-studio/actions/runs/50454352079) failed because the verification index linked to this report after the candidate build and the archive omitted the new file. The repository link checker saw a valid path. The staged archive did not contain that path. The delivery change shares the same staging script between CI and packaging. The positive test compares this offline report with its source. The negative fixture removes the staged report and confirms that the checker identifies the missing target. Run `bash Tests/offline-kit.sh` on the exact documentation commit before merging.
 
 ## Merge checks
 
-The local gate passed in 972 seconds on `31cf871`. The animation branch `3bc3ec9` passed in 1,043 seconds and the initial icon build `688ef9d` in 1,102 seconds. Earlier full runs passed on `9aac92e` (1,211 seconds) and `6d827c5` (1,046 seconds). The [GitHub integration run](https://github.com/budlion/bandroom-studio/actions/runs/50452106731) includes the iPhone Simulator lifecycle case. Versions of the test packages are `3.2.0-dev.1`. No release tag or signing step was used.
+The local gate passed in 972 seconds on `31cf871`. The animation branch `3bc3ec9` passed in 1,043 seconds and the initial icon build `688ef9d` in 1,102 seconds. Earlier full runs passed on `9aac92e` (1,211 seconds) and `6d827c5` (1,046 seconds). The [GitHub integration run](https://github.com/budlion/bunla-studio/actions/runs/50452106731) includes the iPhone Simulator lifecycle case. Versions of the test packages are `3.2.0-dev.1`. No release tag or signing step was used.
 
 | Local check | Status | Seconds |
 | --- | --- | ---: |
@@ -89,28 +89,28 @@ Physical iPad gestures, external MIDI, live monitoring on an audio interface, Vo
 
 ## Learning and motion verification
 
-21 December 2026 · [Final candidate](https://github.com/budlion/bandroom-studio/tree/0dfb7ed157d02b3e4292dbcc4670f1cd35b476e5) · [Learning and motion candidate](https://github.com/budlion/bandroom-studio/tree/211589806d9d70a00c50422e45646234a79b9618) · [Comparison base](https://github.com/budlion/bandroom-studio/tree/653e520) · [Design review](https://github.com/budlion/bandroom-studio/issues/13)
+21 December 2026 · [Final candidate](https://github.com/budlion/bunla-studio/tree/0dfb7ed157d02b3e4292dbcc4670f1cd35b476e5) · [Learning and motion candidate](https://github.com/budlion/bunla-studio/tree/211589806d9d70a00c50422e45646234a79b9618) · [Comparison base](https://github.com/budlion/bunla-studio/tree/653e520) · [Design review](https://github.com/budlion/bunla-studio/issues/13)
 
 The Apple silicon test Mac ran macOS 27.3 and Xcode 27.2. Fixtures used disposable preferences and projects. The local checks built native arm64 macOS and iOS Simulator targets. The package identifiers are `3.2.0-dev.5` and `3.2.0-dev.6`. These unsigned builds are intended for testing.
 
 ### Export memory and audio output
 
-Forty consecutive Stage exports of the 105-second Canon exposed increasing peak resident memory. A standalone test reproduced the growth by appending bytes to an empty buffer. The [fix](https://github.com/budlion/bandroom-studio/commit/0dfb7ed) reserves space for the 44-byte header and the complete PCM payload before writing. The separate Studio mastering path already allocated its output up front.
+Forty consecutive Stage exports of the 105-second Canon exposed increasing peak resident memory. A standalone test reproduced the growth by appending bytes to an empty buffer. The [fix](https://github.com/budlion/bunla-studio/commit/0dfb7ed) reserves space for the 44-byte header and the complete PCM payload before writing. The separate Studio mastering path already allocated its output up front.
 
 | Peak RSS | Pass 1 | Pass 10 | Pass 20 | Pass 30 | Pass 40 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 2115898 | 33.55 MiB | 114.69 MiB | 204.06 MiB | 292.66 MiB | 381.27 MiB |
 | 0dfb7ed | 31.81 MiB | 33.75 MiB | 33.75 MiB | 33.75 MiB | 33.75 MiB |
 
-The final peaks differed by 91.1% in this pair of runs. The 9,261,044-byte output had the same SHA-256 across both runs. The [regression case](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/Soak.swift) checks output consistency on every pass and limits peak growth after ten warmup passes to less than eight output buffers. Run `bash Tests/stress.sh --soak` on each revision. Compare the returned digest and memory series. The packaged apps also produced byte-identical mixes and track 0 stems for `--cli render --from canon` and `--cli render --from jade`, covering mono and stereo at 44.1 kHz.
+The final peaks differed by 91.1% in this pair of runs. The 9,261,044-byte output had the same SHA-256 across both runs. The [regression case](https://github.com/budlion/bunla-studio/blob/0dfb7ed/Tests/Soak.swift) checks output consistency on every pass and limits peak growth after ten warmup passes to less than eight output buffers. Run `bash Tests/stress.sh --soak` on each revision. Compare the returned digest and memory series. The packaged apps also produced byte-identical mixes and track 0 stems for `--cli render --from canon` and `--cli render --from jade`, covering mono and stereo at 44.1 kHz.
 
 ### Three musical tasks
 
 | Action | Expected result and evidence |
 | --- | --- |
-| Place a piano note in bar 1 | [Lesson tests](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/LearningCheck.swift) accept C4 at beat three and D4 halfway through it. Starts on beats one, two and four fail. Changing a source note or moving to another bar fails. Undo and redo refresh the current result. Historical credit is awarded once. |
-| Inspect a note after changing pages | [Editor tests](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/EditorCheck.swift) retain the key at the note onset even outside the current page. Inherited, absent and changed keys are distinct. The optional major, natural minor and pentatonic guides preserve the score, revision and redo history. E-flat remains editable outside A minor pentatonic and a single undo removes it. |
-| Play uneven quarter notes | [Practice tests](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/StudioCheck.swift) separate pitch success from interval feedback. At 80 BPM the 920 ms gap is 170 ms long. The next 750 ms gap is steady. Wrong pitches, demonstration events, repeated MIDI note-on messages, release, interruption and disconnect have separate cases. Practice does not write to the song. |
+| Place a piano note in bar 1 | [Lesson tests](https://github.com/budlion/bunla-studio/blob/0dfb7ed/Tests/LearningCheck.swift) accept C4 at beat three and D4 halfway through it. Starts on beats one, two and four fail. Changing a source note or moving to another bar fails. Undo and redo refresh the current result. Historical credit is awarded once. |
+| Inspect a note after changing pages | [Editor tests](https://github.com/budlion/bunla-studio/blob/0dfb7ed/Tests/EditorCheck.swift) retain the key at the note onset even outside the current page. Inherited, absent and changed keys are distinct. The optional major, natural minor and pentatonic guides preserve the score, revision and redo history. E-flat remains editable outside A minor pentatonic and a single undo removes it. |
+| Play uneven quarter notes | [Practice tests](https://github.com/budlion/bunla-studio/blob/0dfb7ed/Tests/StudioCheck.swift) separate pitch success from interval feedback. At 80 BPM the 920 ms gap is 170 ms long. The next 750 ms gap is steady. Wrong pitches, demonstration events, repeated MIDI note-on messages, release, interruption and disconnect have separate cases. Practice does not write to the song. |
 
 Two defects emerged during cross-review. The key inspector had used the visible page for an offscreen selection. A repeated MIDI press could count a held key twice. Both corrections are in the tested source. An additional model sweep covered 20,400 inspector cases, including 16,260 selections outside the visible page.
 
@@ -118,11 +118,11 @@ Two defects emerged during cross-review. The key inspector had used the visible 
 
 The extra window and panel samples below used 2115898. The follow-up commit changes only the WAV writer, its test and documentation. Both revisions ran the transport layout test.
 
-At 1180 points the earlier transport shifted by up to 81 points and issued six document notifications as the percentage changed. [TransportCheck](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/TransportCheck.swift) measured six SwiftUI frames through 0%, 9%, 10%, 11%, 99%, 100%, elapsed time and a 12/16 bar. Every tested width had **zero displacement and zero document notifications from progress**. The English widths were 420, 1180 and 1700 points. The Chinese widths were 936, 990 and 2500 points. The counter resumed at 00:02.
+At 1180 points the earlier transport shifted by up to 81 points and issued six document notifications as the percentage changed. [TransportCheck](https://github.com/budlion/bunla-studio/blob/0dfb7ed/Tests/TransportCheck.swift) measured six SwiftUI frames through 0%, 9%, 10%, 11%, 99%, 100%, elapsed time and a 12/16 bar. Every tested width had **zero displacement and zero document notifications from progress**. The English widths were 420, 1180 and 1700 points. The Chinese widths were 936, 990 and 2500 points. The counter resumed at 00:02.
 
 An optimized test window passed 92 checks. Space started a cold render and cancelled it after the counter reached 10%. The display returned to 00:00 without stale progress. The native title and the Studio controls held their positions. Escape closed five panels. Menu routing, keyboard undo and redo, the native scrollbar and 20 Strudel round trips passed. During the workspace loop, the 99th percentile callback interval was 150.97 ms and the longest was 191.67 ms. Other verification jobs ran concurrently, so use this as a responsiveness warning. The screenshot strip uses controlled percentages to compare identical positions. A separate log records the live render.
 
-The following samples cover the same three cycles of All tools, Learning center, Blueprint, Mixer and Notes, plus interrupted transitions. The original run used a native learning sheet. Subsequent runs used an in-window card. See [interaction cases](Interaction-Motion.md) and the [panel harness](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/PanelMotionCheck.swift).
+The following samples cover the same three cycles of All tools, Learning center, Blueprint, Mixer and Notes, plus interrupted transitions. The original run used a native learning sheet. Subsequent runs used an in-window card. See [interaction cases](Interaction-Motion.md) and the [panel harness](https://github.com/budlion/bunla-studio/blob/0dfb7ed/Tests/PanelMotionCheck.swift).
 
 | Window callback interval | 653e520 | b7c5a5b | 2115898 during build | 2115898 after build |
 | --- | ---: | ---: | ---: | ---: |
@@ -148,13 +148,13 @@ bash Tests/workspace-switch.sh
 
 On 2115898, the local gate passed all eight stages in 1,174 seconds. The 96-track fixture contained 8,640 notes. Its 16.72 seconds of audio took 1.24 seconds to render in audio-only mode. The frozen-project test completed 16 renders. Both DSP runs on that version passed correctness checks. During parallel builds, 21 of 132,898 simulated blocks exceeded their time budget. The separate run recorded two over budget across the same number of blocks. Both occurred on the maximum workload with 256-frame buffers. These tests use no external audio interface.
 
-The final 0dfb7ed gate passed in 1,013 seconds. The same 96-track audio-only render took 1.39 seconds. The final DSP correctness run measured zero over-budget blocks out of 132,898. Scheduling numbers vary with load. They cannot establish a guarantee against dropouts. The [final workflow](https://github.com/budlion/bandroom-studio/actions/runs/50649945981) passed, including both iPhone Air Simulator tests, the Apple builds, downloaded archives and the merge gate.
+The final 0dfb7ed gate passed in 1,013 seconds. The same 96-track audio-only render took 1.39 seconds. The final DSP correctness run measured zero over-budget blocks out of 132,898. Scheduling numbers vary with load. They cannot establish a guarantee against dropouts. The [final workflow](https://github.com/budlion/bunla-studio/actions/runs/50649945981) passed, including both iPhone Air Simulator tests, the Apple builds, downloaded archives and the merge gate.
 
 Screenshot review covered 43 lesson and editor captures, 65 layout and theme captures, six panels and three mobile states per build. All 65 theme images matched byte for byte. The changed editor captures were reviewed separately. The 1.3 beat label and empty third beat were visible. Scale captions distinguished a missing key from a subsequent D major declaration. English and Chinese timing feedback appeared above the keyboard in the tall layout. All three local archive checksums matched. The extracted Mac app required native arm64 execution. Its CLI capability and catalog results matched the earlier comparison.
 
-The [learning and motion workflow](https://github.com/budlion/bandroom-studio/actions/runs/50647149580) passed repository, simulator, palette, build, archive and download checks and the merge gate. Both [mobile UI tests](https://github.com/budlion/bandroom-studio/blob/0dfb7ed/Tests/Mobile/StageLifecycle.swift) passed on an arm64 iPhone Air Simulator running iOS 26.5. The test enters Stage twice with real taps and checks its controls, rotates during recording, backgrounds and resumes the app, restores the bar and exercises search, advanced tools, Strudel and settings. In the reviewed screenshots, the stop control remained visible in landscape and Studio returned to bar 1. At accessibility text sizes, horizontal help text extends beyond the phone viewport. Test its discoverability with a screen reader.
+The [learning and motion workflow](https://github.com/budlion/bunla-studio/actions/runs/50647149580) passed repository, simulator, palette, build, archive and download checks and the merge gate. Both [mobile UI tests](https://github.com/budlion/bunla-studio/blob/0dfb7ed/Tests/Mobile/StageLifecycle.swift) passed on an arm64 iPhone Air Simulator running iOS 26.5. The test enters Stage twice with real taps and checks its controls, rotates during recording, backgrounds and resumes the app, restores the bar and exercises search, advanced tools, Strudel and settings. In the reviewed screenshots, the stop control remained visible in landscape and Studio returned to bar 1. At accessibility text sizes, horizontal help text extends beyond the phone viewport. Test its discoverability with a screen reader.
 
-An [earlier attempt](https://github.com/budlion/bandroom-studio/actions/runs/50644140307) exposed Stage entry and audio startup failures. iOS now defers Stage audio setup until needed. The correction passed on [two](https://github.com/budlion/bandroom-studio/actions/runs/50646457450) [runs](https://github.com/budlion/bandroom-studio/actions/runs/50647149580). A separate dispatch failure came from comparing a multi-commit feature to its last parent. The documentation check now uses the common ancestor with the default branch for that workflow.
+An [earlier attempt](https://github.com/budlion/bunla-studio/actions/runs/50644140307) exposed Stage entry and audio startup failures. iOS now defers Stage audio setup until needed. The correction passed on [two](https://github.com/budlion/bunla-studio/actions/runs/50646457450) [runs](https://github.com/budlion/bunla-studio/actions/runs/50647149580). A separate dispatch failure came from comparing a multi-commit feature to its last parent. The documentation check now uses the common ancestor with the default branch for that workflow.
 
 ### Remaining evidence
 

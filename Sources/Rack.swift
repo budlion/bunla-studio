@@ -290,12 +290,12 @@ struct CandyWordmark: View {
   @Environment(\.studioSkin) private var skin
   var body: some View {
     HStack(spacing: 0) {
-      ForEach(Array("BANDROOM".enumerated()), id: \.offset) { i, letter in
+      ForEach(Array("BUNLA".enumerated()), id: \.offset) { i, letter in
         Text(String(letter)).foregroundStyle(skin.wordmarkInk(i))
       }
     }.font(.system(size: 18, weight: .black, design: .rounded))
       .shadow(color: skin.base, radius: 0, y: 2)
-      .motion3(skin, .palette).fixedSize().accessibilityElement(children: .ignore).accessibilityLabel("Bandroom")
+      .motion3(skin, .palette).fixedSize().accessibilityElement(children: .ignore).accessibilityLabel("Bunla Studio")
   }
 }
 
@@ -1160,10 +1160,10 @@ struct Rack: View {
       if skin.isCandy {
         CandyWordmark()
       } else if skin == .celadon || skin.isLight {
-        Text("BANDROOM").font(.system(size: 17, weight: .bold, design: heading))
+        Text("BUNLA").font(.system(size: 17, weight: .bold, design: heading))
           .tracking(1.6).foregroundStyle(skin.titleInk).fixedSize()
       } else {
-        Text("BANDROOM")
+        Text("BUNLA")
           .font(
             .system(size: classical ? 18 : 20, weight: classical ? .bold : .black, design: heading)
           )

@@ -4,22 +4,24 @@ set -euo pipefail
 unset CDPATH
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 bash "$repo/Tests/native-mac.sh"
-scratch=$(cd "$(getconf DARWIN_USER_TEMP_DIR)" && mktemp -d "$PWD/bandroom-audio-test.XXXXXXXX")
+scratch=$(cd "$(getconf DARWIN_USER_TEMP_DIR)" && mktemp -d "$PWD/bunla-audio-test.XXXXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 cd "$scratch"
-src="Mac Build/Bandroom.app"
-dst="Audio Build/Bandroom Audio.app"
+src="Mac Build/Bunla.app"
+dst="Audio Build/Bunla Audio.app"
 contents="$src/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
-xcrun clang -arch arm64 -Wl,-no_adhoc_codesign -x c - -o "$contents/MacOS/Bandroom" <<'C'
+xcrun clang -arch arm64 -Wl,-no_adhoc_codesign -x c - -o "$contents/MacOS/Bunla" <<'C'
 int main(void) { return 77; }
 C
 cat > "$contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleExecutable</key><string>Bandroom</string>
+  <key>CFBundleExecutable</key><string>Bunla</string>
   <key>CFBundleIdentifier</key><string>studio.rebuilt.bandroom3</string>
+  <key>CFBundleName</key><string>Bunla Studio</string>
+  <key>CFBundleDisplayName</key><string>Bunla Studio</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleVersion</key><string>123</string>
   <key>LSRequiresNativeExecution</key><true/>
@@ -33,18 +35,18 @@ cp "$contents/Info.plist" original.plist
 helper="$repo/scripts/audio-companion.sh"
 bash "$helper" "$src" "$dst"
 out="$dst/Contents"
-cmp "$contents/MacOS/Bandroom" "$out/MacOS/Bandroom"
-[[ -x "$out/MacOS/Bandroom" && ! -e "$out/_CodeSignature" ]]
+cmp "$contents/MacOS/Bunla" "$out/MacOS/Bunla"
+[[ -x "$out/MacOS/Bunla" && ! -e "$out/_CodeSignature" ]]
 for name in AppIcon.icns Assets.car; do
   cmp "$contents/Resources/$name" "$out/Resources/$name"
 done
 [[ $(find "$out/Resources" -type f | wc -l) -eq 2 ]]
 plist="$out/Info.plist"
-[[ $(plutil -extract BandroomAudioOnly raw -expect bool "$plist") == true ]]
+[[ $(plutil -extract BunlaAudioOnly raw -expect bool "$plist") == true ]]
 [[ $(plutil -extract CFBundleIdentifier raw "$plist") == studio.rebuilt.bandroom3.audio ]]
-[[ $(plutil -extract CFBundleExecutable raw "$plist") == Bandroom ]]
+[[ $(plutil -extract CFBundleExecutable raw "$plist") == Bunla ]]
 for key in CFBundleDisplayName CFBundleName; do
-  [[ $(plutil -extract "$key" raw "$plist") == "Bandroom Audio" ]]
+  [[ $(plutil -extract "$key" raw "$plist") == "Bunla Audio" ]]
 done
 [[ $(plutil -extract CFBundleVersion raw "$plist") == 123 ]]
 [[ $(plutil -extract NSMicrophoneUsageDescription raw "$plist") == "Test mic" ]]
@@ -62,6 +64,14 @@ refuse "$contents/Nested.app"
 ln -s missing.app link.app
 refuse link.app
 [[ -L link.app && ! -e missing.app ]]
+plutil -replace CFBundleDisplayName -string "Bunla" "$contents/Info.plist"
+refuse mislabeled.app
+[[ ! -e mislabeled.app ]]
+cp original.plist "$contents/Info.plist"
+plutil -replace BunlaAudioOnly -bool true "$contents/Info.plist"
+refuse mode.app
+[[ ! -e mode.app ]]
+cp original.plist "$contents/Info.plist"
 mkdir "$contents/_CodeSignature"
 refuse signed.app
 [[ ! -e signed.app ]]

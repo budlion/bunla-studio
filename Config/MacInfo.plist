@@ -2,8 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleName</key>
+  <string>Bunla Studio</string>
+  <key>CFBundleDisplayName</key>
+  <string>Bunla Studio</string>
   <key>NSAudioCaptureUsageDescription</key>
-  <string>Capture the selected application or system audio in Bandroom. Only audio is saved.</string>
+  <string>Capture the selected application or system audio in Bunla Studio. Only audio is saved.</string>
   <key>LSRequiresNativeExecution</key>
   <true/>
 </dict>

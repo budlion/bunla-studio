@@ -143,7 +143,7 @@ struct Panel: View {
   private var editor: some View {
     VStack(spacing: 18) {
       HStack {
-        Text("BANDROOM").font(.system(size: 18, weight: .black, design: .rounded)).italic()
+        Text("BUNLA").font(.system(size: 18, weight: .black, design: .rounded)).italic()
           .foregroundStyle(skin.titleInk).motion3(skin, .palette)
         Spacer()
         pad("", "xmark") { s.sheet = "" }

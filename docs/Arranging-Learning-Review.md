@@ -16,7 +16,7 @@ Play C, E, a rest and G. Now put a D in the gap. A beginner can hear the differe
 
 ### Scope and evidence
 
-Three reviewers looked at teaching, professional production and engineering. The comparisons use vendor manuals and [Bandroom source at b7c5a5b](https://github.com/budlion/bandroom-studio/tree/b7c5a5b). The original decision was recorded before implementation. This English edition includes the acceptance criteria from cross-review.
+Three reviewers looked at teaching, professional production and engineering. The comparisons use vendor manuals and [Bandroom source at b7c5a5b](https://github.com/budlion/bunla-studio/tree/b7c5a5b). The original decision was recorded before implementation. This English edition includes the acceptance criteria from cross-review.
 
 Product editions matter. We did not buy every subscription, benchmark competing audio engines or measure learning outcomes with children. The estimates describe proposed engineering work. The validation record distinguishes tests that actually ran from planned learner studies.
 
@@ -56,9 +56,9 @@ Give the bass line of a four-bar canon to a cello. Let a guitar and a guzheng an
 | Ear practice | Three to five notes, slow playback, hints, alternate endings and MIDI export | Pitch order is assessed. Consecutive note spacing is missing. | Practice3, Studio, Devices3 |
 | Melody | Barline keys, notes, duration edits and transposition | Resolve keys across page boundaries. Separate a temporary guide from a saved key. | Opus, NoteEdit3, Exchange3 |
 | Harmony | Editable notes and arrangement proposals with undo | Section labels cannot reliably drive chord playback or analysis. | Opus, IdeaDesk3 |
-| Recording | Four-bar note capture, separate audio takes and waveform edits | Align count-in, audio and MIDI. Retain alternatives and test hardware disconnects. | PhraseRecording3, [Device issue](https://github.com/budlion/bandroom-studio/issues/6) |
+| Recording | Four-bar note capture, separate audio takes and waveform edits | Align count-in, audio and MIDI. Retain alternatives and test hardware disconnects. | PhraseRecording3, [Device issue](https://github.com/budlion/bunla-studio/issues/6) |
 | Mixing | Pedal graph, mixer, ambience, mastering and export | Verify stem alignment, take choices and round trips with other tools. | Blueprint, Mixer3, Master3 |
-| Automation | CLI, agent skill, JavaScript and Strudel editing | Expose practice to agents. Document non-reversible script conversions. | [Interchange](https://github.com/budlion/bandroom-studio/issues/9), capability map |
+| Automation | CLI, agent skill, JavaScript and Strudel editing | Expose practice to agents. Document non-reversible script conversions. | [Interchange](https://github.com/budlion/bunla-studio/issues/9), capability map |
 
 The guzheng on Stage already has a limited string set. The missing reference is for the chromatic Studio editor.
 
@@ -131,9 +131,9 @@ Classroom accounts and real-time collaboration require a privacy and conflict-re
 
 Pages 2 and 3 link to the vendor documentation. These references pin the Bandroom evidence to the review baseline.
 
-- [Lesson model](https://github.com/budlion/bandroom-studio/blob/b7c5a5b/Sources/LessonAttempt3.swift) · [Regression cases](https://github.com/budlion/bandroom-studio/blob/b7c5a5b/Tests/LearningCheck.swift)
-- [Ear training](https://github.com/budlion/bandroom-studio/blob/b7c5a5b/Sources/Practice3.swift) · [Performance events](https://github.com/budlion/bandroom-studio/blob/b7c5a5b/Sources/Studio.swift) · [MIDI](https://github.com/budlion/bandroom-studio/blob/b7c5a5b/Sources/Devices3.swift)
-- [Key signatures](https://github.com/budlion/bandroom-studio/blob/b7c5a5b/Sources/Opus.swift) · [Piano roll](https://github.com/budlion/bandroom-studio/blob/b7c5a5b/Sources/NoteEdit3.swift)
-- [Learning roadmap](https://github.com/budlion/bandroom-studio/issues/1) · [Arrangement assistance](https://github.com/budlion/bandroom-studio/issues/7) · [Architecture](https://github.com/budlion/bandroom-studio/issues/12) · [Review decisions](https://github.com/budlion/bandroom-studio/issues/13)
+- [Lesson model](https://github.com/budlion/bunla-studio/blob/b7c5a5b/Sources/LessonAttempt3.swift) · [Regression cases](https://github.com/budlion/bunla-studio/blob/b7c5a5b/Tests/LearningCheck.swift)
+- [Ear training](https://github.com/budlion/bunla-studio/blob/b7c5a5b/Sources/Practice3.swift) · [Performance events](https://github.com/budlion/bunla-studio/blob/b7c5a5b/Sources/Studio.swift) · [MIDI](https://github.com/budlion/bunla-studio/blob/b7c5a5b/Sources/Devices3.swift)
+- [Key signatures](https://github.com/budlion/bunla-studio/blob/b7c5a5b/Sources/Opus.swift) · [Piano roll](https://github.com/budlion/bunla-studio/blob/b7c5a5b/Sources/NoteEdit3.swift)
+- [Learning roadmap](https://github.com/budlion/bunla-studio/issues/1) · [Arrangement assistance](https://github.com/budlion/bunla-studio/issues/7) · [Architecture](https://github.com/budlion/bunla-studio/issues/12) · [Review decisions](https://github.com/budlion/bunla-studio/issues/13)
 
 **The learner test**  With the hints off, can the player change a note, describe the difference and finish the phrase independently?

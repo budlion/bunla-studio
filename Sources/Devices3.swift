@@ -282,7 +282,7 @@ private final class SystemMIDI3: MIDIInput3 {
 
   func sources() throws -> [Port3] {
     if client == 0 {
-      let status = MIDIClientCreateWithBlock("Bandroom" as CFString, &client) { [weak self] _ in
+      let status = MIDIClientCreateWithBlock("Bunla Studio" as CFString, &client) { [weak self] _ in
         self?.updates.send(())
       }
       guard status == noErr else { throw OpusError("MIDI 连接失败（\(status)）") }
@@ -324,7 +324,7 @@ private final class MIDIConnection3 {
   private var endpoint: MIDIEndpointRef = 0
   init(_ client: MIDIClientRef, _ source: UInt32, receive: @escaping MIDIReceive3) throws {
     let receiver = MIDIReceiver3(receive)
-    var status = MIDIInputPortCreateWithProtocol(client, "Bandroom In" as CFString, ._1_0, &port) {
+    var status = MIDIInputPortCreateWithProtocol(client, "Bunla Studio In" as CFString, ._1_0, &port) {
       events, _ in receiver.read(events)
     }
     if status == 0 { status = MIDIPortConnectSource(port, source, nil) }

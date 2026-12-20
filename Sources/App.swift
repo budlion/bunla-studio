@@ -1,14 +1,14 @@
 import SwiftUI
 
 #if os(macOS) && !arch(arm64)
-  #error("Bandroom for Mac requires Apple silicon (arm64).")
+  #error("Bunla Studio for Mac requires Apple silicon (arm64).")
 #endif
 
 @main struct Launcher {
   @MainActor static func main() {
     #if os(macOS)
       let args = CommandLine.arguments
-      if Bundle.main.object(forInfoDictionaryKey: "BandroomAudioOnly") as? Bool == true
+      if Bundle.main.object(forInfoDictionaryKey: "BunlaAudioOnly") as? Bool == true
         || args.dropFirst().first == "--audio" {
         AudioCompanion3.main()
         return
@@ -21,14 +21,14 @@ import SwiftUI
         return
       }
     #endif
-    BandroomApp.main()
+    BunlaApp.main()
   }
 }
-struct BandroomApp: App {
+struct BunlaApp: App {
   @StateObject var studio = Studio()
   var body: some Scene {
     #if os(macOS)
-      Window("Bandroom", id: "studio") { Root3(s: studio).frame(minWidth: 410, minHeight: 395) }
+      Window("Bunla Studio", id: "studio") { Root3(s: studio).frame(minWidth: 410, minHeight: 395) }
         .defaultSize(width: 1380, height: 900)
         .commands { StudioMenus3(); EditCommands3() }
       Settings { StudioPreferences3(s: studio) }

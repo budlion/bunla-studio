@@ -46,7 +46,7 @@
         guard clip.lufs.isFinite, clip.lufs > -70 else { throw OpusError("Cannot match this quiet take.") }
       }
       let temp = dest.deletingLastPathComponent().appending(
-        path: "Bandroom-Listen-" + UUID().uuidString, directoryHint: .isDirectory)
+        path: "Bunla-Listen-" + UUID().uuidString, directoryHint: .isDirectory)
       try fm.createDirectory(at: temp, withIntermediateDirectories: true)
       defer { try? fm.removeItem(at: temp) }
       let names = ["original", "A", "B", "AB"]
@@ -336,7 +336,7 @@
       let dest = URL(filePath: out, directoryHint: .isDirectory)
       guard !Files3.exists(dest) else { throw OpusError("输出目录已存在，请指定新目录") }
       let tmp = dest.deletingLastPathComponent().appending(
-        path: "Bandroom-Exporting-" + UUID().uuidString, directoryHint: .isDirectory)
+        path: "Bunla-Exporting-" + UUID().uuidString, directoryHint: .isDirectory)
       try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
       defer { try? fm.removeItem(at: tmp) }
       func save(_ name: String, _ data: Data) throws {

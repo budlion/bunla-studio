@@ -144,7 +144,7 @@ struct ScriptPanel: View {
     }
     .exportFile3(
       isPresented: $exporting, item: ExportFile3(Data(text.utf8), suffix: suffix),
-      defaultFilename: "Bandroom." + suffix
+      defaultFilename: "Bunla." + suffix
     ) { result in
       if case .failure(let error) = result { message = error.localizedDescription }
     }

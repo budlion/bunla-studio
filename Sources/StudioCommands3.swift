@@ -3,7 +3,7 @@ import SwiftUI
 /// Project menus, transport and track commands for both workspace orientations.
 extension StudioView3 {
   func studioLabel(version: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) -> String {
-    let title = s.l("制 作 台", "STUDIO")
+    let title = "STUDIO"
     guard let version, !version.isEmpty else { return title }
     return title + "   " + version
   }
@@ -20,7 +20,7 @@ extension StudioView3 {
             if skin.isCandy {
               CandyWordmark()
             } else {
-              Text("BANDROOM").font(.system(size: 18, weight: .black, design: .serif)).tracking(1.5)
+              Text("BUNLA").font(.system(size: 18, weight: .black, design: .serif)).tracking(1.5)
             }
             Text(studioLabel()).font(.caption2).tracking(1.8)
           }.foregroundStyle(skin.titleInk).motion3(skin, .palette).fixedSize()

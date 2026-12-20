@@ -4,7 +4,7 @@
 
 Studio 3.2 preserves the cursor, scroll position and selected track when switching workspaces. Pressing a control shrinks its face while its hit area stays in place. The arrangement keeps its dimensions under Strudel. The effects blueprint follows the display clock during zoom. A drag, pinch or patch gesture takes control from the current position.
 
-The design draws on [Apple’s motion guidelines](https://developer.apple.com/design/human-interface-guidelines/motion) and [Explore SwiftUI animation](https://developer.apple.com/videos/play/wwdc2023/10156/). The durations below are Bandroom design choices.
+The design draws on [Apple’s motion guidelines](https://developer.apple.com/design/human-interface-guidelines/motion) and [Explore SwiftUI animation](https://developer.apple.com/videos/play/wwdc2023/10156/). The durations below are Bunla Studio design choices.
 
 | Area | Visual response | Actions that stay immediate |
 | --- | --- | --- |

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bunla Studio"
+  short_description: "Arrange music, patch guitar effects, control playback and export a mix"
+  default_prompt: "Use $bunla-studio to write a call and response for piano and electric guitar, then export the audio and editable project."

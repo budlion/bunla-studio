@@ -1,14 +1,16 @@
-# Bandroom Studio
+# Bunla Studio
 
-[English](../README.md) · **简体中文** · [贡献指南](../CONTRIBUTING.md) · [Apache 2.0 许可](../LICENSE) · [![构建与测试](https://github.com/budlion/bandroom-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/budlion/bandroom-studio/actions/workflows/ci.yml)
+原有工程、音色、学习进度和 Strudel 草稿沿用原存储位置。首次打开默认使用糖果紫，已选皮肤不会重置。2026 年 12 月 19 日及以前生成的截图和 PDF 仍可能显示旧名称 Bandroom。
 
-用弦乐写一段卡农，让两把电吉他通过不同效果链轮奏，再加上二胡和古筝的问答。Bandroom Studio 是面向 Mac、iPhone 和 iPad 的本地音乐工作台，基于 SwiftUI 开发。Mac 命令行工具与制作台共享工程格式和离线渲染引擎。
+[English](../README.md) · **简体中文** · [贡献指南](../CONTRIBUTING.md) · [Apache 2.0 许可](../LICENSE) · [![构建与测试](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml)
+
+用弦乐写一段卡农，让两把电吉他通过不同效果链轮奏，再加上二胡和古筝的问答。Bunla Studio 是面向 Mac、iPhone 和 iPad 的本地音乐工作台，基于 SwiftUI 开发。Mac 命令行工具与制作台共享工程格式和离线渲染引擎。
 
 ![《烟雨渡 · 江月》的 13 轨编配与混音台](images/Mixer.png)
 
 **3.2 开发版** · Apple 芯片 Mac · macOS 14+ · iOS / iPadOS 17+ · SwiftUI、AVFoundation、CoreMIDI、Accelerate、JavaScriptCore
 
-宽窗口下，BANDROOM 下方的数字显示当前安装版本。演奏台和制作台都支持中英文。在制作台选「工程 → 设置 → 语言」。本项目独立开发，与参考手册的原发行方没有隶属关系。
+宽窗口下，BUNLA 下方的数字显示当前安装版本。演奏台和制作台都支持中英文。在制作台选「工程 → 设置 → 语言」。本项目独立开发，与参考手册的原发行方没有隶属关系。
 
 ## 动画与直接操作
 
@@ -24,7 +26,7 @@ Mac 上的「学习中心」「循环播放」「工程版本库」和 JavaScrip
 
 ## 文档
 
-[下载 Apple 芯片构建](https://github.com/budlion/bandroom-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) · [版本更新说明](../RELEASE_NOTES.md#unreleased) · [迭代计划](https://github.com/budlion/bandroom-studio/issues/1)
+[下载 Apple 芯片构建](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) · [版本更新说明](../RELEASE_NOTES.md#unreleased) · [迭代计划](https://github.com/budlion/bunla-studio/issues/1)
 
 [中文使用手册](pdf/Bandroom-Studio-Guide-zh-CN.pdf) · [English user guide](pdf/Bandroom-Studio-Guide-en.pdf) · [系统架构报告](pdf/Bandroom-Studio-Architecture-zh-CN.pdf)
 
@@ -39,7 +41,7 @@ Mac 上的「学习中心」「循环播放」「工程版本库」和 JavaScrip
 点制作台的「全部工具」，窄屏认准四个方格。可以混用中英文关键词，输入「混响」找空间，输入「MIDI」找录音和文件操作。暂时无法使用的工具会写出原因，比如「效果器对比」需要先选吉他或音频轨。
 
 - 「制作台」菜单跟随应用语言和所选音轨。效果器集中在子菜单，有演奏录音时才显示「插入演奏」。循环、导入音频和版本库在「全部工具」中。系统命令的语言由 macOS 决定。
-- **Mac**　顶部菜单栏点「制作台」或按 **⌘K**。在「Bandroom → 设置」（**⌘,**）选择语言、皮肤、小提示、音轨密度和混音通道宽度。当前会话的输出设备和 WAV 参数与「母带」共用。
+- **Mac**　顶部菜单栏点「制作台」或按 **⌘K**。在「Bunla Studio → 设置」（**⌘,**）选择语言、皮肤、小提示、音轨密度和混音通道宽度。当前会话的输出设备和 WAV 参数与「母带」共用。
 - **iPad 和 iPhone**　点「全部工具 → 设置」或「工程 → 设置」。横竖屏和分屏按可用宽度排列工具。窗口较矮时四方格留在顶部。只用触屏也能进入所有分组。
 - **小提示**　点轨名旁的灯泡，看看当前编辑器可以试什么。点「不再显示小提示」或目录里的 × 可关闭，在设置中重新打开「显示当前工具的小提示」。
 - **进阶工具**　点「全部工具」顶部固定的「进阶工具」，即可选择 Strudel、JavaScript 脚本和 AI 编曲。点「常用工具」返回。搜索时可直接输入“进阶”。在 Mac 上，列表超出窗口时可拖网格右侧的滑块或用触控板滚动，标题和搜索栏保持固定。打开目录后仍可从系统「制作台」菜单直接切换工具。Mac 本机 Agent 控制在「工程 → 进阶工具」，需要单独开启。
@@ -81,7 +83,7 @@ Mac 上的「学习中心」「循环播放」「工程版本库」和 JavaScrip
 
 在 **工程 → 进阶工具 → AI 编曲** 中选有音符的小节和乐器轨，展开 **编曲插件**，点 **试听内置示例 · Chamber Pulse**。它从第一组音开始每隔四组加重一次，交替的另一组更轻、更短。听完整个候选后采纳，一次撤销就能还原。内置示例无需安装。
 
-点 **安装 JSON 插件** 可以添加本地配方。开关控制启停，移除后才可重新安装同一标识。已采纳的音符会保留。音频效果和音源仍走 Audio Units。开发格式、参数范围和失败示例见[制作台协议](../bandroom-studio/references/production.md)。
+点 **安装 JSON 插件** 可以添加本地配方。开关控制启停，移除后才可重新安装同一标识。已采纳的音符会保留。音频效果和音源仍走 Audio Units。开发格式、参数范围和失败示例见[制作台协议](../bunla-studio/references/production.md)。
 
 ## 先听两首卡农
 
@@ -174,7 +176,7 @@ Mac 上的「学习中心」「循环播放」「工程版本库」和 JavaScrip
 
 如果无法试听，请检查静音、独奏和轨道音量。含 Audio Units 时请在工程副本中移除插件。含前后文的试听片段最长 90 秒，建议将选区缩至 85 秒以内。近乎无声或与原版逐采样相同的版本无法采纳。
 
-默认用本地规则处理留白、呼应、轻奏和渐强。设备端系统模型可用时，可选择让它仅对输入的文字做意图分类。界面显示实际使用的方式。Mac 上关闭完整控制后，可单独邀请同一账户的本机 Agent 读取所选音符与节拍，在五分钟内提交一份提案。授权期间同账户下的其他程序也可访问该选区。不能自动试听、应用或保存。详见[提案协议](../bandroom-studio/references/production.md)。
+默认用本地规则处理留白、呼应、轻奏和渐强。设备端系统模型可用时，可选择让它仅对输入的文字做意图分类。界面显示实际使用的方式。Mac 上关闭完整控制后，可单独邀请同一账户的本机 Agent 读取所选音符与节拍，在五分钟内提交一份提案。授权期间同账户下的其他程序也可访问该选区。不能自动试听、应用或保存。详见[提案协议](../bunla-studio/references/production.md)。
 
 使用辅助功能大字体时，小节跳转按钮可能只显示数字。点它可跳到指定小节。点底部所选音轨旁边的状态或信息按钮，可查看完整提示和电平读数。
 
@@ -235,7 +237,7 @@ stack(
 
 ## 在 Mac 连接应用和声卡
 
-从「录音 → 音频 → 回环蓝图」进入，或单独打开 Bandroom Audio 预览版。每个 Mac 登录用户只能打开一个路由工作区，同时只能有一个录音会话。占用时，请先关闭另一窗口再重试。独立版可从菜单栏调总线。
+从「录音 → 音频 → 回环蓝图」进入，或单独打开 Bunla Audio 预览版。每个 Mac 登录用户只能打开一个路由工作区，同时只能有一个录音会话。占用时，请先关闭另一窗口再重试。独立版可从菜单栏调总线。
 
 1. 选择声卡，用「接入通道」按驱动实际名称选择输入或回环。用「添加应用」选择正在运行的应用，或选择「系统声音」。系统声音可能包含通知和通话，不能与逐应用模式同时使用。静音的连线也属于已连接来源，启动前请逐个核对。
 2. 默认接入 Mix。点「总线」新增独立立体声轨。拖动端口接线，或依次点选两端。点线调增益、声像或静音，通过更多菜单断开。切换「快速混音」可逐路调整，两个视图共用一套接线。
@@ -243,7 +245,7 @@ stack(
 4. 点「启动」后按所选来源授权麦克风或屏幕与系统录音，软件仅保留音频。运行时可调电平、声像和静音，停止后再改线。撤销和重做只影响当前蓝图。保存或载入预设不会开始采集。
 5. 点「停止」后可分轨导出 48 kHz 立体声 WAV，或「写入工程」，一次撤销可移除本次整组录音。独立窗口退出前请先导出再清除录音。仅监听不产生录音。上限为 8 条总线、128 条连线和每次 96 MiB，还受工程音频容量和时长限制。
 
-此预览版只调节 Bandroom 内的声音副本，不改其他应用的原始播放或音量，不安装系统虚拟音频设备。iPhone 和 iPad 保留声卡录音与转谱，应用捕获和独立路由仅用于 Mac。
+此预览版只调节 Bunla Studio 内的声音副本，不改其他应用的原始播放或音量，不安装系统虚拟音频设备。iPhone 和 iPad 保留声卡录音与转谱，应用捕获和独立路由仅用于 Mac。
 
 ## 外置声卡与 MIDI 键盘
 
@@ -267,12 +269,12 @@ Mac 上用 `"$BR" studio --devices` 只读查看通道名、采样率与 MIDI �
 需要装有完整 Xcode 的 Mac。仓库已提交 Xcode 工程、音库与脚本。最大的文件为约 78 MiB 的 `Art/Ensemble.dat`，普通 Git 克隆即可取得。
 
 ```sh
-git clone https://github.com/budlion/bandroom-studio.git
-cd bandroom-studio
-open Bandroom.xcodeproj
+git clone https://github.com/budlion/bunla-studio.git
+cd bunla-studio
+open Bunla.xcodeproj
 ```
 
-Mac 选择 **Bandroom**，iPhone 或 iPad 模拟器选择 **BandroomMobile**。安装到真机前需要选择自己的签名团队和唯一的包标识。仅在根据 [project.yml](../project.yml) 重新生成工程时需要 XcodeGen。
+Mac 选择 **Bunla**，iPhone 或 iPad 模拟器选择 **BunlaMobile**。安装到真机前需要选择自己的签名团队和唯一的包标识。仅在根据 [project.yml](../project.yml) 重新生成工程时需要 XcodeGen。
 
 首次启动会打开《烟雨渡 · 江月》。点击标尺定位，按空格播放。「工程 → 示范作品」可重开示范曲。「导出 → 工程 JSON」保存可编辑副本。点击「乐器演奏」进入触控和电脑键盘演奏台。点「制作台」返回，再选「工程 → 从演奏台复制当前作品」导入录好的作品。
 
@@ -281,12 +283,12 @@ Mac 选择 **Bandroom**，iPhone 或 iPad 模拟器选择 **BandroomMobile**。�
 在 Mac 的仓库根目录执行。每次导出要使用新目录。省略 `--out` 只校验工程并显示变化摘要。
 
 ```sh
-xcodebuild -quiet -project Bandroom.xcodeproj -scheme Bandroom \
+xcodebuild -quiet -project Bunla.xcodeproj -scheme Bunla \
   -configuration Release -destination 'platform=macOS' \
   -derivedDataPath "$PWD/build" CODE_SIGNING_ALLOWED=NO build
 
-export BANDROOM_BIN="$PWD/build/Build/Products/Release/Bandroom.app/Contents/MacOS/Bandroom"
-BR="$PWD/bandroom-studio/scripts/bandroom"
+export BUNLA_BIN="$PWD/build/Build/Products/Release/Bunla.app/Contents/MacOS/Bunla"
+BR="$PWD/bunla-studio/scripts/bunla"
 "$BR" studio --from demo
 "$BR" studio --from demo --rate 48000 --bits 24 --out exports/jiangyue
 "$BR" studio --from demo --only mix --tail 3 --out exports/listen
@@ -324,8 +326,8 @@ studio.curve(violin, "expression", [[0, 0.45], [3, 1]], "smooth")
 ```
 
 - [双吉他与钢琴](../Examples/duet.js) 展示两套效果链、变拍和渐慢。
-- [制作台脚本参考](../bandroom-studio/references/production.md) 介绍采样分层、混响发送、自动化与版本校验。运行 `"$BR" studio --help` 查看参数。
-- [Agent 技能](../bandroom-studio/SKILL.md) 附带脚本与调用入口。离线工作无需开启本机接口。只有手动开启后，同一 Mac 用户下的进程才能读写当前制作台。先读取 studioStatus，以 studioPreview 查看变化，最后用同一版本号和修改集提交 studioApply。
+- [制作台脚本参考](../bunla-studio/references/production.md) 介绍采样分层、混响发送、自动化与版本校验。运行 `"$BR" studio --help` 查看参数。
+- [Agent 技能](../bunla-studio/SKILL.md) 附带脚本与调用入口。离线工作无需开启本机接口。只有手动开启后，同一 Mac 用户下的进程才能读写当前制作台。先读取 studioStatus，以 studioPreview 查看变化，最后用同一版本号和修改集提交 studioApply。
 
 ## 从音符到混音
 
@@ -351,7 +353,7 @@ studio.curve(violin, "expression", [[0, 0.45], [3, 1]], "smooth")
 
 ## 自动构建与发行
 
-在 [Actions](https://github.com/budlion/bandroom-studio/actions/workflows/ci.yml) 中选择成功的主分支运行，可下载压力测试报告、未签名的 Mac arm64 构建、arm64 版 iOS 模拟器构建以及文档与 Agent 技能包。版本标签触发发行草稿。校验方式见[发行说明](RELEASING.md)。
+在 [Actions](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml) 中选择成功的主分支运行，可下载压力测试报告、未签名的 Mac arm64 构建、arm64 版 iOS 模拟器构建以及文档与 Agent 技能包。版本标签触发发行草稿。校验方式见[发行说明](RELEASING.md)。
 
 ## 许可
 

@@ -1,6 +1,6 @@
 # 制作台 3.2
 
-先检查 `uname -m` 输出为 `arm64`，再运行 `"$BR" capabilities`。若看到 `Run Bandroom in a native Apple silicon terminal.`，请改用 Apple 芯片 Mac 上的原生终端。启动失败时不会发送任何制作命令。
+先检查 `uname -m` 输出为 `arm64`，再运行 `"$BR" capabilities`。若看到 `Run Bunla in a native Apple silicon terminal.`，请改用 Apple 芯片 Mac 上的原生终端。启动失败时不会发送任何制作命令。
 
 使用 `"$BR" studio --help`。制作台的轨序和小节从 0 开始，时间是绝对四分拍。音轨 ID 是 UUID，乐器号只是音色选择。优先按名称查找轨序并核对 ID。分轨示例见 [双吉他](duet.js)。
 
@@ -125,7 +125,7 @@ src=frozen/project.json
 先查 `"$BR" capabilities planning`。含 `studio --plugin` 的开发版可运行下例。从仓库根目录执行，使用全新的文件与目录名。文档包中的插件文件位于 `Examples/Chamber-Pulse.plugin.json`。
 
 ```bash
-"$BR" studio --from blank --js bandroom-studio/references/duet.js --only project --out frozen
+"$BR" studio --from blank --js bunla-studio/references/duet.js --only project --out frozen
 "$BR" studio --from frozen/project.json --scope 0 4 0 --plugin Art/Chamber-Pulse.plugin.json > pulse.json
 "$BR" studio --from frozen/project.json --scope 0 4 0 --proposal pulse.json
 "$BR" studio --from frozen/project.json --scope 0 4 0 --proposal pulse.json --only mix --out listen
@@ -146,3 +146,9 @@ src=frozen/project.json
 只在用户授权完整本机控制及指定改动后使用。演奏台用 `"$BR" live '{"action":"undo"}'`，随后用 `"$BR" live '{"action":"redo"}'` 复原。录制中或有编辑面板时会拒绝，先结束录制和面板。制作台用 `studioStatus` 读取最新 revision，分别传给 `studioUndo` 或 `studioRedo`，过期版本会失败。每份历史最多 40 步，重做不执行脚本。邀请模式没有这些权限。
 
 3.2 的 `studioStatus` 还返回 `projectID`、`scoreRevision`、`canUndo`、`canRedo`、`looping`。发送请求时始终使用最新 `revision`。即使乐谱未改，循环操作也会使旧令牌失效。禁止自动重发过期的撤销命令。历史为空或手势未结束会被拒绝。版本保存返回 `saveStatus=queued` 只表示已排队，需从版本库核对实际写入结果。
+
+## Bunla 兼容性
+
+用 `BUNLA_BIN` 指向本机应用。旧配置可继续用 `BANDROOM_BIN`，同时设置时优先使用前者。用 `"$BR" capabilities` 检查当前二进制。路径不存在时启动失败，请重新选择可执行文件。
+
+Strudel 支持 `// Bunla cycles 8` 和旧版 `// Bandroom cycles 8`。导入 `Examples/Canon.strudel` 后以 `--only strudel-source` 导出时保留源文件原文。周期必须为 1 到 64 的整数。

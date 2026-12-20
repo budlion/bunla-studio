@@ -1,4 +1,4 @@
-# Verifying Bandroom Studio
+# Verifying Bunla Studio
 
 Run the checks on an Apple silicon Mac with a logged-in desktop, full Xcode selected, the iOS Simulator platform and Python 3. Install qpdf to include PDF syntax checks. Without qpdf, the repository check only checks PDF headers. Use a clean checkout with the proposed changes committed and the base commit available locally. The documentation comparison reads the committed diff, while Xcode compiles files on disk.
 
@@ -51,7 +51,7 @@ For individual CLI checks, point `binary` at the executable inside a built macOS
 
 ```sh
 work=$(mktemp -d "${TMPDIR:-/tmp}/bandroom-check.XXXXXXXX")
-binary="/absolute/path/to/Bandroom.app/Contents/MacOS/Bandroom"
+binary="/absolute/path/to/Bunla.app/Contents/MacOS/Bunla"
 test -x "$binary"
 ```
 
@@ -159,4 +159,4 @@ Run `bash Tests/editor.sh` on a logged-in Mac. The merge gate saves the director
 
 ### Recording and routing
 
-Use `bash Tests/editor.sh` for synthetic app packets, named source scope, 44.1/48/96 kHz interface conversion, monitor shutdown, overload, cable edits, presets, take insertion, melodic conversion and MIDI/MusicXML round trips. `bash Tests/check-modules.sh` checks process contention and channel isolation. `bash Tests/audio-companion.sh` exercises packaging without launching a companion. These checks use local fixtures. For the physical acceptance checklist and limitations, see [the routing review](https://github.com/budlion/bandroom-studio/issues/14). Record exact devices, driver, sample rate, OS and elapsed time in the test report.
+Use `bash Tests/editor.sh` for synthetic app packets, named source scope, 44.1/48/96 kHz interface conversion, monitor shutdown, overload, cable edits, presets, take insertion, melodic conversion and MIDI/MusicXML round trips. `bash Tests/check-modules.sh` checks process contention and channel isolation. `bash Tests/audio-companion.sh` exercises packaging without launching a companion. These checks use local fixtures. For the physical acceptance checklist and limitations, see [the routing review](https://github.com/budlion/bunla-studio/issues/14). Record exact devices, driver, sample rate, OS and elapsed time in the test report.

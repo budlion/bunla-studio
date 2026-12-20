@@ -3,6 +3,14 @@ import JavaScriptCore
 
 /// Finite score interchange. No REPL, host functions or JavaScript evaluation of the file.
 enum Strudel3 {
+  // Read the earlier exported spelling without rewriting the musician's source.
+  static func cycleMarker(_ source: String) -> Int? {
+    guard let line = source.split(whereSeparator: \.isNewline).first else { return nil }
+    for prefix in ["// Bunla cycles ", "// Bandroom cycles "] where line.hasPrefix(prefix) {
+      if let n = Int(line.dropFirst(prefix.count)), (1...64).contains(n) { return n }
+    }
+    return nil
+  }
   static let limit = 262_144
   static let example = """
     stack(
@@ -63,7 +71,7 @@ enum Strudel3 {
     js.setObject(project == nil, forKeyedSubscript: "newScore" as NSString)
     // Keep the actual count, including a cycle hint from an exported score.
     let result = js.evaluateScript(#"""
-      const hint = /^\s*\/\/ Bandroom cycles (\d+)\s*$/m.exec(patternText);
+      const hint = /^\s*\/\/ (?:Bunla|Bandroom) cycles (\d+)\s*$/m.exec(patternText);
       const count = repeatCount ?? (hint ? Number(hint[1]) : 4);
       const added = strudel3.append(patternText, count, startBar, newScore);
       JSON.stringify({cycles:count, bars:score.bars, parts:score.parts.slice(-added)})

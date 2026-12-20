@@ -696,7 +696,7 @@ enum Render3 {
       throw OpusError("输出目录已存在，请指定新目录")
     }
     let stage = directory.deletingLastPathComponent().appending(
-      path: "Bandroom-Remixing-" + UUID().uuidString, directoryHint: .isDirectory)
+      path: "Bunla-Remixing-" + UUID().uuidString, directoryHint: .isDirectory)
     try fm.createDirectory(at: stage, withIntermediateDirectories: false)
     defer { try? fm.removeItem(at: stage) }
     let result = try bounce(score, solo: nil, tail: tail, directory: stage, progress: nil)

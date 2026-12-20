@@ -1,5 +1,5 @@
 // Optional reference comparison for the trusted Canon and Counterpoint fixtures only.
-// Run from a checkout with BR pointing to the built Bandroom CLI launcher.
+// Run from a checkout with BR pointing to the built Bunla CLI launcher.
 //
 // work=$(mktemp -d)
 // "$BR" studio --from Examples/Canon.strudel --only project --out "$work/import"
@@ -97,7 +97,7 @@ function pattern(expr, depth = 0) {
 }
 
 function reference(source) {
-  assert(/^\/\/ Bandroom cycles 8\s*$/m.test(source), "Expected eight cycles");
+  assert(/^\/\/ Bunla cycles 8\s*$/m.test(source), "Expected eight cycles");
   const { body } = parse(source, { ecmaVersion: 2022, sourceType: "script" });
   assert(body.length === 2 && body.every(s => s.type === "ExpressionStatement"),
     "Expected setcpm followed by one stack");

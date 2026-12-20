@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+[[ $(uname -s) == Darwin && $(uname -m) == arm64 ]] || {
+  echo 'Run Bunla Studio in a native Apple silicon terminal.' >&2
+  exit 1
+}
+root="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -n "${BUNLA_BIN:-}" ]; then
+  exec "$BUNLA_BIN" --cli "$@"
+fi
+if [ -n "${BANDROOM_BIN:-}" ]; then
+  exec "$BANDROOM_BIN" --cli "$@"
+fi
+if [ -r "$root/scripts/runtime-path" ]; then
+  IFS= read -r bin < "$root/scripts/runtime-path"
+  if [ -x "$bin" ]; then exec "$bin" --cli "$@"; fi
+fi
+for bin in "$root/../AgentRuntime/Bunla" "$root/../Bunla Studio.app/Contents/MacOS/Bunla" "$root/../Bunla.app/Contents/MacOS/Bunla" "/Applications/Bunla Studio.app/Contents/MacOS/Bunla" "$HOME/Applications/Bunla Studio.app/Contents/MacOS/Bunla" "/Applications/Bunla.app/Contents/MacOS/Bunla" "$HOME/Applications/Bunla.app/Contents/MacOS/Bunla"; do
+  if [ -x "$bin" ]; then exec "$bin" --cli "$@"; fi
+done
+echo 'Set BUNLA_BIN to Bunla.app/Contents/MacOS/Bunla' >&2
+exit 1

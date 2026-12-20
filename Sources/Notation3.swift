@@ -39,7 +39,7 @@ enum Notation3 {
       page += "<option value=\"\(i)\">\(i+1) · \(htmlText(p.name))</option>"
     }
     page +=
-      "</select><button id=\"print\">打印 / 存为 PDF</button></nav><main><small>BANDROOM　/　\(name)</small><h1>\(title)</h1><p><strong id=\"part\">总谱</strong>　·　\(score.bars.count) 小节　·　\(score.parts.count) 声部　·　实音记谱</p>"
+      "</select><button id=\"print\">打印 / 存为 PDF</button></nav><main><small>BUNLA　/　\(name)</small><h1>\(title)</h1><p><strong id=\"part\">总谱</strong>　·　\(score.bars.count) 小节　·　\(score.parts.count) 声部　·　实音记谱</p>"
     var guide = "上方的 3 表示三连音，弧线连接跨小节延音。"
     if mode == "number" { guide = "1 = C4。圆点标示八度，横线标示延长，0 表示休止。" + guide }
     if mode == "tab" {

@@ -1,6 +1,6 @@
 # MIDI clock and loop boundaries
 
-This offline experiment for [issue 9](https://github.com/budlion/bandroom-studio/issues/9) checks a possible timing algorithm for Studio loops. The test executable sends timestamped bytes to a Swift value in its own process. It never opens a MIDI port or changes a project. Bandroom 3.0.0 does not expose this experimental sender as a hardware output.
+This offline experiment for [issue 9](https://github.com/budlion/bunla-studio/issues/9) checks a possible timing algorithm for Studio loops. The test executable sends timestamped bytes to a Swift value in its own process. It never opens a MIDI port or changes a project. Bunla 3.0.0 does not expose this experimental sender as a hardware output.
 
 ## Reproduce on a Mac
 

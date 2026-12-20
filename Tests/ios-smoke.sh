@@ -28,20 +28,20 @@ cat >> project.yml <<'YAML'
     sources: [Mobile]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: studio.rebuilt.bandroom3.lifecycle
-      TEST_TARGET_NAME: BandroomMobile
+      TEST_TARGET_NAME: BunlaMobile
     dependencies:
-      - target: BandroomMobile
+      - target: BunlaMobile
 schemes:
   Lifecycle:
     build:
       targets:
-        BandroomMobile: all
+        BunlaMobile: all
         StageLifecycle: [test]
     test:
       targets: [StageLifecycle]
 YAML
 xcodegen generate
-build=(xcodebuild -quiet -project Bandroom.xcodeproj -scheme Lifecycle -derivedDataPath "$tmp/DerivedData"
+build=(xcodebuild -quiet -project Bunla.xcodeproj -scheme Lifecycle -derivedDataPath "$tmp/DerivedData"
   -parallel-testing-enabled NO COMPILER_INDEX_STORE_ENABLE=NO)
 if [[ ${2:-} == --build-only ]]; then
   "${build[@]}" -destination 'generic/platform=iOS Simulator' build-for-testing
@@ -56,7 +56,7 @@ if not pairs: sys.exit("No iOS runtime with a compatible " + family)
 r,d=max(pairs,key=lambda pair:(tuple(map(int,pair[0].split(".iOS-")[-1].split("-"))),pair[1]["name"]))
 print(d["deviceTypeIdentifier"],r)')
 read -r model runtime <<< "$selection"
-device=$(xcrun simctl create Bandroom-QA "$model" "$runtime")
+device=$(xcrun simctl create Bunla-QA "$model" "$runtime")
 xcrun simctl bootstatus "$device" -b
 "${build[@]}" -destination "platform=iOS Simulator,arch=arm64,id=$device" \
   -resultBundlePath "$out/Lifecycle.xcresult" test

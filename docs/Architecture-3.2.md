@@ -1,6 +1,6 @@
 # Studio 3.2 · Commands and editing sessions
 
-19 December 2026 · [Review and alternatives](https://github.com/budlion/bandroom-studio/issues/12) · [Previous review](Architecture-Review-2026-12-19.md) · [Verification](Verification.md) · [Bilingual PDF](pdf/Bandroom-Studio-Architecture-3.2.pdf)
+19 December 2026 · [Review and alternatives](https://github.com/budlion/bunla-studio/issues/12) · [Previous review](Architecture-Review-2026-12-19.md) · [Verification](Verification.md) · [Bilingual PDF](pdf/Bandroom-Studio-Architecture-3.2.pdf)
 
 ## Decision
 

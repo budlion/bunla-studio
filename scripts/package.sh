@@ -31,10 +31,10 @@ trap 'rm -rf -- "$scratch"' EXIT
 export HOME="$scratch/home" CFFIXED_USER_HOME="$scratch/home" TMPDIR="$scratch/tmp/"
 mkdir -p "$HOME/Library/Preferences" "$TMPDIR" "$scratch/src" "$scratch/dist"
 
-prefix="Bandroom-Studio-$version"
+prefix="Bunla-Studio-$version"
 build_release() {
   echo "Building $1 for $2 ($3)"
-  xcodebuild -quiet -project Bandroom.xcodeproj -scheme "$1" -configuration Release \
+  xcodebuild -quiet -project Bunla.xcodeproj -scheme "$1" -configuration Release \
     -destination "generic/platform=$2" -derivedDataPath "$scratch/build" \
     "ARCHS=$3" ONLY_ACTIVE_ARCH=NO MARKETING_VERSION="${version%%-*}" \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO build
@@ -56,22 +56,24 @@ archive() {
 kit="$prefix-docs-and-skill"
 bash scripts/stage-docs.sh "$scratch/$kit"
 archive "$kit"
-cp -R Bandroom.xcodeproj Sources Art Config Icons.xcassets "$scratch/src/"
+cp -R Bunla.xcodeproj Sources Art Config Icons.xcassets "$scratch/src/"
 cd "$scratch/src"
 xcodebuild -version
-build_release Bandroom macOS arm64
-build_release BandroomMobile "iOS Simulator" arm64
+build_release Bunla macOS arm64
+build_release BunlaMobile "iOS Simulator" arm64
 
 products="$scratch/build/Build/Products"
 mac="$prefix-macOS-arm64-unsigned"
 ios="$prefix-iOS-Simulator-arm64-unsigned"
 mkdir -p "$scratch/$mac" "$scratch/$ios"
-ditto "$products/Release/Bandroom.app" "$scratch/$mac/Bandroom.app"
-ditto "$products/Release-iphonesimulator/BandroomMobile.app" "$scratch/$ios/BandroomMobile.app"
-bash "$repo/Tests/native-mac.sh" "$scratch/$mac/Bandroom.app"
-[[ $(xcrun lipo -archs "$scratch/$ios/BandroomMobile.app/BandroomMobile") == arm64 ]] || invalid "Expected arm64 simulator"
+ditto "$products/Release/Bunla.app" "$scratch/$mac/Bunla.app"
+ditto "$products/Release-iphonesimulator/BunlaMobile.app" "$scratch/$ios/BunlaMobile.app"
+rm -rf -- "$scratch/build"
+bash "$repo/Tests/native-mac.sh" "$scratch/$mac/Bunla.app"
+[[ $(plutil -extract CFBundleDisplayName raw "$scratch/$ios/BunlaMobile.app/Info.plist") == "Bunla Studio" ]] || invalid "Incorrect mobile display name"
+[[ $(xcrun lipo -archs "$scratch/$ios/BunlaMobile.app/BunlaMobile") == arm64 ]] || invalid "Expected arm64 simulator"
 for asset in Art/*; do
-  for target in "$scratch/$mac/Bandroom.app/Contents/Resources" "$scratch/$ios/BandroomMobile.app"; do
+  for target in "$scratch/$mac/Bunla.app/Contents/Resources" "$scratch/$ios/BunlaMobile.app"; do
     resource="$target/${asset##*/}"
     [[ -s $resource ]] || { echo "Missing packaged resource: $resource" >&2; exit 1; }
     # Xcode can re-encode PNGs during an iOS release build.
@@ -85,16 +87,16 @@ archive "$ios"
 cd "$scratch/dist"
 ditto -x -k "$mac.zip" "$scratch/check"
 ditto -x -k "$kit.zip" "$scratch/check"
-bash "$repo/Tests/native-mac.sh" "$scratch/check/$mac/Bandroom.app"
-export BANDROOM_BIN="$scratch/check/$mac/Bandroom.app/Contents/MacOS/Bandroom"
-"$scratch/check/$kit/bandroom-studio/scripts/bandroom" studio --from demo \
+bash "$repo/Tests/native-mac.sh" "$scratch/check/$mac/Bunla.app"
+export BUNLA_BIN="$scratch/check/$mac/Bunla.app/Contents/MacOS/Bunla"
+"$scratch/check/$kit/bunla-studio/scripts/bunla" studio --from demo \
   --out "$scratch/render" --only audio > "$scratch/report.json"
 [[ -s "$scratch/render/mix.wav" && -s "$scratch/render/project.json" ]]
-"$scratch/check/$kit/bandroom-studio/scripts/bandroom" studio \
+"$scratch/check/$kit/bunla-studio/scripts/bunla" studio \
   --from "$scratch/check/$kit/Examples/Canon.strudel" --only strudel-source \
   --out "$scratch/roundtrip" > "$scratch/strudel.json"
 cmp "$scratch/roundtrip/original.strudel" "$repo/Examples/Canon.strudel"
-launcher="$scratch/check/$kit/bandroom-studio/scripts/bandroom"
+launcher="$scratch/check/$kit/bunla-studio/scripts/bunla"
 printf '%s\n' 'studio.note(0,60,0,1);studio.note(0,64,2,1);' > "$scratch/notes.js"
 "$launcher" studio --from blank --js "$scratch/notes.js" --only project --out "$scratch/notes" > "$scratch/notes.json"
 "$launcher" studio --from "$scratch/notes/project.json" --scope 0 1 0 \

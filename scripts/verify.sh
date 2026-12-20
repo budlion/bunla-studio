@@ -16,8 +16,8 @@ if [[ -n "$diagnostics" ]]; then
 fi
 cd "$(dirname "$0")/.."
 bash Tests/native-mac.sh
-if [[ ! -f Bandroom.xcodeproj/project.pbxproj ]]; then
-  echo "Missing Bandroom.xcodeproj. Check out the complete repository." >&2
+if [[ ! -f Bunla.xcodeproj/project.pbxproj ]]; then
+  echo "Missing Bunla.xcodeproj. Check out the complete repository." >&2
   exit 1
 fi
 
@@ -39,23 +39,40 @@ cleanup() {
 trap cleanup EXIT
 export HOME="$scratch/home" CFFIXED_USER_HOME="$scratch/home" TMPDIR="$scratch/tmp/"
 mkdir -p "$HOME/Library/Preferences" "$TMPDIR" "$scratch/tree"
-cp -R Bandroom.xcodeproj Sources Art Config Icons.xcassets Tests Examples "$scratch/tree/"
+cp -R Bunla.xcodeproj Sources Art Config Icons.xcassets Tests Examples "$scratch/tree/"
 cd "$scratch/tree"
+
+# Keep screenshots and live logs for the exit trap. Retire only this run's
+# products after their last consumer. The Swift module cache is shared by
+# sequential macOS tests, never by different verification runs.
+mkdir "$scratch/swift-modules"
+for suite in modules render ideas editor recovery stage studio loop dsp; do
+  mkdir "$scratch/$suite"
+  ln -s "$scratch/swift-modules" "$scratch/$suite/cache"
+done
+retire() {
+  local directory="$scratch/$1" item
+  for item in "$directory"/*; do
+    case "${item##*/}" in Learn-*.png|Editor*.png|live-host.log|live3.log) continue ;; esac
+    rm -rf -- "$item"
+  done
+}
 
 xcodebuild -version
 build_release() {
   echo "Building $1 for $2"
-  xcodebuild -quiet -project Bandroom.xcodeproj -scheme "$1" -configuration Release \
+  xcodebuild -quiet -project Bunla.xcodeproj -scheme "$1" -configuration Release \
     -destination "$2" -derivedDataPath "$scratch/build" \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
 }
-build_release Bandroom "platform=macOS,arch=arm64"
-bash Tests/native-mac.sh "$scratch/build/Build/Products/Release/Bandroom.app"
+build_release Bunla "platform=macOS,arch=arm64"
+bash Tests/native-mac.sh "$scratch/build/Build/Products/Release/Bunla.app"
 if [[ "${1:-}" == --with-ios ]]; then
-  build_release BandroomMobile "generic/platform=iOS Simulator"
+  build_release BunlaMobile "generic/platform=iOS Simulator"
 fi
 
-binary="$scratch/build/Build/Products/Release/Bandroom.app/Contents/MacOS/Bandroom"
+rm -rf -- "$scratch/build"/{Build/Intermediates.noindex,SDKExplicitPrecompiledModules,SDKStatCaches.noindex,ModuleCache.noindex,Build/Products/Release-iphonesimulator}
+binary="$scratch/build/Build/Products/Release/Bunla.app/Contents/MacOS/Bunla"
 echo "Checking Strudel examples, CLI conversions and invalid input"
 python3 -I Tests/StrudelCheck.py "$binary"
 echo "Checking the capability map, rejected requests and matched-level comparisons"
@@ -65,26 +82,36 @@ python3 -I Tests/Stress3.py "$binary" "${report:-$scratch/stress.json}"
 
 echo "Checking simulated input, MIDI, MusicXML and notation"
 DEST="$scratch/modules" bash Tests/check-modules.sh
+retire modules
 echo "Checking offline audio rendering"
 DEST="$scratch/render" bash Tests/render3.sh
+retire render
 echo "Checking proposals, undo, routing permissions, recovery and playback loops"
 DEST="$scratch/ideas" bash Tests/ideas3.sh --lessons
+retire ideas
 echo "Checking editor transactions and recovery"
 DEST="$scratch/editor" bash Tests/editor.sh
+retire editor
 DEST="$scratch/recovery" bash Tests/recovery.sh
+retire recovery
 
 # Each IPC client needs its matching test host and fixtures. Never attach to a user's app.
 echo "Checking the performance desk, keyboard ranges, scripts and live control"
 DEST="$scratch/stage" bash Tests/run.sh --callback
 DEST="$scratch/stage" BANDROOM_BIN="$binary" bash Tests/live.sh
+retire stage
 echo "Checking Studio transactions and live control"
 DEST="$scratch/studio" bash Tests/studio3.sh
 DEST="$scratch/studio" BANDROOM_BIN="$binary" bash Tests/live3.sh
+retire studio
 
 echo "Checking 16 renders of one frozen Studio project"
 "$binary" --cli studio --from demo --only project --out "$scratch/fixture"
 DEST="$scratch/loop" bash Tests/loop3.sh "$scratch/fixture/project.json"
+retire loop
 echo "Checking polyphony, pedal chains and DSP stability"
 DEST="$scratch/dsp" bash Tests/stress.sh | tee "$scratch/dsp.json"
+retire dsp
+rm -rf -- "$scratch/swift-modules" "$scratch/build"
 bash Tests/current-api.sh "$@"
-echo "All Bandroom Studio checks passed."
+echo "All Bunla Studio checks passed."

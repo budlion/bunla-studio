@@ -57,7 +57,7 @@
         } catch {
           throw OpusError(tr(
             "无法采集声音。请检查隐私与安全性中的屏幕与系统录音权限，必要时重启应用。",
-            "Check Screen & System Audio Recording in Privacy & Security. Relaunch Bandroom if needed."))
+            "Check Screen & System Audio Recording in Privacy & Security. Relaunch Bunla Studio if needed."))
         }
         try Task.checkCancellation()
         guard output === sink else { throw CancellationError() }

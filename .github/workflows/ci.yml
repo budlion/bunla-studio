@@ -148,7 +148,7 @@ jobs:
             version="$series.0-dev.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
           fi
           ./scripts/package.sh "$version" "$RUNNER_TEMP/dist"
-          echo "artifact=Bandroom-Studio-$version-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "artifact=Bunla-Studio-$version-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.build.outputs.artifact }}
@@ -220,6 +220,6 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --draft --verify-tag --generate-notes "${flags[@]}" \
-            --title "Bandroom Studio $GITHUB_REF_NAME" \
+            --title "Bunla Studio $GITHUB_REF_NAME" \
             --notes "Unsigned test builds for macOS (Apple silicon only) and iOS Simulator (arm64). Includes the user guides and agent skill. Check SHA256SUMS before use." \
             ./*.zip SHA256SUMS

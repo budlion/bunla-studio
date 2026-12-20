@@ -2,7 +2,7 @@
 
 19 December 2026 · macOS 27.3 arm64 · Xcode 27.2 (27B52)
 
-Compared `1ef189afd77cf14493ae5364ef72650e05521d4b` to `0ffb33d50d37c287106e82fbcbc321e6bb2487ae`. The [design record](https://github.com/budlion/bandroom-studio/issues/11) explains why the workspace ships with Studio. The [supported grammar](Strudel.md) remains bounded. The editor never runs imported text as JavaScript.
+Compared `1ef189afd77cf14493ae5364ef72650e05521d4b` to `0ffb33d50d37c287106e82fbcbc321e6bb2487ae`. The [design record](https://github.com/budlion/bunla-studio/issues/11) explains why the workspace ships with Studio. The [supported grammar](Strudel.md) remains bounded. The editor never runs imported text as JavaScript.
 
 ## Reproduction
 

@@ -7,7 +7,7 @@ struct AudioCompanion3: App {
   @AppStorage(StudioSkin.key) private var skin: StudioSkin = .initial
 
   var body: some Scene {
-    Window("Bandroom Audio", id: "bandroom.audio") {
+    Window("Bunla Audio", id: "bandroom.audio") {
       LoopWorkspace3(session: session)
         .environment(\.studioSkin, skin)
         .background { LoopCloseGuard3(blocked: session.locked || !session.takes.isEmpty) }
@@ -27,11 +27,11 @@ struct AudioCompanion3: App {
         }
       }
       CommandGroup(replacing: .appTermination) {
-        Button(tr("退出 Bandroom Audio", "Quit Bandroom Audio")) { NSApp.terminate(nil) }
+        Button(tr("退出 Bunla Audio", "Quit Bunla Audio")) { NSApp.terminate(nil) }
           .keyboardShortcut("q").disabled(session.locked || !session.takes.isEmpty)
       }
     }
-    MenuBarExtra("Bandroom Audio", systemImage: session.live ? "waveform.circle.fill" : "waveform.circle") {
+    MenuBarExtra("Bunla Audio", systemImage: session.live ? "waveform.circle.fill" : "waveform.circle") {
       AudioQuickMenu3(session: session).environment(\.studioSkin, skin)
     }.menuBarExtraStyle(.window)
   }
@@ -54,11 +54,11 @@ private struct AudioQuickMenu3: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text("Bandroom Audio").font(.headline)
+        Text("Bunla Audio").font(.headline)
         Spacer()
         if session.locked { pad(tr("停止", "Stop"), "stop.fill", true) { session.stop() } }
       }
-      Text(tr("仅调整 Bandroom 内的混音", "Adjust the Bandroom mix")).font(.caption).foregroundStyle(.secondary)
+      Text(tr("仅调整 Bunla Studio 内的混音", "Adjust the Bunla Studio mix")).font(.caption).foregroundStyle(.secondary)
       ForEach(Array(session.graph.buses.enumerated()), id: \.element.id) { index, bus in
         HStack {
           Text(bus.name).frame(width: 53, alignment: .leading)

@@ -13,7 +13,7 @@ GUIDES = {"docs/Studio-Guide.md", "docs/Getting-Started.zh-CN.md"}
 PROTOCOL = {"Sources/" + name + ".swift" for name in (
     "Bridge3", "Commands", "Live", "Runner3", "Strudel3", "ScoreScript", "Production3", "Proposals3", "IdeaSession3", "ArrangementPlugin3"
 )}
-AGENT = "bandroom-studio/SKILL.md"
+AGENT = "bunla-studio/SKILL.md"
 RELEASE = "RELEASE_NOTES.md"
 DELIVERY = {".github/workflows/ci.yml", "scripts/package.sh", "scripts/stage-docs.sh", "scripts/verify.sh", "scripts/merge-gate.sh", "scripts/check-docs.py", "scripts/check-bundle.py", "scripts/check-repository.py"}
 RULES = {"guides", "release", "agent", "reference", "tests", "delivery"}
@@ -24,7 +24,7 @@ def missing(changed, updated):
     result = {}
     protocol = bool(changed & PROTOCOL) or any(
         (name.startswith("Art/") and name.endswith((".js", ".plugin.json")))
-        or name == "bandroom-studio/scripts/bandroom" for name in changed)
+        or name == "bunla-studio/scripts/bunla" for name in changed)
     app = protocol or any(name.startswith("Sources/") and name.endswith(".swift")
                           for name in changed)
     if app:
@@ -38,9 +38,9 @@ def missing(changed, updated):
     if protocol:
         if AGENT not in updated:
             result["agent"] = AGENT
-        if not any(name.startswith("bandroom-studio/references/") and name.endswith(".md")
+        if not any(name.startswith("bunla-studio/references/") and name.endswith(".md")
                    for name in updated):
-            result["reference"] = "the affected bandroom-studio/references/*.md"
+            result["reference"] = "the affected bunla-studio/references/*.md"
     if changed & DELIVERY and not updated & {"CONTRIBUTING.md", "docs/RELEASING.md"}:
         result["delivery"] = "CONTRIBUTING.md or docs/RELEASING.md"
     return result
@@ -126,7 +126,7 @@ def self_test():
     assert set(missing(protocol, complete)) == {"agent", "reference"}
     assert set(missing({"Sources/IdeaSession3.swift"}, complete)) == {"agent", "reference"}
     assert set(missing({"Art/example.plugin.json"}, complete)) == {"agent", "reference"}
-    assert not missing(protocol, complete | {AGENT, "bandroom-studio/references/live.md"})
+    assert not missing(protocol, complete | {AGENT, "bunla-studio/references/live.md"})
     assert "tests" in missing(swift | complete, complete - {"Tests/RecoveryCheck.swift"})
     assert "delivery" in missing(DELIVERY, set())
     assert not review({"guides": "missing"}, ["guides=Internal API rename only"])

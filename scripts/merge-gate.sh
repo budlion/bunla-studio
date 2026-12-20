@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 start=$SECONDS
 current=""
 {
-  printf '# Bandroom Studio verification\n\n'
+  printf '# Bunla Studio verification\n\n'
   printf 'Started %s UTC on %s, %s.\n\n' "$(date -u +'%Y-%m-%d %H:%M:%S')" "$(uname -s)" "$(uname -m)"
   printf 'Compared `%s` to `%s`.\n\n' "$1" "$(git rev-parse --verify HEAD 2>/dev/null || echo unknown)"
   printf '| Check | Status | Seconds | Log |\n| --- | --- | ---: | --- |\n'
@@ -84,7 +84,9 @@ run docs-self-test python3 -I scripts/check-docs.py --self-test
 run docs-diff python3 -I scripts/check-docs.py --base "$1"
 run bundle-self-test python3 -I scripts/check-bundle.py --self-test
 run offline-kit bash Tests/offline-kit.sh
+run audio-companion bash Tests/audio-companion.sh
 run verification env BANDROOM_REPORT="$out/stress.json" BANDROOM_DIAGNOSTICS="$out/diagnostics" \
   bash scripts/verify.sh --with-ios
 run themes env DEST="$theme_build" bash Tests/studio3.sh --themes
+rm -rf -- "$theme_build/cache" "$theme_build/Ensemble.dat" "$theme_build/check3"
 run package bash scripts/package.sh "${BANDROOM_GATE_VERSION:-3.2.0-dev.1}" "$out/packages"

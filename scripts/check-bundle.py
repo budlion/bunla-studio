@@ -12,8 +12,8 @@ import tempfile
 from urllib.parse import quote, unquote, urlsplit
 
 REPO = Path(__file__).resolve().parents[1]
-WEBSITE = "https://github.com/budlion/bandroom-studio"
-CODE = {"Sources", "Tests", ".github", "scripts", "Bandroom.xcodeproj", "project.yml"}
+WEBSITE = "https://github.com/budlion/bunla-studio"
+CODE = {"Sources", "Tests", ".github", "scripts", "Bunla.xcodeproj", "project.yml"}
 # Follow the inline Markdown, HTML and fenced example conventions in the guides.
 LINK = re.compile(
     r"(?P<code>^```.*?^```[^\n]*|^~~~.*?^~~~[^\n]*|`[^`\n]*`)"

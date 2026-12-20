@@ -1,4 +1,4 @@
-# Should Bandroom run a Strudel REPL?
+# Should Bunla run a Strudel REPL?
 
 **Decision for 3.0.0 · 18 December 2026**
 
@@ -6,7 +6,7 @@ Keep [finite pattern interchange](Strudel.md) on Mac and iOS. Opening a file, re
 
 ## What the release does
 
-- [Strudel3](../Sources/Strudel3.swift) binds imported UTF-8 text as a value. JavaScriptCore runs Bandroom's bundled libraries and fixed entry points. The [reader](../Art/strudel.js) recognizes a limited grammar. File text never becomes the body of an evaluated script. The separate reviewed Studio JS command is outside this import path. A parser error must never fall back to that command.
+- [Strudel3](../Sources/Strudel3.swift) binds imported UTF-8 text as a value. JavaScriptCore runs Bunla's bundled libraries and fixed entry points. The [reader](../Art/strudel.js) recognizes a limited grammar. File text never becomes the body of an evaluated script. The separate reviewed Studio JS command is outside this import path. A parser error must never fall back to that command.
 - The reader caps files at 256 KiB, accepts 1–64 cycles and allows at most 96 total tracks and 8,192 imported onsets. It limits mini-notation nesting to 12, expression depth to 6 below the root, expression count to 4,096 and counted parse/expansion steps to 160,000. Combined speed must stay between 1/64 and 64. Notes must fit instrument ranges and the selection. These checks bound the grammar. They do not impose a process memory limit or a wall-clock timeout.
 - The [editor](../Sources/StrudelPanel3.swift) renders at most 90 seconds of the new parts into a temporary mix. Changing the text, starting bar, cycle count or project invalidates the take. Only **Add tracks** can install it in this workflow. Undo restores the preceding project and stored source. The CLI writes to a fresh destination. The saved original may include private comments and travels with project JSON.
 - The [66 CLI invocations](../Tests/StrudelCheck.py) check successful and rejected inputs. The [native editor tests](../Tests/EditorCheck.swift) include selection, marked text, 31 voice names, undo and preview across 3/4 bars. The [development comparison](../Tests/strudel-reference.mjs) checked Canon's 56 onsets and [Counterpoint's 732](../Tests/Counterpoint.strudel), each before and after generated export. Instrument identifiers, pitch and velocity matched. The largest onset or gate difference was below 4 × 10⁻¹⁵ beats. These are event comparisons. They establish neither identical samples nor real-time latency.
@@ -33,7 +33,7 @@ The following limits are **proposed experiments**. No runtime was added to the a
 
 ## Repeatable offline refusal and recovery
 
-From a checkout, set `BANDROOM_BIN` to the absolute path of the built Mac executable inside `Bandroom.app/Contents/MacOS`. Use Python 3 with a normal interpreter. The test needs no npm packages, network, audio devices or existing project. It creates synthetic files in a temporary directory, checks the original bytes after each rejection and then repeats a valid insertion. The strings below are only parser inputs.
+From a checkout, set `BANDROOM_BIN` to the absolute path of the built Mac executable inside `Bunla.app/Contents/MacOS`. Use Python 3 with a normal interpreter. The test needs no npm packages, network, audio devices or existing project. It creates synthetic files in a temporary directory, checks the original bytes after each rejection and then repeats a valid insertion. The strings below are only parser inputs.
 
 ```sh
 python3 -I - <<'PY'
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as temp:
                            cwd=root, env=env, capture_output=True, timeout=30)
         if reject:
             assert p.returncode > 0 and not dest.exists(), name
-            assert not list(root.glob('Bandroom-Exporting-*')), name
+            assert not list(root.glob('Bunla-Exporting-*')), name
         else:
             assert p.returncode == 0, (name, p.stderr[:160])
             return dest / 'project.json'

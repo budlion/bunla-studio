@@ -1,4 +1,6 @@
-# Contributing to Bandroom Studio
+# Contributing to Bunla Studio
+
+Use Bunla.xcodeproj and the Bunla or BunlaMobile scheme. Preserve earlier preference keys and application support paths. Run Tests/StrudelCheck.py against the Mac executable to cover both generations of cycle headers.
 
 ## Reproduce an issue
 
@@ -12,7 +14,7 @@ Read [the test cases](docs/Verification.md). From a clean candidate branch run `
 
 ## Build and test
 
-Use an Apple silicon Mac, a native arm64 terminal, full Xcode selected for command-line builds and Python 3. Run `bash Tests/native-mac.sh` to check your environment. Keep Swift warnings clean on both targets. Run `Tests/current-api.sh --with-ios` to check for deprecated APIs against the installed SDKs. Regenerate the checked-in Xcode project after changing `project.yml` and include `Config/MacInfo.plist` when staging a build. Open [Bandroom.xcodeproj](Bandroom.xcodeproj) and choose **Bandroom** for macOS 14+ or **BandroomMobile** for iOS 17+. Both targets share [Sources](Sources) and [Art](Art).
+Use an Apple silicon Mac, a native arm64 terminal, full Xcode selected for command-line builds and Python 3. Run `bash Tests/native-mac.sh` to check your environment. Keep Swift warnings clean on both targets. Run `Tests/current-api.sh --with-ios` to check for deprecated APIs against the installed SDKs. Regenerate the checked-in Xcode project after changing `project.yml` and include `Config/MacInfo.plist` when staging a build. Open [Bunla.xcodeproj](Bunla.xcodeproj) and choose **Bunla** for macOS 14+ or **BunlaMobile** for iOS 17+. Both targets share [Sources](Sources) and [Art](Art).
 
 Run the macOS checks from the repository root.
 
@@ -74,7 +76,7 @@ bash Tests/offline-kit.sh
 | Change | Include in the same comparison |
 | --- | --- |
 | App source or scripting behavior | Update [English](docs/Studio-Guide.md) and [Chinese](docs/Getting-Started.zh-CN.md) guides, [release notes](RELEASE_NOTES.md) and a regression check in Tests. |
-| CLI, live control, scripting engine or agent launcher | Also update the [agent skill](bandroom-studio/SKILL.md) and the affected [protocol reference](bandroom-studio/references). Show one valid command and its failure behavior. |
+| CLI, live control, scripting engine or agent launcher | Also update the [agent skill](bunla-studio/SKILL.md) and the affected [protocol reference](bunla-studio/references). Show one valid command and its failure behavior. |
 | Build verification, packaging or CI | Update this file or the [release process](docs/RELEASING.md). |
 | Documentation only | Review the links and translations. No app test is required by the path check. |
 
@@ -88,6 +90,6 @@ After staging the documentation, examples, licenses and audio excerpts in a priv
 
 Keep lesson IDs stable. Add both languages, a musical goal, a hint, the listening cue and the route back to Studio in `LessonCatalog3`. Wire the actual control to the scratch desk in `LessonExercise3`. Add a failing example, a valid action and a fresh retry in `Tests/LearningCheck.swift`. Run `DEST="$work/learn" bash Tests/ideas3.sh --lessons` and inspect the images. Never require a real project or a live device to run a test.
 
-An arrangement recipe is data. The host bounds note selection and turns the result into a proposal. When changing the format, update the [protocol](bandroom-studio/references/production.md), capability tests and the bundled example. Both targets must include the same resource. Run XcodeGen after adding files. Packaging copies the example from Art to Examples in the kit and exercises it with the extracted launcher. The [architecture review](docs/Architecture-Review-2026-12-19.md) records the boundaries and open work.
+An arrangement recipe is data. The host bounds note selection and turns the result into a proposal. When changing the format, update the [protocol](bunla-studio/references/production.md), capability tests and the bundled example. Both targets must include the same resource. Run XcodeGen after adding files. Packaging copies the example from Art to Examples in the kit and exercises it with the extracted launcher. The [architecture review](docs/Architecture-Review-2026-12-19.md) records the boundaries and open work.
 
 Read [Studio 3.2 command ownership](docs/Architecture-3.2.md) before adding tools. Include a refusal case, an inverse operation and a scoped redo test. A tool that only navigates needs a check that the score and history stay unchanged. Keep the project marketing version in major.minor form for CI.

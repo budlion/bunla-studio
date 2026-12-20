@@ -303,7 +303,7 @@ struct LoopWorkspace3: View {
     if waiting { return tr("正在切换设备…", "Switching audio devices…") }
     if patch.wholeSystem { return action + tr(" · 包括全系统声音、通知和通话。", " · All system audio, including alerts and calls.") }
     if patch.monitored { return action + tr(" · 用耳机监听，约 80 毫秒缓冲。", " · Use headphones. Approx. 80 ms monitor buffer.") }
-    return action + tr(" · 只调整本软件内的混音。", " · Levels affect the Bandroom mix only.")
+    return action + tr(" · 只调整本软件内的混音。", " · Levels affect the Bunla Studio mix only.")
   }
 }
 #endif

@@ -348,11 +348,7 @@ struct StrudelPanel3: View {
         else { throw OpusError("UTF-8 required") }
         invalidate()
         code = text
-        if let marker = text.split(separator: "\n").first, marker.hasPrefix("// Bandroom cycles "),
-          let n = Int(marker.dropFirst("// Bandroom cycles ".count)), (1...64).contains(n)
-        {
-          cycles = n
-        }
+        if let n = Strudel3.cycleMarker(text) { cycles = n }
       } catch { status = error.localizedDescription }
     }
     .exportFile3(

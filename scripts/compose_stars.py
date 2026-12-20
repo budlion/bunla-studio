@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the original Bandroom miniature 星河 (Starlight) to Art/Stars.csv.
+"""Write the original Bunla miniature 星河 (Starlight) to Art/Stars.csv.
 
 Song.demo(true) supplies the tempo (96 BPM), meter (4/4), track gains and
 section labels. Each line below is one voice in a bar. D5:3 means D5 for

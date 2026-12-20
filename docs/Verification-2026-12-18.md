@@ -1,10 +1,10 @@
 # Studio integration verification · 18 December 2026
 
-[Reproduction cases](Verification.md) · [Integration PR and final results](https://github.com/budlion/bandroom-studio/pull/8) · [Engineering report in Chinese](pdf/Bandroom-Engineering-Review-2026-12-18.pdf)
+[Reproduction cases](Verification.md) · [Integration PR and final results](https://github.com/budlion/bunla-studio/pull/8) · [Engineering report in Chinese](pdf/Bandroom-Engineering-Review-2026-12-18.pdf)
 
 ## Reproducible baseline
 
-The local gate compared [67ecec8](https://github.com/budlion/bandroom-studio/tree/67ecec8) to Preview 3 [62a23cc](https://github.com/budlion/bandroom-studio/tree/62a23cc). Source hashes and executable flags matched all 254 tracked files. The host was a Mac mini M4 with macOS 27.3, Xcode 27.2 and qpdf. The complete local run took 628 seconds, including file access. Use these results for comparisons on a similar host. See the PR for subsequent revisions.
+The local gate compared [67ecec8](https://github.com/budlion/bunla-studio/tree/67ecec8) to Preview 3 [62a23cc](https://github.com/budlion/bunla-studio/tree/62a23cc). Source hashes and executable flags matched all 254 tracked files. The host was a Mac mini M4 with macOS 27.3, Xcode 27.2 and qpdf. The complete local run took 628 seconds, including file access. Use these results for comparisons on a similar host. See the PR for subsequent revisions.
 
 | Area | Observed result |
 | --- | --- |
@@ -21,7 +21,7 @@ The local gate compared [67ecec8](https://github.com/budlion/bandroom-studio/tre
 
 - An early skin check sampled sparse individual channels. It misclassified the mint and sky focused piano despite visibly different controls. The updated check uses a denser grid for narrow layouts, counts changed pixels and still requires more than 4.5 percent to differ. The complete palette suite passed on retest.
 - An early local run read a script while the diagnostics runner was being copied. The shell stopped. A frozen, hash-checked candidate was used for the complete gate above.
-- The [first hosted build](https://github.com/budlion/bandroom-studio/actions/runs/50287806621) on Xcode 26.6 timed out during type inference for a bilingual SwiftUI label. [fdc5165](https://github.com/budlion/bandroom-studio/commit/fdc5165321b80c1147331d7916c4b1033b954cc8) computes the text before constructing the view. Local Release builds passed again.
+- The [first hosted build](https://github.com/budlion/bunla-studio/actions/runs/50287806621) on Xcode 26.6 timed out during type inference for a bilingual SwiftUI label. [fdc5165](https://github.com/budlion/bunla-studio/commit/fdc5165321b80c1147331d7916c4b1033b954cc8) computes the text before constructing the view. Local Release builds passed again.
 - A full editor panel inspection found a singular English label rendered as plural. The follow-up includes native panel fixtures at 390 and 718 points, a one-cycle label check, selection checks and captured images. Verify the latest run for this correction.
 
 ## Checks still needing a person

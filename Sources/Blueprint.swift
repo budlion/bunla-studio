@@ -196,7 +196,7 @@ struct Blueprint: View {
       ? gradient(original)
       : LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
   }
-  private let space = "BandroomPatchCanvas"
+  private let space = "BunlaPatchCanvas"
   private func l(_ zh: String, _ en: String) -> String { s.l(zh, en) }
   private func world(_ id: String) -> CGPoint {
     if let p = rig.positions[id] { return CGPoint(x: p.x, y: p.y) }

@@ -119,7 +119,7 @@ Each cell is the median of three process medians. Each process warms up once, ro
 | Batch stems, long impulse responses | Profile the complete offline export. Try batched FFT only when many independent blocks can share buffers. Include transfers, cancellation, peak memory and cold starts. Compare the full output and tail to the CPU reference. |
 | Future local transcription, separation or pitch estimation | Compare [Core ML compute units](https://developer.apple.com/documentation/coreml/mlcomputeunits) independently per model and device. Retain CPU support and a way to cancel work. Current rule-based arranging, Strudel parsing, file I/O and MIDI events have no measured reason for GPU migration. |
 
-The offline baseline at commit `3a1f5cc` covered 14 cases and 132,898 blocks without a schedule-plus-fill budget miss. Device I/O was disabled. Real interface testing is tracked in [issue 6](https://github.com/budlion/bandroom-studio/issues/6).
+The offline baseline at commit `3a1f5cc` covered 14 cases and 132,898 blocks without a schedule-plus-fill budget miss. Device I/O was disabled. Real interface testing is tracked in [issue 6](https://github.com/budlion/bunla-studio/issues/6).
 
 ### 中文结论
 
