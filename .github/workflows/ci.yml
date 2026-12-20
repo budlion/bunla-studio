@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       simulator:
-        description: Also run the iPhone simulator lifecycle test
+        description: Also run the iPhone and iPad simulator lifecycle tests
         type: boolean
         default: false
 
@@ -23,7 +23,11 @@ concurrency:
 
 jobs:
   mobile:
-    name: Rotate during recording and return from the background
+    name: Recording, recovery and workspace navigation on ${{ matrix.device }}
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
     if: github.event_name == 'workflow_dispatch' && inputs.simulator
     runs-on: macos-latest
     timeout-minutes: 30
@@ -31,14 +35,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Launch a clean iPhone Simulator and run the Stage UI test
+      - name: Launch a clean ${{ matrix.device }} Simulator and run the Stage UI test
         run: |
           command -v xcodegen || brew install xcodegen
-          ./Tests/ios-smoke.sh "$RUNNER_TEMP/ios-check"
+          if [[ "${{ matrix.device }}" == iPad ]]; then
+            ./Tests/ios-smoke.sh "$RUNNER_TEMP/ios-check" --ipad
+          else
+            ./Tests/ios-smoke.sh "$RUNNER_TEMP/ios-check"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: lifecycle-${{ github.run_id }}-${{ github.run_attempt }}
+          name: lifecycle-${{ matrix.device }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ios-check/
           retention-days: 14
 

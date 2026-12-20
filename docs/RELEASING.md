@@ -26,7 +26,7 @@ Use [the verification cases](Verification.md) and run `./scripts/merge-gate.sh "
 
 ## Extra device checks
 
-The **Run workflow** form can also launch the Stage lifecycle test on a temporary iPhone Simulator. Retain the result bundle for the rotation and background transitions. The normal generic SDK build cannot exercise these transitions. See [3.0.0 validation](Validation-3.0.0.md) for the separate physical device check. Recheck `draft`, `prerelease`, latest-tag resolution and the individual public asset URLs after publishing a stable release.
+The **Run workflow** form can also launch the Stage lifecycle test on temporary iPhone and iPad simulators. Inspect both separate lifecycle jobs and retain their result bundles for rotation and background transitions. Both are optional and run outside the five required jobs. The normal generic SDK build cannot exercise these transitions. See [3.0.0 validation](Validation-3.0.0.md) for the separate physical device check. Recheck `draft`, `prerelease`, latest-tag resolution and the individual public asset URLs after publishing a stable release.
 
 ## Reproduce locally
 
@@ -52,7 +52,7 @@ The workflow does not publish to TestFlight or the App Store. Keep signing ident
 
 For a release candidate, set `BANDROOM_GATE_VERSION=3.2.0` (substitute the intended tag without the v) on `scripts/merge-gate.sh`. Its packages folder then holds the exact named archives produced in the final stage. Ordinary merge runs default to a development version.
 
-For 3.2 previews, the documentation archive includes [the command architecture](Architecture-3.2.md). It also includes the [Studio 3.2 validation report](Validation-Studio-3.2.md). Run `bash Tests/offline-kit.sh` after adding any link, including links in a report-only commit. CI uses the same `scripts/stage-docs.sh` file list as packaging and checks the offline copy before compilation. The PDF guides describe the December 18 controls. Use the Markdown guides for focused commands and Strudel. Keep the major.minor series in project.yml so a mainline build receives a single patch component.
+For 3.2 previews, the documentation archive includes [the command architecture](Architecture-3.2.md). It also includes the [Studio 3.2 validation report](Validation-Studio-3.2.md). Run `bash Tests/offline-kit.sh` after adding any link, including links in a report-only commit. CI uses the same `scripts/stage-docs.sh` file list as packaging and checks the offline copy before compilation. Use the current Bunla Studio PDF guides for the three scores and Loopback controls. The older Bandroom PDFs are historical editions. Keep the major.minor series in project.yml so a mainline build receives a single patch component.
 
 ### Optional Bunla Audio preview
 

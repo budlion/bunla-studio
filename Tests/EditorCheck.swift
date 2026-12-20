@@ -441,6 +441,7 @@ import SwiftUI
     try AppAudioCheck3.run(check)
     try LoopMixerCheck3.run(check)
     try LoopHardwareCheck3.run(check)
+    try M4RoutingCheck.run()
     try TranscriptionCheck3.run(check)
     try AudioScoreCheck3.run(check)
     try TransportCheck.run()
