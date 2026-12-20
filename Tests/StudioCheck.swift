@@ -339,6 +339,106 @@ import SwiftUI
       "clearing a key declaration preserves pitches and events")
   }
 
+  // Stage piano, macOS and iOS. Compare adjacent onsets without a device or a UI timer.
+  @MainActor private static func checkIntervals(_ check: (Bool, String) throws -> Void) throws {
+    func stamp(_ ms: Int) -> UInt64 { AVAudioTime.hostTime(forSeconds: Double(ms) / 1000) }
+    var lesson = Practice3()
+    lesson.play(66, at: 0)
+    lesson.play(64, at: stamp(920))
+    try check(!lesson.timingEnabled && lesson.timing == nil && lesson.matched == 2,
+      "free practice gives no timing feedback by default")
+    lesson.timingEnabled = true
+    lesson.reset()
+    lesson.play(66, at: 0)
+    try check(lesson.timing == .reference, "first correct note only sets a reference")
+    lesson.play(64, at: stamp(920))
+    try check(lesson.timing == .long(170), "920 ms is 170 ms longer than a beat at 80 BPM")
+    lesson.play(62, at: stamp(1670))
+    try check(lesson.timing == .steady, "a steady interval after a slow one has no accumulated error")
+    lesson.play(61, at: stamp(2300))
+    try check(lesson.timing == .short(120) && lesson.matched == 4, "short interval still earns the pitch")
+    for target in [750, 1000] {
+      lesson.slow = target == 1000
+      let tolerance = target / 10
+      for sign in [-1, 1] {
+        lesson.reset()
+        lesson.play(66, at: 0)
+        lesson.play(64, at: stamp(target + sign * tolerance))
+        try check(lesson.timing == .steady, "inclusive timing tolerance at \(lesson.bpm) BPM")
+        lesson.play(62, at: stamp(2 * target + sign * (2 * tolerance + 1)))
+        try check(lesson.timing == (sign < 0 ? .short(tolerance + 1) : .long(tolerance + 1)),
+          "one millisecond beyond the timing tolerance")
+      }
+    }
+    lesson.reset(length: 5)
+    lesson.play(66, at: 0)
+    lesson.play(65, at: stamp(500))
+    try check(lesson.timing == nil && lesson.matched == 1 && lesson.difference == -1,
+      "a wrong pitch breaks timing and keeps pitch hints")
+    lesson.play(64, at: stamp(1000))
+    try check(lesson.timing == .reference, "the correction starts a new pair")
+    lesson.slow = false
+    lesson.play(62, at: stamp(1750))
+    try check(lesson.timing == .reference, "tempo change starts a new pair")
+    lesson.play(61, input: .surface, at: stamp(2500))
+    try check(lesson.timing == .reference, "switching from computer to screen keys starts a new pair")
+    lesson.play(59, input: .surface, at: stamp(4001))
+    try check(lesson.timing == .reference && lesson.matched == 5, "pause over two beats starts a new pair")
+    for outOfOrder in [900, 1000] {
+      lesson.reset()
+      try check(lesson.timing == nil && lesson.timingEnabled, "retry preserves preference only")
+      lesson.play(66, at: stamp(1000))
+      lesson.play(64, at: stamp(outOfOrder))
+      try check(lesson.timing == nil && lesson.matched == 2, "invalid order preserves pitch progress")
+      lesson.play(62, at: stamp(1750))
+      try check(lesson.timing == .reference, "invalid timestamp cannot anchor the next pair")
+    }
+    lesson.timingEnabled = false
+    lesson.play(61, at: stamp(2500))
+    try check(lesson.timing == nil && lesson.matched == 4, "disabling timing preserves pitch progress")
+
+    let stage = Studio(restore: false)
+    stage.producing = false
+    stage.select(0, 0)
+    let midi = Keyboard3()
+    stage.bindPerformanceMIDI(midi)
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let original = try encoder.encode(stage.song)
+    stage.openPractice()
+    stage.practice?.timingEnabled = true
+    stage.auditionKey(66, answer: true, at: 0)
+    stage.auditionKey(64, answer: false, at: stamp(200))
+    stage.auditionKey(64, answer: true, at: stamp(750))
+    try check(stage.practice?.timing == .steady && stage.practice?.matched == 2,
+      "only explicit accessibility answers contribute onsets")
+    stage.queuePhrase(.original)
+    let duringDemo = mach_absolute_time()
+    midi.event(duringDemo, 9, 0, 62, 100)
+    stage.pausePractice()
+    midi.event(duringDemo, 9, 0, 62, 100)
+    try check(stage.practice?.matched == 2 && stage.practice?.timing == nil && stage.held.isEmpty,
+      "stop clears timing and rejects delayed demonstration packets")
+    let start = mach_absolute_time()
+    midi.event(start, 11, 0, 64, 127)
+    midi.event(start, 9, 0, 62, 88)
+    midi.event(start + stamp(140), 9, 0, 62, 0)
+    try check(stage.practice?.timing == .reference, "first note after playback sets a fresh reference")
+    midi.event(start + stamp(920), 9, 0, 61, 88)
+    try check(stage.practice?.timing == .long(170) && stage.practice?.matched == 4,
+      "MIDI uses packet times despite queued delivery and pedal sustain")
+    midi.onDisconnect?()
+    try check(stage.practice?.timing == nil && stage.held.isEmpty, "disconnect clears timing and voices")
+    stage.practice?.rewrite(rest: true)
+    stage.queuePhrase(.answer)
+    stage.pausePractice(exit: true)
+    stage.openPractice()
+    let after = try encoder.encode(stage.song)
+    try check(stage.practice?.timingEnabled == false && !stage.rec && !stage.running && !stage.dirty
+      && stage.undoStack.isEmpty && original == after, "timing is session-local and never edits the song")
+    stage.pausePractice(exit: true)
+  }
+
   @MainActor private static func checkPractice(_ check: (Bool, String) throws -> Void) throws {
     let original = try Song.jade()
     for high in [false, true] {
@@ -550,6 +650,16 @@ import SwiftUI
     s.select(0, 0)
     try render(Rack(s: s), "Side-Keys", sizes[1].1)
     try render(Rack(s: s), "Ultra-Keys", sizes[4].1)
+    for english in [false, true] {
+      s.enMode = english
+      s.openPractice()
+      s.practice?.timingEnabled = true
+      s.practice?.reset(length: 5)
+      s.practice?.play(66, at: 0)
+      s.practice?.play(64, at: AVAudioTime.hostTime(forSeconds: 0.92))
+      try render(Rack(s: s), english ? "Tall-Timing-EN" : "Tall-Timing-ZH", sizes[0].1)
+      s.pausePractice(exit: true)
+    }
     s.select(1, 0)
     try render(Rack(s: s), "Landscape-Guitar", sizes[2].1)
     s.select(9, 0)
@@ -613,6 +723,7 @@ import SwiftUI
     try checkTempoBridge(check)
     try checkStageMIDI(check)
     try checkPractice(check)
+    try checkIntervals(check)
     try checkBarEdits(check)
     try check(
       d.score.noteCount == 1249 && d.score.parts.count == 13 && d.score.parts[0].zones.count == 16

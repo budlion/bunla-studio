@@ -740,6 +740,7 @@ final class Studio: ObservableObject {
     guard track != 4, (low[track]...high[track]).contains(n) else { return }
     if practice != nil && (practice?.playback != nil || held[key] != nil) { return }
     if held[key]?.n == n && held[key]?.string == string { return }
+    let stamp = mach_absolute_time()
     release(key)
     do {
       try audio.start()
@@ -749,13 +750,15 @@ final class Studio: ObservableObject {
       return
     }
     let strength = track == 3 ? 1.22 - 1.25 * abs(u - 0.5) : 0.55 + 0.7 * u
-    strike(key, n, clip(Int(Double(velocity) * strength), 1, 127), string, fret)
+    strike(key, n, clip(Int(Double(velocity) * strength), 1, 127), string, fret,
+      input: key < 0 ? .keyboard : .surface, at: stamp)
   }
-  private func strike(_ key: Int, _ n: Int, _ strength: Int, _ string: Int?, _ fret: Int?) {
+  private func strike(_ key: Int, _ n: Int, _ strength: Int, _ string: Int?, _ fret: Int?,
+    input: Practice3.Input, at stamp: UInt64) {
     if practice != nil {
       guard track == 0, !running, !rec, !exporting, practice?.playback == nil,
         held.keys.allSatisfy(sustainedMIDI.contains) else { return }
-      practice?.play(n)
+      practice?.play(n, input: input, at: stamp)
     }
     let x = Double(audio.mix.now - origin) / (44100 * song.step)
     let lag = [1, 2, 6, 7].contains(track)
@@ -796,12 +799,13 @@ final class Studio: ObservableObject {
     // Use the stage mixer for sound, recording and key highlights. The capture
     // panel's independent monitor must not play another copy of each note.
     input.monitor = false
-    input.onPerformance = { [weak self] kind, channel, a, b in
-      self?.performanceMIDI(kind, channel, a, b)
+    input.onTimedPerformance = { [weak self] stamp, kind, channel, a, b in
+      self?.performanceMIDI(stamp, kind, channel, a, b)
     }
     input.onDisconnect = { [weak self] in self?.releaseMIDI() }
   }
   func releaseMIDI() {
+    if practice?.timingEnabled == true { practice?.clearTiming() }
     midiPedals.removeAll()
     sustainedMIDI.removeAll()
     for key in Array(held.keys) where Self.midiKeys.contains(key) { release(key) }
@@ -810,8 +814,9 @@ final class Studio: ObservableObject {
     !producing && mode == 0 && track != 4 && sheet.isEmpty && alert.isEmpty
       && !opening && !exporting && !busy
   }
-  private func performanceMIDI(_ kind: Int, _ channel: Int, _ a: Int, _ b: Int) {
+  private func performanceMIDI(_ stamp: UInt64, _ kind: Int, _ channel: Int, _ a: Int, _ b: Int) {
     guard acceptsPerformanceMIDI else { return }
+    if let practice, stamp < practice.inputStart { return }
     let first = Self.midiKeys.lowerBound + channel * 128
     if kind == 11 {
       guard [64, 120, 121, 123].contains(a) else { return }
@@ -840,7 +845,7 @@ final class Studio: ObservableObject {
     guard (low[track]...high[track]).contains(note) else { return }
     sustainedMIDI.remove(key)
     release(key)
-    strike(key, note, b, nil, nil)
+    strike(key, note, b, nil, nil, input: .midi(channel), at: stamp)
   }
   func output(_ ext: String, _ t: Int? = nil) {
     stop()
