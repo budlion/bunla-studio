@@ -9,18 +9,30 @@ struct EditTarget3 {
   let canRedo: Bool
   let step: (Bool) -> Void
 
-  static func score(_ desk: Desk3) -> Self {
-    Self(undoTitle: desk.undoTitle, redoTitle: desk.redoTitle, canUndo: desk.canUndo, canRedo: desk.canRedo,
+  // A menu may outlive the gesture, sheet or desk which supplied it. Bind a
+  // click to the command the user saw, including loop-only history changes.
+  static func score(_ desk: Desk3, active: @escaping () -> Bool = { true },
+    beforeStep: @escaping () -> Void = {}) -> Self {
+    let revision = desk.controlRevision
+    func available() -> Bool {
+      active() && !desk.modal && desk.error.isEmpty && !desk.isGrouping
+    }
+    let undo = available() && desk.canUndo, redo = available() && desk.canRedo
+    return Self(undoTitle: desk.undoTitle, redoTitle: desk.redoTitle, canUndo: undo, canRedo: redo,
       step: { forward in
-        guard !desk.modal && desk.error.isEmpty else { return }
+        guard (forward ? redo : undo), available(), desk.controlRevision == revision else { return }
+        beforeStep()
         desk.history(forward)
       })
   }
   static func stage(_ studio: Studio) -> Self {
-    Self(undoTitle: studio.undoTitle, redoTitle: studio.redoTitle,
-      canUndo: studio.canUndo, canRedo: studio.canRedo,
+    let revision = studio.stageRevision
+    let undo = !studio.producing && studio.canUndo, redo = !studio.producing && studio.canRedo
+    return Self(undoTitle: studio.undoTitle, redoTitle: studio.redoTitle,
+      canUndo: undo, canRedo: redo,
       step: { forward in
-        guard !studio.producing && studio.stageHistoryAvailable else { return }
+        guard (forward ? redo : undo), !studio.producing, studio.stageHistoryAvailable,
+          studio.stageRevision == revision else { return }
         if forward { studio.redo() } else { studio.undo() }
       })
   }

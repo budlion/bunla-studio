@@ -109,6 +109,63 @@ import Combine
     try check(host.leaveStage(for: .tool(.mixer), desk: desk) && host.producing && desk.revision == initial,
       "Successful handoff keeps the project")
 
+    // Hold onto the old command just as a native menu can while a desk changes.
+    desk.change { $0.mute.toggle() }
+    let mixCommand = surface.scoreCommands
+    let bars = BarLoop3(first: 1, count: 2)
+    desk.setLoop(bars)
+    mixCommand.step(false)
+    try check(desk.loop == bars && desk.undo.count == 2,
+      "Stale arrangement undo cannot remove a newer loop")
+    let loopCommand = surface.scoreCommands
+    desk.beginEdit()
+    loopCommand.step(false)
+    try check(!surface.scoreCommands.canUndo && desk.isGrouping && desk.loop == bars,
+      "Menu undo cannot split an active drag")
+    desk.endEdit()
+    desk.sheet = .tools
+    loopCommand.step(false)
+    desk.sheet = nil
+    host.producing = false
+    loopCommand.step(false)
+    try check(desk.loop == bars && !surface.scoreCommands.canUndo,
+      "A sheet or a desk change blocks queued arrangement commands")
+    host.producing = true
+    loopCommand.step(false)
+    loopCommand.step(false)
+    try check(desk.loop == nil && desk.undo.count == 1 && surface.scoreCommands.canRedo,
+      "A repeated menu event cannot consume the preceding edit")
+    surface.scoreCommands.step(true)
+    try check(desk.loop == bars && !desk.canRedo, "A refreshed menu can redo the loop")
+    let exercise = Desk3(exercise: Opus())
+    exercise.add(1)
+    var covered = false, resets = 0
+    let lessonCommand = EditTarget3.score(exercise, active: { !covered }, beforeStep: { resets += 1 })
+    covered = true
+    lessonCommand.step(false)
+    try check(!exercise.canRedo && resets == 0, "A nested panel blocks underlying lesson history")
+    covered = false
+    lessonCommand.step(false)
+    try check(exercise.canRedo && resets == 1 && desk.loop == bars && !desk.canRedo,
+      "Lesson history stays separate from the arrangement")
+
+    try host.install(Song())
+    host.producing = false
+    let bpm = host.song.bpm
+    host.setStageTempo(bpm + 1)
+    let firstTempo = EditTarget3.stage(host)
+    host.setStageTempo(bpm + 2)
+    firstTempo.step(false)
+    let nextTempo = EditTarget3.stage(host)
+    host.producing = true
+    nextTempo.step(false)
+    try check(host.song.bpm == bpm + 2 && !EditTarget3.stage(host).canUndo,
+      "Stage commands reject a stale tempo or a switched desk")
+    host.producing = false
+    EditTarget3.stage(host).step(false)
+    try check(host.song.bpm == bpm + 1 && desk.loop == bars,
+      "Fresh Stage undo only changes the performance")
+
     var history = CommandHistory3<Int, String>(limit: 2, equivalent: ==)
     history.record(from: 1, to: 2, label: "First")
     _ = history.step(forward: false, current: 2) { _ in }

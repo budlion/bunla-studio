@@ -163,6 +163,7 @@ extension StudioView3 {
   func toolbar(width: CGFloat) -> some View {
     let full = width >= (s.enMode ? 1150 : 1040)
     let short = width < 560
+    let target = scoreCommands
     return HStack(spacing: short ? 4 : 7) {
       pad(width < 680 ? "" : s.l("学习", "Learn"), "book", false, 30) { perform(.tool(.learn)) }
         .keyboardShortcut("l", modifiers: [.command, .shift])
@@ -196,11 +197,11 @@ extension StudioView3 {
         pad(s.l("版本", "Versions"), "clock.arrow.circlepath", false, 30) { perform(.tool(.versions)) }
       }
       Spacer(minLength: 0)
-      pad("", "arrow.uturn.backward", false, 30) { d.history(false) }
-        .historyArrow3(d.historyFeedback.undo).disabled(!d.canUndo).accessibilityLabel(d.undoTitle).help(d.undoTitle)
+      pad("", "arrow.uturn.backward", false, 30) { target.step(false) }
+        .historyArrow3(d.historyFeedback.undo).disabled(!target.canUndo).accessibilityLabel(target.undoTitle).help(target.undoTitle)
       if width >= 560 {
-        pad("", "arrow.uturn.forward", false, 30) { d.history(true) }
-          .historyArrow3(d.historyFeedback.redo).disabled(!d.canRedo).accessibilityLabel(d.redoTitle).help(d.redoTitle)
+        pad("", "arrow.uturn.forward", false, 30) { target.step(true) }
+          .historyArrow3(d.historyFeedback.redo).disabled(!target.canRedo).accessibilityLabel(target.redoTitle).help(target.redoTitle)
       }
       if width >= 820 {
         pad("", "minus.magnifyingglass", false, 30) { zoom = max(1, zoom / 2) }.disabled(zoom == 1)
@@ -212,7 +213,7 @@ extension StudioView3 {
       }
       if width < 560 {
         Menu {
-          Button(d.redoTitle) { d.history(true) }.disabled(!d.canRedo)
+          Button(target.redoTitle) { target.step(true) }.disabled(!target.canRedo)
           TrackChanges3(d: d, choose: perform)
         } label: {
           face("", "ellipsis.circle", false, 30)

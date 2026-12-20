@@ -559,8 +559,12 @@ extension View {
   func lcd(_ size: CGFloat = 14) -> some View {
     modifier(Readout(size: size))
   }
-  @ViewBuilder
   func studioTextField() -> some View {
+    styledTextField().focusedValue(\.nativeText3, true)
+  }
+
+  @ViewBuilder
+  private func styledTextField() -> some View {
     #if compiler(>=6.4)
       if #available(macOS 27, iOS 27, *) {
         textFieldStyle(.bordered).textInputBorderShape(.roundedRectangle)

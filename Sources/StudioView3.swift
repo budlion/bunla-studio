@@ -210,6 +210,7 @@ struct StudioView3: View {
     @Environment(\.openSettings) var openSettings
   #endif
   var canNavigate: Bool { navigationReady && d.sheet == nil }
+  var scoreCommands: EditTarget3 { .score(d, active: { canNavigate }) }
   var navigationReady: Bool {
     s.producing && !d.importing && !d.saving && d.error.isEmpty && rename == 0 && !pendingDelete
   }
@@ -271,7 +272,7 @@ struct StudioView3: View {
       }.allowsHitTesting(coversDesk).accessibilityHidden(!coversDesk)
     }
     .focusedSceneValue(\.studioMenu3, menuTarget)
-    .focusedSceneValue(\.musicEdits3, canNavigate ? .score(d) : nil)
+    .focusedSceneValue(\.musicEdits3, canNavigate ? scoreCommands : nil)
     .sheet(item: Binding(get: { coversDesk ? nil : d.sheet }, set: { if !coversDesk { d.sheet = $0 } })) { which in
       modal(which).preferredColorScheme(skin.scheme)
     }
@@ -457,8 +458,9 @@ struct StudioView3: View {
         }
         Menu {
           if editing {
-            Button(d.undoTitle) { d.history(false) }.disabled(!d.canUndo)
-            Button(d.redoTitle) { d.history(true) }.disabled(!d.canRedo)
+            let target = scoreCommands
+            Button(target.undoTitle) { target.step(false) }.disabled(!target.canUndo)
+            Button(target.redoTitle) { target.step(true) }.disabled(!target.canRedo)
             Divider()
           }
           ForEach(tools.indices, id: \.self) { i in
