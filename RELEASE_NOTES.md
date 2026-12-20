@@ -14,6 +14,8 @@
 
 - The clock displays rendering progress without moving the project title or transport controls. The Instruments button has a larger touch target.
 
+- The Mac Studio menu updates with language and track changes. Effects share a submenu. All tools keeps the full catalog.
+
 - On Mac, All tools, Learning center, Loop, Project versions and JavaScript open inside Studio. Drag handles respond to contact. Undo and Redo signal a successful edit, including a keyboard command. The Strudel side panels move independently of the text view.
 
 - On Mac, Record → Audio → Loopback combines driver inputs with selected application audio. A separate Bandroom Audio preview shares the same exclusive workspace and recording locks. The patch and quick mixer use the current theme. This preview does not change system playback or install a virtual microphone.

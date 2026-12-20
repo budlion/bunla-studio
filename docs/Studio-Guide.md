@@ -16,6 +16,7 @@ Studio 3.2 runs on Apple silicon Macs with macOS 14 or later, and on iOS or iPad
 
 In Studio, open **All tools** (the four squares on a compact screen). Search in either language. For example, “reverb” finds **Space**, “MIDI” finds recording and file tools, and “Strudel” finds the workspace from either page. An unavailable tool explains what it needs. Select a guitar or audio track to compare rigs.
 
+- The Mac **Studio** menu follows the app language and current track. Effects are grouped together. Insert take appears only when a take is ready. Use **All tools** for Loop, Import audio and Versions. macOS supplies the language for system commands.
 - **Mac** — Open the **Studio** menu or press **⌘K**. Use **Bandroom → Settings** (**⌘,**) for language, themes, tips, track density, mixer width and the current session’s output and WAV settings. The output controls also appear in **Master**.
 - **iPad and iPhone** — Tap **All tools → Settings** or **Project → Settings**. The directory scrolls and adapts to rotation and Split View. The four squares stay in the top row when the window is short. No external keyboard is required.
 - **Try a tip** — Tap the light bulb beside the track name for one thing to listen for. The suggestion follows the editor. Hide it with **Hide tips** or the × in the directory. To bring it back, turn on **Show tips for the current tool** in Settings.
