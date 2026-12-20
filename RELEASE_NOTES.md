@@ -4,6 +4,9 @@
 
 ### Studio 3.2 development preview
 
+- In lesson 3, fill beat three with any pitch. Notes offers optional key and pentatonic guides. Piano practice can show the gap between two correct notes. On iOS the Stage audio engine starts on demand.
+- 第 3 课可以在第三拍自由选音，放错位置会给出提示。音符编辑器可显示调内音和五声参考，钢琴练习可比较相邻两音的间隔。iOS 按需启动演奏台音频引擎。
+
 - The clock displays rendering progress without moving the project title or transport controls. The Instruments button has a larger touch target.
 - 渲染进度在时间窗内显示，工程标题和播放控件不再随百分比移位。扩大了乐器演奏按钮的触控区域。
 
