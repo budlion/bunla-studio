@@ -2,9 +2,11 @@
 
 ## Unreleased
 
+- [Open the listening room](https://budlion.github.io/bunla-studio/?lang=en). The new Jiangyue and Twin Echoes scores each contain 17 tracks and 37 bars. Follow the public-domain score in Three Violins, a 57-bar performance with cello and harpsichord. Switch between highlights and full performances, then download the editable projects. The three-string study includes jump points and its own score.
+
 - Audition any detected note, including a note beyond the first 30 seconds. Correct its pitch before adding the track.
-- Adjust one captured app across every connected bus in Quick mix or the Bunla Audio menu. Pending recordings block normal Quit.
-- Undo follows the focused editor. A delayed shortcut cannot apply to a newer edit or the other desk.
+- Adjust one captured app across every connected bus in Quick mix or the Bunla Audio menu. Active routing and pending Loopback takes block normal Quit in both Mac hosts. After a WAV export, verify it and clear the pending take.
+- Undo follows the focused editor. The arrangement, lesson and Stage histories reject delayed shortcuts after a revision change.
 
 - The app is now Bunla Studio. Existing libraries, plug-ins, preferences and unfinished patterns stay in place. Exports use the Bunla name. Strudel imports accept both cycle headers.
 - Bunla Studio 沿用原工程库、插件、偏好和草稿。新导出使用 Bunla 名称，旧版 Strudel 周期标记仍可读取。

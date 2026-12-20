@@ -8,7 +8,7 @@ Press **Space** to play or stop a project on the Mac. Choose **Project → Setti
 
 [Play and arrange](#play-and-arrange) · [Record four bars](#record-four-bars-with-the-project) · [Compare rigs](#compare-two-rigs-in-the-mix) · [Strudel](#turn-a-strudel-pattern-into-tracks) · [Audio and MIDI](#connect-an-audio-interface-or-midi-keyboard) · [Themes](#pick-a-theme) · [Terminal](#render-a-project-from-the-terminal) · [Audio engine](#how-the-audio-travels)
 
-[User guide in English](pdf/Bandroom-Studio-Guide-en.pdf) · [User guide in Chinese](pdf/Bandroom-Studio-Guide-zh-CN.pdf) · [Architecture report in Chinese](pdf/Bandroom-Studio-Architecture-zh-CN.pdf)
+[User guide in English](pdf/Bunla-Studio-Guide-en.pdf) · [User guide in Chinese](pdf/Bunla-Studio-Guide-zh-CN.pdf) · [Architecture report in Chinese](pdf/Bandroom-Studio-Architecture-zh-CN.pdf)
 
 Both PDF guides use the same page numbers. Start on page 3 to export your first mix, page 10 to route two guitars, page 12 to blend room and hall reverb, or page 17 to preview and apply agent edits. The architecture report covers project data, timing, signal flow, recovery and test coverage.
 
@@ -47,12 +47,13 @@ To add a recipe, choose **Install JSON plug-in**. Use the switch to disable or r
 
 ## Listen and explore
 
-These 30-second excerpts were rendered locally with the included sounds. Both arrangements draw on Pachelbel's Canon in D.
+These 30-second excerpts were rendered locally with the included sounds. Open the matching project to follow each part of Pachelbel’s Canon in D.
 
 | Arrangement | Listen | What to try |
 | --- | --- | --- |
-| **Jiangyue** | [Chamber and Chinese instruments](audio/Jiangyue.mp3) | Open the built-in demo. Compare the scene changes on return A with the measured hall response on B. |
-| **Twin Echoes** | [Rock ensemble](audio/Twin.mp3) | Run [Twin.js](../Examples/Twin.js) on the rock canon. Listen for the second guitar's high answer and its independent automation. |
+| [Jiangyue](../Examples/Canon-Jiangyue.json) | [Chamber and Chinese instruments](audio/Jiangyue.mp3) | At bar 25, solo the guzheng. Bring back the erhu and listen to the space between them. |
+| [Twin Echoes](../Examples/Canon-Twin.json) | [Rock ensemble](audio/Twin.mp3) | Mute both rhythm guitars. Compare the leads and their rig changes. |
+| [Three Violins](../Examples/Canon-Classical.json) | [Classical](audio/Classical.mp3) | Follow the violin entries in bars 3, 5 and 7. Jump to bar 19 for the excerpt. |
 
 Play with a computer keyboard or touch controls on the [performance desk](images/Stage.png). Choose from ten keyboard voices including concert grand, bright grand and electric pianos, or try accordion, harmonica, pipa, erhu and guzheng. On the production desk you can layer several tracks of the same instrument, each with its own [pedal routing](images/BlueprintEN.png) and [automation](images/Automation.png).
 
@@ -235,7 +236,7 @@ Open **Record → Audio → Loopback** in Studio, or launch the separate **Bunla
 2. The first connection goes to Mix. Add another stereo bus for a separate stem. Drag a port to a destination, or select the two ends in order. Select a cable to change gain or pan. Its menu can disconnect the cable, reset it or remove its source. **Quick mix** shows one row per connection. Left and right start hard-panned. The wiring and quick controls change the same patch.
 3. Choose **Record** on each bus you want to keep. For a headphone return choose a separate stereo output and turn on **Monitor**. A shared input and monitor device is refused to reduce feedback risk. Leave software monitoring off for live playing. It adds an 80 ms alignment buffer. Check any external routing for additional feedback paths.
 4. **Start** requests only the applicable permissions. Allow the microphone for physical inputs and Screen & System Audio Recording for apps. A macOS relaunch may be required. Only audio is retained. Monitor levels, gain, mute and pan while running. Stop to rewire. Undo and redo stay local to the patch. Saving or loading a named preset never starts capture.
-5. Choose **Stop**. Export the 48 kHz stereo WAV for each bus, or **Add to project** to insert all takes at the cursor in a single edit. Clear the takes before closing the standalone window. No recorded file is created for a monitor-only bus. The limit is eight buses, 128 connections and 96 MiB of audio per session, further limited by project room and the timeline.
+5. **Stop**. Both apps block Quit during routing or with pending takes. Export each 48 kHz stereo WAV, check it, then clear the takes. **Add to project** inserts and clears all takes in one edit. Monitor-only buses produce no file. Limits are eight buses, 128 cables and 96 MiB per session, subject to available project space and time.
 
 In **Quick mix → Sources · All connected buses**, drag one source to change both sides of a captured app or system feed on every bus. Each hardware input stays independent. Click the dB value to return to unity. A source mute leaves cable mutes and pan in place. A drag takes one undo step. Bunla Audio also has source controls in its menu bar panel.
 

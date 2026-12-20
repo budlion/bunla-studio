@@ -28,7 +28,7 @@ Mac 上的「学习中心」「循环播放」「工程版本库」和 JavaScrip
 
 [下载 Apple 芯片构建](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) · [版本更新说明](../RELEASE_NOTES.md#unreleased) · [迭代计划](https://github.com/budlion/bunla-studio/issues/1)
 
-[中文使用手册](pdf/Bandroom-Studio-Guide-zh-CN.pdf) · [English user guide](pdf/Bandroom-Studio-Guide-en.pdf) · [系统架构报告](pdf/Bandroom-Studio-Architecture-zh-CN.pdf)
+[中文使用手册](pdf/Bunla-Studio-Guide-zh-CN.pdf) · [English user guide](pdf/Bunla-Studio-Guide-en.pdf) · [系统架构报告](pdf/Bandroom-Studio-Architecture-zh-CN.pdf)
 
 两本 PDF 手册的页码一致。第 3 页从示范曲开始导出，第 10 页讲解双吉他并联，第 12 页介绍两路混响与实测音乐厅，第 17 页演示如何让 Agent 预览并提交修改。架构报告介绍工程模型、时间映射、信号路径、恢复机制与测试范围。
 
@@ -87,14 +87,15 @@ Mac 上的「学习中心」「循环播放」「工程版本库」和 JavaScrip
 
 点 **安装 JSON 插件** 可以添加本地配方。开关控制启停，移除后才可重新安装同一标识。已采纳的音符会保留。音频效果和音源仍走 Audio Units。开发格式、参数范围和失败示例见[制作台协议](../bunla-studio/references/production.md)。
 
-## 先听两首卡农
+## 听三个版本的卡农
 
-以下是本机渲染的 30 秒片段。两首作品均取材于帕赫贝尔《D 大调卡农》。
+以下是本机渲染的 30 秒片段。点击曲名，打开对应的《D 大调卡农》工程。
 
 | 曲目 | 试听 | 打开工程后可以尝试 |
 | --- | --- | --- |
-| 烟雨渡 · 江月 | [室内乐与中国乐器](audio/Jiangyue.mp3) | 打开内置示范曲，在「空间」中分别试听 A 路场景与 B 路实测音乐厅。 |
-| 双弦回声 | [古典摇滚](audio/Twin.mp3) | 在摇滚卡农上运行 [Twin.js](../Examples/Twin.js)，观察第二把吉他的高八度应答与独立声像。 |
+| [江月](../Examples/Canon-Jiangyue.json) | [室内乐与中国乐器](audio/Jiangyue.mp3) | 在第 25 小节独奏古筝，再加回二胡，听两个声部如何交错。 |
+| [双弦回声](../Examples/Canon-Twin.json) | [古典摇滚](audio/Twin.mp3) | 静音两条节奏吉他，比较两把主音吉他的应答与效果器切换。 |
+| [三把小提琴](../Examples/Canon-Classical.json) | [古典原谱](audio/Classical.mp3) | 听第 3、5、7 小节小提琴依次进入，跳到第 19 小节对照试听片段。 |
 
 在[演奏台](images/Stage.png)用电脑键盘或触控演奏。10 种键盘音色包括古典三角钢琴、现代明亮钢琴和电钢琴。也可以选手风琴、口琴、琵琶、二胡和古筝。在制作台为同一乐器建立多条独立音轨，编排[效果器蓝图](images/BlueprintEN.png)和[自动化曲线](images/Automation.png)。
 
@@ -245,7 +246,7 @@ stack(
 2. 默认接入 Mix。点「总线」新增独立立体声轨。拖动端口接线，或依次点选两端。点线调增益、声像或静音，通过更多菜单断开。切换「快速混音」可逐路调整，两个视图共用一套接线。
 3. 勾选要保留的总线「录音」。耳机监听请选择另一个输出设备。同设备回送会被拦截，仍需检查外部接线。软件监听约有 80 毫秒缓冲，实时演奏建议用声卡直通。
 4. 点「启动」后按所选来源授权麦克风或屏幕与系统录音，软件仅保留音频。运行时可调电平、声像和静音，停止后再改线。撤销和重做只影响当前蓝图。保存或载入预设不会开始采集。
-5. 点「停止」后可分轨导出 48 kHz 立体声 WAV，或「写入工程」，一次撤销可移除本次整组录音。独立窗口退出前请先导出再清除录音。仅监听不产生录音。上限为 8 条总线、128 条连线和每次 96 MiB，还受工程音频容量和时长限制。
+5. 点「停止」后可分轨导出 48 kHz 立体声 WAV，或「写入工程」，一次撤销可移除本次整组录音。两种 Mac 模式都会在路由运行中或有待处理录音时阻止正常退出。导出后请核对文件再清除录音，写入工程后会自动清除。仅监听不产生录音。上限为 8 条总线、128 条连线和每次 96 MiB，还受工程音频容量和时长限制。
 
 在「快速混音 → 音源 · 所有已连接总线」里，可一起调节某个应用或系统声音的左右声道。每个硬件输入仍独立可调。点分贝值恢复到 0 dB。整次拖动只需一步撤销。音源静音不会改变连线原有的静音和声像。Bunla Audio 的菜单栏面板也能调节音源。
 

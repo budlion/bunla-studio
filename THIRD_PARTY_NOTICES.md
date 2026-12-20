@@ -68,3 +68,18 @@ note and arrangement data.
 The score for 星河 (*Starlight*) in `Art/Stars.csv` is an original Bunla
 miniature. Run `python3 scripts/compose_stars.py` to regenerate it from the
 [annotated parts](scripts/compose_stars.py).
+
+## Three Violins
+
+The music in `Examples/ThreeViolins.js`, `Examples/Canon-Classical.json` and
+`docs/audio/Classical.mp3` follows Johann Pachelbel, *Kanon und Gigue für
+3 Violinen mit Generalbaß*, ed. Max Seiffert, Organum III/24, Kistner &
+Siegel, plate 28367, pp. 3–9. [IMSLP](https://imslp.org/wiki/Canon_and_Gigue_in_D_Major_%28Pachelbel%2C_Johann%29) lists this public-domain score as
+scan 44549. [Staatsbibliothek zu Berlin](https://digital.staatsbibliothek-berlin.de/werkansicht/?PPN=PPN728499177) holds the manuscript under
+Mus.ms. 16481/8. The audio is a new render of the notes in Bunla Studio.
+
+The cover in `docs/images/Classical.webp` is Johannes Vermeer,
+[*Young Woman with a Lute*](https://www.metmuseum.org/art/collection/search/437880),
+ca. 1662–63. The Metropolitan Museum of Art, New York. Bequest of Collis P.
+Huntington, 1900, accession 25.110.24. [The Met Open Access](https://www.metmuseum.org/policies/image-resources)
+provides the image under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).

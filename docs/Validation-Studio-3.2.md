@@ -159,3 +159,18 @@ An [earlier attempt](https://github.com/budlion/bunla-studio/actions/runs/506441
 ### Remaining evidence
 
 Test touch targets, VoiceOver, large text and Reduce Motion on a physical iPad. Check first-note latency, pedal release, disconnects and reconnects with a MIDI keyboard and an audio interface. The classroom question remains open. Can a first-time player hear the change, repeat it without a hint and explain their choice? No learner study was conducted.
+
+## Bunla Studio integration · 21 December 2026
+
+This pass compares the application at `1dcb7df` with `a7d999b`. The [GitHub run](https://github.com/budlion/bunla-studio/actions/runs/50659505051) passed all seven applicable jobs, including the optional iPhone Simulator lifecycle test. No version tag was involved. Refer to [delivery status](Feature-Delivery.md) for outstanding physical tests.
+
+| Case | Result and evidence |
+| --- | --- |
+| MERGE-03 | The local arm64 gate passed nine stages in 1,002 seconds, including the mobile build, app and companion checks, 70 layout captures, offline bundle and all three archive hashes. Earlier attempts exposed a disk limit, a bundle name mismatch and a shared compiler-cache path. The passing build retires scratch products, checks the bundle identity and uses private caches. |
+| SCALE-03 | The 96-track, 8,640-note audio render took 1.319 s for 16.721 s of music. This measures offline throughput. Microphone and monitor latency are separate tests. |
+| INTERACT-03 | 93 native window checks passed, including Stage undo and redo, text focus, language and editor handoff. The diagnostic run logged 1,503 UI callback gaps, median 8.33 ms, p95 8.37 ms, p99 89.63 ms and 36 above 50 ms. Inspect a release build on the target display before claiming smooth motion. |
+| CANON-03 | Each saved project and its script produced byte-identical stereo 48 kHz 24-bit WAV data in the same Mac build. The cases count 2,211, 2,822 and 2,894 notes, respectively. The classical case checks offsets, repeated ground, ending notes and rests. |
+| SITE-03 | Deployment `544190e` passed Chromium tests at eight widths in two languages. Checked silent arrival, all six audio choices, seek beyond one minute, shared state, language changes, touch input, movie interruption, feature search and three downloaded projects. The public projects matched the local bytes. Safari and physical touch devices remain open. |
+| GUIDE-03 | English 18 pages and Simplified Chinese 14 pages. Both passed qpdf. Checked 65 and 60 HTTPS links respectively, including 49 and 43 distinct repository paths. |
+
+The follow-up change for embedded Quit has its own regression case in the routing suite. It was found after the run above. Use the merge checks for its commit to verify that change. Tests use local fixtures and never authorize real capture.

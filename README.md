@@ -1,55 +1,61 @@
-![Bunla Studio](docs/images/Bunla-Studio.png)
+[![Bunla Studio](docs/images/Bunla-Studio.png)](https://budlion.github.io/bunla-studio/?lang=en)
 
 <p align="center">
-  <a href="https://github.com/budlion/bunla-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess"><strong>Apple silicon builds</strong></a> &nbsp; · &nbsp;
-  <a href="https://budlion.github.io/bunla-studio/">Listen and play</a> &nbsp; · &nbsp;
-  <a href="docs/Studio-Guide.md">User guide</a> &nbsp; · &nbsp;
+  <a href="https://budlion.github.io/bunla-studio/?lang=en"><strong>Listen and play</strong></a> &nbsp; · &nbsp;
+  <a href="#build-and-run">Get the preview</a> &nbsp; · &nbsp;
+  <a href="docs/Studio-Guide.md">Guide</a> &nbsp; · &nbsp;
   <a href="docs/Getting-Started.zh-CN.md">Simplified Chinese</a> &nbsp; · &nbsp;
   <a href="RELEASE_NOTES.md">Release notes</a>
 </p>
 
-Bunla Studio is a music workstation for Mac, iPad and iPhone. Play a part on a MIDI keyboard, edit the notes and mix it with recorded instruments. The sounds and projects live on your device.
+Bunla Studio is an open-source music workstation for Mac, iPad and iPhone. Pick out a melody, record a real instrument and arrange the parts on a timeline. The instruments, lessons and mix engine run on your device.
 
-[![Jiangyue at bar 24. The guzheng, erhu and pipa parts sit above the mixer in the default Candy Purple theme.](docs/images/Session.png)](docs/Studio-Guide.md#play-and-arrange)
+## One canon, three ensembles
 
-*Screenshots and PDF editions from December 19, 2026 and earlier may show the former name, Bandroom.*
+Start with the cello in *Three Violins*. Its eight notes repeat 28 times. Follow the same bass under a pipa, then listen for the moment a pair of rhythm guitars drops out and leaves the strings playing alone.
 
-## Learn on a four-bar score
+[![Pines above a river at sunset](docs/images/Jiangyue.webp)](https://budlion.github.io/bunla-studio/?lang=en&take=full) | [![Electric guitar at sunset](docs/images/Twin.webp)](https://budlion.github.io/bunla-studio/?lang=en&side=B&take=full) | [![Vermeer’s Young Woman with a Lute](docs/images/Classical.webp)](https://budlion.github.io/bunla-studio/?lang=en&side=C&take=full)
+:--- | :--- | :---
+**A · Jiangyue** &nbsp; 1:38 | **B · Twin Echoes** &nbsp; 1:26 | **C · Three Violins** &nbsp; 4:09
+Erhu above a guzheng run, with pipa and chamber strings. | Two guitar lines trade phrases over bass and drums. | Pachelbel’s Canon in D from the Seiffert score, with cello and harpsichord.
+[Listen](https://budlion.github.io/bunla-studio/?lang=en&take=full) · [30 seconds](docs/audio/Jiangyue.mp3) · [17 tracks](Examples/Canon-Jiangyue.json) | [Listen](https://budlion.github.io/bunla-studio/?lang=en&side=B&take=full) · [30 seconds](docs/audio/Twin.mp3) · [17 tracks](Examples/Canon-Twin.json) | [Listen](https://budlion.github.io/bunla-studio/?lang=en&side=C&take=full) · [30 seconds](docs/audio/Classical.mp3) · [5 tracks](Examples/Canon-Classical.json)
 
-In a build from this branch, **All tools** (⌘K) finds editors by name. Tap the light bulb for a short listening tip. To start a lesson, open **Learn** or press **⇧⌘L**. Count the first four beats, solo the guitar, then fill the gap in the piano part. Use **Original** to hear what changed. [Sixteen short lessons](docs/Studio-Guide.md#practice-without-changing-a-project) take you from that first bar to recording, effects and arrangement plug-ins. Your own project stays open underneath.
+Download any score and choose **All tools → Open project**. In *Three Violins*, solo the first violin at bar 3. Bring in the second at bar 5 and the third at bar 7. [Read the session notes](docs/Canon-Sessions.md)
 
-## One canon, two arrangements
+## Start with one bar
 
-Both pieces start with the same eight chords from Pachelbel’s Canon in D. Each recording below is a 30-second excerpt rendered in Bunla Studio.
+[Play the four-beat exercise in your browser](https://budlion.github.io/bunla-studio/?lang=en#playground). The third beat is empty. Try two answers on the piano, then play the same bar on guzheng. There’s no account to set up.
 
-**[Listen to Jiangyue](https://raw.githubusercontent.com/budlion/bunla-studio/main/docs/audio/Jiangyue.mp3)** &nbsp; · &nbsp; Guzheng, erhu and chamber strings<br>
-Open **Project → Demos → Jiangyue**. Solo the guzheng, then bring the bowed strings back in. Listen for the space between each pluck and the swell of the strings.
+In the app, **Learn** opens [16 short lessons](docs/Studio-Guide.md#practice-without-changing-a-project) on a separate practice score. You can try an ending, compare it with the original and return to your own song.
 
-**[Listen to Twin Echoes](https://raw.githubusercontent.com/budlion/bunla-studio/main/docs/audio/Twin.mp3)** &nbsp; · &nbsp; Two electric guitars<br>
-The second guitar answers the first an octave higher. The [arrangement script](Examples/Twin.js) moves the lead across the stereo field and changes the second guitar’s effects as the piece builds.
+[![The built-in Jiangyue demo in Candy Purple. Thirteen parts above the mixer.](docs/images/Session.png)](docs/Studio-Guide.md#play-and-arrange)
 
-## Play and arrange
+*The built-in Jiangyue demo at bar 24. The listening room scores above are separate projects.*
 
-[![Two rows of piano keys with pitch and solfège labels](docs/images/LargeKeys.png)](docs/Studio-Guide.md#play-and-arrange) | [![Guitar pedals connected on the full-window effects graph](docs/images/GraphWorkspace.png)](docs/Studio-Guide.md#play-and-arrange)
+## Under your fingers
+
+[![A two-row piano with key hints](docs/images/LargeKeys.png)](docs/Studio-Guide.md#make-room-for-keys-and-strings) | [![Two parallel guitar paths in the pedal editor](docs/images/GraphWorkspace.png)](docs/Studio-Guide.md#edit-a-pedal-blueprint)
 :--- | :---
-**Piano** &nbsp; / &nbsp; Play instruments → Double | **Guitar** &nbsp; / &nbsp; Blueprint
-Use the two rows for a bass line and melody. The octave buttons cover all 88 keys. | Split the signal, turn down one path and hear how much of the dry guitar to keep.
+**Play a part.** Use a MIDI controller or two rows of keys. Sweep across a concert harp, stop a guitar string or pluck a guqin. [Watch three phrases in 15 seconds](https://budlion.github.io/bunla-studio/?lang=en#string-film). | **Shape a guitar sound.** Split the signal, put a clean path beside an overdriven amp and change scenes at the chorus. [Compare both rigs in the mix](docs/Studio-Guide.md#compare-two-rigs-in-the-mix).
 
-In **Jade Steps**, open **Project → Advanced →** [AI Arrange](docs/Studio-Guide.md#audition-a-phrase-with-ai-arrange) and select bars 49–52. Compare the original with a sparser guzheng part, an erhu reply or both. Nothing changes in the score until you keep a take.
+**Record a phrase.** Plug a mic or a pedalboard into an interface. [Transcribe a solo](docs/Studio-Guide.md#turn-a-recorded-melody-into-notes), compare each note with the recording and correct its pitch. One undo removes the new part and keeps the original take.
 
-[Audio interfaces and MIDI](docs/Studio-Guide.md#connect-an-audio-interface-or-midi-keyboard) · [Themes](docs/Studio-Guide.md#pick-a-theme) · [Scripting](docs/Studio-Guide.md#write-your-own-part) · [Agent skill](bunla-studio/SKILL.md)
+**Mix and share.** Draw automation, send parts to two reverbs and export a stereo WAV or stems. Exchange notes through MIDI or MusicXML. Editable projects retain the original audio, including trimmed material.
 
-**Strudel** · Open **Project → Advanced → Strudel workspace** and try the piano and drums example. Change the last note and listen to two cycles. Add the parts, switch back with ⇧⌘J and update the same tracks. [Supported patterns](docs/Strudel.md) · [Workspace architecture](docs/Architecture-3.2.md)
+On Mac, the [routing preview](docs/Studio-Guide.md#patch-an-app-and-an-interface-on-mac) lets you record an app alongside interface channels. Bunla Audio is an optional standalone mixer. Its controls affect the captured sound only.
 
-**Undo an edit** · Press ⌘Z, then ⇧⌘Z to bring it back. [How history works](docs/Studio-Guide.md#undo-and-redo) covers Studio, the performance desk, pedal graphs, drafts and settings.
+<details>
+<summary><strong>Patterns, arrangement tools and scripting</strong></summary>
 
-**Record a part** · Stop on the performance desk, switch to Studio and choose [Insert take](docs/Take-Transfer.md). Keep the arrangement, add a track for each instrument and undo the whole take in one step.
+- Open the [Strudel workspace](docs/Strudel.md) with ⇧⌘J. Edit a finite pattern and update its linked tracks. The supported subset and round-trip limits are documented.
+- [Audition an arrangement](docs/Studio-Guide.md#audition-a-phrase-with-ai-arrange) over a few bars. Compare the original and the alternate take before keeping it.
+- Read the [Canon score script](Examples/CanonSessions.js), run the [Agent Skill](bunla-studio/SKILL.md) or inspect [available commands](docs/Agent-Capabilities.md). [Arrangement plug-ins](docs/Studio-Guide.md#try-an-arrangement-plug-in) operate on a project copy.
 
-**Compare two ideas** · Run `--cli capabilities` to see which actions an agent can use. [Export matched-level WAVs](docs/Agent-Capabilities.md) of the original and the alternatives before choosing an edit.
+</details>
 
 ## Build and run
 
-Bunla Studio 3.2 requires an Apple silicon Mac with macOS 14 or later. Sign in to GitHub and choose the latest successful [3.2 build](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess). Download its Bunla Studio artifact and open the unsigned `macOS-arm64` archive. [Verify the checksums](docs/RELEASING.md#verify-a-preview) before opening the app. The mobile download is for the arm64 iOS Simulator. To run on an iPhone or iPad, choose your signing team in Xcode and a device running iOS 17 or later.
+**3.2 is a development preview.** On an Apple silicon Mac running macOS 14 or later, sign in to GitHub and open a [successful main build](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess). Download the artifact and [check its SHA-256 sums](docs/RELEASING.md#verify-a-preview). The Mac archive is unsigned. The iOS archive is for the arm64 Simulator.
 
 ```sh
 git clone https://github.com/budlion/bunla-studio.git
@@ -57,12 +63,8 @@ cd bunla-studio
 open Bunla.xcodeproj
 ```
 
-Choose **Bunla** for Mac or **BunlaMobile** for iOS. Press **⌘R**. For repeat builds on a Mac, [use the local build script](docs/Studio-Guide.md#build-on-a-local-mac).
+Choose **Bunla** for Mac or **BunlaMobile** for iOS, then press **⌘R**. For an iPhone or iPad, select a signing team in Xcode and a device running iOS 17 or later. [Local build instructions](docs/Studio-Guide.md#build-on-a-local-mac)
 
-To share a recording, export WAV. Editable projects include the original audio, even the parts trimmed out of the mix.
+**Guides** &nbsp; [English PDF](docs/pdf/Bunla-Studio-Guide-en.pdf) · [Simplified Chinese PDF](docs/pdf/Bunla-Studio-Guide-zh-CN.pdf) · [Features and limits](docs/Feature-Delivery.md) · [Test report](docs/Validation-Studio-3.2.md)
 
----
-
-[Architecture](docs/Architecture-3.2.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](https://github.com/budlion/bunla-studio/issues/1) · [Builds](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml) · [Apache 2.0](LICENSE) · [Credits](NOTICE) · [Third-party licenses](THIRD_PARTY_NOTICES.md)
-
-Bunla Studio is an independent project. The original handbook and its artwork are excluded from this repository.
+**Project** &nbsp; [Architecture](docs/Architecture-3.2.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](https://github.com/budlion/bunla-studio/issues/1) · [Apache 2.0](LICENSE) · [Credits](NOTICE) · [Third-party licenses](THIRD_PARTY_NOTICES.md)

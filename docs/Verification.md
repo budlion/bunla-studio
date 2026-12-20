@@ -4,6 +4,12 @@ Run the checks on an Apple silicon Mac with a logged-in desktop, full Xcode sele
 
 [Studio 3.2 test report](Validation-Studio-3.2.md) · [Motion cases](Interaction-Motion.md) · [Dated integration report](Verification-2026-12-18.md) · [Engineering supplement](pdf/Bandroom-Engineering-Review-2026-12-18.pdf)
 
+## Bunla Studio checks
+
+Read the [delivery matrix](Feature-Delivery.md) before testing. The [Canon sessions](Canon-Sessions.md) provide reproducible input. Use `python3 -I Tests/CanonSessions.py` for the score manifest. Add `--binary "$BUNLA_BIN"` to rebuild all three 48 kHz WAV files from the scripts and scores. Verify that the pairs match and that no source file changed.
+
+In a logged-in Mac session, run `bash Tests/workspace-switch.sh` separately from the headless gate. Check the complete title and skin after a round trip, both menu languages, native undo in text, Undo and Redo on Stage and a return to the requested editor. For the optional mixer, run `bash Tests/audio-companion.sh` before the [device walkthrough](Audio-Routing-Review.md).
+
 ## Native build and API checks
 
 Run `bash Tests/native-mac.sh` in an arm64 terminal. Run it again with the extracted Mac app path. It must reject a missing or false native requirement and any additional architecture. The verification builds treat Swift warnings as errors on macOS 14 and iOS 17 deployment targets. The standalone suites specify arm64 and macOS 14 explicitly. On Xcode 26 the audio bridge remains current for that SDK. On Xcode 27, test the new runtime path too. During the iPhone lifecycle test, check existence and hit testing together before and after rotating the recording controls. Only tests can inspect the full undo and redo stacks.
@@ -160,3 +166,11 @@ Run `bash Tests/editor.sh` on a logged-in Mac. The merge gate saves the director
 ### Recording and routing
 
 Use `bash Tests/editor.sh` for synthetic app packets, named source scope, 44.1/48/96 kHz interface conversion, monitor shutdown, overload, cable edits, presets, take insertion, melodic conversion and MIDI/MusicXML round trips. `bash Tests/check-modules.sh` checks process contention and channel isolation. `bash Tests/audio-companion.sh` exercises packaging without launching a companion. These checks use local fixtures. For the physical acceptance checklist and limitations, see [the routing review](https://github.com/budlion/bunla-studio/issues/14). Record exact devices, driver, sample rate, OS and elapsed time in the test report.
+
+### Recording protection and listening room
+
+| Case | Steps and expected result |
+| --- | --- |
+| QUIT-03 | Run the editor suite. Verify idle, starting, running, stopping, pending, exported, cleared and inserted Loopback states in the two Mac hosts. A stale insertion or an export alone must keep protection. With disposable audio, try the app menu and Dock in both languages. Confirm that the current take stays intact, then insert it or export, reopen the WAV and clear the takes. Normal Quit should work again. |
+| CANON-03 | Run the score checks above. Open Three Violins and compare bars 3, 5 and 7. The entries are eight beats apart. At 19, listen for the first violin’s short notes. At 57, verify a single closing chord with three beats of rest. Solo and restore a part, then undo a note edit. |
+| SITE-03 | Follow the test procedure in the website branch. Compare each public JSON file with its checkout copy. In both languages, reload a direct full-track URL, verify that sound waits for Play, seek across a minute and switch to another ensemble. Only one source should be audible. |
