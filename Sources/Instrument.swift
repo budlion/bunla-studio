@@ -234,10 +234,9 @@ struct Instrument: View {
               keyboard(w, h, split)
             }
           }.frame(width: w).background(skin == .classic ? Color.black : skin.base)
-            .settle3(split, travel: 0)
-            .settle3(split ? doubleLarge : singleLarge, travel: 0)
+            .settle3([t, split ? 1 : 0, large ? 1 : 0, focusedKeys ? 1 : 0], .selection, travel: 0)
             .clipShape(RoundedRectangle(cornerRadius: skin.isCandy ? 14 : 8))
-          if wide { Dials(s: s).frame(width: PianoWindow3.dialsWidth) }
+          if wide { Dials(s: s).frame(width: PianoWindow3.dialsWidth).reveal3(x: 8, y: 0) }
         }
         if !focusedKeys && !floatingPedals && g.size.height > 310 && t != 4 &&
           s.practice == nil && (t != 0 || showKeyHints) {

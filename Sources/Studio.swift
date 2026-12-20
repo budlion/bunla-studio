@@ -209,6 +209,7 @@ final class Studio: ObservableObject {
     let revision: UUID
   }
   private typealias StageHistory = CommandHistory3<StageStep, StudioAction3>
+  let historyFeedback = HistoryFeedback3()
   private var history = StageHistory { $0.revision == $1.revision }
   #if BANDROOM_TESTING
     var undoStack: [StageStep] { history.undoStates }
@@ -503,6 +504,7 @@ final class Studio: ObservableObject {
     lastTake = target.takeGeneration == takeGeneration ? target.take : nil
     mic = voice
     song = target.song
+    historyFeedback.moved(forward: forward)
     dirty = true
     select(song.tracks.contains(target.track) ? target.track : 0, clip(target.bar, 0, song.bars - 1))
   }

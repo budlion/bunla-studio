@@ -489,7 +489,7 @@ extension StrudelPanel3 {
         HStack(alignment: .top, spacing: 8) {
           if layout.projectRail && !collapseLeft {
             projectBrowser.frame(width: layout.railWidth)
-              .transition(.opacity.combined(with: .offset(x: -12)))
+              .reveal3(x: -10, y: 0)
           }
           VStack(alignment: .leading, spacing: 5) {
             if !layout.short { fileTabs }
@@ -502,9 +502,9 @@ extension StrudelPanel3 {
           }
           if layout.inspector && !collapseRight {
             patternInspector.frame(width: layout.inspectorWidth)
-              .transition(.opacity.combined(with: .offset(x: 12)))
+              .reveal3(x: 10, y: 0)
           }
-        }.motion3(collapseLeft, .panel).motion3(collapseRight, .panel)
+        }
         if layout.short && (!status.isEmpty || busy) {
           Text(message).font(.caption).lineLimit(1).accessibilityIdentifier("strudel.status")
         }
@@ -577,7 +577,7 @@ extension StrudelPanel3 {
         #if os(iOS)
           .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         #endif
-    }.buttonStyle(.plain).accessibilityLabel(name).help(name)
+    }.buttonStyle(StudioPress3()).accessibilityLabel(name).help(name)
   }
 
   private var draftCommands: EditTarget3? {
@@ -690,7 +690,7 @@ extension StrudelPanel3 {
                   .lineLimit(1).font(.callout).padding(.horizontal, 12).frame(minHeight: 34)
                   .background(item.id == drafts.selected ? skin.selected : skin.panel,
                     in: RoundedRectangle(cornerRadius: 7))
-              }.buttonStyle(.plain).id(item.id)
+              }.buttonStyle(StudioPress3()).motion3(item.id == drafts.selected).id(item.id)
                 .accessibilityAddTraits(item.id == drafts.selected ? [.isSelected] : [])
             }
           }
@@ -723,7 +723,7 @@ extension StrudelPanel3 {
           } label: {
             Label(item.name, systemImage: drafts.selected == item.id ? "checkmark.circle.fill" : "doc.text")
               .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
-          }.buttonStyle(.plain)
+          }.buttonStyle(StudioPress3())
         }
         Divider()
         Label(tr("工程音轨", "Project tracks"), systemImage: "music.note.list")
@@ -790,19 +790,19 @@ extension StrudelPanel3 {
     VStack(alignment: .leading, spacing: 5) {
       Button { showOutput.toggle() } label: {
         HStack(spacing: 6) {
-          Image(systemName: showOutput ? "chevron.down" : "chevron.right")
+          Image(systemName: "chevron.right").rotationEffect(.degrees(showOutput ? 90 : 0)).motion3(showOutput)
           Text(tr("输出", "Output")).bold()
           if busy { ProgressView().controlSize(.small) }
           Spacer()
           Text(tr("第 \(bar + 1) 小节", "Bar \(bar + 1)") + " · " + Self.cycleLabel(cycles))
           if !layout.compact { Text("  UTF-8  ·  \(code.utf8.count) B") }
         }.font(.caption).foregroundStyle(skin.accent).frame(minHeight: 24).contentShape(Rectangle())
-      }.buttonStyle(.plain)
+      }.buttonStyle(StudioPress3())
       if showOutput {
         ScrollView {
           Text(message).font(.callout).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier("strudel.status")
-        }.frame(height: layout.compact ? 35 : 45)
+        }.frame(height: layout.compact ? 35 : 45).reveal3(y: 4)
       }
     }.padding(.horizontal, 10).padding(.vertical, 5).background(skin.panel, in: RoundedRectangle(cornerRadius: 8))
   }

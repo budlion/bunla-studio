@@ -125,7 +125,7 @@ struct InstrumentLibrary: View {
           .foregroundStyle(.secondary).font(.caption)
       }
     }
-    .buttonStyle(.plain).padding(16)
+    .buttonStyle(StudioPress3()).padding(16)
     .frame(idealWidth: 535, maxWidth: 620, minHeight: 285, idealHeight: 565, maxHeight: 660)
     .background(gradient([0x342e29, 0x171514]))
     .onDisappear { if auditioned != nil { s.stop() } }

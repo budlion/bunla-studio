@@ -4,7 +4,7 @@ import QuartzCore
 
 /// Arrival gaps on the UI thread include busy turns. These are diagnostic
 /// samples, not a count of frames presented by the compositor.
-@MainActor private final class FrameProbe3: NSObject {
+@MainActor final class FrameProbe3: NSObject {
   private var times = [CFTimeInterval]()
   private var link: CADisplayLink?
   func start(_ view: NSView) {
@@ -14,6 +14,17 @@ import QuartzCore
   }
   @objc private func tick(_ link: CADisplayLink) {
     times.append(CACurrentMediaTime())
+  }
+  private var startIndex = 0
+  func begin() {
+    startIndex = max(0, times.count - 1)
+  }
+  func end(_ name: String) {
+    let slice = times.dropFirst(startIndex)
+    let gaps = zip(slice.dropFirst(), slice).map { ($0.0 - $0.1) * 1000 }
+    guard let peak = gaps.max() else { print("No callbacks for", name); exit(21) }
+    print("SAMPLE", name, String(format: "max=%.2f over33=%d over50=%d", peak,
+      gaps.filter { $0 > 33.34 }.count, gaps.filter { $0 > 50 }.count))
   }
   func report() {
     link?.invalidate()
@@ -42,6 +53,9 @@ import QuartzCore
     window.makeMain()
     Task { @MainActor in
       await settle(950)
+      #if PANEL_MOTION_CHECK
+        await PanelMotionCheck.run(studio, window: window)
+      #endif
       guard let menu = NSApp.mainMenu, let desk = studio.desk, let view = window.contentView,
         let tools = menu.items.first(where: { $0.title == "Studio" })?.submenu
       else { exit(3) }
@@ -190,9 +204,14 @@ import QuartzCore
       let withTrack = desk.score
       await settle(450)
       require(withTrack != score, "Create a track for menu tests")
+      let beforeUndo = desk.historyFeedback.undo, beforeRedo = desk.historyFeedback.redo
       await historyKey(false)
+      require(desk.historyFeedback.undo == beforeUndo + 1 && desk.historyFeedback.redo == beforeRedo,
+        "Only the undo arrow receives keyboard feedback")
       require(desk.score == score && desk.canRedo, "Command Z restores the score")
       await historyKey(true)
+      require(desk.historyFeedback.undo == beforeUndo + 1 && desk.historyFeedback.redo == beforeRedo + 1,
+        "Only the redo arrow receives keyboard feedback")
       require(desk.score == withTrack, "Shift Command Z restores the same IDs")
       await historyKey(false)
       require(desk.score == score, "No residual menu edits")
@@ -238,12 +257,12 @@ import QuartzCore
     for child in root.subviews { if let v = directoryBar(child) { return v } }
     return nil
   }
-  private static func directoryScroll(_ root: NSView) -> NSScrollView? {
+  static func directoryScroll(_ root: NSView) -> NSScrollView? {
     if let v = root as? NSScrollView, v.accessibilityIdentifier() == "tools.scroll" { return v }
     for child in root.subviews { if let v = directoryScroll(child) { return v } }
     return nil
   }
-  private static func searchField(_ root: NSView) -> NSTextField? {
+  static func searchField(_ root: NSView) -> NSTextField? {
     if let field = root as? NSTextField, field.isEditable { return field }
     for child in root.subviews { if let field = searchField(child) { return field } }
     return nil

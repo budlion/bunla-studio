@@ -44,7 +44,7 @@ private struct Dial3: View {
         .padding(3).shadow(radius: 1, y: 1)
         Capsule().fill(color).frame(width: 2, height: 8).offset(y: -7).rotationEffect(
           .degrees(-135 + 270 * fraction))
-      }.frame(width: 30, height: 30)
+      }.frame(width: 30, height: 30).handle3(preview != nil)
       HStack(spacing: 2) {
         Text(title).foregroundStyle(
           automated ? skin.accent : (skin.isLight ? skin.muted : Color.secondary))
@@ -127,7 +127,7 @@ private struct Volume3: View {
           }.shadow(
             color: .black.opacity(skin.isLight ? 0.18 : 0.8), radius: 2, y: 2
           )
-          .frame(width: 27, height: 18).offset(y: (0.5 - level) * 100)
+          .frame(width: 27, height: 18).handle3(preview != nil).offset(y: (0.5 - level) * 100)
       }.frame(width: 40, height: 120).contentShape(Rectangle())
         .gesture(
           DragGesture(minimumDistance: 2).onChanged { d in
@@ -223,7 +223,7 @@ private struct Strip3: View {
             .foregroundStyle(current ? skin.accent : skin.text)
           Spacer(minLength: 0)
         }.frame(height: 26).contentShape(Rectangle())
-      }.buttonStyle(.plain).help(tr(part.name))
+      }.buttonStyle(StudioPress3()).help(tr(part.name))
       toggle("M", part.mute, skin.isLight ? rgb(0xad3140) : rgb(0xff907b)) {
         edit { $0.mute.toggle() }
       }
@@ -235,7 +235,7 @@ private struct Strip3: View {
       Button(action: focus) {
         Text(tr(part.name)).lineLimit(1).frame(maxWidth: .infinity)
           .font(.system(size: 12, weight: .semibold)).foregroundStyle(current ? skin.accent : skin.text)
-      }.buttonStyle(.plain).help(tr(part.name))
+      }.buttonStyle(StudioPress3()).help(tr(part.name))
       HStack(spacing: 4) {
         Volume3(value: part.volume, automated: curve("volume")) { set("volume", \.volume, $0) }
         VStack(spacing: 7) {
@@ -249,7 +249,7 @@ private struct Strip3: View {
         expanded = true
       } label: {
         Label(tr("详情", "Details"), systemImage: "slider.horizontal.3").font(.caption)
-      }.buttonStyle(.plain).foregroundStyle(shade)
+      }.buttonStyle(StudioPress3()).foregroundStyle(shade)
         .popover(isPresented: $expanded) {
           VStack(spacing: 8) {
             Text(tr(part.name)).font(.headline)

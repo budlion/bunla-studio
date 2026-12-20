@@ -1,4 +1,5 @@
 import Combine
+import Observation
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -6,6 +7,13 @@ enum Sheet3: String, Identifiable {
   case capture, take, insert, rig, script, versions, assistant, loop, learn, rigCompare, tools, preferences, strudel
   var id: String { rawValue }
 }
+// Opening a panel must not notify every timeline row, meter and fader.
+// SwiftUI tracks only readers of these properties, including focused commands.
+@Observable private final class DeskPresentation3 {
+  var tab = 0
+  var sheet: Sheet3?
+}
+
 final class Desk3: ObservableObject {
   @Published private var session: ProjectSession3
   var score: Opus { session.score }
@@ -21,8 +29,16 @@ final class Desk3: ObservableObject {
     set { session.at = newValue }
   }
   var loop: BarLoop3? { session.loop }
-  @Published var tab = 0
-  @Published var sheet: Sheet3?
+  let historyFeedback = HistoryFeedback3()
+  private let presentation = DeskPresentation3()
+  var tab: Int {
+    get { presentation.tab }
+    set { if newValue != presentation.tab { presentation.tab = newValue } }
+  }
+  var sheet: Sheet3? {
+    get { presentation.sheet }
+    set { if newValue != presentation.sheet { presentation.sheet = newValue } }
+  }
   @Published var hint = "选择音轨与位置，双击轨名可重命名"
   @Published var error = ""
   @Published var progress: Double?
@@ -122,6 +138,7 @@ final class Desk3: ObservableObject {
     let musicChanged = next.scoreRevision != revision
     stop()
     session = next
+    if case .history(let forward) = edit { historyFeedback.moved(forward: forward) }
     if musicChanged {
       cache = nil
       closeInvitation()
@@ -247,8 +264,8 @@ final class Desk3: ObservableObject {
     render?.cancel()
     render = nil
     player.stop()
-    playing = false
-    progress = nil
+    if playing { playing = false }
+    if progress != nil { progress = nil }
   }
   func play(_ data: Data) {
     let token = generation

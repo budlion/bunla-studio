@@ -185,7 +185,16 @@ struct StudioView3: View {
   var consumeEntry: () -> StudioEntry3? = { nil }
   @State var patternProject: UUID?
   @State private var coveredSize: CGSize?
-  private var coversDesk: Bool { d.sheet == .rig || d.sheet == .strudel || d.sheet == .tools }
+  private var card: Sheet3? {
+    switch d.sheet {
+    case .tools: return .tools
+    #if os(macOS)
+    case .learn, .loop, .versions, .script: return d.sheet
+    #endif
+    default: return nil
+    }
+  }
+  private var coversDesk: Bool { card != nil || d.sheet == .rig || d.sheet == .strudel }
   @AppStorage("studio.showTips") private var showTips = true
   @State private var tipOpen = false
   #if os(macOS)
@@ -227,18 +236,16 @@ struct StudioView3: View {
     }
     .preferredColorScheme(skin.scheme)
     .tint(skin.accent)
+    .behindWorkspace3(d.sheet == .rig || d.sheet == .strudel)
     .disabled(coversDesk)
     .accessibilityHidden(coversDesk)
     .overlay {
       StudioLayers3(key: coversDesk ? d.sheet : nil) {
-        if d.sheet == .tools {
-          Color.black.opacity(0.43).ignoresSafeArea().onTapGesture { d.sheet = nil }
-          ToolDirectory3(d: d, hasTake: s.lastTake != nil, select: chooseTool)
-            .frame(maxWidth: 1040, maxHeight: 840)
-            .clipShape(RoundedRectangle(cornerRadius: 17))
-            .overlay { RoundedRectangle(cornerRadius: 17).stroke(skin.muted.opacity(0.3)).allowsHitTesting(false) }
-            .padding(8).accessibilityAddTraits(.isModal)
-            .transition(.opacity.combined(with: .scale(scale: 0.985)))
+        if let card {
+          Color.black.opacity(0.43).ignoresSafeArea().onTapGesture {
+            if d.sheet == .tools { d.sheet = nil }
+          }.transition(.opacity)
+          cardContents(card).id(card).studioCard3(skin)
         } else if d.sheet == .strudel {
           StrudelPanel3(d: d, code: $patterns.text, workspace: patterns) {
             patterns.flush()
@@ -256,7 +263,7 @@ struct StudioView3: View {
     }
     .focusedSceneValue(\.studioMenu3, menuTarget)
     .focusedSceneValue(\.musicEdits3, canNavigate ? .score(d) : nil)
-    .sheet(item: Binding(get: { coversDesk ? nil : d.sheet }, set: { d.sheet = $0 })) { which in
+    .sheet(item: Binding(get: { coversDesk ? nil : d.sheet }, set: { if !coversDesk { d.sheet = $0 } })) { which in
       modal(which).preferredColorScheme(skin.scheme)
     }
     .fileImporter(
@@ -346,7 +353,7 @@ struct StudioView3: View {
       if !unified { toolbar(width: width - 12) }
       if !expanded {
         LaneBook3(d: d, zoom: $zoom, rename: { editName(2) }, compactRows: compactRows)
-          .frame(minHeight: 78, maxHeight: .infinity)
+          .frame(minHeight: 78, maxHeight: .infinity).reveal3(y: -6)
       }
       dock(layout, paired: split, selected: primary, statusBelow: statusBelow,
         preference: prefs, height: base)
@@ -355,9 +362,9 @@ struct StudioView3: View {
           let content = max(0, area.size.height - 10)
           HStack(spacing: 10) {
             panel(primary, height: content).frame(width: split ? editorWidth : nil)
-            if split { panel(2, height: content) }
+            if split { panel(2, height: content).reveal3(x: 10, y: 0) }
           }
-        }.frame(height: expanded ? nil : panelHeight)
+        }.frame(height: expanded ? nil : panelHeight).reveal3(y: 10)
       }
       if statusBelow { footer }
     }.padding(.vertical, 4).padding(.horizontal, 6)
@@ -379,7 +386,8 @@ struct StudioView3: View {
           .accessibilityValue(split ? s.l("双栏", "Two panes") : s.l("单栏", "One pane"))
       }
       if !folded && width >= 460 {
-        Capsule().fill(skin.muted).frame(width: 34, height: 4)
+        Capsule().fill(drag == 0 ? skin.muted : skin.accent).frame(width: 34, height: 4)
+          .handle3(drag != 0)
           .frame(width: 44, height: 38).contentShape(Rectangle())
           .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .global)
             .updating($drag) { value, state, _ in state = value.translation.height }
@@ -473,10 +481,10 @@ struct StudioView3: View {
         let height = max(minimum, min(282, size.height - 105))
         ScrollView(.vertical) {
           panel(d.tab, height: height)
-        }.scrollBounceBehavior(.basedOnSize, axes: .vertical)
+        }.scrollBounceBehavior(.basedOnSize, axes: .vertical).reveal3(x: 8, y: 0)
       } else {
         toolbar(width: width)
-        LaneBook3(d: d, zoom: $zoom, rename: { editName(2) }, landscape: true)
+        LaneBook3(d: d, zoom: $zoom, rename: { editName(2) }, landscape: true).reveal3(x: -8, y: 0)
       }
       footer
     }.padding(6)
@@ -500,6 +508,25 @@ struct StudioView3: View {
   func editName(_ n: Int) {
     name = n == 1 ? d.score.title : d.part.name
     rename = n
+  }
+  // Mac utility panels share one transition. Recording, confirmation,
+  // export and other modal workflows keep the system sheet lifecycle.
+  @ViewBuilder private func cardContents(_ which: Sheet3) -> some View {
+    switch which {
+    case .tools:
+      ToolDirectory3(d: d, hasTake: s.lastTake != nil, select: chooseTool)
+        .frame(maxWidth: 1040, maxHeight: 840)
+    case .learn:
+      LearningPath3(device: d.device, related: .related(tab: d.tab, instrument: d.part.instrument),
+        close: { d.sheet = nil }).frame(maxWidth: 820, maxHeight: 640)
+    case .loop:
+      LoopEditor3(d: d).frame(maxWidth: 425).background(skin.panel)
+    case .script:
+      Script3(d: d).frame(maxWidth: 930, maxHeight: 680)
+    case .versions:
+      Versions3(d: d).frame(maxWidth: 700, maxHeight: 540).background(skin.panel)
+    default: EmptyView()
+    }
   }
   @ViewBuilder func modal(_ which: Sheet3) -> some View {
     switch which {
@@ -598,7 +625,7 @@ struct StudioView3: View {
               .frame(width: 28, height: 22)
             #endif
             .contentShape(Rectangle())
-        }.buttonStyle(.plain).help(tool.tip)
+        }.buttonStyle(StudioPress3()).help(tool.tip)
           .accessibilityLabel(s.l("小提示", "Tip") + " · " + tool.title)
           .accessibilityIdentifier("studio.tip")
           .popover(isPresented: $tipOpen) {
@@ -611,6 +638,7 @@ struct StudioView3: View {
           }
       }
       Text(tr(d.part.name)).bold().foregroundStyle(skin.accent).minimumScaleFactor(0.6)
+        .contentTransition(.opacity).motion3(d.focus)
       Button {
         details = true
       } label: {
@@ -619,7 +647,7 @@ struct StudioView3: View {
           Label(s.l("详情", "Details"), systemImage: "info.circle")
           Image(systemName: "info.circle")
         }.foregroundStyle(skin.muted)
-      }.buttonStyle(.plain)
+      }.buttonStyle(StudioPress3())
         .accessibilityLabel(s.l("音轨详情", "Track details"))
         .accessibilityValue([tr(d.part.name), displayStatus(d.hint), displayStatus(d.meters)].joined(separator: ", "))
         .popover(isPresented: $details) {

@@ -96,7 +96,7 @@ struct LaneBook3: View {
                 }.font(.caption.bold()).monospacedDigit()
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
               }.foregroundStyle(accent).frame(minWidth: pinned ? 92 : 0, minHeight: pinned ? 44 : 30).contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            }.buttonStyle(StudioPress3())
               .help(tr("跳至小节和缩放", "Go to bar and zoom"))
               .accessibilityLabel(tr("跳至小节和缩放", "Go to bar and zoom"))
               .accessibilityValue("\(d.bar + 1)")
@@ -196,12 +196,11 @@ struct LaneBook3: View {
                         Path(CGRect(x: (cue.beat - start) * scale, y: 0, width: 3, height: 7)),
                         with: .color(accent))
                     }
-                  }.equatable().frame(width: width, height: row).clipped().opacity(p.mute ? 0.25 : 1)
-                    .background(
-                      selected
-                        ? color.opacity(candy ? 0.19 : 0.115)
-                        : gridColor.opacity(i % 2 == 0 ? 0.032 : 0.013)
-                    )
+                  }.equatable().frame(width: width, height: row).clipped().opacity(p.mute ? 0.25 : 1).motion3(p.mute)
+                    .background {
+                      (selected ? color.opacity(candy ? 0.19 : 0.115)
+                        : gridColor.opacity(i % 2 == 0 ? 0.032 : 0.013)).motion3(selected)
+                    }
                     .contentShape(Rectangle()).onTapGesture { point in
                       d.focus = p.id
                       d.seek(start + point.x / scale)

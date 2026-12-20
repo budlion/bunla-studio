@@ -15,7 +15,6 @@ struct RigSheet3: View {
 struct Script3: View {
   @ObservedObject var d: Desk3
   @Environment(\.studioSkin) private var skin
-  @Environment(\.dismiss) var dismiss
   @State private var code = """
     // \(tr("第 1 轨，8 拍渐强", "Track 1, crescendo over 8 beats"))
     const p = studio.part(0)
@@ -34,7 +33,7 @@ struct Script3: View {
       HStack {
         Label(StudioTool3.script.title, systemImage: StudioTool3.script.icon).font(.headline)
         Spacer()
-        Button(tr("关闭", "Close")) { dismiss() }
+        Button(tr("关闭", "Close")) { d.sheet = nil }.keyboardShortcut(.cancelAction)
       }
       Text(tr("音轨与小节从 0 开始，时间以四分拍计。", "Tracks and bars start at 0. One beat is a quarter note."))
         .font(.caption).foregroundStyle(.secondary)
@@ -57,7 +56,7 @@ struct Script3: View {
             return
           }
           d.install(proposal, action: .script)
-          dismiss()
+          d.sheet = nil
         }.disabled(proposal == nil || busy)
       }
     }.padding(16).frame(idealWidth: 930, idealHeight: 680).background(
@@ -88,7 +87,6 @@ struct Script3: View {
 struct Versions3: View {
   @ObservedObject var d: Desk3
   @Environment(\.studioSkin) private var skin
-  @Environment(\.dismiss) var dismiss
   @State private var proposal: Opus?
   @State private var note = tr(
     "选择一个版本，查看相对于当前工程的改动。", "Select a version to compare it with the current project.")
@@ -102,7 +100,7 @@ struct Versions3: View {
         Text(tr("工程版本库", "Project versions")).font(.title2.bold()).foregroundStyle(skin.accent)
         Spacer()
         pad(tr("保存快照", "Save snapshot"), "plus") { d.save(version: true) }
-        Button(tr("关闭", "Close")) { dismiss() }
+        Button(tr("关闭", "Close")) { d.sheet = nil }.keyboardShortcut(.cancelAction)
       }
       let bytes = d.storage.values.reduce(0, +)
       let saved = d.storage["current.json"] ?? 0
@@ -136,7 +134,7 @@ struct Versions3: View {
               Text(sizeText(bytes)).font(.caption.monospacedDigit())
             }
           }
-        }.buttonStyle(.plain)
+        }.buttonStyle(StudioPress3()).motion3(file == item)
       }.overlay {
         if d.versions.isEmpty {
           Text(tr("点「保存快照」保留当前版本。", "Click Save snapshot to keep the current version."))
@@ -147,7 +145,7 @@ struct Versions3: View {
       pad(tr("恢复所选版本", "Restore selected version"), "arrow.counterclockwise", true) {
         if let proposal {
           d.replaceProject(proposal)
-          dismiss()
+          d.sheet = nil
         }
       }.disabled(proposal == nil)
     }.padding(18).frame(idealWidth: 700, idealHeight: 540)

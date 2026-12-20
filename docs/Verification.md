@@ -14,6 +14,10 @@ The merge gate also runs `bash Tests/current-api.sh --with-ios`. It type-checks 
 
 Run `bash Tests/editor.sh` for score and stage history, settings, grouped gestures, validation, save/reopen, draft file errors and draft selection. The workspace harness starts a disposable app bundle through Launch Services so menu commands receive normal key-window focus. In a logged-in Mac session run `bash Tests/workspace-switch.sh` for the Edit menu, ⌘Z, ⇧⌘Z and restored track IDs. Run both Live suites to cover performance undo/redo and revision-checked production edits. Manually check touch controls, undo inside a graph, switching performance styles, text composition and closing a sheet before editing the parent project.
 
+## Panel responsiveness
+
+In a logged-in Mac session, run `bash Tests/workspace-switch.sh --panels` separately from other foreground tests. Use a fresh `DEST` directory to retain the window screenshots under `tmp/` and timing samples in `observations.log`. Inspect all six screenshots. The optimized build uses a disposable project. Do not interact with the test window while it owns focus. Run the default mode separately to test menus, keyboard history and editor restoration. See [motion cases](Interaction-Motion.md) for the timing method.
+
 ## Before merging
 
 After adding the results of a verification run, repeat `bash Tests/offline-kit.sh` on the final documentation tree. It stages the exact files that ship, verifies the link to the report and checks that removing the report causes a failure. This runs on Linux and macOS.

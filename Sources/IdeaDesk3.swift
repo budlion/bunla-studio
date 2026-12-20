@@ -16,7 +16,6 @@ private struct BarsPicker3: View {
 
 struct LoopEditor3: View {
   @ObservedObject var d: Desk3
-  @Environment(\.dismiss) private var dismiss
   @State private var first = 0
   @State private var count = 1
   var body: some View {
@@ -31,15 +30,15 @@ struct LoopEditor3: View {
       )
       .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       HStack {
-        Button(tr("取消", "Cancel")) { dismiss() }
+        Button(tr("取消", "Cancel")) { d.sheet = nil }.keyboardShortcut(.cancelAction)
         Spacer()
         Button(tr("关闭循环", "Turn off")) {
           d.setLoop(nil)
-          dismiss()
+          d.sheet = nil
         }.disabled(d.loop == nil)
         Button(tr("设置循环", "Set loop")) {
           d.setLoop(BarLoop3(first: first, count: count))
-          dismiss()
+          d.sheet = nil
         }.buttonStyle(.borderedProminent)
       }
     }.padding(20).frame(idealWidth: 390).onAppear {
@@ -77,10 +76,11 @@ struct IdeaDesk3: View {
       scopeLabel
       Divider()
       ScrollView {
-        VStack(alignment: .leading, spacing: 14) {
-          if session.ideas.isEmpty { setup } else { review }
+        StudioLayers3(key: session.ideas.isEmpty) {
+          if session.ideas.isEmpty {
+            VStack(alignment: .leading, spacing: 14) { setup }.workspaceTransition3()
+          } else { review.workspaceTransition3() }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 2)
-          .settle3(session.ideas.isEmpty, .navigation)
       }
       Divider()
       if !session.status.isEmpty {
@@ -186,7 +186,7 @@ struct IdeaDesk3: View {
                   ? "lock.fill" : writable ? "checkmark.circle.fill" : "circle"
               )
               .lineLimit(2).foregroundStyle(writable ? skin.accent : skin.muted)
-            }.buttonStyle(.plain).disabled(p.instrument == 4)
+            }.buttonStyle(StudioPress3()).disabled(p.instrument == 4)
               .accessibilityValue(
                 p.instrument == 4
                   ? tr("音频轨已锁定", "Audio track locked")

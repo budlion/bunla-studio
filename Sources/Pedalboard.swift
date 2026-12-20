@@ -332,7 +332,7 @@ struct Pedalboard: View {
       }.font(.system(size: 12, weight: .bold)).frame(height: 33)
         .background(.black.opacity(0.2), in: Capsule())
     }
-    .buttonStyle(.plain).foregroundStyle(.white)
+    .buttonStyle(StudioPress3()).foregroundStyle(.white)
     .frame(width: 190, height: 136).padding(.bottom, 2)
     .background { paint.overlay { gradient([0x969696, 0x383838, 0x080808]).opacity(0.42) } }
     .overlay {
@@ -371,7 +371,7 @@ private struct PedalDial: View {
           .shadow(color: .black, radius: 1, y: 1)
         Capsule().fill(.white).frame(width: 2, height: 11).offset(y: -9)
           .rotationEffect(.degrees(270 * value - 135))
-      }.frame(width: 41, height: 41)
+      }.frame(width: 41, height: 41).handle3(initial != nil)
       Text(readout).lineLimit(1).minimumScaleFactor(0.68).font(
         .system(size: 10, weight: .bold, design: .monospaced)
       )

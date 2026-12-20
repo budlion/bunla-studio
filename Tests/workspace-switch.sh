@@ -5,7 +5,14 @@ source "$(dirname "$0")/support.sh"
 sed 's/Root3(s: studio).frame/Root3(s: studio).onAppear { DispatchQueue.main.async { SwitchCheck.inspect(studio) } }.frame/' \
   Sources/App.swift > "$d/Entry.swift"
 grep -q 'SwitchCheck.inspect' "$d/Entry.swift"
-compile_app_test -Onone -j 5 "$d/Entry.swift" Tests/WorkspaceSwitch.swift -o "$d/switch-check"
+if [[ ${1:-} == --panels ]]; then
+  flags=(-O -D PANEL_MOTION_CHECK Tests/PanelMotionCheck.swift)
+  expected="PASS Panel changes leave project intact"
+else
+  flags=(-Onone)
+  expected="PASS Menu hands off from performance to the requested editor"
+fi
+compile_app_test "${flags[@]}" -j 5 "$d/Entry.swift" Tests/WorkspaceSwitch.swift -o "$d/switch-check"
 # Launch Services grants foreground activation to a real application bundle.
 # A command-line process calling activate() cannot assume key-window focus.
 bundle="$d/WorkspaceCheck.app"
@@ -25,9 +32,9 @@ PLIST
 : >"$d/diagnostics.log"
 python3 -c 'import subprocess,sys; sys.exit(subprocess.run(sys.argv[1:], timeout=100).returncode)' \
   open -n -W --env HOME="$HOME" --env CFFIXED_USER_HOME="$CFFIXED_USER_HOME" \
-  --env TMPDIR="$TMPDIR" --stdout "$d/observations.log" --stderr "$d/diagnostics.log" "$bundle"
+  --env TMPDIR="$TMPDIR" --env BANDROOM_PANEL_OUTPUT="$d/tmp" --stdout "$d/observations.log" --stderr "$d/diagnostics.log" "$bundle"
 cat "$d/observations.log"
-if ! grep -q '^PASS Menu hands off from performance to the requested editor$' "$d/observations.log"; then
+if ! grep -Fxq "$expected" "$d/observations.log"; then
   cat "$d/diagnostics.log" >&2
   exit 1
 fi

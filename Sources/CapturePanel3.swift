@@ -487,10 +487,15 @@ struct CapturePanel3: View {
         ) {
           ForEach(draft.parts) { p in Text(tr(p.name)).tag(p.id) }
         }.disabled(engaged || midiActive)
-        if page == 0 { keyboard } else { microphone }
-        if !takes.isEmpty { takeList }
+        StudioLayers3(key: page) {
+          if page == 0 {
+            VStack(alignment: .leading, spacing: 14) { keyboard }.workspaceTransition3()
+          } else {
+            VStack(alignment: .leading, spacing: 14) { microphone }.workspaceTransition3()
+          }
+        }
+        if !takes.isEmpty { takeList.reveal3() }
       }.padding(.horizontal, 3).padding(.vertical, 8)
-        .settle3(page)
     }
     if !problem.isEmpty { Text(problem).font(.caption).foregroundStyle(skin.accent) }
     Divider()
@@ -729,7 +734,7 @@ struct CapturePanel3: View {
       .background(
         running ? rgb(0x993f38) : (skin.isLight ? skin.accent : rgb(0x236858)),
         in: RoundedRectangle(cornerRadius: skin.radius))
-    }.buttonStyle(.plain).disabled(!running && !ready).opacity(running || ready ? 1 : 0.45)
+    }.buttonStyle(StudioPress3()).disabled(!running && !ready).opacity(running || ready ? 1 : 0.45)
   }
   private var takeList: some View {
     VStack(alignment: .leading, spacing: 7) {

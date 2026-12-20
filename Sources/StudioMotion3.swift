@@ -36,7 +36,7 @@ struct StudioPress3: ButtonStyle {
     let motion: StudioMotion3 = down ? .press : .release
     configuration.label
       .animation(motion.curve(reduced: reduced)) { face in
-        face.scaleEffect(down && !reduced ? 0.978 : 1).brightness(down ? 0.064 : 0)
+        face.scaleEffect(down && !reduced ? 0.978 : 1).opacity(down ? 0.78 : 1)
       }
       .contentShape(Rectangle())
   }
@@ -72,6 +72,48 @@ private struct Discrete3<Key: Equatable>: ViewModifier {
   }
 }
 
+/// Only successful moves signal the relevant arrow. No per-frame publication
+/// to the project, and no action when a command is unavailable or rejected.
+@Observable final class HistoryFeedback3 {
+  private(set) var undo = 0
+  private(set) var redo = 0
+  func moved(forward: Bool) {
+    if forward { redo &+= 1 } else { undo &+= 1 }
+  }
+}
+
+private struct HistoryArrow3: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  let step: Int
+  func body(content: Content) -> some View {
+    content.symbolEffect(.bounce, options: .speed(1.6), value: reduced ? nil : step)
+  }
+}
+
+/// Apply feedback to the handle, never to the hit box or the value. The
+/// gesture and its release can interrupt each other without a queued task.
+private struct Handle3: ViewModifier {
+  let active: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  func body(content: Content) -> some View {
+    let motion: StudioMotion3 = active ? .press : .release
+    content.animation(motion.curve(reduced: reduced)) { handle in
+      handle.scaleEffect(active && !reduced ? 1.06 : 1).opacity(active ? 0.86 : 1)
+    }
+  }
+}
+
+/// The parent lays out once at its final size. Only the moving surface gets
+/// a transition, so a slide never resizes the native code editor per frame.
+private struct Reveal3: ViewModifier {
+  let x, y: CGFloat
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  func body(content: Content) -> some View {
+    let reveal = AnyTransition.opacity.combined(with: .offset(x: x, y: y))
+    content.transition(reduced ? .identity : reveal.animation(StudioMotion3.panel.curve(reduced: false)))
+  }
+}
+
 /// Scope the animation to inserted and removed surfaces. Keep internal text,
 /// recording, faders and gestures outside the container transition.
 struct StudioLayers3<Key: Equatable, Content: View>: View {
@@ -86,6 +128,37 @@ struct StudioLayers3<Key: Equatable, Content: View>: View {
 }
 
 extension View {
+  func reveal3(x: CGFloat = 0, y: CGFloat = 6) -> some View {
+    modifier(Reveal3(x: x, y: y))
+  }
+
+  func historyArrow3(_ step: Int) -> some View {
+    modifier(HistoryArrow3(step: step))
+  }
+
+  func handle3(_ active: Bool) -> some View {
+    modifier(Handle3(active: active))
+  }
+
+  /// Restore the desk without holding on to the disappearing editor and
+  /// its focus, audio or camera timer. Dim only an inert overlay.
+  func behindWorkspace3(_ covered: Bool) -> some View {
+    overlay {
+      Color.black.opacity(covered ? 0.22 : 0)
+        .motion3(covered, .panel).allowsHitTesting(false).accessibilityHidden(true)
+    }
+  }
+
+  /// Isolate the transition from search, scrolling and the underlying editor.
+  func studioCard3(_ skin: StudioSkin) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
+    return clipShape(shape)
+      .overlay { shape.strokeBorder(skin.muted.opacity(0.3)).allowsHitTesting(false) }
+      .padding(8).accessibilityAddTraits(.isModal)
+      .transaction { $0.animation = nil }
+      .transition(.opacity.combined(with: .offset(y: 8)))
+  }
+
   /// Do not hold a disappearing editor alive. It may own the menu, a text
   /// selection, a recording session or the previous window size.
   func workspaceTransition3() -> some View {

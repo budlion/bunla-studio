@@ -324,7 +324,7 @@ struct ScenePanel: View {
               .background(
                 current ? skin.accent : (skin == .classic ? rgb(0x453c34) : skin.surface),
                 in: RoundedRectangle(cornerRadius: 3))
-          }.buttonStyle(.plain).accessibilityLabel(location(pos))
+          }.buttonStyle(StudioPress3()).accessibilityLabel(location(pos))
         }
       }
     }
@@ -342,7 +342,7 @@ struct ScenePanel: View {
             Text(tr(scene.name)).font(.headline).lineLimit(1)
             Spacer(minLength: 0)
           }.frame(minHeight: 28).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }.buttonStyle(StudioPress3())
         pad("", "play.fill", false, 28) {
           s.stop()
           auditioned = true
@@ -363,7 +363,7 @@ struct ScenePanel: View {
     )
     .overlay {
       RoundedRectangle(cornerRadius: 6).strokeBorder(
-        current ? skin.accent : skin.outline.opacity(0.36))
+        current ? skin.accent : skin.outline.opacity(0.36)).motion3(current)
     }
   }
 }

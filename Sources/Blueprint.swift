@@ -170,6 +170,7 @@ struct Blueprint: View {
   @State private var selectedNode: String?
   @SceneStorage("blueprint.manualView3") private var bookmark: Data?
   @State private var session: RigSession3
+  @State private var historyFeedback = HistoryFeedback3()
   @State private var failure = ""
   @State private var auditioned = false
   private let desk: Desk3?
@@ -312,7 +313,7 @@ struct Blueprint: View {
   }
 
   private var undo: some View {
-    pad("", "arrow.uturn.backward", false, 44) { step(false) }.disabled(!session.canUndo)
+    pad("", "arrow.uturn.backward", false, 44) { step(false) }.historyArrow3(historyFeedback.undo).disabled(!session.canUndo)
       .accessibilityLabel(l("撤销", "Undo")).help(l("撤销", "Undo"))
   }
 
@@ -346,7 +347,7 @@ struct Blueprint: View {
       }
       undo
       if style != .minimal {
-        pad("", "arrow.uturn.forward", false, 44) { step(true) }.disabled(!session.canRedo)
+        pad("", "arrow.uturn.forward", false, 44) { step(true) }.historyArrow3(historyFeedback.redo).disabled(!session.canRedo)
           .accessibilityLabel(l("重做", "Redo")).help(l("重做", "Redo"))
       }
       done
@@ -416,7 +417,7 @@ struct Blueprint: View {
       }.padding(.horizontal, short ? 6 : 8).padding(.vertical, 6)
     }.frame(idealWidth: 1180, maxWidth: .infinity, idealHeight: 740, maxHeight: .infinity)
     .background(finish([0x282a2e, 0x141517], [skin.surface, skin.panel]))
-    .preferredColorScheme(skin.scheme).buttonStyle(.plain)
+    .preferredColorScheme(skin.scheme).buttonStyle(StudioPress3())
     .focusedSceneValue(\.graphEdits3, EditTarget3(
       undoTitle: l("撤销蓝图编辑", "Undo blueprint edit"), redoTitle: l("重做蓝图编辑", "Redo blueprint edit"),
       canUndo: session.canUndo, canRedo: session.canRedo, step: step))
@@ -694,6 +695,7 @@ struct Blueprint: View {
     let previous = rig
     clear()
     session.step(forward)
+    if previous != rig { historyFeedback.moved(forward: forward) }
     if manualView && previous.positions != rig.positions && previous.pedals.map(\.id) == rig.pedals.map(\.id) {
       // Undoing the first drag restores an empty saved map. Refresh the fallback
       // positions too, otherwise the node remains at the last dragged location.
@@ -837,6 +839,7 @@ struct Blueprint: View {
       .overlay { Circle().stroke(color, lineWidth: 2) }
       .frame(width: 13, height: 13).padding(4).background(backing, in: Circle())
       .shadow(color: color.opacity(0.4), radius: 4)
+      .motion3(picked == pin).motion3(hit)
       .frame(width: BlueprintViewport3.jackSize, height: BlueprintViewport3.jackSize)
       .contentShape(Circle())
       .gesture(
@@ -1020,9 +1023,9 @@ struct Blueprint: View {
     }.frame(width: size.width, height: size.height)
       .background(finish([0x46494d, 0x202327, 0x181a1e], [skin.surface, skin.panel]))
       .clipShape(frame)
-      .overlay { frame.stroke(moving == id || selected ? skin.accent : paint, lineWidth: selected ? 2 : 1.3) }
+      .overlay { frame.stroke(moving == id || selected ? skin.accent : paint, lineWidth: selected ? 2 : 1.3).motion3(moving == id || selected) }
       .shadow(color: .black.opacity(skin.isLight ? 0.12 : 0.7), radius: 5, y: 3)
-      .opacity(p.on && !rig.bypass ? 1 : 0.66)
+      .opacity(p.on && !rig.bypass ? 1 : 0.66).motion3(p.on && !rig.bypass)
   }
 }
 
@@ -1051,7 +1054,7 @@ private struct PatchDial: View {
         Circle().fill(dial).padding(5)
         Capsule().fill(skin.text).frame(width: 2, height: 10).offset(y: -9).rotationEffect(
           .degrees(270 * x - 135))
-      }.frame(width: 40, height: 40)
+      }.frame(width: 40, height: 40).handle3(start != nil)
       Text(pedal.kind.display(index, x)).font(.system(size: 10, weight: .bold, design: .monospaced))
         .foregroundStyle(skin.accent)
     }.frame(width: BlueprintViewport3.dialWidth).lineLimit(1).minimumScaleFactor(0.7).contentShape(Rectangle())

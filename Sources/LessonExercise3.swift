@@ -44,7 +44,7 @@ struct LessonExercise3: View {
           Text(lesson.title).font(.title2.bold())
           Text(lesson.goal).font(.body)
           if hint {
-            Label(lesson.hint, systemImage: "lightbulb").font(.callout)
+            Label(lesson.hint, systemImage: "lightbulb").font(.callout).reveal3(y: -4)
               .foregroundStyle(skin.accent).fixedSize(horizontal: false, vertical: true)
           }
           actions
@@ -71,14 +71,14 @@ struct LessonExercise3: View {
               .font(.callout.bold()).foregroundStyle(skin.accent)
           }
           Text(lesson.studioPath).font(.caption.bold()).foregroundStyle(skin.accent)
-        }
+        }.reveal3()
       }
       HStack {
         Button(tr("重来", "Restart"), systemImage: "arrow.counterclockwise", action: retry)
         Spacer()
         if passed {
           pad(allDone ? tr("完成", "Finish") : tr("下一课", "Next lesson"), "checkmark", true, 40, advance)
-            .accessibilityIdentifier("learn.next")
+            .accessibilityIdentifier("learn.next").reveal3(x: 6, y: 0)
         } else {
           Button(hint ? tr("收起提示", "Hide hint") : tr("给我提示", "Show hint"),
             systemImage: "lightbulb") { hint.toggle() }

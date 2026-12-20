@@ -97,6 +97,9 @@ extension StudioView3 {
           .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
       }.buttonStyle(StudioPress3())
         .accessibilityLabel(name).accessibilityIdentifier("studio.tools")
+        #if os(macOS)
+          .task { await DirectoryGlyphs3.prepare() }
+        #endif
         .help(s.l("搜索全部工具 ⌘K", "Search all tools ⌘K"))
     }
   }

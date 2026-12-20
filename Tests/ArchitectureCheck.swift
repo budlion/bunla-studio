@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 @MainActor enum ArchitectureCheck {
   static func run() throws {
@@ -28,10 +29,28 @@ import SwiftUI
       "Page, palette, language, size and track invalidate lane ink")
     desk.at = 0
     let draft = Desk3(exercise: desk.score)
+    var broadcasts = 0
+    let observer = draft.objectWillChange.sink { broadcasts += 1 }
+    for _ in 0..<10 {
+      draft.sheet = .tools
+      draft.sheet = nil
+      draft.tab = 2
+      draft.tab = 0
+    }
+    observer.cancel()
+    try check(broadcasts == 0, "Tools and tabs do not invalidate every desk observer")
+    draft.history(false)
+    draft.history(true)
+    try check(draft.historyFeedback.undo == 0 && draft.historyFeedback.redo == 0,
+      "Unavailable history commands do not signal success")
     let prior = Mixer3(desk: draft)
     draft.change { $0.mute.toggle() }
     try check(Mixer3(desk: draft) != prior && Mixer3(desk: draft) != mix,
       "Mixer equality retains neither stale edits nor another document")
+    draft.history(false)
+    draft.history(true)
+    try check(draft.historyFeedback.undo == 1 && draft.historyFeedback.redo == 1,
+      "A valid round trip signals each history direction once")
     let menus = StudioTool3.allCases.filter { $0.destination == .submenu }
     try check(Set(menus) == [.tracks, .export, .projects], "Submenus have no implicit operation")
     try check(StudioTool3.editors.enumerated().allSatisfy { $1.destination == .editor($0) },

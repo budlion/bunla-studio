@@ -164,7 +164,7 @@ struct SkinChooser: View {
           .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         #endif
     }
-    .buttonStyle(.plain).fixedSize().help(label).accessibilityLabel(label)
+    .buttonStyle(StudioPress3()).fixedSize().help(label).accessibilityLabel(label)
     .accessibilityValue(skin.title(english))
     .popover(isPresented: $showing) {
       VStack(alignment: .leading, spacing: 9) {
@@ -225,6 +225,7 @@ struct SkinChooser: View {
                   }
                 }
                 .foregroundStyle(option.text)
+                .motion3(skin == option)
                 .id(option)
                 .accessibilityLabel(option.title(english))
                 .accessibilityAddTraits(skin == option ? .isSelected : [])
@@ -233,7 +234,7 @@ struct SkinChooser: View {
           }.frame(idealHeight: 431, maxHeight: 431)
             .onAppear { proxy.scrollTo(skin, anchor: .center) }
         }
-      }.buttonStyle(.plain).foregroundStyle(skin.text)
+      }.buttonStyle(StudioPress3()).foregroundStyle(skin.text)
         .padding(14).frame(width: 276).background(skin.base)
         #if os(iOS)
           .disabled(iconBusy)
@@ -335,6 +336,7 @@ private struct PanelButtonFace: View {
         if !icon.isEmpty {
           Image(systemName: icon)
             .contentTransition(reduced ? .identity : .symbolEffect(.replace))
+            .motion3(icon)
         }
         if !text.isEmpty { Text(text) }
       }
@@ -357,6 +359,7 @@ private struct PanelButtonFace: View {
         if !icon.isEmpty {
           Image(systemName: icon)
             .contentTransition(reduced ? .identity : .symbolEffect(.replace))
+            .motion3(icon)
         }
         if !text.isEmpty { Text(text) }
       }
@@ -780,7 +783,7 @@ struct Rack: View {
           }
         }
       }
-      if !s.fold { Timeline(s: s, width: w - 22, small: narrow, rows: rows).rack(classical) }
+      if !s.fold { Timeline(s: s, width: w - 22, small: narrow, rows: rows).rack(classical).reveal3(y: -8) }
     }
   }
   private func stageControls(_ rows: Int, _ compact: Bool) -> some View {
@@ -901,7 +904,7 @@ struct Rack: View {
         }
       }
       if let lesson = s.practice {
-        PracticePanel3(s: s, lesson: lesson)
+        PracticePanel3(s: s, lesson: lesson).reveal3(y: -6)
           .simultaneousGesture(TapGesture().onEnded { focused = true })
       } else if !focusedKeys && !singleBar {
         stageControls(rows, compact)
@@ -910,21 +913,20 @@ struct Rack: View {
         transport.strip()
       }
       if board && !popover {
-        Pedalboard(s: s).frame(height: 182)
+        Pedalboard(s: s).frame(height: 182).reveal3(y: -8)
       }
-      Group {
+      StudioLayers3(key: s.mode) {
         if s.mode == 0 {
           Instrument(s: s, computerOctave: computerOctave, focusedKeys: focusedKeys,
             floatingPedals: popover, compactStage: compactStage)
             .simultaneousGesture(TapGesture().onEnded { focused = true })
+            .workspaceTransition3()
         } else if s.mode == 1 {
-          Roll(s: s)
+          Roll(s: s).workspaceTransition3()
         } else {
-          Transcribe(s: s)
+          Transcribe(s: s).workspaceTransition3()
         }
       }.frame(height: compactStage && layout.shortStage ? nil : available)
-        .settle3(s.mode, travel: 0)
-        .settle3(s.track, travel: 0)
     }.rack(classical, compactStage: compactStage)
   }
   private var workspace: some View {
@@ -947,9 +949,8 @@ struct Rack: View {
       ScrollView(.vertical) {
         VStack(spacing: 8) {
           audioStatus
-          if s.practice == nil { top(w, rows, short, twoLines, narrow) }
+          if s.practice == nil { top(w, rows, short, twoLines, narrow).reveal3(y: -8) }
           stage(rows, s.practice == nil ? available : clip(g.size.height - 335, 214, 400), narrow, layout)
-            .settle3(s.practice != nil, .navigation, travel: 0)
         }.frame(width: s.practice == nil ? w : min(960, w))
           .padding(.vertical, fitStage ? 3 : 11)
           .frame(height: fitStage ? g.size.height : nil)
@@ -971,11 +972,11 @@ struct Rack: View {
           }
         }
       }
-    }.settle3(s.full, .navigation, travel: 0).preferredColorScheme(skin.scheme)
+    }.preferredColorScheme(skin.scheme)
       .font(.system(size: 13, weight: .medium, design: heading)).foregroundStyle(
         skin == .classic ? rgb(0xffefd5) : skin.text
       )
-      .buttonStyle(.plain).menuStyle(StudioMenuStyle3())
+      .buttonStyle(StudioPress3()).menuStyle(StudioMenuStyle3())
       .focusable().focusEffectDisabled().focused($focused)
       .onKeyPress(phases: [.down, .up], action: handleKey)
       .onChange(of: focused) { _, on in
@@ -1001,13 +1002,17 @@ struct Rack: View {
       .onChange(of: s.mode) { _, mode in
         if mode != 0 { s.pausePractice(exit: true) }
       }
+      .behindWorkspace3(s.sheet == "blueprint")
       .disabled(s.sheet == "blueprint")
       .accessibilityHidden(s.sheet == "blueprint")
       .overlay {
-        if s.sheet == "blueprint" {
-          Blueprint(s: s).frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { skin.base.ignoresSafeArea() }
-        }
+        StudioLayers3(key: s.sheet == "blueprint") {
+          if s.sheet == "blueprint" {
+            Blueprint(s: s).frame(maxWidth: .infinity, maxHeight: .infinity)
+              .background { skin.base.ignoresSafeArea() }
+              .workspaceTransition3()
+          }
+        }.allowsHitTesting(s.sheet == "blueprint")
       }
       .sheet(isPresented: Binding(get: { !s.sheet.isEmpty && s.sheet != "blueprint" }, set: { if !$0 { s.sheet = "" } })) {
         Panel(s: s).preferredColorScheme(skin.scheme)
@@ -1042,7 +1047,7 @@ struct Rack: View {
       .overlay {
         if s.busy {
           ProgressView().padding(30).background(
-            .ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12)).reveal3()
         }
       }
       .disabled(s.busy)
@@ -1325,10 +1330,10 @@ struct Rack: View {
   }
   private var historyButtons: some View {
     Group {
-      pad("", "arrow.uturn.backward") { s.undo() }.disabled(!s.canUndo)
+      pad("", "arrow.uturn.backward") { s.undo() }.historyArrow3(s.historyFeedback.undo).disabled(!s.canUndo)
         .accessibilityIdentifier("stage.undo").accessibilityLabel(s.undoTitle)
         .help(s.l("撤销 ⌘Z", "Undo ⌘Z"))
-      pad("", "arrow.uturn.forward") { s.redo() }.disabled(!s.canRedo)
+      pad("", "arrow.uturn.forward") { s.redo() }.historyArrow3(s.historyFeedback.redo).disabled(!s.canRedo)
         .accessibilityIdentifier("stage.redo").accessibilityLabel(s.redoTitle)
         .help(s.l("重做 ⇧⌘Z", "Redo ⇧⌘Z"))
     }

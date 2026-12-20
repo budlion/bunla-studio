@@ -735,7 +735,8 @@ struct StrudelEditor3: View {
         }.keyboardShortcut("f").help(tr("查找 ⌘F", "Find ⌘F"))
           .accessibilityLabel(tr("查找", "Find")).accessibilityIdentifier("strudel.find")
       }
-    }.buttonStyle(.plain).foregroundStyle(skin.muted).padding(.horizontal, 9)
+    }.buttonStyle(StudioPress3()).foregroundStyle(skin.muted).padding(.horizontal, 9)
+      .settle3(searching, .selection, travel: 2)
       .background(skin.panel)
   }
   private var gutter: some View {
@@ -790,10 +791,10 @@ struct StrudelEditor3: View {
                   #if os(iOS)
                     .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                   #endif
-              }.buttonStyle(.plain).help(option.insert)
+              }.buttonStyle(StudioPress3()).help(option.insert)
             }
           }
-        }.scrollIndicators(.hidden, axes: .horizontal).fixedSize(horizontal: false, vertical: true)
+        }.scrollIndicators(.hidden, axes: .horizontal).fixedSize(horizontal: false, vertical: true).reveal3(y: 3)
       }
     }.padding(.horizontal, 10).padding(.vertical, 7).frame(
       maxWidth: .infinity, alignment: .leading

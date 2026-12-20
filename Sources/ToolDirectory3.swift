@@ -165,6 +165,57 @@ struct ExportOptions3: View {
   }
 #endif
 
+#if os(macOS)
+  /// Decode one system glyph per turn after the first layout. Never mount a
+  /// hidden directory or steal focus from the document during startup.
+  @MainActor enum DirectoryGlyphs3 {
+    private static var ready = false
+    static func prepare() async {
+      guard !ready else { return }
+      for tool in StudioTool3.allCases {
+        do { try await Task.sleep(for: .milliseconds(24)) } catch { return }
+        _ = NSImage(systemSymbolName: tool.icon, accessibilityDescription: nil)?.size
+      }
+      ready = true
+    }
+  }
+#endif
+
+// At most seven tools per section. Measure each row at its actual
+// column width. No lazy-grid estimates or extra pass for the scrollbar.
+private struct ToolRows3: Layout {
+  var minimum: CGFloat
+  private let gap: CGFloat = 8
+
+  private func arrange(_ width: CGFloat, _ items: Subviews, origin: CGPoint? = nil) -> CGFloat {
+    let columns = max(1, Int((width + gap) / (minimum + gap)))
+    let cell = (width + gap) / CGFloat(columns) - gap
+    let proposed = ProposedViewSize(width: cell, height: nil)
+    var y: CGFloat = 0
+    for start in stride(from: 0, to: items.count, by: columns) {
+      let row = items[start..<min(items.count, start + columns)]
+      if start > 0 { y += gap }
+      let height = row.map { $0.sizeThatFits(proposed).height }.max() ?? 0
+      if let origin {
+        for (index, item) in row.enumerated() {
+          item.place(at: CGPoint(x: origin.x + CGFloat(index) * (cell + gap), y: origin.y + y),
+            anchor: .topLeading, proposal: proposed)
+        }
+      }
+      y += height
+    }
+    return y
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? minimum
+    return CGSize(width: width, height: arrange(width, subviews))
+  }
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    _ = arrange(bounds.width, subviews, origin: bounds.origin)
+  }
+}
+
 struct ToolDirectory3: View {
   @ObservedObject var d: Desk3
   let hasTake: Bool
@@ -179,7 +230,9 @@ struct ToolDirectory3: View {
   #endif
   private var search: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
+    let policy = d.routing(.directory, hasTake: hasTake)
+    let groups = ToolGroup3.allCases.map { ($0, $0.matches(search, expanded: advanced)) }
+    return VStack(alignment: .leading, spacing: 12) {
       HStack {
         ViewThatFits(in: .horizontal) {
           Label(tr("全部工具", "All tools"), systemImage: "square.grid.2x2").font(.title3.bold()).fixedSize()
@@ -226,25 +279,26 @@ struct ToolDirectory3: View {
                 Button { showTips = false } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
                   .accessibilityLabel(tr("关闭小提示，可在设置中恢复", "Hide tips. Enable again in Settings."))
                   .accessibilityIdentifier("tools.hideTips")
-              }
+              }.reveal3(y: -4)
             }
-            ForEach(ToolGroup3.allCases, id: \.self) { group in
-              let entries = group.matches(search, expanded: advanced)
+            ForEach(groups, id: \.0) { group, entries in
               if !entries.isEmpty {
                 Text(group.title).font(.headline).foregroundStyle(skin.accent)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 260 : 156), spacing: 8)], spacing: 8) {
+                ToolRows3(minimum: typeSize.isAccessibilitySize ? 260 : 156) {
                   ForEach(entries, id: \.self) { item in
-                    cell(item).accessibilityIdentifier("tool." + item.rawValue)
+                    cell(item, policy: policy).accessibilityIdentifier("tool." + item.rawValue)
                   }
                 }
               }
             }
-            if !search.isEmpty && ToolGroup3.allCases.allSatisfy({ $0.matches(search, expanded: advanced).isEmpty }) {
+            if !search.isEmpty && groups.allSatisfy({ $0.1.isEmpty }) {
               Text(tr("没找到工具。试试“录音”或“混响”。", "No matches. Try “record” or “reverb”."))
                 .foregroundStyle(skin.muted).padding(.vertical)
             }
           }.padding(.vertical, 4).padding(.trailing, 6)
+            .id(advanced).workspaceTransition3().motion3(advanced, .panel)
             .frame(maxWidth: .infinity, alignment: .leading).id("tools.top")
+            .contentTransition(.opacity)
             #if os(macOS)
             .background { DirectoryMarker3(link: scrollLink) }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("tools.viewport")) } action: {
@@ -252,7 +306,6 @@ struct ToolDirectory3: View {
             }
             #endif
         }.scrollDismissesKeyboard(.interactively)
-          .settle3(advanced, .panel, travel: 5)
           #if os(macOS)
           .coordinateSpace(.named("tools.viewport"))
           .scrollIndicators(.hidden)
@@ -269,8 +322,8 @@ struct ToolDirectory3: View {
       .foregroundStyle(skin.text).background(skin.panel)
 
   }
-  @ViewBuilder private func cell(_ tool: StudioTool3) -> some View {
-    let reason = tool.destination == .submenu ? nil : d.routing(.directory, hasTake: hasTake).rejection(.tool(tool))
+  @ViewBuilder private func cell(_ tool: StudioTool3, policy: StudioRouting3) -> some View {
+    let reason = tool.destination == .submenu ? nil : policy.rejection(.tool(tool))
     let submenu = tool.destination == .submenu
     let label = HStack(spacing: 9) {
       Image(systemName: tool.icon).foregroundStyle(skin.accent).frame(width: 22)

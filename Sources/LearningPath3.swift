@@ -29,6 +29,7 @@ extension Lesson3 {
 struct LearningPath3: View {
   let device: String
   var related: Lesson3 = .place
+  var close: (() -> Void)? = nil
   @Environment(\.studioSkin) private var skin
   @Environment(\.dismiss) private var dismiss
   @AppStorage("studio.learn.v1.done") private var done = ""
@@ -55,26 +56,29 @@ struct LearningPath3: View {
         Spacer()
         Text("\(progress.completed.count) / \(Lesson3.allCases.count)").monospacedDigit()
           .accessibilityLabel(tr("已完成 \(progress.completed.count) 课", "\(progress.completed.count) lessons completed"))
-        Button(tr("关闭", "Close")) { dismiss() }
+        Button(tr("关闭", "Close")) { if let close { close() } else { dismiss() } }
+          .keyboardShortcut(.cancelAction)
       }.frame(minHeight: 34)
       ProgressView(value: Double(progress.completed.count), total: Double(Lesson3.allCases.count))
-        .tint(skin.accent)
-      if let attempt {
-        LessonExercise3(attempt: attempt, device: device, completed: {
-          var record = progress
-          record.completed.insert(attempt.lesson)
-          done = record.storage
-        }, retry: { open(attempt.lesson) }, advance: {
-          if let next = progress.next { open(next) } else { self.attempt = nil }
-        }, allDone: progress.next == nil)
-        .id(attempt.baseline.id)
-      } else {
-        index
+        .tint(skin.accent).motion3(progress.completed.count)
+      StudioLayers3(key: attempt?.baseline.id, kind: .navigation) {
+        if let attempt {
+          LessonExercise3(attempt: attempt, device: device, completed: {
+            var record = progress
+            record.completed.insert(attempt.lesson)
+            done = record.storage
+          }, retry: { open(attempt.lesson) }, advance: {
+            if let next = progress.next { open(next) } else { self.attempt = nil }
+          }, allDone: progress.next == nil)
+          .id(attempt.baseline.id).workspaceTransition3()
+        } else {
+          index.workspaceTransition3()
+        }
       }
     }.foregroundStyle(skin.text).padding(16)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     #if os(macOS)
-      .frame(minWidth: 570, idealWidth: 820, minHeight: 470, idealHeight: 640)
+      .frame(minWidth: close == nil ? 570 : nil, idealWidth: 820, minHeight: close == nil ? 470 : nil, idealHeight: 640)
     #endif
     .background { skin.base.ignoresSafeArea() }
   }
@@ -95,7 +99,7 @@ struct LearningPath3: View {
         }
         if resume != related {
           Button(tr("当前工具练习 · ", "For this tool · ") + related.title) { open(related) }
-            .buttonStyle(.plain).foregroundStyle(skin.accent).frame(minHeight: 36)
+            .buttonStyle(StudioPress3()).foregroundStyle(skin.accent).frame(minHeight: 36)
         }
         ForEach(1...4, id: \.self) { level in
           let lessons = Lesson3.allCases.filter { $0.level == level }
@@ -112,7 +116,7 @@ struct LearningPath3: View {
                   Spacer()
                   Image(systemName: "chevron.right").font(.caption)
                 }.padding(.horizontal, 12).frame(minHeight: 44).contentShape(Rectangle())
-              }.buttonStyle(.plain)
+              }.buttonStyle(StudioPress3())
                 .accessibilityValue(earned ? tr("已完成", "Complete") : tr("待练习", "To practice"))
                 .accessibilityIdentifier("learn." + lesson.id)
               if lesson != lessons.last { Divider().padding(.leading, 38) }

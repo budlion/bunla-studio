@@ -43,7 +43,7 @@ extension StudioView3 {
             ).font(.caption).monospacedDigit().foregroundStyle(skin.muted).lineLimit(1)
               .minimumScaleFactor(0.45).allowsTightening(true)
           }
-        }.buttonStyle(.plain).frame(maxWidth: centered ? 305 : nil, alignment: .leading)
+        }.buttonStyle(StudioPress3()).frame(maxWidth: centered ? 305 : nil, alignment: .leading)
         Spacer(minLength: 0)
         if !small {
           if let toolbarWidth { toolbar(width: toolbarWidth).frame(width: toolbarWidth) }
@@ -205,14 +205,17 @@ extension StudioView3 {
         pad(s.l("版本", "Versions"), "clock.arrow.circlepath", false, 30) { perform(.tool(.versions)) }
       }
       Spacer(minLength: 0)
-      pad("", "arrow.uturn.backward", false, 30) { d.history(false) }.disabled(!d.canUndo).accessibilityLabel(d.undoTitle).help(d.undoTitle)
+      pad("", "arrow.uturn.backward", false, 30) { d.history(false) }
+        .historyArrow3(d.historyFeedback.undo).disabled(!d.canUndo).accessibilityLabel(d.undoTitle).help(d.undoTitle)
       if width >= 560 {
-        pad("", "arrow.uturn.forward", false, 30) { d.history(true) }.disabled(!d.canRedo).accessibilityLabel(d.redoTitle).help(d.redoTitle)
+        pad("", "arrow.uturn.forward", false, 30) { d.history(true) }
+          .historyArrow3(d.historyFeedback.redo).disabled(!d.canRedo).accessibilityLabel(d.redoTitle).help(d.redoTitle)
       }
       if width >= 820 {
         pad("", "minus.magnifyingglass", false, 30) { zoom = max(1, zoom / 2) }.disabled(zoom == 1)
           .accessibilityLabel(s.l("缩小", "Zoom out"))
         Text("×\(zoom)").font(.caption.monospacedDigit()).foregroundStyle(skin.accent)
+          .contentTransition(.numericText()).motion3(zoom)
         pad("", "plus.magnifyingglass", false, 30) { zoom = min(64, zoom * 2) }
           .disabled(zoom >= min(64, d.score.bars.count)).accessibilityLabel(s.l("放大", "Zoom in"))
       }

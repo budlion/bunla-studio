@@ -35,6 +35,21 @@ The graph uses elapsed monotonic time. A late redraw skips to the current fracti
 
 Avoid implicit animation on an entire project or a changing playback time. A keyed visual effect must leave the underlying controls mounted. Never gate note-on, note-off, recording, preview approval or project edits on a visual completion callback.
 
+## Panel and gesture cases · 20 December 2026
+
+| Case | Action | Expected result |
+| --- | --- | --- |
+| Panel | At 1000 × 660, open and close All tools, Learning center and the effects blueprint three times. Repeat with Loop, JavaScript and Project versions. | In-window tools leave the document unchanged. No detached or invisible sheet captures input. |
+| Reversal | Close after 70 ms and reopen after 55 ms three times. Open All tools again. | Only the last action wins. The search field and scrollbar belong to the visible directory. |
+| Focus | Use ⌘K, search, open the mixer and switch to Strudel. Return and undo with ⌘Z and ⇧⌘Z. | The editor keeps its text and selection. Each valid history command signals one direction. Rejections do not trigger a second edit. |
+| Layout | Fold and reopen the dock, switch Studio tabs, expand a Strudel rail and the output, open the hint on a lesson. | The affected surface moves a short distance. The native text view gets its final size without animating the layout of each line. |
+| Drag | Hold a mixer fader, dial, dock divider or patch control. Interrupt a zoom and drag a cable to a port. | The handle responds to contact. The pointer, parameter, hit test and cable stay aligned. |
+| Access | Repeat in both languages with Reduce Motion enabled and a keyboard or VoiceOver. | No custom travel or bounce. Focus returns to the active panel. Check real hardware separately. |
+
+Mac uses the same card for the directory and four short tasks. An iPad keeps native sheets for the four tasks. Recording, confirmations and file panels retain their system lifecycle. On either platform an outgoing full editor must release its command target immediately. The visible replacement owns the entrance transition.
+
+Run `bash Tests/workspace-switch.sh --panels` for the first two rows and a separate sample of mixer and note tabs. The first callback series includes the initial construction, repeated changes and rapid reversals. The second covers the three utilities. Screen captures run afterward. Compare builds on the same display, with the same refresh setting and no competing foreground test. The gaps measure delivery of callbacks to the main window, including periods when a native sheet may have its own display activity. Use Instruments for compositor hitches and input-to-display latency.
+
 ## Reproduce the checks
 
 - In a logged-in Mac session run `bash Tests/workspace-switch.sh`. Keep the same window size, display and load for comparisons. During 20 Mixer → Strudel → Mixer round trips, read UI callback gaps and counts above 50 ms. These include menu dispatch and layout. They cannot certify display FPS or audio latency.
