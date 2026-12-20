@@ -1,6 +1,163 @@
 import AVFoundation
 import SwiftUI
 
+/// A visual reference only. Neither the grid nor the pointer-to-pitch transform uses it.
+enum ScaleGuide3: Equatable {
+  case off, follow, manual(Int, Pattern)
+
+  enum Pattern: CaseIterable {
+    case major, minor, majorFive, minorFive
+
+    var title: String {
+      switch self {
+      case .major: return tr("大调", "Major")
+      case .minor: return tr("自然小调", "Natural minor")
+      case .majorFive: return tr("大调五声", "Major pentatonic")
+      case .minorFive: return tr("小调五声", "Minor pentatonic")
+      }
+    }
+
+    var intervals: [Int] {
+      switch self {
+      case .major: return [0, 2, 4, 5, 7, 9, 11]
+      case .minor: return [0, 2, 3, 5, 7, 8, 10]
+      case .majorFive: return [0, 2, 4, 7, 9]
+      case .minorFive: return [0, 3, 5, 7, 10]
+      }
+    }
+  }
+
+  static let names = ["C", "C♯/D♭", "D", "D♯/E♭", "E", "F", "F♯/G♭", "G", "G♯/A♭", "A", "A♯/B♭", "B"]
+
+  static func tonicName(_ fifths: Int, minor: Bool) -> String {
+    let major = ["C♭","G♭","D♭","A♭","E♭","B♭","F","C","G","D","A","E","B","F♯","C♯"]
+    let minors = ["A♭","E♭","B♭","F","C","G","D","A","E","B","F♯","C♯","G♯","D♯","A♯"]
+    return (minor ? minors : major)[fifths + 7]
+  }
+
+  struct Scale: Equatable {
+    let tonic: Int
+    let name: String
+    let pattern: Pattern
+    private let members: Set<Int>
+
+    init(_ tonic: Int, _ name: String, _ pattern: Pattern) {
+      self.tonic = tonic
+      self.name = name
+      self.pattern = pattern
+      members = Set(pattern.intervals.map { (tonic + $0) % 12 })
+    }
+
+    init(_ key: KeySignature3) {
+      let minor = key.mode == "minor"
+      // Twelve fifths return to the same pitch class. Shift up a cycle for flat keys.
+      let tonic = ((key.fifths + 12) * 7 + (minor ? 9 : 0)) % 12
+      self.init(tonic, ScaleGuide3.tonicName(key.fifths, minor: minor), minor ? .minor : .major)
+    }
+
+    func contains(_ pitch: Int) -> Bool { members.contains(pitch % 12) }
+  }
+
+  struct Span: Equatable {
+    let bar: Int
+    var beats: Range<Double>
+    let scale: Scale?
+
+    var title: String {
+      guard let scale else { return tr("未设调号", "No key signature") }
+      return scale.name + " " + scale.pattern.title
+    }
+  }
+
+  struct Page {
+    let spans: [Span]
+    let caption: String
+
+    init(_ spans: [Span] = []) {
+      self.spans = spans
+      guard !spans.isEmpty else { caption = ""; return }
+      if spans.count == 1 && spans[0].scale == nil {
+        caption = tr("未设调号 · 可在「音阶」里手选主音", "No key signature · Choose a tonic in Scale")
+        return
+      }
+      let ranges = spans.map { span in
+        let bar = span.bar + 1
+        return spans.count == 1 ? span.title : tr("第 \(bar) 小节 ", "Bar \(bar) ") + span.title
+      }
+      caption = ranges.joined(separator: "  →  ") + tr("    ◆ 主音   • 音阶内   ·   可输入任意音高",
+        "    ◆ Tonic   • In scale   ·   All pitches available")
+    }
+  }
+
+  static func available(_ instrument: Int) -> Bool { instrument != 3 && instrument != 4 }
+
+  /// A pinned page can be far from the playhead. Rebuild only when this input changes.
+  struct Request: Equatable {
+    let guide: ScaleGuide3
+    let revision: UUID
+    let page: Range<Double>
+    // A language change refreshes the cached caption even when the page stays put.
+    let english = StudioLanguage.shared.english
+
+    func spans(in clock: BeatClock3) -> [Span] {
+      guard !page.isEmpty, !clock.bars.isEmpty else { return [] }
+      let first = clock.bar(page.lowerBound)
+      switch guide {
+      case .off: return []
+      case .manual(let tonic, let pattern):
+        let scale = Scale(tonic, names[tonic], pattern)
+        return [Span(bar: first, beats: page, scale: scale)]
+      case .follow:
+        // A section label (even one like "C") carries no key information.
+        let key = clock.bars[...first].last { $0.keySignature != nil }?.keySignature
+        var result = [Span(bar: first, beats: page, scale: key.map(Scale.init))]
+        for index in (first + 1)..<clock.bars.count {
+          let beat = clock.start(of: index)
+          guard beat < page.upperBound else { break }
+          guard let key = clock.bars[index].keySignature else { continue }
+          let scale = Scale(key)
+          let last = result.count - 1
+          guard result[last].scale != scale else { continue }
+          result[last].beats = result[last].beats.lowerBound..<beat
+          result.append(Span(bar: index, beats: beat..<page.upperBound, scale: scale))
+        }
+        return result
+      }
+    }
+  }
+}
+
+private struct ScaleMenu3: View {
+  @Binding var guide: ScaleGuide3
+
+  private func choice(_ title: String, _ value: ScaleGuide3) -> some View {
+    Button { guide = value } label: {
+      if guide == value { Label(title, systemImage: "checkmark") }
+      else { Text(title) }
+    }
+  }
+
+  var body: some View {
+    Menu {
+      choice(tr("关闭", "Off"), .off)
+      choice(tr("跟随调号", "Follow key signature"), .follow)
+      Section(tr("手选主音", "Choose a tonic")) {
+        ForEach(ScaleGuide3.Pattern.allCases, id: \.self) { pattern in
+          Menu(pattern.title) {
+            ForEach(ScaleGuide3.names.indices, id: \.self) { tonic in
+              choice(ScaleGuide3.names[tonic], .manual(tonic, pattern))
+            }
+          }
+        }
+      }
+    } label: {
+      face(tr("音阶", "Scale"), "music.note.list", guide != .off, 30)
+    }.menuStyle(StudioMenuStyle3()).fixedSize()
+      .accessibilityIdentifier("notes.scale")
+      .accessibilityHint(tr("只显示音阶参考，仍可输入所有音高。", "Show a guide while keeping every pitch available."))
+  }
+}
+
 /// The view edits one draft during a pointer gesture and commits once on release.
 struct NoteEdit3: View {
   @Environment(\.studioSkin) private var skin
@@ -8,6 +165,8 @@ struct NoteEdit3: View {
   @State private var rangeSheet: BarSelection3?
   let part: Part3, clock: BeatClock3, at: Double
   let apply: (Part3) -> Void
+  @State var scaleGuide = ScaleGuide3.off
+  @State private var reference = ScaleGuide3.Page()
   @State private var grid = 4
   @State private var window = 4.0
   @State private var page: Double?
@@ -157,6 +316,11 @@ struct NoteEdit3: View {
     }
   }
 
+  private var scaleRequest: ScaleGuide3.Request? {
+    guard scaleGuide != .off, ScaleGuide3.available(t) else { return nil }
+    return ScaleGuide3.Request(guide: scaleGuide, revision: desk.revision, page: start..<end)
+  }
+
   var body: some View {
     Group {
       if t == 4 {
@@ -173,10 +337,10 @@ struct NoteEdit3: View {
           } else {
             ScrollView(.horizontal) {
               Text(
-                tr(
+                reference.spans.isEmpty ? tr(
                   "点空格写音 · 横拖定长 · 拖音符移调 · 拖右端改时值 · 点左侧琴键试听",
                   "Tap to add · Drag to set length or move · Drag the right edge to resize · Tap a key to preview"
-                )
+                ) : reference.caption
               ).font(.caption).foregroundStyle(skin.accent)
             }.scrollIndicators(.hidden, axes: .horizontal).frame(height: 32)
           }
@@ -184,6 +348,11 @@ struct NoteEdit3: View {
       }
     }.onAppear { reset() }.onChange(of: part.id) { _, _ in reset() }
       .onChange(of: start) { _, _ in if page == nil { focus() } }
+      .onChange(of: scaleRequest, initial: true) { _, request in
+        if request != nil || !reference.spans.isEmpty {
+          reference = ScaleGuide3.Page(request?.spans(in: clock) ?? [])
+        }
+      }
       .onDisappear { stop() }
       .sheet(item: $rangeSheet) { selection in
         BarEditor3(desk: desk, selection: selection)
@@ -218,6 +387,10 @@ struct NoteEdit3: View {
           desk.stop()
           rangeSheet = BarSelection3(id: desk.revision, score: desk.score,
             bar: clock.bar(start), track: desk.index, grid: grid)
+        }
+        if ScaleGuide3.available(t) {
+          ScaleMenu3(guide: $scaleGuide)
+            .accessibilityValue(reference.spans.isEmpty ? tr("关闭", "Off") : reference.caption)
         }
         Menu {
           ForEach(Self.grids.indices, id: \.self) { i in
@@ -259,6 +432,9 @@ struct NoteEdit3: View {
       HStack(spacing: 6) {
         pad("", "trash", false, 30) { remove(n.id) }
         pad(label(n.pitch), "speaker.wave.2", true, 30) { sound(n) }
+        if let span = reference.spans.first(where: { $0.beats.contains(n.start) }) ?? reference.spans.first {
+          Text(span.title).font(.caption).foregroundStyle(skin.accent)
+        }
         pair(tr("移调", "Pitch")) { j in
           var a = n
           a.pitch = clip(n.pitch + j, low[t], high[t])
@@ -426,7 +602,8 @@ struct NoteEdit3: View {
       Canvas { c, size in
         guard size.width > left else { return }
         let px = (size.width - left) / span
-        func pos(_ q: Double) -> Double { left + (q - start) * px }
+        let origin = start, limit = end
+        func pos(_ q: Double) -> Double { left + (q - origin) * px }
         func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ color: Color) {
           c.fill(Path(CGRect(x: x, y: y, width: w, height: h)), with: .color(color))
         }
@@ -444,17 +621,34 @@ struct NoteEdit3: View {
           rect(left, y, size.width - left, row - 0.7, dark ? darkRow : lightRow)
           caption(label(k), left / 2, y + row / 2, dark ? .white : ink)
         }
+        for span in reference.spans where !drum {
+          guard let scale = span.scale, span.beats.lowerBound >= origin, span.beats.upperBound <= limit else {
+            continue
+          }
+          let x = pos(span.beats.lowerBound)
+          let width = pos(span.beats.upperBound) - x
+          let onKey = span.beats.lowerBound == origin
+          for k in first...top where scale.contains(k) {
+            let y = ruler + Double(top - k) * row
+            let tonic = k % 12 == scale.tonic
+            rect(x, y, width, row - 0.7, accent.opacity(tonic ? 0.28 : 0.12))
+            if onKey || width >= 14 {
+              let tint = onKey ? (black(k) ? Color.white : ink) : accent
+              caption(tonic ? "◆" : "•", onKey ? left - 7 : x + 7, y + row / 2, tint)
+            }
+          }
+        }
         caption(beatLabel, left / 2, ruler / 2, accent)
         var previous = -100.0
-        for j in clock.bar(start)...clock.bar(end) {
+        for j in clock.bar(origin)...clock.bar(limit) {
           let base = clock.start(of: j)
           let bar = clock.bars[j]
-          let lo = max(0, Int(floor((start - base) / step)))
-          let hi = Int(ceil((min(end, base + bar.beats) - base) / step))
+          let lo = max(0, Int(floor((origin - base) / step)))
+          let hi = Int(ceil((min(limit, base + bar.beats) - base) / step))
           guard hi >= lo else { continue }
           for k in lo...hi {
             let beat = base + Double(k) * step
-            guard beat >= start, beat < end, beat < base + bar.beats else { continue }
+            guard beat >= origin, beat < limit, beat < base + bar.beats else { continue }
             let x = pos(beat)
             let strong = k % grid == 0
             let tint: Color =
@@ -467,7 +661,7 @@ struct NoteEdit3: View {
           }
         }
         func draw(_ n: Tone3, _ on: Bool) {
-          guard n.start < end, n.start + n.duration > start, (first...top).contains(n.pitch) else {
+          guard n.start < limit, n.start + n.duration > origin, (first...top).contains(n.pitch) else {
             return
           }
           let x = max(left, pos(n.start))
@@ -499,7 +693,7 @@ struct NoteEdit3: View {
         for n in part.notes where n.id != chosen && n.id != ghost?.id { draw(n, false) }
         if let n = active, n.id != ghost?.id { draw(n, true) }
         if let n = ghost { draw(n, true) }
-        if at >= start && at <= end {
+        if at >= origin && at <= limit {
           rect(pos(at), 0, 1.6, size.height, lightTheme ? rgb(0xac4316) : rgb(0xff956b))
         }
       }.background(style.base).contentShape(Rectangle()).clipped()
@@ -644,9 +838,7 @@ private struct BarEditor3: View {
     minor = key?.mode == "minor"
   }
   private func tonic(_ fifths: Int) -> String {
-    let major = ["C♭","G♭","D♭","A♭","E♭","B♭","F","C","G","D","A","E","B","F♯","C♯"]
-    let minors = ["A♭","E♭","B♭","F","C","G","D","A","E","B","F♯","C♯","G♯","D♯","A♯"]
-    return (minor ? minors : major)[fifths + 7]
+    ScaleGuide3.tonicName(fifths, minor: minor)
   }
   @ViewBuilder private var keyControls: some View {
     Toggle(tr("在本小节声明调号", "Declare a key at this bar"), isOn: $declare)

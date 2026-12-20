@@ -103,6 +103,61 @@ import SwiftUI
     try check(desk.score == score && (try? rendered.apply(1, for: scope, to: desk)) == nil,
       "One undo restores the score and rejects the stale comparison")
   }
+  static func scaleGuide() throws -> Desk3 {
+    let dMajor = KeySignature3(fifths: 2, mode: "major")
+    let bFlatMinor = KeySignature3(fifths: -5, mode: "minor")
+    var score = Opus()
+    score.bars = [
+      Bar3(n: 2, label: "C"), Bar3(n: 2, keySignature: dMajor), Bar3(n: 3, d: 8),
+      Bar3(keySignature: bFlatMinor), Bar3(keySignature: bFlatMinor), Bar3()
+    ]
+    score.parts[0].notes = [
+      Tone3(pitch: 66, start: 0, duration: 0.75), Tone3(pitch: 62, start: 2, duration: 0.5),
+      Tone3(pitch: 64, start: 3, duration: 0.5)
+    ]
+    let desk = Desk3(exercise: try score.checked())
+    let clock = desk.score.clock
+    func read(_ guide: ScaleGuide3, _ range: Range<Double>) -> [ScaleGuide3.Span] {
+      ScaleGuide3.Request(guide: guide, revision: desk.revision, page: range).spans(in: clock)
+    }
+    let editor = NoteEdit3(part: desk.part, clock: clock, at: 0, apply: desk.apply)
+    try check(editor.scaleGuide == .off && read(.off, 0..<4).isEmpty &&
+      !ScaleGuide3.available(3) && !ScaleGuide3.available(4) && ScaleGuide3.available(7),
+      "Scale reference starts off, available for guzheng but not drums or recorded audio")
+    let opening = read(.follow, 0..<4)
+    try check(opening.map(\.beats) == [0..<2, 2..<4] && opening[0].scale == nil &&
+      opening[1].scale?.name == "D" && opening[1].scale?.tonic == 2,
+      "A chord label cannot supply a missing key before the first declaration")
+    let across = read(.follow, 4.25..<10)
+    try check(across.map(\.beats) == [4.25..<5.5, 5.5..<10] && across[0].scale == opening[1].scale &&
+      across[1].scale?.name == "B♭" && across[1].scale?.pattern == .minor &&
+      across[1].scale?.tonic == 10 && read(.follow, 4..<5.5).count == 1 &&
+      read(.follow, 5.5..<7).first?.scale == across[1].scale,
+      "Pinned pages inherit across 3/8, split exactly at a modulation and merge repeated declarations")
+    for fifths in -7...7 {
+      let major = ScaleGuide3.Scale(KeySignature3(fifths: fifths, mode: "major"))
+      let minor = ScaleGuide3.Scale(KeySignature3(fifths: fifths, mode: "minor"))
+      try check((60..<72).filter(major.contains) == (60..<72).filter(minor.contains) &&
+        minor.tonic == (major.tonic + 9) % 12, "Relative keys share pitches at fifths \(fifths)")
+    }
+    func classes(_ pattern: ScaleGuide3.Pattern, _ tonic: Int) -> [Int] {
+      let spans = read(.manual(tonic, pattern), 0..<10)
+      guard spans.count == 1, let key = spans.first?.scale else { return [] }
+      return (60..<72).filter(key.contains)
+    }
+    try check(classes(.major, 2) == [61,62,64,66,67,69,71] &&
+      classes(.minor, 9) == [60,62,64,65,67,69,71] &&
+      classes(.majorFive, 2) == [62,64,66,69,71] && classes(.minorFive, 9) == [60,62,64,67,69],
+      "Manual major, natural minor and both pentatonic guides ignore project key changes")
+    let grid = PitchGrid3(height: 164, rows: 9)
+    let pitch = grid.pitch(y: grid.ruler + 7.5 * grid.row, top: 70)
+    desk.change { $0.notes.append(Tone3(pitch: pitch, start: 1, duration: 0.25)) }
+    try check(desk.part.notes.last?.pitch == 63 && !classes(.minorFive, 9).contains(pitch),
+      "An E flat outside A minor pentatonic keeps its half-step row and enters the score")
+    desk.history(false)
+    try check(desk.score == score && desk.canRedo && !desk.canUndo, "One undo removes only the blue note")
+    return desk
+  }
   static func rigLayouts() throws {
     let previous = StudioLanguage.shared.english
     defer { StudioLanguage.shared.english = previous }
@@ -132,6 +187,18 @@ import SwiftUI
         try png.write(to: URL(filePath: label + ".png"))
       }
     }
+    let practice = try scaleGuide()
+    let prior = practice.score, revision = practice.revision
+    let layouts: [(Int, ScaleGuide3)] = [(390, .manual(2, .majorFive)), (680, .follow), (1024, .manual(9, .minorFive))]
+    for (width, guide) in layouts {
+      StudioLanguage.shared.english = width != 390
+      try render(NoteEdit3(part: practice.part, clock: prior.clock, at: 0, apply: practice.apply,
+        scaleGuide: guide).environmentObject(practice), "EditorScale-\(width)", CGSize(width: width, height: 248))
+    }
+    try check(practice.score == prior && practice.revision == revision && practice.canRedo && !practice.canUndo,
+      "Displaying scale references preserves the score, revision and existing redo branch")
+    practice.history(true)
+    try check(practice.part.notes.contains { $0.pitch == 63 }, "Redo restores the unmodified E flat")
     let dir = URL.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: dir) }
     StudioLanguage.shared.english = false
