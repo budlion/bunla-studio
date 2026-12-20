@@ -10,7 +10,7 @@ struct LessonExercise3: View {
   @StateObject private var before: Desk3
   @StateObject private var session = IdeaSession3()
   @State private var hint = false
-  @State private var passed = false
+  @State private var assessment = LessonAttempt3.Assessment()
   @State private var panel = false
   @State private var zoom = 1
   @State private var pattern = #"s("bd ~ sd ~")"#
@@ -18,6 +18,7 @@ struct LessonExercise3: View {
   @State private var busy = false
   @State private var gain: Double?
   private var lesson: Lesson3 { attempt.lesson }
+  private var passed: Bool { assessment.passed }
 
   init(attempt: LessonAttempt3, device: String, completed: @escaping () -> Void,
     retry: @escaping () -> Void, advance: @escaping () -> Void, allDone: Bool) {
@@ -31,9 +32,8 @@ struct LessonExercise3: View {
   }
 
   private func assess() {
-    guard !passed, attempt.achieved(in: d) else { return }
-    passed = true
-    completed()
+    guard lesson == .place || !passed else { return }
+    if assessment.update(attempt, in: d) { completed() }
   }
 
   var body: some View {
@@ -42,8 +42,13 @@ struct LessonExercise3: View {
         VStack(alignment: .leading, spacing: 12) {
           Text("0\(lesson.level)  ·  " + lesson.stage).font(.subheadline.bold()).foregroundStyle(skin.accent)
           Text(lesson.title).font(.title2.bold())
-          Text(lesson.goal).font(.body)
-          if hint {
+          if let feedback = assessment.placement.feedback {
+            Text(feedback).font(.body).foregroundStyle(skin.accent)
+              .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("learn.placement")
+          } else {
+            Text(lesson.goal).font(.body)
+          }
+          if hint && assessment.placement != .filled {
             Label(lesson.hint, systemImage: "lightbulb").font(.callout).reveal3(y: -4)
               .foregroundStyle(skin.accent).fixedSize(horizontal: false, vertical: true)
           }
@@ -51,12 +56,12 @@ struct LessonExercise3: View {
           if !d.error.isEmpty || !before.error.isEmpty {
             Text(displayStatus(d.error.isEmpty ? before.error : d.error)).foregroundStyle(skin.accent)
           }
-          if !passed && d.canUndo && lesson != .undo && !hint {
+          if !passed && d.canUndo && lesson != .undo && lesson != .place && !hint {
             Text(tr("再试一次，或点下方提示。", "Try once more or open the hint below."))
               .foregroundStyle(skin.accent).font(.callout)
           }
           exercise
-          if !passed {
+          if !passed && lesson != .place {
             Text(lesson.why).font(.callout).fixedSize(horizontal: false, vertical: true)
           }
         }.padding(.trailing, 4).frame(maxWidth: .infinity, alignment: .leading)
