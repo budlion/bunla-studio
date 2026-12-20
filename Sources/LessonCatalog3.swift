@@ -46,8 +46,8 @@ enum Lesson3: String, CaseIterable, Identifiable {
     case .select:
       return tr("选中第二轨吉他，打开独奏。", "Select Guitar on track 2 and turn on Solo.")
     case .place:
-      return tr("在钢琴第 1 小节的空格里加一个音。",
-        "Add a note in an empty space in bar 1 of the piano part.")
+      return tr("在钢琴第 1 小节的第 3 拍加一个音，音高自选。",
+        "Add a piano note on beat 3 of bar 1. Pick any pitch.")
     case .undo:
       return tr("钢琴刚加了一个音。撤销这一步，听听原来的乐句。",
         "Undo the extra piano note to hear the original phrase.")
@@ -92,8 +92,8 @@ enum Lesson3: String, CaseIterable, Identifiable {
       return tr("先点吉他的轨名，再点 S。再点一次就能恢复合奏。",
         "Tap the Guitar track name, then S. Tap S again to bring the piano back.")
     case .place:
-      return tr("第 1 小节第 3 拍留了空位，试试点一下 C4 这一行。",
-        "Try tapping the C4 row on beat 3 of bar 1. We left a gap there.")
+      return tr("找到上方的 1.3，在下方的 C4 或 D4 行点一下。",
+        "Find 1.3 above the grid. Tap below it on the C4 or D4 row.")
     case .undo:
       return tr("点一次「撤销」，看看刚加的音符是否消失。",
         "Press Undo once and watch for the extra note to disappear.")
@@ -143,8 +143,8 @@ enum Lesson3: String, CaseIterable, Identifiable {
       return tr("单听吉他，更容易听清每次拨弦落在哪一拍。",
         "With the guitar on its own, you can hear which beat each pluck lands on.")
     case .place:
-      return tr("横向位置决定什么时候弹，纵向位置决定音有多高。",
-        "The note’s horizontal position sets when it plays. Its height sets the pitch.")
+      return tr("先听原版，再点播放。第 3 拍有什么不同？",
+        "Try Original, then Play. What changed on beat 3?")
     case .undo:
       return tr("撤销会退回上一步。试一个新音，再撤销，就能比较两种旋律。",
         "Undo takes you back one edit. Try a note and undo it to compare two melodies.")

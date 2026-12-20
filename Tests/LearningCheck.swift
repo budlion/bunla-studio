@@ -1,6 +1,53 @@
 import SwiftUI
 
 extension IdeasCheck {
+  private static func checkPlacement(_ task: LessonAttempt3, _ d: Desk3) throws {
+    var assessment = LessonAttempt3.Assessment()
+    var completions = 0
+    func add(_ pitch: Int, at start: Double) {
+      d.change { $0.notes.append(Tone3(pitch: pitch, start: start, duration: 0.5)) }
+    }
+    func expect(_ result: LessonAttempt3.Placement, _ reason: String) throws {
+      if assessment.update(task, in: d) { completions += 1 }
+      try check(d.error.isEmpty && assessment.placement == result
+        && assessment.passed == (result == .filled) && task.achieved(in: d) == assessment.passed, reason)
+    }
+
+    let previous = LearningProgress3("listen,select,place")
+    try check(previous.storage == "listen,select,place" && previous.next == .undo,
+      "historical completion of Add a note still counts")
+    try expect(.waiting, "a fresh exercise starts with an open third beat")
+    for start in [0.0, 1.75, 3.0] {
+      add(62, at: start)
+      try expect(.wrongBeat, "a note starting at \(start) does not fill beat three")
+      d.history(false)
+    }
+    add(62, at: 2.5)
+    try expect(.filled, "D4 halfway through beat three is valid")
+    d.update { $0.parts[1].notes[0].velocity = 81 }
+    try expect(.originalChanged, "the original guitar part must also be intact")
+    d.history(false)
+    d.change { $0.notes[0].start = 2 }
+    try expect(.originalChanged, "moving an original note invalidates an otherwise correct answer")
+    d.history(false)
+    try expect(.filled, "undo restores the complete original part")
+    d.change { $0.notes.removeFirst() }
+    try expect(.originalChanged, "deleting an original note invalidates the answer")
+    d.history(false)
+    d.history(false)
+    try expect(.waiting, "undoing the answer clears the current result")
+
+    add(60, at: 6)
+    try expect(.wrongBar, "wrong bar does not count")
+    add(60, at: 2)
+    try expect(.filled, "C4 at the start of beat three corrects a wrong bar")
+    d.history(false)
+    try expect(.wrongBar, "undo restores feedback on the remaining note")
+    d.history(true)
+    try expect(.filled, "redo restores the answer")
+    try check(completions == 1, "corrections, undo and redo award completion only once")
+  }
+
   static func learningChecks() throws {
     let progress = LearningProgress3("obsolete,select,listen,listen")
     try check(progress.storage == "listen,select" && progress.next == .place, "resume across removed or repeated lessons")
@@ -24,10 +71,7 @@ extension IdeasCheck {
         d.update { $0.parts[0].solo = true; $0.parts[1].solo = true }
         try check(!task.achieved(in: d), "soloing both is not isolating guitar")
         d.update { $0.parts[0].solo = false }
-      case .place:
-        d.change { $0.notes.append(Tone3(pitch: 60, start: 6, duration: 0.5)) }
-        try check(!task.achieved(in: d), "wrong bar does not count")
-        d.change { $0.notes.append(Tone3(pitch: 60, start: 2, duration: 0.5)) }
+      case .place: try checkPlacement(task, d)
       case .undo: d.history(false)
       case .mix: d.change { $0.volume = 0.55 }
       case .pan:
