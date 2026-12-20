@@ -1,4 +1,4 @@
-![Bunla Studio](docs/images/Bunla-Studio.svg)
+![Bunla Studio](docs/images/Bunla-Studio.png)
 
 <p align="center">
   <a href="https://github.com/budlion/bunla-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess"><strong>Apple silicon builds</strong></a> &nbsp; · &nbsp;
