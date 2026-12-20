@@ -27,7 +27,7 @@ Links with `?lang=en` or `?lang=zh` open in the chosen language for that visit. 
 - **Music** — Give listeners one detail to follow in each recording. Switching arrangements starts the new recording at its own beginning and preserves the choice of excerpt or full track.
 - **Teaching** — Leave beat three open. Try several answers or keep the silence. The browser exercise is independent of the application’s four-bar curriculum.
 - **Design** — Give each arrangement its own sleeve. Keep the fixed-do keyboard and the mobile shortcut for playing. Place the installation files after the musical examples.
-- **Release review** — Label the native 3.2 features as a development preview. Availability depends on the build. The feature index covers plucked strings, single-melody transcription, interface recording and optional Mac routing. Link to successful 3.2 builds on main and the current guides. The unsigned Mac archive requires Apple silicon and macOS 14+. The mobile archive targets the arm64 simulator. Give the sign-in requirement and the seven-day retention period next to the link.
+- **Release review** — Label the native 3.2 features as a development preview. Availability depends on the build. The feature index covers plucked strings, single-melody transcription, interface recording and optional Mac routing. Link to the published preview and its offline kit. The unsigned Mac archive requires Apple silicon and macOS 14+. The mobile archive targets the arm64 simulator. Match each link to the published SHA256SUMS when updating versions.
 
 ## Feature index and navigation
 

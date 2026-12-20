@@ -166,9 +166,14 @@ async function run() {
       const details = await download.innerText();
       assert.match(details, /arm64/);
       assert.match(details, lang === "en" ? /Apple silicon only/ : /仅支持 Apple 芯片/);
-      assert.match(details, lang === "en" ? /seven days/ : /七天/);
+      assert.match(details, lang === "en" ? /Offline scores and guides/ : /离线工程与手册/);
       assert.doesNotMatch(details, /Intel|universal|Rosetta/i);
-      assert.match(await download.locator(".files a").first().getAttribute("href"), /actions.*branch%3Amain/);
+      const release = "https://github.com/budlion/bunla-studio/releases/";
+      const version = "3.2.0-preview.1";
+      const asset = release + "download/v" + version + "/Bunla-Studio-" + version;
+      assert.equal(await download.locator(".files a").first().getAttribute("href"), asset + "-macOS-arm64-unsigned.zip");
+      assert.equal(await download.locator(".files a").last().getAttribute("href"), asset + "-docs-and-skill.zip");
+      assert.equal(await download.locator('a[href*="releases/tag/"]').getAttribute("href"), release + "tag/v" + version);
       assert.ok(await page.locator(".guide").evaluateAll(links => links.every(l => l.href.includes("/main/docs/"))));
       for (const [width,height] of [[1440,950],[1280,800],[1024,768],[931,820],[834,1194],[768,1024],[390,844],[320,640]]) {
         await page.setViewportSize({width,height});
