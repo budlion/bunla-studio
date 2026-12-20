@@ -683,6 +683,11 @@ import SwiftUI
     }
     s.select(1, 0)
     try render(Rack(s: s), "Landscape-Guitar", sizes[2].1)
+    for (track, name) in [(6, "Harp"), (7, "Guzheng"), (guqinIndex3, "Guqin"), (2, "Bass")] {
+      s.select(track, 0)
+      try render(Rack(s: s), "Strings-" + name, CGSize(width: 960, height: 540))
+      if track == 6 { try render(Rack(s: s), "Tall-Harp", sizes[0].1) }
+    }
     s.select(9, 0)
     try render(Rack(s: s), "Tall-Strings", sizes[0].1)
     s.select(1, 0)
@@ -699,6 +704,12 @@ import SwiftUI
       fflush(stdout)
     }
     _ = NSApplication.shared
+    if CommandLine.arguments.contains("--strings") {
+      try StringCheck3.run(check)
+      try StringCheck3.window(check)
+      try checkWideLayouts(check)
+      return
+    }
     if CommandLine.arguments.contains("--sizes") {
       try checkWideLayouts(check)
       return
@@ -743,6 +754,7 @@ import SwiftUI
     try checkPianoHints(check)
     try checkTempoBridge(check)
     try checkStageMIDI(check)
+    try StringCheck3.run(check)
     try checkPractice(check)
     try checkIntervals(check)
     try checkBarEdits(check)

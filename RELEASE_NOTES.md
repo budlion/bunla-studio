@@ -4,6 +4,8 @@
 
 ### Studio 3.2 development preview
 
+- Play a 47-string concert harp, a 21-string guzheng or a seven-string guqin on Stage. Fast sweeps reach every crossed string. Guitar, bass and guqin support holding a stop and plucking with a second finger. String movement follows the attack and settles at rest. Reduce Motion keeps a static highlight.
+
 - Stage reserves the WAV buffer once per export to reduce memory growth across repeated mixes and stems.
 
 - Record a mic or a guitar through pedals on the selected interface channel. Audition the incoming take and transcribe a single melody from a waveform selection. The new note track follows the tempo map. Undo removes it without touching the original audio.

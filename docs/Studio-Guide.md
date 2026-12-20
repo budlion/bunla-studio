@@ -136,7 +136,14 @@ On a narrow touch screen, tap a track name, then use **M** or **S** above the ru
 
 Small screens default to double rows. Choose **Single** or **Double**, or open the row button’s context menu and choose **Auto**. On a wide piano, the tone dials move out of the way if hiding them makes all 88 keys fit. Use **Tone** to edit them or the pin button **Pin tone dials** to keep them beside the keys.
 
-For guzheng or harp, choose **Strings** to pluck or **Keys** to play pitches. On a short display, decorative art disappears and **Pedals** opens separately for guitar. A wide guitar can show up to 24 frets.
+In **Play instruments**, select Harp, Guqin or Guzheng. **Keys** gives you the chromatic range. **Strings** returns to the instrument. On small screens look in **More**.
+
+- **Concert harp**. Brush sideways across the sounding lengths. The 47 natural strings run from C1 to G7. C is red and F is blue. Magnify for a two-octave window, then change octave to move it. The foot pedals are decorative.
+- **Guzheng**. Sweep up or down near the right bridge to reach all 21 strings in D pentatonic. Try a slower return sweep for a softer attack.
+- **Guqin**. Play the seven open strings on the right. Tap the marked +5, +7 or +12 stops on the left. On a multitouch screen, keep a stop pressed and pluck the same string on the right to repeat the stopped note.
+- **Guitar and bass**. Tap a fret or brush the body. On a multitouch screen, keep the fret down and pick the same string above it. A wide guitar shows up to 24 frets. On a short display, **Pedals** opens separately for guitar.
+
+Stroke direction, speed and position affect the visible motion. Reduce Motion uses contact color. The animation slows the vibrations so you can follow them. Recorded pitches and MIDI light a matching string when available. When several fingerings share a pitch, playback may choose an open string.
 
 ### Edit a pedal blueprint
 
