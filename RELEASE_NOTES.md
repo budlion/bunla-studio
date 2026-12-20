@@ -10,6 +10,8 @@
 
 - The clock displays rendering progress without moving the project title or transport controls. The Instruments button has a larger touch target.
 
+- The Mac Studio menu updates with language and track changes. Effects share a submenu. All tools keeps the full catalog.
+
 - On Mac, All tools, Learning center, Loop, Project versions and JavaScript open inside Studio. Drag handles respond to contact. Undo and Redo signal a successful edit, including a keyboard command. The Strudel side panels move independently of the text view.
 
 - Each skin has its own window and project title colors. The Mac title bar keeps a single colored title and its background when you switch desks. A rabbit wearing headphones appears in the Dock and on the Home Screen. Purple stays the default.

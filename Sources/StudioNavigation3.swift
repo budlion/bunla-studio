@@ -21,45 +21,64 @@ extension FocusedValues {
   }
 }
 
+/// Keep routine actions near the top. The searchable directory owns the
+/// complete catalog, including occasional tasks such as restoring versions.
+struct StudioMenuLayout3 {
+  let english: Bool
+  let policy: StudioRouting3?
+
+  var title: String { english ? "Studio" : "制作台" }
+  var directory: String { english ? "All tools…" : "全部工具…" }
+  var primary: [StudioTool3] { available([.learn, .instruments, .record, .take]) }
+  var editors: [StudioTool3] { available(StudioTool3.editors) }
+  var effects: [StudioTool3] { available([.blueprint, .compare, .units]) }
+  var advanced: [StudioTool3] { available(ToolGroup3.advanced.items) }
+
+  func title(_ tool: StudioTool3) -> String { english ? tool.copy.en : tool.copy.zh }
+  private func available(_ tools: [StudioTool3]) -> [StudioTool3] {
+    guard let policy else { return [] }
+    return tools.filter(policy.allows)
+  }
+}
+
 struct StudioMenus3: SwiftUI.Commands {
   @FocusedValue(\.studioMenu3) private var target
   @FocusedValue(\.returnToArrangement3) private var back
+  // Scene commands live outside the document view. Observe the same preference
+  // as StudioLanguage so switching languages also refreshes the menu heading.
+  @AppStorage("english") private var english = true
+
   var body: some SwiftUI.Commands {
-    CommandMenu(tr("制作台", "Studio")) {
-      Button(tr("全部工具", "All tools") + "…") { target?.directory() }
+    let menu = StudioMenuLayout3(english: english, policy: target?.policy)
+    CommandMenu(menu.title) {
+      Button(menu.directory) { target?.directory() }
         .keyboardShortcut("k", modifiers: .command).disabled(target == nil)
       if let back {
-        Button(tr("返回编曲", "Return to arrangement"), action: back)
+        Button(english ? "Return to arrangement" : "返回编曲", action: back)
           .keyboardShortcut("j", modifiers: [.command, .shift])
-      }
-      Group {
-        entry(.learn)
-        entry(.instruments)
-        entry(.record)
-        entry(.loop)
-        entry(.take)
+      } else if target != nil {
         Divider()
-        Menu(tr("编辑器", "Editors")) {
-          ForEach(StudioTool3.editors, id: \.self) { entry($0) }
+        ForEach(menu.primary, id: \.self) { entry($0, menu) }
+        Divider()
+        Menu(english ? "Editors" : "编辑器") {
+          ForEach(menu.editors, id: \.self) { entry($0, menu) }
         }
-        entry(.blueprint)
-        entry(.compare)
-        entry(.units)
-        entry(.importAudio)
-        entry(.versions)
-        Divider()
-        Menu(ToolGroup3.advanced.title) {
-          ForEach(ToolGroup3.advanced.items, id: \.self) { tool in
-            if tool == .strudel && back == nil {
-              entry(tool).keyboardShortcut("j", modifiers: [.command, .shift])
-            } else { entry(tool) }
+        Menu(english ? "Effects" : "效果器") {
+          ForEach(menu.effects, id: \.self) { entry($0, menu) }
+        }
+        Menu(english ? "Advanced" : "进阶工具") {
+          ForEach(menu.advanced, id: \.self) { tool in
+            if tool == .strudel {
+              entry(tool, menu).keyboardShortcut("j", modifiers: [.command, .shift])
+            } else { entry(tool, menu) }
           }
         }
-      }.disabled(target == nil)
+      }
     }
   }
-  private func entry(_ tool: StudioTool3) -> some View {
-    Button(tool.title) { target?.open(tool) }.disabled(target?.policy.allows(tool) != true)
+
+  private func entry(_ tool: StudioTool3, _ menu: StudioMenuLayout3) -> some View {
+    Button(menu.title(tool)) { target?.open(tool) }
   }
 }
 

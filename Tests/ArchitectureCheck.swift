@@ -59,6 +59,21 @@ import Combine
       for instrument in [0, 1, 4] {
         for hasTake in [false, true] {
           let policy = StudioRouting3(surface: context, instrument: instrument, count: 1, index: 0, hasTake: hasTake)
+          let menu = StudioMenuLayout3(english: true, policy: policy)
+          let visible = menu.primary + menu.editors + menu.effects + menu.advanced
+          let allowed = context != .blocked
+          try check(Set(visible).count == visible.count && visible.allSatisfy(policy.allows)
+            && menu.primary.contains(.instruments) == (allowed && context != .performance)
+            && menu.primary.contains(.take) == (allowed && hasTake)
+            && menu.effects.contains(.compare) == (allowed && [1, 4].contains(instrument))
+            && menu.editors == (allowed ? StudioTool3.editors : [])
+            && menu.advanced == (allowed ? [.strudel, .script, .arrange] : []),
+            "Focused menu hides unavailable actions and keeps editor and advanced order")
+          let chinese = StudioMenuLayout3(english: false, policy: policy)
+          try check(chinese.title == "制作台" && menu.title == "Studio"
+            && chinese.directory == "全部工具…" && menu.directory == "All tools…"
+            && visible.allSatisfy { chinese.title($0) == $0.copy.zh && menu.title($0) == $0.copy.en },
+            "Every app-owned menu item uses the chosen language")
           try check(StudioTool3.allCases.allSatisfy { tool in
             let blocked = context == .blocked || menus.contains(tool) ||
               (context == .performance && [.instruments, .save].contains(tool)) ||

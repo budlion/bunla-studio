@@ -66,10 +66,10 @@ struct EditCommands3: SwiftUI.Commands {
       }
     }
     // Keep ⌘Z for text. Draft operations have their own menu and touch controls.
-    if let drafts {
+    if let drafts, drafts.canUndo || drafts.canRedo {
       CommandGroup(after: .undoRedo) {
-        Button(drafts.undoTitle) { drafts.step(false) }.disabled(!drafts.canUndo)
-        Button(drafts.redoTitle) { drafts.step(true) }.disabled(!drafts.canRedo)
+        if drafts.canUndo { Button(drafts.undoTitle) { drafts.step(false) } }
+        if drafts.canRedo { Button(drafts.redoTitle) { drafts.step(true) } }
       }
     }
   }
