@@ -50,6 +50,10 @@ typealias Finger = (_ id: Int, _ position: CGPoint?, _ began: Bool) -> Void
 struct Zone: Equatable {
   let rect: CGRect, n: Int
   var string: Int? = nil, fret: Int? = nil
+  // Visual string identity is separate from the six-string recording format.
+  var wire: Int? = nil
+  var stop: CGFloat = 0
+  var brush = false
 }
 let kit: [[Double]] = [
   [0, 0.494, 0.664, 0.247, 0.656], [4, 0.222, 0.100, 0.219, 0.200],
@@ -103,19 +107,58 @@ struct SurfaceContacts3 {
 struct PlaySurface: View {
   @ObservedObject var s: Studio
   let zones: [Zone]
+  var wires: [StringWire3] = []
   @State private var contacts = SurfaceContacts3()
+  @State private var token = UUID()
+  @State private var lastMove = [Int: TimeInterval]()
+  #if os(iOS)
+    @State private var tactilePulse = 0
+    @State private var lastPulse = 0.0
+  #endif
+  private func bind() {
+    guard !wires.isEmpty else { return }
+    s.stageStrings.attach(token, track: s.track, path: StringPath3(zones: zones, wires: wires))
+  }
   private func cancelTouches() {
     for id in contacts.cancel() { s.release(id) }
+    lastMove.removeAll()
   }
   var body: some View {
     Surface { key, p, began in
       guard let p else {
+        lastMove.removeValue(forKey: key)
         if contacts.end(key) { s.release(key) }
         return
       }
       guard let a = contacts.move(key, to: p, began: began) else { return }
       let dx = p.x - a.x
       let dy = p.y - a.y
+      if !wires.isEmpty {
+        if began && !s.stageStrings.owns(token, track: s.track) { bind() }
+        let now = CACurrentMediaTime()
+        let elapsed = now - (lastMove.updateValue(now, forKey: key) ?? now)
+        let board = StringPath3(zones: zones, wires: wires)
+        let crossings = board.crossings(from: a, to: p)
+        #if os(iOS)
+          let previous = s.held[key]?.id
+        #endif
+        for (zone, point) in crossings {
+          guard zone.n >= 0, let contact = board.pick(zone, at: point,
+            delta: CGPoint(x: dx, y: dy), elapsed: elapsed) else {
+            s.release(key)
+            continue
+          }
+          s.pickString(key, zone: zone, contact: contact)
+        }
+        #if os(iOS)
+          if let id = s.held[key]?.id, id != previous && now - lastPulse > 0.06 {
+            lastPulse = now
+            tactilePulse &+= 1
+          }
+        #endif
+        if crossings.last?.0.rect.contains(p) != true { s.release(key) }
+        return
+      }
       let count = clip(Int(ceil(max(abs(dx), abs(dy)) / 12)), 1, 128)
       for i in 1...count {
         let f = Double(i) / Double(count)
@@ -130,7 +173,14 @@ struct PlaySurface: View {
           s.release(key)
         }
       }
-    }.onChange(of: zones) { _, _ in cancelTouches() }
-      .onDisappear(perform: cancelTouches)
+    }
+    #if os(iOS)
+      .sensoryFeedback(.impact(weight: .light, intensity: 0.45), trigger: tactilePulse)
+    #endif
+      .onChange(of: zones, initial: true) { _, _ in cancelTouches(); bind() }
+      .onDisappear {
+        cancelTouches()
+        if !wires.isEmpty { s.stageStrings.detach(token) }
+      }
   }
 }

@@ -196,7 +196,17 @@ struct Instrument: View {
   var t: Int { s.track }
   var classical: Bool { s.song.genre == .classical }
   var electric: Bool { t == 1 && (s.song.rig.source == .electric || s.song.rig.source == .muted) }
-  var pluck: Bool { s.strings && [6, 7].contains(t) }
+  var hasBoard: Bool { t == 6 || t == 7 || t == guqinIndex3 }
+  var pluck: Bool { s.strings && hasBoard }
+  var boardHint: String {
+    if t == 6 {
+      return s.l("红弦 C · 蓝弦 F · 横向滑过琴弦琶奏", "Red C · Blue F · Sweep across the strings for a glissando")
+    }
+    if t == guqinIndex3 {
+      return s.l("右侧弹散音 · 左侧徽位按音", "Pluck open strings on the right · Play stopped notes at the marked positions")
+    }
+    return s.l("绿弦 A · 沿右侧上下刮奏", "Green A · Brush up or down near the right bridge")
+  }
   private func notes(_ split: Bool, width: CGFloat) -> [Int] {
     if let lesson = s.practice, t == 0 {
       return Array((lesson.register * 12)...(lesson.register * 12 + 24))
@@ -204,9 +214,17 @@ struct Instrument: View {
     if t == 0 {
       return PianoWindow3.notes(octave: computerOctave, window: s.oct, large: split ? doubleLarge : singleLarge, width: width)
     }
-    return (low[t]...high[t]).filter {
-      !pluck || (t == 6 ? !black($0) : [2, 4, 6, 9, 11].contains($0 % 12))
+    if pluck && t == 6 {
+      let all = (low[t]...high[t]).filter { !black($0) }
+      guard s.magnify else { return all }
+      // Preserve the octave controls when using a larger, two-octave playing window.
+      let first = min(all.count - 15, all.firstIndex(where: { $0 >= computerOctave * 12 }) ?? 0)
+      return Array(all[first..<(first + 15)])
     }
+    if pluck && t == 7 {
+      return (low[t]...high[t]).filter { [2, 4, 6, 9, 11].contains($0 % 12) }
+    }
+    return Array(low[t]...high[t])
   }
   var body: some View {
     GeometryReader { g in
@@ -230,6 +248,9 @@ struct Instrument: View {
               neck(w, h).reveal3(y: 4)
             } else if t == 4 {
               voice
+            } else if pluck {
+              StringBoardView3(s: s, size: CGSize(width: w, height: h),
+                pitches: notes(false, width: w)).id(t).reveal3(y: 4)
             } else {
               keyboard(w, h, split)
             }
@@ -239,7 +260,7 @@ struct Instrument: View {
         }
         if !focusedKeys && !floatingPedals && g.size.height > 310 && t != 4 &&
           s.practice == nil && (t != 0 || showKeyHints) {
-          Text(t == 3 ? s.l("鼓组 · A S D F G H J K Q W E", "Kit · A S D F G H J K Q W E") : keyHint)
+          Text(t == 3 ? s.l("鼓组 · A S D F G H J K Q W E", "Kit · A S D F G H J K Q W E") : pluck ? boardHint : keyHint)
             .font(.caption2).foregroundStyle(.secondary).lineLimit(1).fixedSize().strip()
         }
       }
@@ -441,10 +462,10 @@ struct Instrument: View {
     }
   }
   @ViewBuilder private var keyMode: some View {
-    if [6, 7].contains(t) {
+    if hasBoard {
       pad(pluck ? s.l("键盘", "Keys") : s.l("弦列", "Strings"), "", false, buttonHeight) { s.strings.toggle() }
     }
-    if t != 0 {
+    if t != 0 && (!pluck || t == 6) {
       pad("", "magnifyingglass", s.magnify, buttonHeight) { s.magnify.toggle() }
         .accessibilityLabel(s.l("放大乐器", "Magnify instrument"))
     }
@@ -504,16 +525,9 @@ struct Instrument: View {
     let area = PlayingArea3(height: h, split: split, compact: focusedKeys || floatingPedals)
     let top = area.art
     let height = area.playable
-    let count = max(1, pluck ? notes.count : notes.filter { !black($0) }.count / (split ? 2 : 1))
-    let width = max(w, CGFloat(count) * (s.practice != nil ? 20 : t == 0 ? 23 : s.magnify ? 51 : pluck ? 15 : 23))
-    let zones =
-      pluck
-      ? notes.enumerated().map {
-        Zone(
-          rect: CGRect(
-            x: Double($0.offset) * width / Double(count), y: 0, width: width / Double(count),
-            height: height), n: $0.element)
-      } : keys(notes, width, height, split)
+    let count = max(1, notes.filter { !black($0) }.count / (split ? 2 : 1))
+    let width = max(w, CGFloat(count) * (s.practice != nil ? 20 : t == 0 ? 23 : s.magnify ? 51 : 23))
+    let zones = keys(notes, width, height, split)
     return ScrollViewReader { proxy in
       ScrollView(.horizontal) {
         VStack(spacing: 0) {
@@ -543,59 +557,48 @@ struct Instrument: View {
               let r = z.rect
               let n = z.n
               let on = s.held.values.contains { $0.n == n } || s.practice?.illuminated == n
-              if pluck {
-                let wood =
+              let dark = black(n)
+              let box = Path(roundedRect: r.insetBy(dx: 0.6, dy: 1), cornerRadius: 3)
+              let colors: [Color]
+              if on && skin.isCandy {
+                colors = [CandyScale.color(n), rgb(0xfff5de), CandyScale.color(n)]
+              } else if on {
+                colors =
                   skin == .classic
-                  ? rgb(on ? 0x96541d : 0x34190c) : (on ? skin.selected : skin.base)
-                c.fill(Path(r), with: .color(wood))
-                c.fill(
-                  Path(CGRect(x: r.midX, y: 0, width: 1.6, height: max(0, height - 23))),
-                  with: .color(
-                    skin.isCandy ? CandyScale.color(n) : n % 12 == 0 ? .red : skin.track(0)))
+                  ? [rgb(0xffb54a), rgb(0xffda91)] : [skin.accent, rgb(0xdafbef)]
+              } else if dark {
+                colors =
+                  skin == .classic || skin.isLight
+                  ? [0x111111, 0x363636, 0x181818, 0x050505].map(rgb)
+                  : [skin.base, skin.surface, skin.base]
               } else {
-                let dark = black(n)
-                let box = Path(roundedRect: r.insetBy(dx: 0.6, dy: 1), cornerRadius: 3)
-                let colors: [Color]
-                if on && skin.isCandy {
-                  colors = [CandyScale.color(n), rgb(0xfff5de), CandyScale.color(n)]
-                } else if on {
-                  colors =
-                    skin == .classic
-                    ? [rgb(0xffb54a), rgb(0xffda91)] : [skin.accent, rgb(0xdafbef)]
-                } else if dark {
-                  colors =
-                    skin == .classic || skin.isLight
-                    ? [0x111111, 0x363636, 0x181818, 0x050505].map(rgb)
-                    : [skin.base, skin.surface, skin.base]
-                } else {
-                  colors = [0x9c9c9c, 0xf5f5f5, 0xffffff, 0xdfdfdf].map(rgb)
+                colors = [0x9c9c9c, 0xf5f5f5, 0xffffff, 0xdfdfdf].map(rgb)
+              }
+              c.fill(
+                box,
+                with: .linearGradient(
+                  Gradient(colors: colors), startPoint: r.origin,
+                  endPoint: CGPoint(x: r.minX, y: r.maxY)))
+              if dark {
+                c.stroke(box, with: .color(.black), lineWidth: 1.5)
+                if let hint = hints[n] {
+                  drawHint(hint, in: r, height: min(18, r.height - 4), dark: true, context: &c)
                 }
-                c.fill(
-                  box,
-                  with: .linearGradient(
-                    Gradient(colors: colors), startPoint: r.origin,
-                    endPoint: CGPoint(x: r.minX, y: r.maxY)))
-                if dark {
-                  c.stroke(box, with: .color(.black), lineWidth: 1.5)
-                  if let hint = hints[n] {
-                    drawHint(hint, in: r, height: min(18, r.height - 4), dark: true, context: &c)
-                  }
-                  continue
-                }
+                continue
               }
               let band = PlayingArea3.labelBand(r, hints: !hints.isEmpty)
               if let hint = hints[n] {
                 drawHint(hint, in: r, height: band.hint, dark: false, context: &c)
               }
-              if skin.isCandy && !pluck {
+              if skin.isCandy {
                 drawScaleKey(n, in: band.name, compact: floatingPedals || r.height < 160, context: &c)
                 continue
               }
-              let y = pluck ? r.maxY - 14 : max(band.name.midY, band.name.maxY - 11)
-              let size = min(pluck ? 11 : 14, r.width * 0.36, max(1, band.name.height * 0.8))
+              let y = max(band.name.midY, band.name.maxY - 11)
+              let size = min(14, r.width * 0.36, max(1, band.name.height * 0.8))
               c.draw(
                 Text(pitch(n)).font(.system(size: size, weight: .semibold))
-                  .foregroundStyle(pluck ? skin.text : .black.opacity(0.7)),
+                  .foregroundStyle(.black.opacity(0.7)),
                 at: CGPoint(x: r.midX, y: y))
             }
           }.frame(width: width, height: height)
@@ -760,27 +763,42 @@ struct Instrument: View {
     let cols = Self.fretCount(width: w, start: s.fret)
     let cw = (w - 46) / Double(cols)
     var zones = [Zone]()
+    var wires = [StringWire3]()
     for (i, n) in strings.enumerated() {
       let f = t == 1 && s.strum ? s.shape[i] : 0
       let a = top / Double(strings.count)
+      let upper = a * (CGFloat(i) + 0.5)
+      let lower = top + row * (CGFloat(i) + 0.5)
+      let gauge = min(a * 0.25, (t == 2 ? 1.52 : 0.82) + 0.34 * CGFloat(i))
+      let tone = i >= 3 && t == 1 && !electric ? rgb(0xdcb980) : rgb(0xc6c6c4)
+      let neckTone = skin.isCandy ? skin.track(i+1) : skin.isLight ? skin.accent : rgb(0xd4cabe)
+      wires.append(StringWire3(id: i, note: n, a: CGPoint(x: 0, y: upper),
+        b: CGPoint(x: w * (electric ? 0.916 : 0.88), y: upper), width: gauge, color: tone, fullLength: true))
+      wires.append(StringWire3(id: i, note: n, a: CGPoint(x: 0, y: lower),
+        b: CGPoint(x: w, y: lower), width: gauge, color: neckTone))
+      func anchor(_ fret: Int) -> CGFloat {
+        guard fret > s.fret else { return 0 }
+        return min(0.965, (46 + (CGFloat(fret - s.fret) - 0.5) * cw) / w)
+      }
       zones.append(
         Zone(
           rect: CGRect(x: 0, y: Double(i) * a, width: w, height: a), n: f < 0 ? -1 : n + f,
-          string: i + 1, fret: f))
+          string: i + 1, fret: f, wire: i, stop: anchor(f), brush: true))
       for j in 0...cols {
         let fret = j == 0 ? 0 : j + s.fret
         zones.append(
           Zone(
             rect: CGRect(
               x: j == 0 ? 0 : 46 + Double(j - 1) * cw, y: top + Double(i) * row,
-              width: j == 0 ? 46 : cw, height: row), n: n + fret, string: i + 1, fret: fret))
+              width: j == 0 ? 46 : cw, height: row), n: n + fret, string: i + 1, fret: fret,
+            wire: i, stop: anchor(fret)))
       }
     }
     return VStack(spacing: 0) {
       if electric {
         ElectricBody().frame(width: w, height: top)
       } else {
-        artwork(String(t)).resizable().frame(width: w, height: top)
+        StrumBody3(bass: t == 2).frame(width: w, height: top)
       }
       if skin == .classic {
         Rosewood().frame(width: w, height: h - top)
@@ -795,8 +813,6 @@ struct Instrument: View {
         for z in zones where z.rect.minY >= top {
           let r = z.rect
           let fret = z.fret ?? 0
-          let line = max(0.65, CGFloat(z.string ?? 1) * 0.37)
-          let wire = CGRect(x: r.minX, y: r.midY - line / 2, width: r.width, height: line)
           if fret == 0 {
             c.fill(Path(r), with: .color(.black.opacity(0.62)))
           }
@@ -816,13 +832,16 @@ struct Instrument: View {
                 with: .color(rgb(0xe4d7bd).opacity(0.84)))
             }
           }
-          c.fill(Path(wire.offsetBy(dx: 0, dy: 1.25)), with: .color(.black.opacity(0.6)))
-          let tone =
-            skin.isCandy ? skin.track(z.string ?? 0) : skin.isLight ? skin.accent : rgb(0xd4cabe)
-          c.fill(Path(wire), with: .color(tone))
-          c.fill(
-            Path(CGRect(x: r.minX, y: wire.minY, width: r.width, height: 0.65)),
-            with: .color(.white.opacity(0.8)))
+        }
+      }
+    }.overlay {
+      StringLayer3(motion: s.stageStrings.motion, wires: wires)
+    }.overlay {
+      Canvas { c, _ in
+        for z in zones where !z.brush {
+          let r = z.rect
+          let fret = z.fret ?? 0
+          let tone = skin.isCandy ? skin.track(z.string ?? 0) : skin.accent
           if fret == 0 || z.string == 1 {
             let tag = CGRect(x: r.midX - 13, y: r.midY - 6.5, width: 26, height: 13)
             c.fill(Path(roundedRect: tag, cornerRadius: 3), with: .color(.black.opacity(0.82)))
@@ -839,7 +858,7 @@ struct Instrument: View {
           }
         }
       }
-    }.overlay { PlaySurface(s: s, zones: zones) }
+    }.overlay { PlaySurface(s: s, zones: zones, wires: wires) }
   }
   var voice: some View {
     VStack(spacing: 18) {
@@ -1045,13 +1064,6 @@ private struct ElectricBody: View {
         let y = (Double(i) + 0.5) * step
         let x = w * (0.82 + 0.003 * Double(i % 3))
         plate(CGRect(x: x, y: y - step * 0.42, width: w * 0.018, height: step * 0.84), chrome, 1)
-        let weight = min(step * 0.26, 0.8 + Double(i) * 0.38)
-        let line = CGRect(x: 0, y: y - weight * 0.5, width: w * 0.916, height: weight)
-        c.fill(Path(line.offsetBy(dx: 0, dy: 1.4)), with: .color(.black.opacity(0.63)))
-        c.fill(Path(line), with: .color(rgb(0xaaa79d)))
-        c.fill(
-          Path(CGRect(x: 0, y: line.minY, width: line.width, height: 0.65)),
-          with: .color(.white.opacity(0.96)))
         screw(w * 0.916, y, r)
       }
     }

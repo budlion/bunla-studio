@@ -90,6 +90,8 @@ DEST="$work/loop" bash Tests/loop3.sh "$work/fixture/project.json"
 - The Studio suite checks tempo and bar edits, navigation, MIDI, practice, WAV tails and undo. Its client tests redacted media, preview without mutation, transaction rollback and stale edits.
 - The loop check renders one frozen project 16 times at 48 kHz and 24 bits. Every WAV must have the same SHA-256 within the run. Inspect per-round time and memory after release for a sustained upward trend.
 
+For Stage string contacts, run `DEST="$(mktemp -d)" bash Tests/studio3.sh --strings`. Inspect the idle, attack, ringing and restored frames. The native Mac window receives synthetic contact IDs. On a touch device, repeat a stopped pitch with a second finger on guitar, bass and guqin, then lift both and try an open string. Sweep a harp in both directions, magnify it, rotate, and repeat with Reduce Motion. Check for stuck notes, duplicate attacks and unexpected edits. Test actual device latency separately.
+
 For extended testing, `bash Tests/stress.sh --soak` repeats the Canon workflow 40 times. It requires identical output bytes and checks that peak RSS growth from pass 10 to pass 40 stays below eight output buffers (about 71 MiB). This guard catches retention on the scale of one WAV per export while allowing allocator variation. Use `bash Tests/idea-bench.sh --output "$work/auditions" --iterations 5` to compare raw and loudness-matched proposal audio. On a Mac with Apple's Audio Units, run `bash Tests/render3.sh --apple-au` for the additional instrument and delay checks.
 
 ## Manual checks

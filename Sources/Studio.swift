@@ -177,6 +177,8 @@ final class Studio: ObservableObject {
   @Published var fret = 0
   @Published var shape = [0, 1, 0, 2, 3, -1]
   @Published var held = [Int: Note]()
+  let stageStrings = StageStrings3()
+  private var nextStringCue = 0
   @Published var practice: Practice3?
   var practiceTimer: Timer?
   // Reserve a block away from the computer-key offsets and live API IDs.
@@ -542,6 +544,7 @@ final class Studio: ObservableObject {
     voiceRequest = nil
     pausePractice(exit: true)
     releaseAll()
+    stageStrings.reset()
     track = t
     bar = b
     if !running { pos = Double(b * 16) }
@@ -616,6 +619,7 @@ final class Studio: ObservableObject {
     queue = song.events.filter { $0.end > first && $0.s < limit && !(recordMic && $0.t == 4) }
       .sorted { time($0) < time($1) }
     next = 0
+    nextStringCue = 0
     beat = first
     if record && !recordMic {
       for i in 1...4 { click(first - 4 * i) }
@@ -651,6 +655,16 @@ final class Studio: ObservableObject {
     while beat < limit && origin + sampleFrame(Double(beat) * song.step) <= now + 5072 {
       if metro { click(beat) }
       beat += 4
+    }
+    // The mixer schedules ahead. Wait for the actual playhead to cross a
+    // start before drawing it, and never replay stale attacks after a stall.
+    while nextStringCue < queue.count && time(queue[nextStringCue]) <= now {
+      let event = queue[nextStringCue]
+      nextStringCue += 1
+      if event.t == track && mode == 0 && !producing && song.audible(event.t)
+        && now - time(event) < 4410 {
+        stageStrings.play(event, at: CACurrentMediaTime() - Double(now - time(event)) / 44100)
+      }
     }
     while next < queue.count && time(queue[next]) <= now + 5072 {
       var e = queue[next]
@@ -704,6 +718,7 @@ final class Studio: ObservableObject {
     timer = nil
     releaseAll()
     audio.mix.clear()
+    stageStrings.reset()
     previewHall = false
     audio.mix.setRoom(song)
     audio.mix.setGuitar(song)
@@ -736,10 +751,12 @@ final class Studio: ObservableObject {
       if checkpoint { checkpointRecording() }
     }
   }
-  func hit(_ key: Int, _ n: Int, _ u: Double = 0.5, _ string: Int? = nil, _ fret: Int? = nil) {
+  func hit(_ key: Int, _ n: Int, _ u: Double = 0.5, _ string: Int? = nil, _ fret: Int? = nil,
+    contact: StringPick3? = nil) {
     guard track != 4, (low[track]...high[track]).contains(n) else { return }
     if practice != nil && (practice?.playback != nil || held[key] != nil) { return }
-    if held[key]?.n == n && held[key]?.string == string { return }
+    if let previous = held[key], previous.n == n && previous.string == string,
+      contact == nil || stageStrings.wire(for: previous.id) == contact?.wire { return }
     let stamp = mach_absolute_time()
     release(key)
     do {
@@ -751,17 +768,17 @@ final class Studio: ObservableObject {
     }
     let strength = track == 3 ? 1.22 - 1.25 * abs(u - 0.5) : 0.55 + 0.7 * u
     strike(key, n, clip(Int(Double(velocity) * strength), 1, 127), string, fret,
-      input: key < 0 ? .keyboard : .surface, at: stamp)
+      input: key < 0 ? .keyboard : .surface, at: stamp, contact: contact)
   }
   private func strike(_ key: Int, _ n: Int, _ strength: Int, _ string: Int?, _ fret: Int?,
-    input: Practice3.Input, at stamp: UInt64) {
+    input: Practice3.Input, at stamp: UInt64, contact: StringPick3? = nil) {
     if practice != nil {
       guard track == 0, !running, !rec, !exporting, practice?.playback == nil,
         held.keys.allSatisfy(sustainedMIDI.contains) else { return }
       practice?.play(n, input: input, at: stamp)
     }
     let x = Double(audio.mix.now - origin) / (44100 * song.step)
-    let lag = [1, 2, 6, 7].contains(track)
+    let lag = [1, 2, 6, 7, guqinIndex3].contains(track)
     let s =
       rec && x >= Double((queueStart) * 16) && x < Double(limit)
       ? clip(Int(lag ? floor(x) : x.rounded()), 0, limit - 1) : -1
@@ -770,14 +787,21 @@ final class Studio: ObservableObject {
       lag: lag && s >= 0 ? max(0, (x - Double(s)) * song.step) : 0, string: string, fret: fret)
     held[key] = e
     audio.mix.add(e, audio.mix.now, rate * 620, song, mic, Float(song.volume[track]))
+    stageStrings.play(e, pick: contact, live: true)
   }
   var queueStart = 0
   func release(_ key: Int) {
-    guard var e = held.removeValue(forKey: key) else { return }
+    guard let e = held.removeValue(forKey: key) else { return }
     // The hardware pedal already defers note-off. Do not add the touch Hold delay.
     let tail = practice != nil || Self.midiKeys.contains(key) ? 0
-      : (strum && track == 1 || [6, 7].contains(track)) ? 37485 : sustain ? rate * 3 : 0
+      : (strum && track == 1 || [6, 7].contains(track) || track == guqinIndex3
+          || stageStrings.brushed(e.id)) ? 37485 : sustain ? rate * 3 : 0
+    stageStrings.release(e.id, ringing: tail > 0)
     audio.mix.off(e.id, delay: tail)
+    finishRecording(e, tail: tail)
+  }
+  func finishRecording(_ note: Note, tail: Int) {
+    var e = note
     if rec && e.s >= 0 && song.events.count < 16384 {
       if e.t != 3 {
         e.d = clip(
