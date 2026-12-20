@@ -88,6 +88,8 @@ Inside a blueprint, **Test** plays the draft. Use the arrows to compare edits, t
 
 ## Undo and redo
 
+Release a control before undoing. The active editor owns the next undo. Stage, a lesson, a text field and the arrangement each have a separate history. Undo in a lesson also clears its current preview. Finish or dismiss a panel to return to the exercise.
+
 Add a track, then choose **Edit → Undo Add tracks** (⌘Z) and **Redo Add tracks** (⇧⌘Z). On touch screens use the two arrows or the overflow menu. In Studio an undo restores the music, selected track, playhead and loop. A take, an accepted arrangement, a script or a Strudel write is one edit. Redo restores the accepted result without running the script or recording again.
 
 History follows the active editor. Finish recording first. Each performance style, the current Studio session, a practice exercise, the open pedal graph and the Settings panel keep separate histories. Use Settings to undo a change to language, theme, tips, layout or WAV options. In Strudel use the draft arrows for draft operations and the system text commands for typing. Return to the arrangement to undo a write.
@@ -220,7 +222,7 @@ The [supported subset](Strudel.md) reads patterns as data. Use 1–64 cycles wit
 Choose **Record → Audio**. Choose **Mic** for a shotgun mic connected by USB or an interface, or **Guitar** for a pedal output. Pick the device and the input that actually carries the signal. For stereo pedals use **Multi-in → Stereo pair**. A pedal's sound is already in the incoming signal. To keep a clean guitar track too, route a separate physical split to another input and use **Separate mono**.
 
 1. Play one melody. Check peaks, stop and audition the WAV. Add it to the project. The first channel opens in **Audio**. On an existing audio track, select a clip and drag across the phrase.
-2. Choose **Transcribe**. Compare **Original** and **Notes**, up to 30 seconds each. Pale notes have less stable pitch. Change the preview instrument if desired. A disabled voice cannot cover the whole pitch range.
+2. Choose **Transcribe**. Tap a note or use the previous and next arrows. Compare **Original** and **Notes** from up to 350 ms before that note, for at most 30 seconds. Use **−** and **+** to correct a semitone. **Reset** restores that note and switches to piano if necessary. Pale notes have less stable pitch. Change the preview instrument if desired. A disabled voice cannot cover the whole pitch range.
 3. **Add track** creates an editable melody beside the recording. Solo the track to compare. Edit in Notes, undo in one step or export MIDI or MusicXML. The project retains the original WAV. Cancel to keep just the WAV.
 
 Detection runs locally on selections of at least 80 ms. The stronger stereo channel is analyzed. Use a solo between E1 and E7, with minimal distortion, echo or accompaniment. This mode estimates pitch, timing and velocity. It does not separate chords, infer fingerings or produce exact notation for every ornament. A sustained note may need joining. If no stable notes are found, select a shorter, clearer phrase.
@@ -234,6 +236,8 @@ Open **Record → Audio → Loopback** in Studio, or launch the separate **Bunla
 3. Choose **Record** on each bus you want to keep. For a headphone return choose a separate stereo output and turn on **Monitor**. A shared input and monitor device is refused to reduce feedback risk. Leave software monitoring off for live playing. It adds an 80 ms alignment buffer. Check any external routing for additional feedback paths.
 4. **Start** requests only the applicable permissions. Allow the microphone for physical inputs and Screen & System Audio Recording for apps. A macOS relaunch may be required. Only audio is retained. Monitor levels, gain, mute and pan while running. Stop to rewire. Undo and redo stay local to the patch. Saving or loading a named preset never starts capture.
 5. Choose **Stop**. Export the 48 kHz stereo WAV for each bus, or **Add to project** to insert all takes at the cursor in a single edit. Clear the takes before closing the standalone window. No recorded file is created for a monitor-only bus. The limit is eight buses, 128 connections and 96 MiB of audio per session, further limited by project room and the timeline.
+
+In **Quick mix → Sources · All connected buses**, drag one source to change both sides of a captured app or system feed on every bus. Each hardware input stays independent. Click the dB value to return to unity. A source mute leaves cable mutes and pan in place. A drag takes one undo step. Bunla Audio also has source controls in its menu bar panel.
 
 This Mac preview mixes a captured copy. It leaves the original application's playback and volume intact. It does not install a virtual audio device. On iPhone and iPad, use **Record → Audio** with the current input route. App capture and the standalone mixer are Mac-only.
 
