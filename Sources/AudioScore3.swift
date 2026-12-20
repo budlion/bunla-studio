@@ -1,5 +1,50 @@
 import AVFoundation
 
+/// Keep corrections local until the entire reviewed take is accepted.
+struct MelodyReview3 {
+  typealias Event = AudioTranscription3.Event
+  private let detected: [Event]
+  private(set) var events: [Event]
+  private(set) var index = 0
+
+  init(_ events: [Event] = []) {
+    self.detected = events
+    self.events = events
+  }
+
+  var current: Event? { events.indices.contains(index) ? events[index] : nil }
+  var corrected: Bool { current != nil && events[index] != detected[index] }
+
+  mutating func select(_ i: Int) {
+    if events.indices.contains(i) { index = i }
+  }
+
+  /// Resolve narrow notes and gaps by time since this is a single melodic line.
+  mutating func pick(at time: Double) {
+    guard time.isFinite, !events.isEmpty else { return }
+    func distance(_ e: Event) -> Double { max(0, e.start - time, time - e.end) }
+    index = events.indices.min { distance(events[$0]) < distance(events[$1]) } ?? 0
+  }
+
+  mutating func adjust(_ delta: Int, instrument: Int) {
+    guard let e = current, delta == 1 || delta == -1,
+      cn.indices.contains(instrument), instrument != 3, instrument != 4,
+      (low[instrument]...high[instrument]).contains(e.pitch + delta) else { return }
+    events[index] = Event(start: e.start, duration: e.duration, pitch: e.pitch + delta,
+      velocity: e.velocity, confidence: e.confidence)
+  }
+
+  mutating func reset() {
+    if corrected { events[index] = detected[index] }
+  }
+
+  /// Both players use the same short lead-in, even late in a long selection.
+  func window(length: Double) -> Range<Double> {
+    let start = min(length, max(0, (current?.start ?? 0) - 0.35))
+    return start..<min(start + 30, length)
+  }
+}
+
 /// A non-destructive selection on the source timeline. The clip offset belongs
 /// to the file, while the left edge belongs to the current project's clock.
 struct AudioSelection3: Identifiable {
@@ -106,8 +151,7 @@ struct AudioSelection3: Identifiable {
       part.notes.append(Tone3(pitch: e.pitch, start: start, duration: end - start, velocity: e.velocity))
     }
     score.parts.insert(part, at: desk.index + 1)
-    desk.install(try score.checked())
-    guard desk.score.parts.contains(where: { $0.id == part.id }) else { throw OpusError(desk.error) }
+    try desk.commit(.score(score, .recording))
     desk.focus = part.id
     desk.seek(part.notes[0].start)
     desk.tab = 0
@@ -115,14 +159,20 @@ struct AudioSelection3: Identifiable {
   }
 
   /// Bound the preview independently of the project length or plug-in graph.
-  func preview(_ events: [AudioTranscription3.Event], instrument: Int) throws -> Data {
-    let seconds = min(30, length)
+  func preview(_ review: MelodyReview3, instrument: Int) throws -> Data {
+    let window = review.window(length: length)
+    let seconds = window.upperBound - window.lowerBound
+    guard seconds > 0, cn.indices.contains(instrument), instrument != 3, instrument != 4
+    else { throw Failure.invalid }
     var preview = Opus()
     preview.bars = Array(repeating: Bar3(bpm: 60, endBPM: 60), count: Int(ceil(seconds / 4)))
     var part = Part3(name: "Melody", instrument: instrument)
-    for e in events where e.start < seconds - 0.001 {
-      part.notes.append(Tone3(pitch: e.pitch, start: e.start, duration: min(e.duration, seconds - e.start),
-        velocity: e.velocity))
+    for e in review.events {
+      let start = max(window.lowerBound, e.start)
+      let end = min(window.upperBound, e.end)
+      guard end - start >= 0.001 else { continue }
+      part.notes.append(Tone3(pitch: e.pitch, start: start - window.lowerBound,
+        duration: end - start, velocity: e.velocity))
     }
     guard !part.notes.isEmpty else {
       throw OpusError(tr("请从第一声附近开始选区。", "Start the selection closer to the first note."))
