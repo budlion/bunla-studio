@@ -50,10 +50,24 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, stderr=subprocess.PIPE)
 
 
+def dispatch_target(event, name, ref):
+    # A manual branch run can span many commits, including feature merges.
+    # Use the same range as the local merge gate. Tags and main retain HEAD^.
+    default = event.get("repository", {}).get("default_branch")
+    if (name == "workflow_dispatch" and default and ref.startswith("refs/heads/")
+            and ref != "refs/heads/" + default):
+        return "refs/remotes/origin/" + default
+    return None
+
+
 def base_revision():
     event_path = os.environ.get("GITHUB_EVENT_PATH")
     if event_path:
         event = json.loads(Path(event_path).read_text(encoding="utf-8"))
+        target = dispatch_target(event, os.getenv("GITHUB_EVENT_NAME"), os.getenv("GITHUB_REF", ""))
+        if target:
+            common = git("merge-base", "HEAD", revision(target)).decode().strip()
+            return common if common != revision("HEAD") else "HEAD^"
         for sha in (event.get("pull_request", {}).get("base", {}).get("sha"),
                     event.get("merge_group", {}).get("base_sha"), event.get("before")):
             if sha and re.fullmatch(r"[0-9a-f]{40,64}", sha) and sha.strip("0"):
@@ -98,6 +112,11 @@ def review(failures, exceptions):
 
 
 def self_test():
+    event = {"repository": {"default_branch": "main"}}
+    assert dispatch_target(event, "workflow_dispatch", "refs/heads/feature/guide") == "refs/remotes/origin/main"
+    assert dispatch_target(event, "workflow_dispatch", "refs/heads/main") is None
+    assert dispatch_target(event, "workflow_dispatch", "refs/tags/v1") is None
+    assert dispatch_target(event, "push", "refs/heads/feature/guide") is None
     swift = {"Sources/Rack.swift"}
     protocol = {"Sources/Bridge3.swift"}
     complete = GUIDES | {RELEASE, "Tests/RecoveryCheck.swift"}

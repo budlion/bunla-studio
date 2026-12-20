@@ -78,7 +78,7 @@ bash Tests/offline-kit.sh
 | Build verification, packaging or CI | Update this file or the [release process](docs/RELEASING.md). |
 | Documentation only | Review the links and translations. No app test is required by the path check. |
 
-The check compares committed paths through HEAD. A removed test or guide never counts as an update. On GitHub it reads the event base locally. With no event it uses the parent commit. A shallow history without a usable implicit base emits a warning. Passing an explicit base requires that commit to exist. The script never downloads history.
+The check compares committed paths through HEAD. A removed test or guide never counts as an update. On GitHub it reads the event base locally. Manual runs on a feature branch check every change since its common ancestor with the default branch, so a guide and its code may land in different commits. A branch already included in the default branch still checks its last commit. With no event it uses the parent commit. A shallow history without a usable implicit base emits a warning. Passing an explicit base requires that commit to exist. The script never downloads history.
 
 For an internal change where a rule is inapplicable, explain the reason in the pull request. A reviewer can reproduce a scoped exception with `--waive 'guides=Internal type rename with identical controls'`. Use one named rule per exception and record the result. An exception on a local run does not disable CI. Use `--help` for rule names. The script checks paths. Reviewers still verify the meaning, translation and test result.
 
