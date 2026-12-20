@@ -42,14 +42,8 @@ mkdir -p "$HOME/Library/Preferences" "$TMPDIR" "$scratch/tree"
 cp -R Bunla.xcodeproj Sources Art Config Icons.xcassets Tests Examples "$scratch/tree/"
 cd "$scratch/tree"
 
-# Keep screenshots and live logs for the exit trap. Retire only this run's
-# products after their last consumer. The Swift module cache is shared by
-# sequential macOS tests, never by different verification runs.
-mkdir "$scratch/swift-modules"
-for suite in modules render ideas editor recovery stage studio loop dsp; do
-  mkdir "$scratch/$suite"
-  ln -s "$scratch/swift-modules" "$scratch/$suite/cache"
-done
+# Keep diagnostics for the exit trap. Each compiler cache is private to
+# one suite because precompiled modules retain their absolute paths.
 retire() {
   local directory="$scratch/$1" item
   for item in "$directory"/*; do
@@ -112,6 +106,6 @@ retire loop
 echo "Checking polyphony, pedal chains and DSP stability"
 DEST="$scratch/dsp" bash Tests/stress.sh | tee "$scratch/dsp.json"
 retire dsp
-rm -rf -- "$scratch/swift-modules" "$scratch/build"
+rm -rf -- "$scratch/build"
 bash Tests/current-api.sh "$@"
 echo "All Bunla Studio checks passed."
