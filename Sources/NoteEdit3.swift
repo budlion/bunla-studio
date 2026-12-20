@@ -72,9 +72,18 @@ enum ScaleGuide3: Equatable {
   struct Page {
     let spans: [Span]
     let caption: String
+    let offscreen: Span?
 
-    init(_ spans: [Span] = []) {
+    func inspector(at onset: Double) -> String? {
+      if let span = spans.first(where: { $0.beats.contains(onset) }) { return span.title }
+      guard let offscreen, offscreen.beats.contains(onset) else { return nil }
+      let bar = offscreen.bar + 1
+      return tr("第 \(bar) 小节 · ", "Bar \(bar) · ") + offscreen.title
+    }
+
+    init(_ spans: [Span] = [], offscreen: Span? = nil) {
       self.spans = spans
+      self.offscreen = offscreen
       guard !spans.isEmpty else { caption = ""; return }
       if spans.count == 1 && spans[0].scale == nil {
         caption = tr("未设调号 · 可在「音阶」里手选主音", "No key signature · Choose a tonic in Scale")
@@ -96,8 +105,19 @@ enum ScaleGuide3: Equatable {
     let guide: ScaleGuide3
     let revision: UUID
     let page: Range<Double>
+    var selection: UUID?
     // A language change refreshes the cached caption even when the page stays put.
     let english = StudioLanguage.shared.english
+
+    // Paging keeps the selected note. Cache its own bar when the onset is outside the window.
+    func resolve(in clock: BeatClock3, onset: Double?) -> Page {
+      let visible = spans(in: clock)
+      guard let onset, !page.contains(onset) else { return Page(visible) }
+      let bar = clock.bar(onset)
+      let origin = Request(guide: guide, revision: revision,
+        page: clock.start(of: bar)..<clock.start(of: bar + 1))
+      return Page(visible, offscreen: origin.spans(in: clock).first)
+    }
 
     func spans(in clock: BeatClock3) -> [Span] {
       guard !page.isEmpty, !clock.bars.isEmpty else { return [] }
@@ -318,7 +338,7 @@ struct NoteEdit3: View {
 
   private var scaleRequest: ScaleGuide3.Request? {
     guard scaleGuide != .off, ScaleGuide3.available(t) else { return nil }
-    return ScaleGuide3.Request(guide: scaleGuide, revision: desk.revision, page: start..<end)
+    return ScaleGuide3.Request(guide: scaleGuide, revision: desk.revision, page: start..<end, selection: chosen)
   }
 
   var body: some View {
@@ -350,7 +370,7 @@ struct NoteEdit3: View {
       .onChange(of: start) { _, _ in if page == nil { focus() } }
       .onChange(of: scaleRequest, initial: true) { _, request in
         if request != nil || !reference.spans.isEmpty {
-          reference = ScaleGuide3.Page(request?.spans(in: clock) ?? [])
+          reference = request?.resolve(in: clock, onset: active?.start) ?? ScaleGuide3.Page()
         }
       }
       .onDisappear { stop() }
@@ -432,8 +452,8 @@ struct NoteEdit3: View {
       HStack(spacing: 6) {
         pad("", "trash", false, 30) { remove(n.id) }
         pad(label(n.pitch), "speaker.wave.2", true, 30) { sound(n) }
-        if let span = reference.spans.first(where: { $0.beats.contains(n.start) }) ?? reference.spans.first {
-          Text(span.title).font(.caption).foregroundStyle(skin.accent)
+        if let title = reference.inspector(at: n.start) {
+          Text(title).font(.caption).foregroundStyle(skin.accent)
         }
         pair(tr("移调", "Pitch")) { j in
           var a = n

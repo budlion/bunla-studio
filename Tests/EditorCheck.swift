@@ -134,6 +134,13 @@ import SwiftUI
       across[1].scale?.tonic == 10 && read(.follow, 4..<5.5).count == 1 &&
       read(.follow, 5.5..<7).first?.scale == across[1].scale,
       "Pinned pages inherit across 3/8, split exactly at a modulation and merge repeated declarations")
+    let pinned = ScaleGuide3.Request(guide: .follow, revision: desk.revision, page: 5.5..<9.5)
+    let selected = pinned.resolve(in: clock, onset: 2)
+    try check(selected.spans.first?.scale?.name == "B♭" && selected.offscreen?.bar == 1 &&
+      selected.inspector(at: 2)?.hasSuffix(opening[1].title) == true &&
+      selected.inspector(at: 5.5) == across[1].title && selected.inspector(at: 0) == nil &&
+      pinned.resolve(in: clock, onset: 0).inspector(at: 0)?.hasSuffix(opening[0].title) == true,
+      "An offscreen selection keeps the key at its onset, including an undeclared key")
     for fifths in -7...7 {
       let major = ScaleGuide3.Scale(KeySignature3(fifths: fifths, mode: "major"))
       let minor = ScaleGuide3.Scale(KeySignature3(fifths: fifths, mode: "minor"))
