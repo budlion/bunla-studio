@@ -126,7 +126,51 @@ enum LoopMixerCheck3 {
     push(monitorOnly, app, 0, block)
     let noFiles = try monitorOnly.close()
     try check(noFiles.isEmpty, "monitor-only session needs no recording budget")
+    try sourceMix(check)
     try stress(check)
+  }
+
+  private static func sourceMix(_ check: (Bool, String) throws -> Void) throws {
+    let clock = Clock()
+    let a = LoopBus3(name: "Main"), b = LoopBus3(name: "Stem")
+    let l = LoopSource3.application("test.piano", 0)
+    let r = LoopSource3.application("test.piano", 1)
+    var graph = LoopGraph3(buses: [a, b], cables: [
+      LoopCable3(source: l, bus: a.id, pan: -1),
+      LoopCable3(source: r, bus: a.id, pan: 1),
+      LoopCable3(source: l, bus: b.id, gainDB: -6.020599913, pan: -1),
+      LoopCable3(source: r, bus: b.id, pan: 1, muted: true),
+      LoopCable3(source: .input(2), bus: b.id, pan: 1),
+    ])
+    let mix = try LoopMixer3(graph: graph, seconds: 1, bytes: 400000, clock: { clock.now() })
+    mix.begin(at: stamp(0))
+    for pass in 0..<4 {
+      switch pass {
+      case 1: graph.setMix(LoopSourceMix3(gainDB: -6.020599913), for: l)
+      case 2: graph.setMix(LoopSourceMix3(muted: true), for: r)
+      case 3: graph.setMix(LoopSourceMix3(), for: l)
+      default: break
+      }
+      mix.update(graph)
+      push(mix, l, pass * 1200, [Float](repeating: 0.5, count: 1200))
+      push(mix, r, pass * 1200, [Float](repeating: -0.25, count: 1200))
+      push(mix, .input(2), pass * 1200, [Float](repeating: 0.125, count: 1200))
+    }
+    clock.frame = 4800
+    let stems = try mix.close()
+    guard stems.count == 2 else { throw Failure.invalid }
+    let expected: [Float] = [0.5, 0.25, 0, 0.5]
+    for (pass, signal) in expected.enumerated() {
+      let frame = pass * 1200 + 640
+      try check(abs(value(stems[0].wav, frame, 0) - signal) < 0.0001
+        && abs(value(stems[0].wav, frame, 1) + signal / 2) < 0.0001
+        && abs(value(stems[1].wav, frame, 0) - signal / 2) < 0.0001
+        && abs(value(stems[1].wav, frame, 1) - 0.125) < 0.0001,
+        "Source pass \(pass) affects all buses, preserves trims and isolates the other input")
+    }
+    graph.setMix(LoopSourceMix3(muted: true), for: .system(1))
+    try check(graph.mix(for: .system(0)).muted && !graph.mix(for: .input(0)).muted
+      && !graph.mix(for: l).muted, "System stereo mute is isolated from apps and hardware")
   }
 
   /// Sixteen input channels feeding all eight buses. Cross the circular

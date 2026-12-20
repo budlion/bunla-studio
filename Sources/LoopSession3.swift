@@ -62,12 +62,14 @@ extension Desk3 {
   var graph: LoopGraph3 { edits.patch.graph }
   var locked: Bool { phase != .idle }
   var live: Bool { phase == .running }
-  var readyToEdit: Bool { ownsWorkspace && !locked && takes.isEmpty }
-  var canMix: Bool { ownsWorkspace && (live || readyToEdit) }
+  var protectsTake: Bool { locked || !takes.isEmpty }
+  var readyToEdit: Bool { ownsWorkspace && !closing && !protectsTake }
+  var canMix: Bool { ownsWorkspace && !closing && (live || readyToEdit) }
   var target: EditTarget3 {
     EditTarget3(undoTitle: tr("撤销路由调整", "Undo routing edit"),
       redoTitle: tr("重做路由调整", "Redo routing edit"),
-      canUndo: canMix && edits.canUndo, canRedo: canMix && edits.canRedo,
+      canUndo: canMix && edits.canStep(false, live: live),
+      canRedo: canMix && edits.canStep(true, live: live),
       step: { [weak self] in self?.history($0) })
   }
   init() {}
@@ -164,6 +166,21 @@ extension Desk3 {
       return (apps.first(where: { $0.id == id })?.name ?? id) + (c == 0 ? " · L" : " · R")
     }
   }
+  func sourceTitle(_ source: LoopSource3) -> String {
+    switch source {
+    case .input: return label(source)
+    case .system: return tr("系统声音", "System audio")
+    case .application(let id, _): return apps.first(where: { $0.id == id })?.name ?? id
+    }
+  }
+  func editSource(_ source: LoopSource3, _ change: (inout LoopSourceMix3) -> Void) {
+    guard canMix, graph.cables.contains(where: { $0.source.mixKey == source.mixKey }) else { return }
+    edit { patch in
+      var mix = patch.graph.mix(for: source)
+      change(&mix)
+      patch.graph.setMix(mix, for: source)
+    }
+  }
   func edit(_ change: (inout LoopPatch3) -> Void) {
     guard canMix else { return }
     var next = edits.patch
@@ -175,7 +192,10 @@ extension Desk3 {
     message = ""
     mixer?.update(graph)
   }
-  func drag(_ active: Bool) { edits.drag(active) }
+  func drag(_ active: Bool) {
+    guard !active || canMix else { return }
+    edits.drag(active)
+  }
   func history(_ forward: Bool) {
     guard canMix else { return }
     do { try edits.step(forward, live: live); changed() } catch { message = error.localizedDescription }
@@ -207,6 +227,7 @@ extension Desk3 {
   }
   func start(_ desk: Desk3?) {
     guard readyToEdit else { return }
+    drag(false)
     do {
       let patch = edits.patch
       if !patch.apps.isEmpty { listApps() }
@@ -280,6 +301,7 @@ extension Desk3 {
   func stop(_ reason: String = "") {
     guard phase == .running || phase == .starting else { return }
     let wasRunning = live
+    drag(false)
     mixer?.stopReceiving()
     phase = .stopping
     polling?.cancel()
@@ -308,6 +330,8 @@ extension Desk3 {
   }
   func close() {
     closing = true
+    scan = UUID()
+    drag(false)
     if locked { stop(); return }
     workspace = nil
     ownsWorkspace = false

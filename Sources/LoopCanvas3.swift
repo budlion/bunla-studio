@@ -157,7 +157,8 @@
             guard let path = layout.path(cable),
               let i = layout.left.firstIndex(of: .source(cable.source)) else { continue }
             let active = cable.id == selected
-            let mute = cable.muted || graph.buses.contains { $0.id == cable.bus && $0.muted }
+            let mute = graph.mix(for: cable.source).muted || cable.muted
+              || graph.buses.contains { $0.id == cable.bus && $0.muted }
             let color = active ? skin.accent : skin.track(i)
             c.stroke(path, with: .color(skin.base.opacity(0.84)), lineWidth: active ? 7 : 5)
             c.stroke(path, with: .color(color.opacity(mute ? 0.62 : 1)),

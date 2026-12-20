@@ -130,12 +130,15 @@ final class LoopMixer3: @unchecked Sendable {
   private var received = false
 
   private static func gains(_ graph: LoopGraph3) -> [Stereo]? {
-    guard graph.buses.allSatisfy({ (-60...12).contains($0.gainDB) }) else { return nil }
+    guard graph.validSourceMix,
+      graph.buses.allSatisfy({ (-60...12).contains($0.gainDB) }) else { return nil }
     var gains = [Stereo]()
     for cable in graph.cables {
       guard let bus = graph.buses.first(where: { $0.id == cable.bus }),
         (-60...12).contains(cable.gainDB), (-1...1).contains(cable.pan) else { return nil }
-      let scale = bus.muted || cable.muted ? 0 : pow(10, (bus.gainDB + cable.gainDB) / 20)
+      let source = graph.mix(for: cable.source)
+      let scale = source.muted || bus.muted || cable.muted
+        ? 0 : pow(10, (source.gainDB + bus.gainDB + cable.gainDB) / 20)
       let angle = (cable.pan + 1) * .pi / 4
       gains.append(Stereo(cable.pan == 1 ? 0 : Float(scale * cos(angle)), Float(scale * sin(angle))))
     }

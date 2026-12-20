@@ -45,6 +45,7 @@ struct LoopWorkspace3: View {
     .background(skin.panel).tint(skin.accent).preferredColorScheme(skin.scheme)
     .focusedSceneValue(\.graphEdits3, session.target)
     .onAppear { if !session.ownsWorkspace { session.open() } }
+    .onChange(of: quick) { _, _ in session.drag(false) }
     .onDisappear { session.close() }
     .interactiveDismissDisabled(session.locked || !session.takes.isEmpty)
     .alert(tr("保存接线", "Save patch"), isPresented: $save) {
@@ -194,6 +195,16 @@ struct LoopWorkspace3: View {
       LazyVStack(alignment: .leading, spacing: 8) {
         if session.graph.cables.isEmpty {
           Text(tr("通过上方按钮添加音源。", "Add a source above to mix it.")).padding()
+        } else {
+          Text(tr("音源 · 所有已连接总线", "Sources · All connected buses")).font(.headline)
+          Text(tr("应用的左右声道联动。只改变 Bunla 的录音和监听，不改变其他应用的播放音量。",
+            "App channels move together. Only Bunla recording and monitoring change. App playback stays the same."))
+            .font(.caption).foregroundStyle(.secondary)
+          ForEach(session.graph.connectedSources, id: \.self) { source in
+            LoopSourceStrip3(session: session, source: source, compact: false)
+              .padding(8).background(skin.surface, in: RoundedRectangle(cornerRadius: skin.radius))
+          }
+          Text(tr("单条连线 · 增益与声像", "Connections · Gain and pan")).font(.headline).padding(.top, 6)
         }
         ForEach(session.graph.cables) { cable in
           cableRow(cable).padding(8).background(skin.surface, in: RoundedRectangle(cornerRadius: skin.radius))
@@ -209,6 +220,11 @@ struct LoopWorkspace3: View {
     }
     let destination = session.graph.buses.first { $0.id == cable.bus }?.name ?? ""
     return HStack(spacing: 8) {
+      if session.graph.mix(for: cable.source).muted {
+        Image(systemName: "speaker.slash.fill").foregroundStyle(skin.accent)
+          .help(tr("音源已静音。在快速混音中取消静音。", "Source muted. Unmute it in Quick mix."))
+          .accessibilityLabel(tr("音源已静音", "Source muted"))
+      }
       Text(session.label(cable.source) + " → " + destination).font(.callout.bold()).lineLimit(1)
         .truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
       pad("", cable.muted ? "speaker.slash.fill" : "speaker.wave.2", cable.muted, 28) {
@@ -304,6 +320,49 @@ struct LoopWorkspace3: View {
     if patch.wholeSystem { return action + tr(" · 包括全系统声音、通知和通话。", " · All system audio, including alerts and calls.") }
     if patch.monitored { return action + tr(" · 用耳机监听，约 80 毫秒缓冲。", " · Use headphones. Approx. 80 ms monitor buffer.") }
     return action + tr(" · 只调整本软件内的混音。", " · Levels affect the Bunla Studio mix only.")
+  }
+}
+
+/// Source trim precedes every cable. Cable trims, pan and individual mutes remain independent.
+struct LoopSourceStrip3: View {
+  @ObservedObject var session: LoopSession3
+  let source: LoopSource3
+  let compact: Bool
+
+  private var destinations: String {
+    let links = session.graph.cables.filter { $0.source.mixKey == source.mixKey }
+    let ids = Set(links.map(\.bus))
+    let names = session.graph.buses.filter { ids.contains($0.id) }.map(\.name)
+    let stereo = source.inputIndex == nil && Set(links.map(\.source)).count == 2
+    return (stereo ? "L + R  →  " : "→  ") + names.joined(separator: ", ")
+  }
+
+  var body: some View {
+    let mix = session.graph.mix(for: source)
+    let name = session.sourceTitle(source)
+    let routes = destinations
+    let mute = mix.muted ? tr("取消音源静音", "Unmute source") : tr("音源静音", "Mute source")
+    let level = String(format: "%+.1f dB", mix.gainDB)
+    HStack(spacing: 8) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(name).font(.callout.bold()).lineLimit(1).truncationMode(.middle)
+        Text(routes).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+      }.frame(maxWidth: .infinity, alignment: .leading).help(name + " " + routes)
+      Slider(value: Binding(
+        get: { session.graph.mix(for: source).gainDB },
+        set: { value in session.editSource(source) { $0.gainDB = value } }
+      ), in: -60...12, onEditingChanged: session.drag)
+        .frame(width: compact ? 88 : 184)
+        .accessibilityLabel(name + " · " + tr("所有总线的音源增益", "Source gain on all buses"))
+        .accessibilityValue(level)
+      Button(level) { session.editSource(source) { $0.gainDB = 0 } }
+        .buttonStyle(.plain).font(.callout.monospacedDigit()).frame(width: 69)
+        .help(tr("重置音源增益至 0 dB", "Reset source gain to 0 dB"))
+        .accessibilityLabel(name + " · " + tr("重置音源增益", "Reset source gain"))
+      pad("", mix.muted ? "speaker.slash.fill" : "speaker.wave.2", mix.muted, 28) {
+        session.editSource(source) { $0.muted.toggle() }
+      }.help(mute).accessibilityLabel(name + " · " + mute)
+    }.disabled(!session.canMix)
   }
 }
 #endif
