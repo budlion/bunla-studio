@@ -4,6 +4,9 @@
 
 ### Studio 3.2 development preview
 
+- The clock displays rendering progress without moving the project title or transport controls. The Instruments button has a larger touch target.
+- 渲染进度在时间窗内显示，工程标题和播放控件不再随百分比移位。扩大了乐器演奏按钮的触控区域。
+
 - On Mac, All tools, Learning center, Loop, Project versions and JavaScript open inside Studio. Drag handles respond to contact. Undo and Redo signal a successful edit, including a keyboard command. The Strudel side panels move independently of the text view.
 - Mac 上的全部工具、学习中心、循环、版本库与 JavaScript 编辑器在制作台内展开。按住推子和旋钮会得到反馈，撤销和重做成功时对应箭头会响应快捷键。Strudel 侧栏独立过渡，避免反复改变代码区宽度。
 

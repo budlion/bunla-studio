@@ -12,6 +12,7 @@ enum Sheet3: String, Identifiable {
 @Observable private final class DeskPresentation3 {
   var tab = 0
   var sheet: Sheet3?
+  var progress: Double?
 }
 
 final class Desk3: ObservableObject {
@@ -41,7 +42,11 @@ final class Desk3: ObservableObject {
   }
   @Published var hint = "选择音轨与位置，双击轨名可重命名"
   @Published var error = ""
-  @Published var progress: Double?
+  // Offline rendering redraws its readout, not the entire arrangement.
+  var progress: Double? {
+    get { presentation.progress }
+    set { if newValue != presentation.progress { presentation.progress = newValue } }
+  }
   @Published var playing = false
   @Published var output = ExportFile3()
   @Published var saving = false
@@ -276,7 +281,7 @@ final class Desk3: ObservableObject {
       guard let self, token == self.generation else { return }
       if let q {
         self.at = q
-        self.hint = "播放中"
+        if self.hint != "播放中" { self.hint = "播放中" }
       } else {
         self.playing = false
         self.hint = e ?? "播放结束"

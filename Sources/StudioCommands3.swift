@@ -42,8 +42,8 @@ extension StudioView3 {
               )
             ).font(.caption).monospacedDigit().foregroundStyle(skin.muted).lineLimit(1)
               .minimumScaleFactor(0.45).allowsTightening(true)
-          }
-        }.buttonStyle(StudioPress3()).frame(maxWidth: centered ? 305 : nil, alignment: .leading)
+          }.clipped().contentShape(Rectangle())
+        }.buttonStyle(StudioPress3()).measureTransport3("title").frame(maxWidth: centered ? 305 : nil, alignment: .leading)
         Spacer(minLength: 0)
         if !small {
           if let toolbarWidth { toolbar(width: toolbarWidth).frame(width: toolbarWidth) }
@@ -52,7 +52,7 @@ extension StudioView3 {
         if !small { directoryButton(compact: false) }
         project(compact: compact)
         if !compact { exports(compact: false) }
-        playInstruments(compact)
+        playInstruments(compact).measureTransport3("instruments")
       }
       if small {
         HStack(spacing: 5) {
@@ -66,33 +66,21 @@ extension StudioView3 {
   }
   func playInstruments(_ compact: Bool) -> some View {
     let title = s.l("乐器演奏", "Play instruments")
-    return pad(compact ? s.l("乐器", "Instruments") : title, "pianokeys", true, 33) {
+    return Button {
       perform(.tool(.instruments))
-    }.accessibilityLabel(title).help(title).accessibilityIdentifier("studio.instruments")
+    } label: {
+      face(compact ? s.l("乐器", "Instruments") : title, "pianokeys", true, 33)
+        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+    }.buttonStyle(StudioPress3())
+      .accessibilityLabel(title).accessibilityIdentifier("studio.instruments").help(title)
   }
   func clockText(_ sec: Double) -> String {
     String(format: "%02d:%02d", Int(sec) / 60, Int(sec) % 60)
   }
   func transport(compact: Bool) -> some View {
     HStack(spacing: 5) {
-      let b = d.score.bars[d.bar]
-      let elapsed = clockText(d.score.clock.seconds(d.at))
-      ViewThatFits(in: .horizontal) {
-        Text(String(format: "%03d  ·  %@   %d/%d", d.bar + 1, elapsed, b.n, b.d)).lcd(14)
-          .fixedSize()
-        Text(elapsed).lcd(14).lineLimit(1).minimumScaleFactor(0.65)
-      }
-      pad("", "backward.end.fill", false, 33) { d.seek(0) }
-        .accessibilityLabel(s.l("回到开头", "Rewind"))
-      pad(
-        !compact && d.progress != nil ? "\(Int((d.progress ?? 0)*100))%" : "",
-        d.playing || d.progress != nil ? "stop.fill" : "play.fill", true, 34
-      ) {
-        if d.playing || d.progress != nil { d.stop() } else { d.bounce("play") }
-      }.keyboardShortcut(.space, modifiers: [])
-        .accessibilityLabel(d.playing || d.progress != nil ? s.l("停止", "Stop") : s.l("播放", "Play"))
-        .accessibilityValue(d.progress.map { "\(Int($0 * 100))%" } ?? "")
-      pad(compact ? "" : s.l("录音", "Record"), "record.circle", false, 33) { perform(.tool(.record)) }
+      PlaybackReadout3(d: d, elapsed: clockText(d.score.clock.seconds(d.at)), english: s.enMode)
+      pad(compact ? "" : s.l("录音", "Record"), "record.circle", false, 33) { perform(.tool(.record)) }.measureTransport3("record")
         .accessibilityLabel(s.l("录音", "Record"))
     }
   }
@@ -229,5 +217,57 @@ extension StudioView3 {
           .accessibilityLabel(s.l("音轨操作", "Track actions"))
       }
     }.padding(.horizontal, 2).frame(minHeight: 35)
+  }
+}
+
+#if BANDROOM_TESTING
+@MainActor enum TransportProbe3 {
+  static var report: ((String, CGRect) -> Void)?
+  static var readout: ((String) -> Void)?
+}
+#endif
+extension View {
+  @ViewBuilder func measureTransport3(_ name: String) -> some View {
+    #if BANDROOM_TESTING
+      onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+        TransportProbe3.report?(name, $0)
+      }
+    #else
+      self
+    #endif
+  }
+}
+
+/// A render percentage and an elapsed time share one slot. Neither the
+/// number of digits nor a meter change can select a different header layout.
+private struct PlaybackReadout3: View {
+  @ObservedObject var d: Desk3
+  let elapsed: String
+  let english: Bool
+
+  var body: some View {
+    let bar = d.score.bars[d.bar]
+    let progress = d.progress.map { "\(Int($0 * 100))%" }
+    let active = d.playing || progress != nil
+    let time = ClockCell3(template: "00:00", value: progress ?? elapsed)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 9) {
+        ClockCell3(template: "000", value: String(format: "%03d", d.bar + 1))
+        Text("·").accessibilityHidden(true)
+        time
+        ClockCell3(template: "00/00", value: "\(bar.n)/\(bar.d)")
+      }.fixedSize()
+      time
+    }.lcd(14).measureTransport3("clock")
+      #if BANDROOM_TESTING
+        .onChange(of: progress ?? elapsed, initial: true) { _, text in TransportProbe3.readout?(text) }
+      #endif
+    pad("", "backward.end.fill", false, 33) { d.seek(0) }
+      .measureTransport3("rewind").accessibilityLabel(english ? "Rewind" : "回到开头")
+    pad("", active ? "stop.fill" : "play.fill", true, 34) {
+      if d.playing || d.progress != nil { d.stop() } else { d.bounce("play") }
+    }.measureTransport3("play").keyboardShortcut(.space, modifiers: [])
+      .accessibilityLabel(active ? (english ? "Stop" : "停止") : (english ? "Play" : "播放"))
+      .accessibilityValue(progress ?? "")
   }
 }

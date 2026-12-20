@@ -93,6 +93,8 @@ Keep up to 40 steps in memory per history. A new edit after undo clears that his
 
 ## Motion and direct control
 
+On first playback the clock shows rendering progress, then the elapsed time in the same space. Press Space on Mac or tap Stop to cancel. The Stage count-in uses the same width as the beat counter.
+
 The tools palette opens in place. Press **⇧⌘J** to move between the arrangement and Strudel. The editor keeps your draft and caret when you hide the file browser or inspector. In the pedal graph, grab the canvas during a zoom to take control immediately. Keys, faders, recording and the playhead follow your input and the audio clock.
 
 On Mac, **Learning center**, **Loop**, **Project versions** and the **JavaScript editor** open over your arrangement. Press Escape or use the close or cancel button to return. The learning center keeps its own practice score. Recording and file dialogs still use system sheets. On iPad, use the close button on the sheet.

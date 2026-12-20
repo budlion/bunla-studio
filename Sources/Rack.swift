@@ -320,6 +320,10 @@ private struct PanelButtonFace: View {
   let on: Bool
   let h: CGFloat
 
+  private var transportIcon: Bool {
+    text.isEmpty && (icon == "play.fill" || icon == "stop.fill" || icon == "pause.fill")
+  }
+
   private var surface: LinearGradient {
     if skin == .celadon {
       return gradient(on ? [0xc4f6e3, 0x81d7c3] : [0x355c65, 0x24434d])
@@ -335,6 +339,7 @@ private struct PanelButtonFace: View {
       HStack(spacing: 5) {
         if !icon.isEmpty {
           Image(systemName: icon)
+            .frame(width: transportIcon ? 15 : nil, height: transportIcon ? 16 : nil)
             .contentTransition(reduced ? .identity : .symbolEffect(.replace))
             .motion3(icon)
         }
@@ -358,6 +363,7 @@ private struct PanelButtonFace: View {
       HStack(spacing: 5) {
         if !icon.isEmpty {
           Image(systemName: icon)
+            .frame(width: transportIcon ? 15 : nil, height: transportIcon ? 16 : nil)
             .contentTransition(reduced ? .identity : .symbolEffect(.replace))
             .motion3(icon)
         }
@@ -506,6 +512,17 @@ private struct SkinCabinet: View {
         .shadow(color: skin.isLight ? skin.outline.opacity(0.18) : skin.base, radius: 1, y: 2)
         .allowsHitTesting(false)
     }
+  }
+}
+
+/// Only the template participates in layout. Keep the live value available to VoiceOver.
+struct ClockCell3: View {
+  let template: String
+  let value: String
+  var body: some View {
+    Text(template).hidden().accessibilityHidden(true)
+      .overlay { Text(value).lineLimit(1).minimumScaleFactor(0.72).contentTransition(.identity) }
+      .accessibilityElement(children: .ignore).accessibilityLabel(value)
   }
 }
 
@@ -1305,7 +1322,7 @@ struct Rack: View {
       if s.full && size < 44 { historyButtons }
       if showClock {
         let p = max(0, Int(s.pos))
-        Text(
+        ClockCell3(template: "00.0.0", value:
           s.rec && s.pos < Double(s.queueStart * 16)
             ? "− \(Int(ceil((Double(s.queueStart*16)-s.pos)/4)))"
             : String(format: "%02d.%d.%d", p / 16 + 1, p % 16 / 4 + 1, p % 4 + 1)

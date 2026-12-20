@@ -59,7 +59,10 @@ final class StageLifecycle: XCTestCase {
       // A separate existence query can spend the entire recording waiting
       // for XCTest to see a stationary playhead on a busy Simulator.
       let ready = XCTNSPredicateExpectation(
-        predicate: NSPredicate(format: "exists == true AND hittable == true"), object: control)
+        predicate: NSPredicate { item, _ in
+          guard let element = item as? XCUIElement else { return false }
+          return element.exists && element.isHittable
+        }, object: control)
       XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 35), .completed, identifier)
       return control
     }
@@ -70,7 +73,9 @@ final class StageLifecycle: XCTestCase {
       picture.lifetime = .keepAlways
       add(picture)
     }
-    action("studio.instruments").tap()
+    let instruments = action("studio.instruments")
+    XCTAssertGreaterThanOrEqual(instruments.frame.height, 44)
+    instruments.tap()
     snapshot("Stage portrait")
     action("stage.record").tap()
     _ = action("stage.stop-recording")
