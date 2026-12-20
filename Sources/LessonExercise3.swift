@@ -19,6 +19,10 @@ struct LessonExercise3: View {
   @State private var gain: Double?
   private var lesson: Lesson3 { attempt.lesson }
   private var passed: Bool { assessment.passed }
+  private var ownsHistory: Bool { lesson != .listen && !panel && !d.modal }
+  private var commands: EditTarget3 {
+    .score(d, active: { ownsHistory }, beforeStep: { session.reset() })
+  }
 
   init(attempt: LessonAttempt3, device: String, completed: @escaping () -> Void,
     retry: @escaping () -> Void, advance: @escaping () -> Void, allDone: Bool) {
@@ -91,7 +95,7 @@ struct LessonExercise3: View {
         }
       }.frame(minHeight: 42)
     }
-    .focusedSceneValue(\.musicEdits3, d.modal ? nil : .score(d))
+    .focusedSceneValue(\.musicEdits3, ownsHistory ? commands : nil)
     .onChange(of: d.revision) { _, _ in before.stop(); assess() }
     .onChange(of: d.focus) { _, _ in assess() }
     .onChange(of: d.at) { _, _ in if lesson == .listen { assess() } }
@@ -151,15 +155,14 @@ struct LessonExercise3: View {
       }
       Spacer()
       if lesson != .listen {
+        let target = commands
         pad(lesson == .undo ? tr("撤销", "Undo") : "", "arrow.uturn.backward", false, 40) {
-          session.reset()
-          d.history(false)
-        }.disabled(!d.canUndo).accessibilityLabel(d.undoTitle)
-        if d.canRedo {
+          target.step(false)
+        }.disabled(!target.canUndo).accessibilityLabel(target.undoTitle)
+        if target.canRedo {
           pad("", "arrow.uturn.forward", false, 40) {
-            session.reset()
-            d.history(true)
-          }.accessibilityLabel(d.redoTitle)
+            target.step(true)
+          }.accessibilityLabel(target.redoTitle)
         }
       }
     }

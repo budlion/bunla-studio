@@ -56,6 +56,16 @@ import QuartzCore
       #if PANEL_MOTION_CHECK
         await PanelMotionCheck.run(studio, window: window)
       #endif
+      studio.enMode = false
+      await settle(500)
+      guard let chinese = NSApp.mainMenu?.items.first(where: { $0.title == "制作台" })?.submenu else { exit(16) }
+      refresh(chinese)
+      require(chinese.items.contains { $0.title == "全部工具…" && $0.keyEquivalent == "k" && $0.isEnabled }
+        && chinese.items.contains { $0.title == "编辑器" }
+        && chinese.items.contains { $0.title == "进阶工具" },
+        "Studio menu changes to Chinese without losing shortcuts")
+      studio.enMode = true
+      await settle(500)
       guard let menu = NSApp.mainMenu, let desk = studio.desk, let view = window.contentView,
         let tools = menu.items.first(where: { $0.title == "Studio" })?.submenu
       else { exit(3) }
@@ -165,11 +175,27 @@ import QuartzCore
         tools.items.first(where: { $0.keyEquivalent == "k" })?.isEnabled == false,
         "IDE protects the arrangement")
       guard let code = editor(view) else { exit(6) }
+      @MainActor func historyKey(_ forward: Bool) async {
+        guard let editMenu = menu.items.first(where: { $0.title == "Edit" || $0.title == "编辑" })?.submenu else { exit(12) }
+        refresh(editMenu)
+        // Derive characters and shifted characters from the current key layout.
+        // Hand-built events can claim a shortcut while invoking the wrong item.
+        let key = CGEvent(keyboardEventSource: nil, virtualKey: 6, keyDown: true)!
+        key.flags = forward ? [.maskCommand,.maskShift] : .maskCommand
+        let event = NSEvent(cgEvent: key)!
+        require(menu.performKeyEquivalent(with: event), forward ? "Native redo command" : "Native undo command")
+        await settle(380)
+      }
       window.makeFirstResponder(code)
+      let originalText = code.string
       code.insertText("// switching\n", replacementRange: NSRange(location: 0, length: 0))
       await settle(250)
       let text = code.string
       require(text.hasPrefix("// switching"), "Native edit")
+      await historyKey(false)
+      require(code.string == originalText && desk.revision == revision, "Undo edits only the focused Strudel text")
+      await historyKey(true)
+      require(code.string == text && desk.revision == revision, "Redo edits only the focused Strudel text")
       let probe = FrameProbe3()
       probe.start(view)
       for round in 1...20 {
@@ -190,17 +216,6 @@ import QuartzCore
       await toggle()
       require(window.frame == before, "Return restores window")
       require(desk.sheet == nil && desk.score == score && desk.revision == revision, "No edit or extra track")
-      @MainActor func historyKey(_ forward: Bool) async {
-        guard let editMenu = menu.items.first(where: { $0.title == "Edit" || $0.title == "编辑" })?.submenu else { exit(12) }
-        refresh(editMenu)
-        // Derive characters and shifted characters from the current key layout.
-        // Hand-built events can claim a shortcut while invoking the wrong item.
-        let key = CGEvent(keyboardEventSource: nil, virtualKey: 6, keyDown: true)!
-        key.flags = forward ? [.maskCommand,.maskShift] : .maskCommand
-        let event = NSEvent(cgEvent: key)!
-        require(menu.performKeyEquivalent(with: event), forward ? "Native redo command" : "Native undo command")
-        await settle(380)
-      }
       desk.add(0)
       let withTrack = desk.score
       await settle(450)
@@ -231,6 +246,15 @@ import QuartzCore
       tools.performActionForItem(at: instruments)
       await settle(650)
       require(!studio.producing, "Instruments enters performance")
+      let tempo = studio.song.bpm, control = desk.controlRevision
+      let changedTempo = tempo == 120 ? 121 : 120
+      studio.setStageTempo(changedTempo)
+      await settle(400)
+      await historyKey(false)
+      require(studio.song.bpm == tempo && desk.controlRevision == control, "Stage undo keeps the arrangement intact")
+      await historyKey(true)
+      require(studio.song.bpm == changedTempo && desk.controlRevision == control, "Stage redo keeps the arrangement intact")
+      await historyKey(false)
       prefs.set(StudioSkin.sky.rawValue, forKey: StudioSkin.key)
       await settle(500)
       checkTitle(.sky, "on Stage")
