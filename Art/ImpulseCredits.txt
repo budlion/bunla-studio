@@ -16,7 +16,7 @@ https://creativecommons.org/licenses/by/4.0/
 测量时厅内电子声学增强系统开启。此文件体现该设置下的真实房间响应。
 Afterglow 项目选取开放式阵列的第 4、3 号麦克风分别作为左右声道，
 从直达声到达前 5 毫秒处截取，结尾淡出 0.5 秒，并按峰值归一化。
-Bandroom 将这一立体声版本改名为 SpaceIR.wav，未再次改动采样数据。
+Bunla Studio 将这一立体声版本改名为 SpaceIR.wav，未再次改动采样数据。
 
 Stereo adaptation by Leonxlnx / Afterglow
 https://github.com/Leonxlnx/afterglow/tree/main/music/ir

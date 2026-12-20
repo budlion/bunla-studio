@@ -1,4 +1,4 @@
-Bandroom • sampled instruments adapted from FluidR3 GM 3.1
+Bunla Studio • sampled instruments adapted from FluidR3 GM 3.1
 https://deb.debian.org/debian/pool/main/f/fluid-soundfont/
 
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/

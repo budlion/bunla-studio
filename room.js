@@ -4,12 +4,20 @@ const one = (selector) => document.querySelector(selector);
 const all = (selector) => Array.from(document.querySelectorAll(selector));
 const label = (el, text) => el.setAttribute("aria-label", text);
 const press = (el, pressed) => el.setAttribute("aria-pressed", String(pressed));
-const queryLang = new URL(location.href).searchParams.get("lang");
-let english = false;
-try {
-  english = localStorage.getItem("bandroom.language") === "en";
-} catch { /* The room also works with storage disabled. */ }
-if (["en", "zh"].includes(queryLang)) english = queryLang === "en";
+// A shared link can override the reader's preference for this visit.
+// Only the language button writes a new preference.
+function initialLanguage() {
+  const requested = new URL(location.href).searchParams.get("lang");
+  if (requested === "en" || requested === "zh") return requested;
+  try {
+    for (const key of ["bunla.language", "bandroom.language"]) {
+      const saved = localStorage.getItem(key);
+      if (saved === "en" || saved === "zh") return saved;
+    }
+  } catch { /* The room also works with storage disabled. */ }
+  return /^zh(?:-|$)/i.test(navigator.language) ? "zh" : "en";
+}
+let english = initialLanguage() === "en";
 const t = (zh, en) => english ? en : zh;
 const bilingual = all("[data-en]").map(el => [el, el.textContent, el.dataset.en]);
 const translatedArt = all("[data-alt]").map(el => [el, el.alt, el.dataset.alt]);
@@ -17,19 +25,27 @@ const translatedArt = all("[data-alt]").map(el => [el, el.alt, el.dataset.alt]);
 // A single media element keeps one side from playing over the other.
 const tracks = [
   {
-    src: "audio/Jiangyue.mp3", title: ["江月", "Jiangyue"],
-    cue: ["听古筝拨弦之后，弦乐是怎样接上来的。", "Listen for the strings swelling after each pluck."]
+    name: "Jiangyue", title: ["江月", "Jiangyue"], duration: 98.2575,
+    cue: ["听古筝的快音，二胡在上方拉出长句。", "Follow the long erhu line above the rippling guzheng."],
+    opening: ["记住大提琴的八个低音，听它们在每四小节回来。", "Count the eight cello notes. They return every four bars."]
   },
   {
-    src: "audio/Twin.mp3", title: ["双弦回声", "Twin Echoes"],
-    cue: ["第二把吉他在哪里高了一个八度，接过了旋律？", "Can you hear the second guitar answer an octave higher?"]
+    name: "Twin", title: ["双弦回声", "Twin Echoes"], duration: 85.9665,
+    cue: ["听节奏吉他突然收住，弦乐接过旋律。", "Listen for the strings when the rhythm guitars drop out."],
+    opening: ["先是清音分解和弦，再是两把吉他从左右进入。", "The clean arpeggio gives way to guitars on the left and right."]
   }
 ];
 const song = one("#song");
 const seek = one("#seek");
 const toggle = one("#toggle");
 const record = one("#record");
-let side = 0;
+const sessionChoice = new URL(location.href).searchParams;
+let side = sessionChoice.get("side") === "B" ? 1 : 0;
+let full = sessionChoice.get("take") === "full";
+const edition = one("#edition");
+const duration = () => full ? tracks[side].duration : 30;
+const stamp = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2,"0");
+const recording = () => "audio/" + tracks[side].name + (full ? "-full" : "") + ".mp3";
 let songRequest = 0;
 let seekTo = null;
 
@@ -43,23 +59,30 @@ function updateTransport() {
 }
 
 function displayTime(seconds) {
-  const value = Math.max(0, Math.min(30, seconds));
+  const value = Math.max(0, Math.min(duration(), seconds));
   seek.value = value;
-  const timestamp = "0:" + String(Math.floor(value)).padStart(2,"0");
+  const timestamp = stamp(value);
   one("#elapsed").textContent = timestamp;
-  seek.setAttribute("aria-valuetext", timestamp + " / 0:30");
-  for (const stop of all("#progress stop")) stop.setAttribute("offset", value / 30);
+  seek.setAttribute("aria-valuetext", timestamp + " / " + stamp(Math.round(duration())));
+  for (const stop of all("#progress stop")) stop.setAttribute("offset", value / duration());
 }
 
 function drawTrack() {
   all("[data-track]").forEach((button, i) => press(button, i === side));
   all(".sleeve img").forEach((image, i) => { image.hidden = i !== side; });
   record.classList.toggle("side-b", side === 1);
-  one("#playError a").href = tracks[side].src;
-  one("#peaks").setAttribute("d", waves[side].map((height, i) =>
+  one("#playError a").href = recording();
+  one("#score-file").href = "examples/Canon-" + tracks[side].name + ".json";
+  label(one("#score-file"), t(...tracks[side].title) + " · " + one("#score-file span").textContent);
+  seek.max = duration();
+  one(".total").textContent = "/ " + stamp(Math.round(duration()));
+  one("#edition span").textContent = full ? t("试听 30 秒", "Play excerpt") :
+    t("听全曲", "Play full track") + "  " + stamp(Math.round(tracks[side].duration));
+  displayTime(seekTo ?? (song.ended ? 0 : song.currentTime));
+  one("#peaks").setAttribute("d", waves[side + (full ? 2 : 0)].map((height, i) =>
     "M" + (2 + i * 4) + " " + (30 - height * .28) + "v" + (height * .56)
   ).join(""));
-  one("#listen-for span").textContent = t(...tracks[side].cue);
+  one("#listen-for span").textContent = t(...(full ? tracks[side].opening : tracks[side].cue));
   updateTransport();
 }
 
@@ -70,6 +93,7 @@ function pauseSong() {
 }
 
 async function playSong() {
+  film.pause();
   stopKeys();
   const request = ++songRequest;
   one("#playError").hidden = true;
@@ -85,18 +109,26 @@ async function playSong() {
 for (const control of [toggle, record]) {
   control.onclick = () => song.paused ? playSong() : pauseSong();
 }
+function selectRecording(index, complete) {
+  if (index !== side || full !== complete) {
+    pauseSong();
+    side = index;
+    full = complete;
+    seekTo = null;
+    song.src = recording();
+    const url = new URL(location.href);
+    if (side) url.searchParams.set("side", "B"); else url.searchParams.delete("side");
+    if (full) url.searchParams.set("take", "full"); else url.searchParams.delete("take");
+    history.replaceState(null, "", url);
+    drawTrack();
+    displayTime(0);
+  }
+  playSong();
+}
+if (side || full) song.src = recording();
+edition.onclick = () => selectRecording(side, !full);
 all("[data-track]").forEach((button, i) => {
-  button.onclick = () => {
-    if (i !== side) {
-      pauseSong();
-      side = i;
-      seekTo = null;
-      song.src = tracks[side].src;
-      displayTime(0);
-      drawTrack();
-    }
-    playSong();
-  };
+  button.onclick = () => selectRecording(i, full);
 });
 seek.oninput = () => {
   const position = Number(seek.value);
@@ -120,7 +152,39 @@ song.onplay = song.onpause = updateTransport;
 song.onended = () => { updateTransport(); displayTime(0); };
 song.onerror = () => { one("#playError").hidden = false; updateTransport(); };
 
-// One octave, rendered in Bandroom. Each MP3 contains 13 notes two seconds apart.
+// Use the same film for all three entrances. Native controls also take the floor.
+const film = one("#replies");
+const cues = all("[data-cue]");
+const filmError = one("#film-error");
+function updateCue() {
+  const active = film.ended || !film.readyState ? null
+    : cues.filter(button => Number(button.dataset.cue) <= film.currentTime).pop();
+  for (const button of cues) {
+    if (button === active) button.setAttribute("aria-current", "time");
+    else button.removeAttribute("aria-current");
+  }
+}
+film.onplay = () => {
+  if (film.paused) return;
+  pauseSong();
+  stopKeys();
+  filmError.hidden = true;
+};
+film.onloadedmetadata = film.ontimeupdate = film.onended = updateCue;
+film.onerror = () => { filmError.hidden = false; };
+for (const button of cues) {
+  button.onclick = async () => {
+    if (film.error) film.load();
+    try {
+      film.currentTime = Number(button.dataset.cue);
+      await film.play();
+    } catch (error) {
+      if (error.name !== "AbortError") filmError.hidden = false;
+    }
+  };
+}
+
+// One octave, rendered in Bunla Studio. Each MP3 contains 13 notes two seconds apart.
 const notes = ["C4","C♯4","D4","D♯4","E4","F4","F♯4","G4","G♯4","A4","A♯4","B4","C5"];
 const syllables = ["Do","Do♯","Re","Re♯","Mi","Fa","Fa♯","Sol","Sol♯","La","La♯","Si","Do"];
 const shortcuts = "AWSEDFTGYHUJK";
@@ -226,6 +290,7 @@ function later(delay, fn) {
 
 // Web Audio schedules sound. Timers only animate the visible keys.
 async function perform(part, wholeBar) {
+  film.pause();
   pauseSong();
   stopKeys();
   const id = requestId;
@@ -291,6 +356,7 @@ all("[data-voice]").forEach(button => {
 document.addEventListener("keydown", event => {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
       event.isComposing || event.target.matches("input, textarea, select, [contenteditable]") ||
+      event.target.closest("#string-film") ||
       one("#photo").open || !/^Key[A-Z]$/.test(event.code)) return;
   const rect = one("#keys").getBoundingClientRect();
   if (rect.top < 0 || rect.bottom > innerHeight) return;
@@ -300,7 +366,7 @@ document.addEventListener("keydown", event => {
     changeNote(index);
   }
 });
-window.addEventListener("pagehide", () => { pauseSong(); stopKeys(); });
+window.addEventListener("pagehide", () => { film.pause(); pauseSong(); stopKeys(); });
 
 // A shared figure sits beside the list on a wide display, inside the open
 // chapter on a phone. Keep the same DOM node when crossing the breakpoint.
@@ -416,13 +482,17 @@ for (const link of all("[data-jump]")) {
 
 function translate() {
   document.documentElement.lang = t("zh-CN", "en");
-  document.title = "Bandroom Studio · " + t("同一首卡农，换支乐队", "One canon, two ensembles");
+  one('meta[name="description"]').content = t(
+    "听古筝与双吉他演奏两版卡农，在一小节里试出自己的旋律。Bunla Studio 是一款开源的音乐编曲软件。",
+    "Hear two arrangements of Canon in D, then play a bar on piano, guzheng or guitar with Bunla Studio."
+  );
+  document.title = "Bunla Studio · " + t("同一首卡农，换支乐队", "One canon, two ensembles");
   one("#lang span").textContent = t("EN", "中文");
   label(one("#lang"), t("Switch to English", "切换到中文"));
   for (const [element, zh, en] of bilingual) element.textContent = t(zh, en);
   for (const [image, zh, en] of translatedArt) image.alt = t(zh, en);
   for (const link of all(".guide")) {
-    link.href = "https://github.com/budlion/bandroom-studio/blob/main/docs/" +
+    link.href = "https://github.com/budlion/bunla-studio/blob/main/docs/" +
       t("Getting-Started.zh-CN.md", "Studio-Guide.md");
   }
   menuState(false);
@@ -431,6 +501,10 @@ function translate() {
   lookup.placeholder = t("查找功能，例如「混响」", "Search features, e.g. reverb");
   findFeatures();
   label(seek, t("播放进度", "Seek"));
+  for (const button of cues) {
+    const name = button.querySelector("span").textContent;
+    label(button, t("从" + name + "开始播放", "Play from " + name) + " · " + button.querySelector("time").textContent);
+  }
   label(one("#dismiss"), t("关闭", "Close"));
   drawTrack();
   drawBeats();
@@ -441,7 +515,7 @@ function translate() {
 one("#lang").onclick = () => {
   english = !english;
   const lang = english ? "en" : "zh";
-  try { localStorage.setItem("bandroom.language", lang); } catch { /* optional */ }
+  try { localStorage.setItem("bunla.language", lang); } catch { /* optional */ }
   const url = new URL(location.href);
   url.searchParams.set("lang", lang);
   history.replaceState(null, "", url);

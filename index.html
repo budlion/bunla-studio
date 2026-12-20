@@ -3,17 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f5ec">
-  <title>Bandroom Studio · 同一首卡农，换支乐队</title>
-  <meta name="description" content="听古筝与双吉他演奏两版卡农，在一小节里试出自己的旋律。Bandroom Studio 是一款开源的音乐编曲软件。">
-  <meta property="og:title" content="Bandroom Studio · One canon, two ensembles">
+  <meta name="theme-color" content="#232044">
+  <title>Bunla Studio · 同一首卡农，换支乐队</title>
+  <meta name="description" content="听古筝与双吉他演奏两版卡农，在一小节里试出自己的旋律。Bunla Studio 是一款开源的音乐编曲软件。">
+  <meta property="og:title" content="Bunla Studio · One canon, two ensembles">
   <meta property="og:description" content="Listen to Pachelbel on guzheng and electric guitar, then play a bar of your own.">
-  <meta property="og:url" content="https://budlion.github.io/bandroom-studio/">
-  <meta property="og:image" content="https://budlion.github.io/bandroom-studio/assets/jiangyue.webp">
+  <meta property="og:url" content="https://budlion.github.io/bunla-studio/">
+  <meta property="og:image" content="https://budlion.github.io/bunla-studio/assets/jiangyue.webp">
+  <meta property="og:site_name" content="Bunla Studio">
+  <link rel="canonical" href="https://budlion.github.io/bunla-studio/">
   <meta property="og:type" content="website">
   <link rel="icon" href="assets/rabbit-small.png" type="image/png" sizes="32x32">
-  <link rel="alternate" hreflang="en" href="https://budlion.github.io/bandroom-studio/?lang=en">
-  <link rel="alternate" hreflang="zh-CN" href="https://budlion.github.io/bandroom-studio/?lang=zh">
+  <link rel="alternate" hreflang="en" href="https://budlion.github.io/bunla-studio/?lang=en">
+  <link rel="alternate" hreflang="zh-CN" href="https://budlion.github.io/bunla-studio/?lang=zh">
   <link rel="stylesheet" href="room.css">
   <script type="module" src="room.js"></script>
 </head>
@@ -33,7 +35,7 @@
 </svg>
 <a class="skip" href="#listen"><span data-en="Skip to music">跳至试听</span></a>
 <header class="wrap masthead">
-  <a class="wordmark" href="#top" id="top"><img src="assets/rabbit.png" width="36" height="36" alt="">Bandroom Studio</a>
+  <a class="wordmark" aria-label="Bunla Studio" href="#top" id="top"><img src="assets/rabbit.png" width="36" height="36" alt=""><span class="letters" aria-hidden="true"><b>B</b><b>u</b><b>n</b><b>l</b><b>a</b></span> <span class="studio-name">Studio</span></a>
   <button id="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="打开菜单">
     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
   </button>
@@ -42,21 +44,21 @@
     <a href="#playground"><span data-en="Play a bar">四拍练习</span></a>
     <a href="#studio"><span data-en="Studio">工作台</span></a>
     <a href="#features"><span data-en="Features">功能索引</span></a>
-    <a class="guide" href="https://github.com/budlion/bandroom-studio/blob/main/docs/Getting-Started.zh-CN.md"><span data-en="Guide">使用手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-    <a class="nav-files" href="#download"><span data-en="Downloads">下载与版本</span></a>
+    <a class="guide" href="https://github.com/budlion/bunla-studio/blob/main/docs/Getting-Started.zh-CN.md"><span data-en="Guide">使用手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+    <a class="nav-files" href="#download"><span data-en="Preview builds">预览构建</span></a>
   </nav>
   <div class="tools">
     <button type="button" id="lang" aria-label="Switch to English"><svg class="icon" aria-hidden="true"><use href="#globe"/></svg> <span>EN</span></button>
     <a class="play-link" href="#playground"><svg class="icon" aria-hidden="true"><use href="#play"/></svg> <span data-en="Play a bar">试着弹</span></a>
-    <a class="get-link" href="#download"><svg class="icon" aria-hidden="true"><use href="#down"/></svg> <span data-en="Download">下载</span></a>
+    <a class="get-link" href="#download"><svg class="icon" aria-hidden="true"><use href="#down"/></svg> <span data-en="Preview">预览版</span></a>
   </div>
 </header>
 <main>
   <section id="listen" class="wrap split hero" aria-labelledby="headline">
     <div class="intro">
-      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="The listening room">编曲听音室</span> <i></i> VOL. 01</p>
+      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="The listening room">编曲听音室</span> <i></i> VOL. 02</p>
       <h1 id="headline"><span data-en="One canon,">同一首卡农，</span><br><span data-en="two ensembles">换支乐队</span><b><span data-en=".">。</span></b></h1>
-      <p class="lead"><span data-en="Trade guzheng and erhu for two electric guitars. Can you pick out the same tune over Pachelbel’s eight chords?">把古筝和二胡换成两把电吉他。八个和弦没变，你还能听出那句熟悉的旋律吗？</span></p>
+      <p class="lead"><span data-en="We arranged Pachelbel’s Canon twice in Bunla Studio. Follow the bass under the guzheng and erhu, then hear it with the band.">我们在 Bunla Studio 里编了两版卡农。跟着八个低音，先听古筝和二胡接句，再听左右两把电吉他怎样回应。</span></p>
     </div>
     <button id="record" type="button" aria-label="播放江月">
       <span class="disc" aria-hidden="true"><span class="label"></span></span>
@@ -74,7 +76,7 @@
         <button id="toggle" aria-label="播放江月"><svg class="icon" aria-hidden="true"><use href="#play"/></svg> <svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
         <div class="wave">
           <svg viewBox="0 0 440 60" preserveAspectRatio="none" aria-hidden="true">
-            <defs><linearGradient id="progress"><stop offset="0" stop-color="var(--red)"/><stop offset="0" stop-color="currentColor"/></linearGradient></defs>
+            <defs><linearGradient id="progress"><stop offset="0" stop-color="var(--mint)"/><stop offset="0" stop-color="currentColor"/></linearGradient></defs>
             <path id="peaks" stroke="url(#progress)" stroke-width="2.55" stroke-linecap="round"/>
           </svg>
           <input id="seek" type="range" aria-label="播放进度" min="0" max="30" value="0" step="0.1">
@@ -82,6 +84,10 @@
         <time id="elapsed">0:00</time><span class="total">/ 0:30</span>
       </div>
       <p id="listen-for" class="hint" aria-live="polite"><svg class="icon" aria-hidden="true"><use href="#ear"/></svg> <span></span></p>
+      <div class="session-files">
+        <button type="button" id="edition"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span></span></button>
+        <a id="score-file" download href="examples/Canon-Jiangyue.json"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span data-en="Get the 17-track project">下载 17 轨工程</span></a>
+      </div>
       <p class="error" id="playError" role="status" hidden><span data-en="Playback failed.">暂时无法播放。</span> <a href="audio/Jiangyue.mp3"><span data-en="Open the audio file">打开音频文件</span></a></p>
       <audio id="song" src="audio/Jiangyue.mp3" preload="none"></audio>
       <noscript><p><a href="audio/Jiangyue.mp3">江月 · Jiangyue</a> / <a href="audio/Twin.mp3">双弦回声 · Twin Echoes</a></p></noscript>
@@ -107,7 +113,7 @@
               <button data-voice="guzheng" aria-pressed="false"><span data-en="Guzheng">古筝</span></button>
               <button data-voice="guitar" aria-pressed="false"><span data-en="Guitar">电吉他</span></button>
             </div>
-            <em>Bandroom</em>
+            <em>Bunla Studio</em>
           </div>
           <div id="keys"></div>
         </div>
@@ -116,10 +122,31 @@
       </div>
     </div>
   </section>
+  <section class="wrap" id="string-film" aria-labelledby="film-title">
+    <div class="film-notes">
+      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="String study">拨弦练习曲</span> <i></i> 0:15</p>
+      <h2 id="film-title"><span data-en="Three replies">三声应答</span></h2>
+      <p class="lead" id="film-cue"><span data-en="Each phrase starts on a low D. Follow the harp up, the guzheng back down, then listen to the space between the guqin notes.">三句都从低音 D 起。跟着竖琴往上走，听古筝一路拨下来，再听听古琴两音之间的余韵。</span></p>
+    </div>
+    <video id="replies" width="1280" height="720" controls playsinline preload="none"
+      poster="assets/three-replies.webp" src="assets/Bunla-Studio-Resonant-Strings.mp4"
+      aria-labelledby="film-title" aria-describedby="film-cue"></video>
+    <div class="film-actions">
+      <div class="film-cues">
+        <button type="button" data-cue="0" aria-controls="replies"><time datetime="PT0S">0:00</time> <span data-en="Harp">竖琴</span></button>
+        <button type="button" data-cue="5" aria-controls="replies"><time datetime="PT5S">0:05</time> <span data-en="Guzheng">古筝</span></button>
+        <button type="button" data-cue="10" aria-controls="replies"><time datetime="PT10S">0:10</time> <span data-en="Guqin">古琴</span></button>
+      </div>
+      <p class="error" id="film-error" role="status" hidden><span data-en="Can’t play the film here.">暂时无法播放。</span> <a href="assets/Bunla-Studio-Resonant-Strings.mp4"><span data-en="Open the MP4">打开视频文件</span></a></p>
+      <a class="film-score" href="examples/Bunla-Three-Replies.bandroom" download>
+        <svg class="icon" aria-hidden="true"><use href="#down"/></svg> <span data-en="Download the six-bar project">下载六小节工程</span>
+      </a> <small data-en="Edit in the 3.2 preview">用 3.2 预览版编辑</small>
+    </div>
+  </section>
   <section class="wrap studio" id="studio" aria-labelledby="studio-title">
-    <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Inside the studio">走进工作台</span></p>
+    <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Inside the 3.2 preview">走进 3.2 预览版</span></p>
     <h2 id="studio-title"><span data-en="From a phrase to a full band">从一句旋律到一支乐队</span></h2>
-    <p class="lead"><span data-en="Bandroom Studio is an open-source music workstation. We used it to render both arrangements and every note on the keyboard above.">Bandroom Studio 是一款开源编曲软件。刚才听到的两版卡农和弹过的琴声，都由它渲染。</span></p>
+    <p class="lead"><span data-en="Bunla Studio is an open-source music workstation. We used it to render both arrangements and every note on the keyboard above.">Bunla Studio 是一款开源编曲软件。刚才听到的两版卡农和弹过的琴声，都由它渲染。</span></p>
     <div class="walk">
       <div class="chapters">
         <div class="chapter">
@@ -140,7 +167,7 @@
         </div>
         <div class="chapter">
           <h3><button aria-expanded="false" aria-controls="part6" data-image="lessons" data-desc="开发版学习中心的前两组练习" data-english="First two groups of lessons in the development build"><small>05</small> <span data-en="In development · 16 lessons">开发版 · 十六节小课</span></button></h3>
-          <div class="detail" id="part6" hidden><p><span data-en="In the development build, practice recording, effects and arrangement plug-ins on a separate four-bar score. Compare with the original without editing your project.">在开发版的「学习中心」，用独立的四小节练习曲练听辨、录音、效果器和编曲插件。随时播放原版作比较。练习不会改动自己的工程。</span></p><a href="https://github.com/budlion/bandroom-studio/blob/main/docs/Studio-Guide.md#practice-without-changing-a-project"><span data-en="Explore the syllabus">查看开发版课程</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></div>
+          <div class="detail" id="part6" hidden><p><span data-en="In the development build, practice recording, effects and arrangement plug-ins on a separate four-bar score. Compare with the original without editing your project.">在开发版的「学习中心」，用独立的四小节练习曲练听辨、录音、效果器和编曲插件。随时播放原版作比较。练习不会改动自己的工程。</span></p><a href="https://github.com/budlion/bunla-studio/blob/main/docs/Studio-Guide.md#practice-without-changing-a-project"><span data-en="Explore the syllabus">查看开发版课程</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></div>
         </div>
         <details id="advanced">
           <summary><span data-en="Advanced tools">进阶工具</span></summary>
@@ -150,7 +177,7 @@
         </div>
         <div class="chapter">
           <h3><button aria-expanded="false" aria-controls="part5" data-image="strudel" data-desc="带语法高亮的 Strudel 编辑器" data-english="Strudel editor showing highlighted pattern syntax"><small>07</small> <span data-en="Write a rhythm in code">用代码写节奏</span></button></h3>
-          <div class="detail" id="part5" hidden><p><span data-en="In All tools, choose Advanced → Strudel. In the Canon exercise, change f#5 to a5 on the pipa. Preview with ⌘Return. Keep the edit or switch back with ⇧⌘J. You can undo a linked edit in one step.">在「全部工具」里点「进阶工具」，进入 Strudel。在卡农练习中，把琵琶的 f#5 换成 a5，用 ⌘Return 预览，再决定是否写入。按 ⇧⌘J 回到编曲界面。写入关联音轨后，可以一步撤销。</span></p><a href="examples/Canon-Pipa.json" download><span data-en="Canon project · JSON">卡农练习工程 · JSON</span> ↓</a> &nbsp; <a href="https://github.com/budlion/bandroom-studio/blob/main/docs/Strudel.md"><span data-en="Supported syntax">支持哪些写法</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></div>
+          <div class="detail" id="part5" hidden><p><span data-en="In All tools, choose Advanced → Strudel. In the Canon exercise, change f#5 to a5 on the pipa. Preview with ⌘Return. Keep the edit or switch back with ⇧⌘J. You can undo a linked edit in one step.">在「全部工具」里点「进阶工具」，进入 Strudel。在卡农练习中，把琵琶的 f#5 换成 a5，用 ⌘Return 预览，再决定是否写入。按 ⇧⌘J 回到编曲界面。写入关联音轨后，可以一步撤销。</span></p><a href="examples/Canon-Pipa.json" download><span data-en="Canon project · JSON">卡农练习工程 · JSON</span> ↓</a> &nbsp; <a href="https://github.com/budlion/bunla-studio/blob/main/docs/Strudel.md"><span data-en="Supported syntax">支持哪些写法</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></div>
         </div>
         </details>
       </div>
@@ -172,7 +199,7 @@
     <div class="wrap">
       <div class="index-head">
         <div>
-          <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> BANDROOM STUDIO · 3.2</p>
+          <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Bunla Studio · 3.2 preview">Bunla Studio · 3.2 预览版</span></p>
           <h2 id="features-title"><span data-en="Feature index">功能索引</span></h2>
         </div>
         <label class="search">
@@ -186,11 +213,13 @@
           <h3><small>01</small><span data-en="Play by ear">演奏与练耳</span></h3>
           <div class="feature"><h4><span data-en="Keys and solfège">键盘与唱名</span></h4><p><span data-en="Choose one or two rows, move across 88 notes, try 10 keyboard voices and show computer key hints.">单排或双排钢琴、88 键音域、10 种键盘音色、键位提示与移调。</span></p></div>
           <div class="feature"><h4><span data-en="Practice a phrase">练一句</span></h4><p><span data-en="Echo three to five notes, change the ending, compare both versions and export MIDI.">跟弹三到五个音，改写尾音，比较两种结尾，导出 MIDI。</span></p></div>
+          <div class="feature" id="strings"><h4><span data-en="Pluck a string">拨动琴弦</span></h4><p><span data-en="In Play instruments, sweep across the harp or guzheng. Watch where a plucked string vibrates on the guqin, guitar or bass.">在「乐器演奏」里滑过竖琴或古筝的弦列。试试按住古琴、吉他或贝斯的不同位置，观察拨弦时哪一段在振动。</span></p></div>
           <div class="feature"><h4><span data-en="Instruments">中西乐器</span></h4><p><span data-en="Try guzheng, erhu, pipa, guqin, dizi, accordion, harmonica, guitar, bass, drums and orchestral instruments.">古筝、二胡、琵琶、古琴、笛子、手风琴、口琴、吉他、贝斯、鼓组与管弦乐器。</span></p></div>
         </section>
         <section class="feature-family">
           <h3><small>02</small><span data-en="Record and arrange">录音与编曲</span></h3>
-          <div class="feature"><h4><span data-en="Audio and MIDI">声卡与 MIDI</span></h4><p><span data-en="Connect a MIDI keyboard, microphone or audio interface. Record separate mono tracks or pair two inputs for stereo.">接入 MIDI 键盘、麦克风或声卡。单声道分轨录制，或把两个输入录成立体声。</span></p></div>
+          <div class="feature"><h4><span data-en="Audio and MIDI">声卡与 MIDI</span></h4><p><span data-en="Open Record to capture a MIDI keyboard, a microphone or an audio interface. Select one input for a guitar or a stereo pair for an effects pedal.">打开「录音」，接入 MIDI 键盘、麦克风或声卡。录吉他可选一路输入，立体声效果器可选一对输入。</span></p></div>
+          <div class="feature" id="transcribe"><h4><span data-en="Audio → Transcribe">波形 → 转谱</span></h4><p><span data-en="Select a single melody. Check each note against the recording and adjust its pitch before adding the track. Chords and overlapping voices can produce wrong notes.">在录音里选一段单旋律。逐音对照原录音，按半音修正音高，再插入新轨。和弦与多声部叠加的片段容易识别出错。</span></p></div>
           <div class="feature"><h4><span data-en="Takes and tracks">演奏与音轨</span></h4><p><span data-en="Insert a take as separate instrument tracks. Duplicate, reorder, mute or solo parts and loop a bar range.">录下演奏，按乐器插入新轨。可复制、重排、静音、独奏和循环小节。</span></p></div>
           <div class="feature"><h4><span data-en="Notes and waveforms">音符与波形</span></h4><p><span data-en="Edit a piano roll, quantize notes, change the meter and tempo, or trim an audio clip.">在钢琴卷帘里改音，量化节奏、调整拍号与速度，剪辑音频片段。</span></p></div>
         </section>
@@ -199,6 +228,7 @@
           <div class="feature"><h4><span data-en="Guitar pedal graph">吉他效果器蓝图</span></h4><p><span data-en="Patch pedals in series or parallel, adjust path gain, bypass pedals and switch scenes along the timeline.">串联或并联踏板，调节每路增益，旁通节点，在时间线上切换效果场景。</span></p></div>
           <div class="feature"><h4><span data-en="Instruments and plug-ins">音源与插件</span></h4><p><span data-en="Layer samples by pitch and velocity or use compatible Audio Units instruments and effects.">按音高与力度叠加采样，也能接入兼容的 Audio Units 音源和效果器。</span></p></div>
           <div class="feature"><h4><span data-en="Mixer and space">混音台与空间</span></h4><p><span data-en="Adjust pan, volume automation, EQ and two reverb sends. Compare dry sound with a concert hall tail.">调节声像、音量曲线、均衡和两路混响发送，比较近处原声和音乐厅余韵。</span></p></div>
+          <div class="feature" id="routing"><h4><span data-en="Mac routing preview">Mac 路由预览</span></h4><p><span data-en="In Record → Loopback, grant permission to record a selected app alongside interface inputs. Quick mix links the left and right channels of each app across buses. The separate Bunla Audio preview shares the same mixer. Levels change only in the captured mix. For live playing, use direct monitoring on the interface to avoid software delay.">Mac 可选用「录音 → 回环蓝图」。授权后，可同时录下指定应用和音频接口的声音。在「快速混音」里可联动调节某个应用在各条总线的左右声道。独立预览版 Bunla Audio 也能操作同一个混音台。混音仅在 Bunla Studio 内生效。现场演奏建议用接口直接监听，避开软件延迟。</span></p></div>
           <div class="feature"><h4><span data-en="Mastering">母带</span></h4><p><span data-en="Set threshold, ratio and ceiling, then check loudness and peaks.">调整阈值、压缩比与输出上限，检查响度和峰值。</span></p></div>
         </section>
         <section class="feature-family">
@@ -228,28 +258,28 @@
   <section class="download" id="download" aria-labelledby="get-title">
     <div class="wrap">
       <div>
-        <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Downloads and guides">下载与手册</span></p>
-        <h2 id="get-title">Bandroom Studio <small>3.2</small></h2>
-        <p><span data-en="Sign in to GitHub and open a successful 3.2 build. Under Artifacts, download the Bandroom Studio bundle. Each preview is available for seven days.">登录 GitHub，打开成功的 3.2 构建，在 Artifacts 下取用 Bandroom Studio 包。每次预览构建保留七天。</span></p>
-        <p><a class="guide" href="https://github.com/budlion/bandroom-studio/blob/main/docs/Getting-Started.zh-CN.md"><span data-en="User guide">使用手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-          <a href="https://github.com/budlion/bandroom-studio/blob/main/docs/RELEASING.md#verify-a-preview"><span data-en="Verify a preview">核对预览包</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></p>
+        <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Preview builds and guides">预览构建与手册</span></p>
+        <h2 id="get-title">Bunla Studio <small data-en="3.2 preview">3.2 预览版</small></h2>
+        <p><span data-en="Version 3.2 is in development. Features vary by build. Sign in to GitHub and check Artifacts on a successful build. Preview files expire after seven days.">3.2 仍在开发中，不同构建包含的功能可能不同。登录 GitHub，打开成功的构建，在 Artifacts 下查看预览包。文件保留七天。</span></p>
+        <p><a class="guide" href="https://github.com/budlion/bunla-studio/blob/main/docs/Getting-Started.zh-CN.md"><span data-en="User guide">使用手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+          <a href="https://github.com/budlion/bunla-studio/blob/main/docs/RELEASING.md#verify-a-preview"><span data-en="Verify a preview">核对预览包</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></p>
       </div>
       <div class="files">
-        <div><a href="https://github.com/budlion/bandroom-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess"><span data-en="Mac preview · arm64">Mac 预览版 · arm64</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        <div><a href="https://github.com/budlion/bunla-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess"><span data-en="Mac preview · arm64">Mac 预览版 · arm64</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           <p><span data-en="Apple silicon only, macOS 14+. Open the macOS-arm64 ZIP. The app is unsigned and unnotarized. macOS may block it.">仅支持 Apple 芯片 Mac，需 macOS 14 或更高版本。解压 macOS-arm64 文件。应用未签名、未公证，系统可能阻止打开。</span></p></div>
-        <div><a href="https://github.com/budlion/bandroom-studio/tree/main#build-and-run"><span data-en="Build for Mac, iPhone or iPad">构建 Mac、iPhone 或 iPad 版</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        <div><a href="https://github.com/budlion/bunla-studio/tree/main#build-and-run"><span data-en="Build for Mac, iPhone or iPad">构建 Mac、iPhone 或 iPad 版</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           <p><span data-en="Open the project in Xcode. The arm64 iOS Simulator ZIP is for testing. Sign a device build for iOS or iPadOS 17+.">用 Xcode 打开工程。包内的 iOS 版本仅适用于 arm64 模拟器。iOS 或 iPadOS 17 以上的真机需要单独签名构建。</span></p></div>
-        <div><a href="https://github.com/budlion/bandroom-studio/tree/main/bandroom-studio"><span data-en="Scripts and agent skill">脚本与 Agent Skill</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        <div><a href="https://github.com/budlion/bunla-studio/blob/main/docs/Agent-Capabilities.md"><span data-en="Scripts and agent skill">脚本与 Agent Skill</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           <p><span data-en="Try a pattern from the examples folder. The Mac command line runs in a native arm64 terminal.">从示例目录里选一段节奏试试。Mac 命令行使用原生 arm64 终端。</span></p></div>
       </div>
     </div>
   </section>
 </main>
 <footer class="wrap">
-  <a class="wordmark" href="#top"><img src="assets/rabbit.png" alt="" width="27" height="27">Bandroom Studio</a>
-  <a href="https://github.com/budlion/bandroom-studio">GitHub <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-  <a href="https://github.com/budlion/bandroom-studio/blob/gh-pages/THIRD_PARTY_NOTICES.md"><span data-en="Music and credits">音乐与素材署名</span></a>
-  <a href="https://github.com/budlion/bandroom-studio/blob/gh-pages/LICENSE">Apache 2.0</a>
+  <a class="wordmark" aria-label="Bunla Studio" href="#top"><img src="assets/rabbit.png" alt="" width="27" height="27"><span class="letters" aria-hidden="true"><b>B</b><b>u</b><b>n</b><b>l</b><b>a</b></span> <span class="studio-name">Studio</span></a>
+  <a href="https://github.com/budlion/bunla-studio">GitHub <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+  <a href="https://github.com/budlion/bunla-studio/blob/gh-pages/THIRD_PARTY_NOTICES.md"><span data-en="Music and credits">音乐与素材署名</span></a>
+  <a href="https://github.com/budlion/bunla-studio/blob/gh-pages/LICENSE">Apache 2.0</a>
 </footer>
 </body>
 </html>

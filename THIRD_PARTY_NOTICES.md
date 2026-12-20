@@ -1,6 +1,6 @@
 # Third-party notices
 
-Bandroom Studio's own source code is covered by the [Apache License, Version 2.0](LICENSE).
+Bunla Studio's own source code is covered by the [Apache License, Version 2.0](LICENSE).
 The following files retain their upstream terms. When distributing the app or
 a standalone runtime, include [LICENSE](LICENSE), [NOTICE](NOTICE), this file
 and the license and credit files in `Art/` alongside the corresponding assets.
@@ -21,7 +21,7 @@ referenced in the minified header is included here as `abcjs-License.txt`.
 `Art/Ensemble.dat` and `Art/Ensemble.json` contain selected samples and playback
 parameters adapted from FluidR3 GM 3.1, distributed in Debian's
 [fluid-soundfont-gm 3.1-6](https://deb.debian.org/debian/pool/main/f/fluid-soundfont/).
-Bandroom packs the audio as mono 16-bit PCM and indexes sample regions, loops,
+Bunla Studio packs the audio as mono 16-bit PCM and indexes sample regions, loops,
 tuning and gain separately. © 2000–2002, 2008 Frank Wen and © 2008 Toby Smithe.
 See the [FluidR3 MIT license](Art/FluidR3-License.txt).
 
@@ -54,7 +54,7 @@ for this measurement (Set A, source S1, audience receiver R2, RevC4).
 made the [stereo adaptation](https://github.com/Leonxlnx/afterglow/tree/main/music/ir)
 using microphones 4 and 3 for left and right. The edit starts 5 ms before
 the direct arrival, fades out over the final 0.5 s and uses peak normalization.
-Bandroom renamed the file without changing its audio. The
+Bunla Studio renamed the file without changing its audio. The
 [impulse response credits](Art/ImpulseCredits.txt) include the original filename
 and checksum.
 
@@ -65,6 +65,6 @@ draw on Johann Pachelbel's [*Canon in D major*, P.37](https://imslp.org/wiki/Can
 The underlying composition is in the public domain. These files contain
 note and arrangement data.
 
-The score for 星河 (*Starlight*) in `Art/Stars.csv` is an original Bandroom
+The score for 星河 (*Starlight*) in `Art/Stars.csv` is an original Bunla Studio
 miniature. Run `python3 scripts/compose_stars.py` to regenerate it from the
-[annotated parts](scripts/compose_stars.py).
+[annotated parts](https://github.com/budlion/bunla-studio/blob/main/scripts/compose_stars.py).
