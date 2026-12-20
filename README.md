@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/budlion/bunla-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess"><strong>Apple silicon builds</strong></a> &nbsp; · &nbsp;
+  <a href="https://budlion.github.io/bunla-studio/">Listen and play</a> &nbsp; · &nbsp;
   <a href="docs/Studio-Guide.md">User guide</a> &nbsp; · &nbsp;
   <a href="docs/Getting-Started.zh-CN.md">Simplified Chinese</a> &nbsp; · &nbsp;
   <a href="RELEASE_NOTES.md">Release notes</a>
@@ -19,7 +20,7 @@ In a build from this branch, **All tools** (⌘K) finds editors by name. Tap the
 
 ## One canon, two arrangements
 
-Both pieces start with the same eight chords from Pachelbel’s Canon in D. Each recording below is a 30-second excerpt rendered in Bunla.
+Both pieces start with the same eight chords from Pachelbel’s Canon in D. Each recording below is a 30-second excerpt rendered in Bunla Studio.
 
 **[Listen to Jiangyue](https://raw.githubusercontent.com/budlion/bunla-studio/main/docs/audio/Jiangyue.mp3)** &nbsp; · &nbsp; Guzheng, erhu and chamber strings<br>
 Open **Project → Demos → Jiangyue**. Solo the guzheng, then bring the bowed strings back in. Listen for the space between each pluck and the swell of the strings.

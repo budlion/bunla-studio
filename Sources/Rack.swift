@@ -1157,20 +1157,23 @@ struct Rack: View {
   var title: some View {
     HStack(spacing: 6) {
       ThemeMark(skin: skin).frame(width: skin.isCandy ? 46 : 36, height: skin.isCandy ? 46 : 36)
-      if skin.isCandy {
-        CandyWordmark()
-      } else if skin == .celadon || skin.isLight {
-        Text("BUNLA").font(.system(size: 17, weight: .bold, design: heading))
-          .tracking(1.6).foregroundStyle(skin.titleInk).fixedSize()
-      } else {
-        Text("BUNLA")
-          .font(
-            .system(size: classical ? 18 : 20, weight: classical ? .bold : .black, design: heading)
-          )
-          .italic(!classical).tracking(classical ? 1.8 : -0.35)
-          .foregroundStyle(gradient([0xfff5dc, 0xffebb9, 0xd6ab77]))
-          .shadow(color: .black.opacity(0.9), radius: 1, y: 2).fixedSize()
-      }
+      VStack(alignment: .leading, spacing: 0) {
+        if skin.isCandy {
+          CandyWordmark()
+        } else if skin == .celadon || skin.isLight {
+          Text("BUNLA").font(.system(size: 17, weight: .bold, design: heading))
+            .tracking(1.6).foregroundStyle(skin.titleInk).fixedSize()
+        } else {
+          Text("BUNLA")
+            .font(
+              .system(size: classical ? 18 : 20, weight: classical ? .bold : .black, design: heading)
+            )
+            .italic(!classical).tracking(classical ? 1.8 : -0.35)
+            .foregroundStyle(gradient([0xfff5dc, 0xffebb9, 0xd6ab77]))
+            .shadow(color: .black.opacity(0.9), radius: 1, y: 2).fixedSize()
+        }
+        Text("STUDIO").font(.caption2).tracking(1.8).foregroundStyle(skin.titleInk)
+      }.fixedSize().accessibilityElement(children: .ignore).accessibilityLabel("Bunla Studio")
       Spacer(minLength: 0)
       Button {
         s.draft = s.song.title
