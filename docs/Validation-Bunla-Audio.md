@@ -6,6 +6,29 @@ The [routing discussion](https://github.com/budlion/bunla-studio/issues/20#issue
 
 **Decision** — Keep this in developer preview. Two independent tasks need human listening tests. One is changing what the performer hears in an application. The other is checking what a remote listener receives. An amplitude check in an isolated process cannot establish either outcome on a particular Mac.
 
+## Workspace title and grouped actions · 3.2.2-dev.4
+
+[Tested code](https://github.com/budlion/bunla-studio/commit/7bc49c8d90da21531bae89d53ceceae075562d4a) · [Previous toolbar](https://github.com/budlion/bunla-studio/tree/abb391efc3b97689c606b56454ee0c5d2be03aa2/docs/images)
+
+The previous row gave every action similar visual weight. The new title names the current view, and its second line counts visible sources, buses or players. A chevron marks the workspace menu. Switching views now takes a menu selection. The primary command stays one click away. Studio has a round back button and one capsule for the primary action and **…**. Bunla Audio keeps the native Mac window controls. The embedded sheet uses system glass on macOS 26 and later and a material fallback on earlier systems.
+
+| Case | Observed result |
+| --- | --- |
+| UI-09 · Navigation | Clicked the title in both hosts and found Audio routing and App mixer. In the sheet, selected App mixer, returned to Audio routing and verified that both buses remained in the patch. |
+| UI-10 · Editing | Clicked **…** in each host. In the sheet, Add bus, Undo and Redo changed the visible count from one bus to two, back to one and then two again. A stereo application patched to both buses counted once. |
+| UI-11 · Native frame | The standalone test window had keyboard focus at 880 and 720 pt. Its 40 pt toolbar showed the title, a flexible space and both actions in English and Chinese. The sheet kept its 44 pt row at 880 × 480 and 720 × 428 pt. The light Chinese sheet was also inspected at 720 × 480 pt. |
+| UI-12 · Quick controls | Inspected the menu-bar content at 388 × 104 pt when idle and 388 × 322 pt with a simulated patch. Both retained direct links to the two workspaces. |
+
+`bash Tests/editor.sh` produced 769 PASS lines. The five new assertions cover English and Chinese labels, stereo grouping and sending a source to multiple buses. The arm64 compiler passed with warnings treated as errors. Both 36-page manuals passed link and page checks. The images below capture test windows with simulated sources. The menu interactions were tested locally with an isolated window harness. This self-review does not cover physical devices, assistive technology or runtime checks on older macOS releases.
+
+![Native standalone toolbar at 880 × 468](images/Bunla-Audio-Toolbar.png)
+
+![Studio routing at 880 × 480](images/Audio-Routing-Preview.png)
+
+![Four application rows at 880 × 480](images/App-Mixer-Preview.png)
+
+![Effects on one player at 880 × 480](images/App-Mixer-Effects.png)
+
 ## A single top row · 3.2.2-dev.3
 
 The [code under test](https://github.com/budlion/bunla-studio/commit/658f978eafbab60bcc01e0f087e8d04eedd72f66) follows the [previous layout](https://github.com/budlion/bunla-studio/tree/d3f080960d99c86ceee914a2616d68fcb4d263b8/docs/images). A musician adding a second source used to pass a 56 pt mode row and a 42 pt source and bus row. The embedded sheet now fits both jobs in 44 pt, freeing 54 pt above the canvas. The standalone window uses the system [compact window toolbar](https://developer.apple.com/documentation/swiftui/windowtoolbarstyle/unifiedcompact(showstitle:)) with the window controls, following [Apple's toolbar guidance](https://developer.apple.com/design/human-interface-guidelines/toolbars). The app mixer has 10 pt of space above the column labels, down from 22 pt.
@@ -19,13 +42,7 @@ The [code under test](https://github.com/budlion/bunla-studio/commit/658f978eafb
 
 `bash Tests/editor.sh` produced 764 PASS lines, including the new geometry tests and the synthetic virtual bus cases. Swift type checking passed with warnings treated as errors for arm64 and a macOS 14 deployment target. Reviewed native fixtures at 720 × 428 and 764 × 480 pt in Chinese, 880 × 480 and 1050 × 630 pt in English and a light skin at 764 × 480. Both 36-page manuals passed validation. The images use simulated devices. This is a layout self-review. Hardware listening, older OS runtime checks and independent acceptance remain open.
 
-![Native standalone toolbar at 880 × 468](images/Bunla-Audio-Toolbar.png)
-
-![Studio routing at 880 × 480](images/Audio-Routing-Preview.png)
-
-![Four application rows at 880 × 480](images/App-Mixer-Preview.png)
-
-![Effects on one player at 880 × 480](images/App-Mixer-Effects.png)
+[View the previous captures.](https://github.com/budlion/bunla-studio/tree/abb391efc3b97689c606b56454ee0c5d2be03aa2/docs/images)
 
 ## Compact Mac interface · 3.2.2-dev.2
 
