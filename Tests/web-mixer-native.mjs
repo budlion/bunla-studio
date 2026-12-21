@@ -20,12 +20,18 @@ const cli=(...args)=>execFileSync(resolve(process.env.BUNLA_BIN),['--cli','studi
 });
 console.log('Results:',dir);
 
-const web=demo('parallel');
+const sceneStudy=process.argv.includes('--scenes');
+const web=demo(sceneStudy?'scenes':'parallel');
+if(sceneStudy){
+  assert.deepEqual(web.tracks[0].rigCues.map(c=>c.beat),[8,16,24]);
+  assert.deepEqual(web.rooms.map(c=>c.beat),[16,24]);
+}
+const title=sceneStudy?'Four guitar sounds':'Parallel Canon';
 const warnings=[],native=toNative(web,warnings);
 assert.deepEqual(warnings,[]);
-save('Parallel Canon.web.json',web);
-save('Parallel Canon.native.json',native);
-const source=join(dir,'Parallel Canon.native.json');
+save(title+'.web.json',web);
+save(title+'.native.json',native);
+const source=join(dir,title+'.native.json');
 assert.equal(native.parts[2].sidechain,native.parts[3].id);
 assert.deepEqual(fromJSON(readFileSync(source,'utf8')),{score:web,warnings:[]});
 cli('--from',source);

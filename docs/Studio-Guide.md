@@ -48,7 +48,7 @@ Open **Mixer** and turn down **A** on the guitar. Compare the decay after its la
 
 ### Choose a file for the next step
 
-- **Web JSON** keeps the notes, pedal wiring, mix and automation curves. On another device, choose **Project → Open file** and select the exported file.
+- **Web JSON** keeps notes, wiring, mix, scenes and automation curves. On another device, choose **Project → Open file** and select the exported file.
 - **Bunla v3 JSON** transfers compatible parts to the native app. Open a copy and check the instrument assignments and pitch ranges.
 - **Stereo WAV** exports a 48 kHz, 16-bit mix. Mute and Solo affect this file. The metronome stays out of the mix. **MIDI** includes every track.
 - **Pattern draft** saves the source text separately. Export it if you want to keep comments and phrasing.
@@ -316,7 +316,7 @@ The selected bars must be free of existing rig scenes, including at the start. C
 
 ### Listen for the attack
 
-Play the same sustained chord through both chains. Listen first to the pick striking the string, then to the way the chord fades. A preset that sounds clear in isolation may hide a quiet piano part. Compare again with the accompaniment before you keep a scene.
+Hold a chord. Compare the pick attack and decay in each chain. Bring in the piano. Can you still hear it behind the guitar?
 
 ### Hear a parallel guitar in Web Studio
 
@@ -324,6 +324,10 @@ Play the same sustained chord through both chains. Listen first to the pick stri
 2. In **Mixer**, select **FX** on the **Split lead** guitar. Press **Play mix**. One path runs through overdrive and an amp, the other through chorus and delay. Both feed the reverb.
 3. Select the cable from delay to reverb and press **Mute**. Listen for the change in the echoes, then **Undo**. Use **Test** for a short phrase or **Bypass** for the dry sound.
 4. Drag from an output to an input to connect pedals. Choose up to 12 pedals from 13 types. The editor rejects feedback loops. A and B are temporary comparisons. Select the version to keep before leaving.
+
+### Change the sound at a beat
+
+Choose [Four guitar sounds](https://bunla-studio.app/studio/?lang=en&scenes=1) from **Project**. Listen at bars 3, 5 and 7. In **FX**, open the flag, choose a scene and change its preset. Pick a bar and beat, then **Add scene**. Try it in **Rooms** on return A.
 
 ## Balance two reverbs
 
@@ -454,7 +458,7 @@ Click **Play** once to let the browser start audio. Check the tab’s mute setti
 
 ### The imported arrangement sounds different
 
-Open the original in the native app. The web editor uses the first tempo and can simplify instruments. Keep the Mac project for audio recordings, impulse responses, Audio Units and timed changes to rigs or rooms. For an exact listening copy, export WAV from the original.
+Open the original in the native app. The web editor uses the first tempo and can simplify instruments. Keep the Mac project for audio recordings, impulse responses and Audio Units. For an exact listening copy, export WAV from the original.
 
 ### A project appears to be missing
 

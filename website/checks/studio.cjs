@@ -231,6 +231,7 @@ const server=http.createServer((req,res)=>{
     await require('./stage.cjs')({browser,base,qa});
     await require('./mixer.cjs')({browser,base,qa});
     await require('./mix-desk.cjs')({browser,base,qa});
+    await require('./scenes.cjs')({browser,base,qa});
     console.log('PASS Studio · '+base);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

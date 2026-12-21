@@ -125,7 +125,26 @@ function parallelCanon(){
   return validate({title:'Parallel Canon in D',bpm:108,bars:8,tracks:[guitar,piano,bass,kit],halls,master});
 }
 
+// The same tune and levels as Parallel Canon. Only the source, insert
+// path and Room A change, so each two-bar phrase is easy to compare.
+function sceneCanon(){
+  const score=parallelCanon(),guitar=score.tracks[0];
+  score.title='Canon in D · Four guitar sounds';
+  guitar.rigCues=[
+    {beat:8,rig:rigPreset('muted')},
+    {beat:16,rig:rigPreset('crunch')},
+    {beat:24,rig:guitar.rig}
+  ];
+  guitar.rig=rigPreset('nylon');
+  score.rooms=[
+    {beat:16,hall:{...score.halls[0],decay:.66,mix:.52,damping:.64,predelay:.39}},
+    {beat:24,hall:{...score.halls[0]}}
+  ];
+  return validate(score);
+}
+
 export function demo(id = "canon") {
+  if (id === "scenes") return sceneCanon();
   if (id === "parallel") return parallelCanon();
   if (id === "duet") return validate(duet());
   if (id === "rock") return validate(rock());

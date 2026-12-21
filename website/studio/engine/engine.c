@@ -11,6 +11,7 @@ typedef signed short pcm16;
 #define TRACKS 24
 #define VOICES 80
 #define NOTES 16384
+#define CUES 512
 #define TAPS 8
 #define MAX_POINTS 250000
 
@@ -111,9 +112,18 @@ typedef struct {
 static Channel channels[TRACKS+1];
 static Level levels[TRACKS+1], targets[TRACKS+1];
 static Event events[NOTES];
+// Native Attack3 selects a sample by the original beat, including two
+// attacks on opposite sides of a cue that round to the same frame.
+typedef struct { double beat, source; } SourceCue;
+static double onsets[NOTES];
+static SourceCue programs[TRACKS][CUES+1];
+static u32 programCount[TRACKS];
+API void *onsets_ptr(void) { return onsets; }
+API void *programs_ptr(void) { return programs; }
+API void *counts_ptr(void) { return programCount; }
 static Voice active[VOICES];
 static u32 count, lanes, voices, nextEvent, position, length, tail, silentFrames;
-static int playing, looping, click;
+static int playing, repeat, click, excerpt;
 static float output[2][BLOCK];
 static double framesPerBeat;
 static u32 tick;
@@ -134,7 +144,8 @@ API void metronome(int enabled) {
         if (playing) tick = (u32)__builtin_ceil((position - .5) / framesPerBeat);
     }
 }
-API void loop(int enabled) { looping = enabled; }
+API void loop(int enabled) { repeat = enabled; }
+API int looping(void) { return repeat; }
 
 static Level level(float volume, float pan, float wet, float drive) {
     return (Level){volume * __builtin_sqrtf(1 - pan), volume * __builtin_sqrtf(1 + pan), wet, drive, volume};
@@ -169,6 +180,7 @@ API void mix(int immediate) {
 }
 
 static void preview(u32 instrument, float volume, float pan, float wet, float drive) {
+    if (!playing) animated=0;
     if (monitoring && channels[MONITOR].instrument != instrument) clearMonitor();
     channels[MONITOR] = (Channel){instrument,volume,pan,wet,drive,1};
     if (!monitoring) {
@@ -190,11 +202,11 @@ static inline double wrap(const Zone *z, double p) {
 }
 
 static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
-                  u32 age, u32 sustain, u32 key) {
+                  u32 age, u32 sustain, u32 key, u32 source) {
     if (instrument >= INSTRUMENTS || pitch >= 128 || !velocity) return;
     // Electric and nylon are recorded programs. The stage models palm
     // muting with a damped envelope and steel with a brighter acoustic.
-    u32 source = instrument == GUITAR ? (u32)strip[lane].source : 0;
+    if (instrument != GUITAR) source = 0;
     if (source==2 || source==3) instrument = NYLON;
     const Zone *z = &bank.zones[instrument * 128 + pitch];
     const Patch *patch = &bank.patches[instrument];
@@ -234,7 +246,7 @@ static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
 API void audition(u32 instrument, u32 pitch, u32 velocity,
                   float volume, float pan, float wet, float drive) {
     preview(instrument,volume,pan,wet,drive);
-    start(instrument, pitch, velocity, MONITOR, 0, rate * .56f, 0);
+    start(instrument, pitch, velocity, MONITOR, 0, rate * .56f, 0, (u32)strip[MONITOR].source);
     silentFrames = 0;
 }
 
@@ -243,7 +255,7 @@ API void audition(u32 instrument, u32 pitch, u32 velocity,
 API void key_down(u32 key, u32 instrument, u32 pitch, u32 velocity,
                   float volume, float pan, float wet, float drive) {
     preview(instrument,volume,pan,wet,drive);
-    start(instrument, pitch, velocity, MONITOR, 0, rate * 60, key);
+    start(instrument, pitch, velocity, MONITOR, 0, rate * 60, key, (u32)strip[MONITOR].source);
     silentFrames = 0;
 }
 
@@ -261,8 +273,21 @@ API void key_up(u32 key) {
 static void trigger(const Event *e) {
     if (e->lane >= lanes || e->end <= position) return;
     const Channel *ch = channels + e->lane;
-    if (sources & (1u<<e->lane)) start((u32)ch->instrument, e->pitch, e->velocity, e->lane,
-        position - e->start, e->end - e->start, 0);
+    if (!(sources & (1u<<e->lane))) return;
+    u32 source = (u32)strip[e->lane].source;
+    u32 low = 0, high = programCount[e->lane];
+    if (high && high<=CUES+1) {
+        const SourceCue *list = programs[e->lane];
+        double beat = onsets[e-events];
+        while (high-low>1) {
+            u32 mid = (low+high)>>1;
+            if (list[mid].beat<=beat) low=mid;
+            else high=mid;
+        }
+        source = (u32)list[low].source;
+    }
+    start((u32)ch->instrument, e->pitch, e->velocity, e->lane,
+        position - e->start, e->end - e->start, 0, source);
 }
 
 // Muted tracks used as sidechain sources still feed their pre-fader detector.
@@ -290,16 +315,18 @@ API void stop(void) {
     clockVolume = 0;
     silentFrames = rate * 10;
     animated=0;
+    __builtin_memset(programCount,0,sizeof(programCount));
     resetMixer();
 }
-API int play(u32 tracks, u32 notes, u32 offset, u32 frames, double beat, int repeat) {
+API int play(u32 tracks, u32 notes, u32 offset, u32 frames, double beat, int loopPass, int clipped) {
     if (!rate || tracks > TRACKS || notes > NOTES || !frames || offset >= frames || beat < 1) return 0;
     stop();
     length = frames;
     lanes = tracks;
     count = notes;
     nextEvent = 0;
-    looping = repeat;
+    repeat = loopPass;
+    excerpt = clipped;
     position = offset;
     framesPerBeat = beat;
     tick = (u32)__builtin_ceil((offset - .5) / beat);
@@ -339,10 +366,10 @@ static inline float nextClick(void) {
     return 4.f * x * clockVolume;
 }
 
-API int render(u32 frames) {
-    if (frames > BLOCK) return 0;
+API int render(u32 frames, u32 offset) {
+    if (offset > BLOCK || frames > BLOCK-offset) return 0;
     if (!playing && !voices && silentFrames > tail) return 0;
-    for (u32 k = 0; k < frames; ++k) {
+    for (u32 k = offset; k < offset+frames; ++k) {
         float mono[STRIPS], l = 0, r = 0, send = 0, sendB = 0;
         mono[MONITOR] = 0;
         for (u32 i = 0; i < lanes; ++i) mono[i] = 0;
@@ -418,7 +445,7 @@ API int render(u32 frames) {
         output[1][k] = r;
         if (playing) {
             if (++position >= length) {
-                if (looping) {
+                if (repeat) {
                     position = 0;
                     nextEvent = 0;
                     tick = 0;

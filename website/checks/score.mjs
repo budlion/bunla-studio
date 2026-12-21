@@ -36,7 +36,7 @@ function compareMusic(a,b,tolerance) {
   }
 }
 
-for (const id of ["canon","rock","duet","blank"]) {
+for (const id of ["canon","rock","duet","blank","parallel","scenes"]) {
   test("Fresh "+id+" demo and export round trips",() => {
     const score = demo(id);
     assert.deepEqual(validate(score),score);
@@ -47,6 +47,8 @@ for (const id of ["canon","rock","duet","blank"]) {
     assert.deepEqual(decoded(native),{score,warnings:[]});
     const smf = fromMidi(toMidi(score));
     assert.deepEqual(smf.warnings,[]);
+    assert.equal(smf.score.rooms,undefined);
+    assert.ok(smf.score.tracks.every(t=>t.rigCues===undefined));
     compareMusic(score,smf.score,1/3840+1e-6);
     assert.equal(smf.score.title,score.title);
     assert.deepEqual(smf.score.tracks.map(t => t.voice),score.tracks.map(t => t.voice));
@@ -80,6 +82,11 @@ for (const [title,bars,parts] of [["Classical",57,5],["Jiangyue",37,17],["Twin",
     assert.equal(total(score),JSON.parse(data).parts.reduce((n,t) => n+t.notes.length,0));
     const round = decoded(toNative(score)).score;
     compareMusic(score,round,1e-7);
+    if (title==="Twin") {
+      const cues = parts => parts.flatMap(p=>p.rigCues??[]);
+      assert.deepEqual(cues(score.tracks).map(c=>c.beat),[32,80,96,112,128,112]);
+      assert.deepEqual(cues(round.tracks),cues(score.tracks));
+    }
     const midi = fromMidi(toMidi(score)).score;
     assert.equal(total(midi),total(score));
     assert.equal(midi.tracks.length,parts);
@@ -113,7 +120,7 @@ test("Native import warns about audio, tempo changes, effects and non-kit sounds
   const native = toNative(demo("rock"));
   native.parts[0].instrument = 39; // Jazz guitar still uses the basic guitar.
   native.parts[1].sample = "recording";
-  native.parts[2].rigCues = [{beat:1,rig:native.parts[2].rig}]; // Timed rig changes stay native.
+  native.impulses[0] = "AQ=="; // Impulse responses stay native.
   native.bars[1].endBPM = 90;
   const result = decoded(native);
   assert.deepEqual(result.warnings.sort(),["audio","effects","substitute","timing"]);

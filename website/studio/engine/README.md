@@ -21,7 +21,7 @@ Call playback and preview functions directly from a user gesture. The browser un
 
 | Method | Behavior |
 | --- | --- |
-| `play(score, startBeat, loop, onBeat, onEnd)` | Starts at a zero-based quarter-note offset. Resolves after the audio node is ready. The clock reports the absolute beat about 30 times per second. A normal ending includes the room tail. |
+| `play(score, startBeat, loop, onBeat, onEnd, endBeat?)` | Starts at a zero-based quarter-note offset. The optional absolute end beat clips notes and sustain for a bar preview and keeps the release tail. Resolves after the audio node is ready. The clock reports the absolute beat about 30 times per second. A normal ending includes the room tail. |
 | `stop()` | Silences playback and previews, cancels pending transport commands and suppresses the end callback. |
 | `fader(index, track)` | Previews a channel’s levels, pan, tone, sends or pedals without rescheduling notes. Commit the change with `update(score)` on release. |
 | `mix(score)` | Changes the mixer, halls and master without packing note events. This also updates the selected live monitor when the transport is idle. |
@@ -35,7 +35,7 @@ Call playback and preview functions directly from a user gesture. The browser un
 | `wav(score)` | Renders an independent stereo PCM16 WAV Blob at 48 kHz. Only one bounce runs at a time per engine. |
 | `dispose()` | Cancels an export and closes the audio context when the editor is discarded. |
 
-Pass the score and zero-based track index to audition or hold a note with the project’s master, rooms and channel meter. The live monitor has its own pedal and EQ history. Changing the monitored track clears the previous monitor, while the arrangement keeps playing. When stopped, the optional final beat argument samples the automation at the cursor. It defaults to zero.
+Pass the score and zero-based track index to audition or hold a note with the project’s master, rooms and channel meter. The live monitor has its own pedal and EQ history. Changing the monitored track clears the previous monitor, while the arrangement keeps playing. When stopped, the optional final beat argument samples the automation, rig and hall at the cursor. It defaults to zero.
 
 The engine releases held keys on window blur, page hide and audio context interruption. Each held key also has a one-minute safety limit. The host should clear its own pressed indicators when focus changes.
 
@@ -53,7 +53,29 @@ The page converts quarter beats to absolute frame boundaries, sorts the events a
 4. Sends A and B feed independent stereo returns. Configured halls use early reflections, four diffusers, a modulated eight-line feedback matrix, 0–120 ms predelay and 0.4–6 s decay. A score without configured halls retains the original web room.
 5. An explicit master applies three-band EQ, stereo-linked compression, gain and a sample-peak ceiling. The web limiter uses immediate attack to avoid adding monitoring latency. Its readings are sample peaks, without the native offline true-peak or loudness analysis. Scores without a master retain the original soft limiter.
 
-The graph compiler runs on the page. Knob changes retain delay history while a pedal keeps its identity and slot. The 24 tracks and one monitor each reserve 12 independent rings of 21,632 floats. All 300 slots can run echoes or reverbs together without borrowing memory or disabling a pedal. Long echoes average groups of writes into those rings and interpolate at the output rate. The compiler rejects oversized graphs and invalid routes before playback. Selecting a different graph can clear affected pedal histories. The web engine models the native signal chain with mono inserts and stereo returns. Third-party units and impulse responses remain native features.
+The graph compiler runs on the page. Knob and routing changes retain delay history while an active pedal keeps its identity and type. The 24 tracks and one monitor each reserve 12 independent rings of 21,632 floats. All 300 slots can run echoes or reverbs together without borrowing memory or disabling a pedal. Long echoes average groups of writes into those rings and interpolate at the output rate. The compiler rejects oversized graphs and invalid routes before playback. Selecting a different graph can clear affected pedal histories. The web engine models the native signal chain with mono inserts and stereo returns. Third-party units and impulse responses remain native features.
+
+### Timed rigs and rooms
+
+A track can carry up to 512 `rigCues`. The project can carry up to 512 `rooms` for return A. Each list uses strictly increasing quarter-note beats from zero up to, but excluding, the end of the piece. Each cue replaces the whole rig or hall. For example, this switches a guitar to nylon and opens the hall on beat 2 of the first bar.
+
+```js
+score.tracks[0].rigCues = [{
+  beat: 1,
+  rig: {source: "nylon", output: .5, bypass: false, pedals: [], positions: {}}
+}];
+score.rooms = [{
+  beat: 1,
+  hall: {enabled: true, mix: .6, damping: .46, decay: .42, predelay: .1, legacy: false}
+}];
+audio.mix(score);
+```
+
+Until the first cue the engine uses the base rig and rooms. A missing base rig passes the input through. Without configured halls the original web room plays until the first room cue. Return B is independent. The engine applies changes on the nearest sample and uses the final cue when several round to the same frame. Held notes keep their original guitar source while the new pedals affect their signal. Seeking reconstructs the source at each note’s attack and starts with fresh effect histories. Looping restores the opening settings and retains compatible pedal and hall histories.
+
+The page compiles the graph for each cue before playback. The worklet and export worker split their existing audio buffers at scene boundaries. The fixed WebAssembly heap stores attack times and guitar source selections. Compiled cue plans use additional JavaScript memory, up to 25.5 MiB of rig coefficients for 24 tracks with 512 full racks each.
+
+During playback, a live key follows the selected track’s timed changes. To test an individual rig, pass a track copy with the desired `rig` and no `rigCues` alongside the original score. This keeps the test phrase on that rig while playback continues.
 
 ### Track automation
 
@@ -95,6 +117,7 @@ studio/engine/build.sh             # Recompile only the renderer
 studio/engine/build.sh ../Art      # Repack the native regions as well
 node checks/engine.mjs             # Node 22.7 or later
 node checks/fx-engine.mjs          # Graph, mixer, monitor and WAV parity
+node checks/scene-engine.mjs       # Cue boundaries, cursor, loops, seek and bar previews
 node checks/engine-browser.cjs     # Playwright and Chromium
 python3 scripts/offline.py build   # Refresh the offline asset manifest
 ```

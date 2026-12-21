@@ -10,8 +10,8 @@ Choose **Project → Open file** to import a score. The **Export** menu creates 
 
 | File | What travels with it | What changes |
 | --- | --- | --- |
-| Web score JSON | Title, tempo, all notes and tracks, instruments, inserts, mixer, room settings, master and automation | This is the full editable web score. Editor selection, undo history and text drafts sit outside the score. |
-| Bunla Studio v3 JSON | Tracks, notes, two sends, channel EQ, sidechain, insert graphs, rooms, master and automation | Native instruments map to the 40 web voices. The browser uses a single tempo and 4/4. |
+| Web score JSON | Title, tempo, all notes and tracks, instruments, inserts, mixer, rooms, master, automation and scenes | This is the full editable web score. Editor selection, undo history and text drafts sit outside the score. |
+| Bunla Studio v3 JSON | Tracks, notes, two sends, channel EQ, sidechain, insert graphs, rooms, master, automation and scenes | Native instruments map to the 40 web voices. The browser uses a single tempo and 4/4. |
 | Standard MIDI | Tempo, track names, notes, velocities, initial program, volume, pan and reverb send | Playback depends on the receiving instrument. Editing a MIDI file does not preserve arbitrary controller data. |
 | Strudel | Note events, instrument assignments, tempo and cycles in Bunla's supported notation | Generated code contains the rendered events. Save a separate copy of your source to keep comments and musical structure. |
 
@@ -78,7 +78,20 @@ Each optional `rig` contains up to 12 pedals, their positions, output and bypass
 
 The optional `curves` dictionary accepts volume, pan, sendA, sendB, expression, pitch and sustain. Points are ordered by beat and use linear, smooth or hold segments. Each lane accepts up to 8,192 points, subject to the project size limit. MIDI channel volume is capped at 127. Keep Web JSON for the mix and automation.
 
-Keep the original project for impulse responses, timed rig or room changes, Audio Units, detailed articulation, tempo ramps, custom samples and recorded audio.
+Keep the original project for impulse responses, Audio Units, detailed articulation, tempo ramps, custom samples and recorded audio.
+
+### Pedal and Room A scenes
+
+Web and v3 JSON preserve these two optional lists. A scene takes effect at its beat and lasts until the next scene in that list. Editing the initial settings leaves saved scenes intact.
+
+| List | Entry | What changes |
+| --- | --- | --- |
+| Each track’s `rigCues` | `{beat, rig}` | A complete pedal graph replaces the initial `rig` or the preceding graph on that track. |
+| The project’s `rooms` | `{beat, hall}` | A complete Room A setting replaces `halls[0]` or the preceding Room A setting. Room B and track sends keep their own settings. |
+
+Each list accepts up to 512 scenes in strictly increasing order, within the 8 MiB project limit. Beat 0 is the start of the piece. Fractional beats are allowed. For example, in a two-bar web score, beat 4 starts the second bar and beat 8 is outside the piece. Shortening the song removes scenes at or past the new end.
+
+The separate web Drive control can sound different on Mac when a scene replaces its overdrive pedal. MIDI and Strudel omit scenes. Export Stereo WAV to share the sound.
 
 ## MIDI
 
@@ -121,8 +134,8 @@ The reader parses text locally and never runs it as JavaScript. It accepts up to
 
 网页版支持 1 至 24 条音轨、最多 64 个四四拍小节和 16,384 个音符。速度范围为 40 至 220 BPM。JSON 和 MIDI 文件上限为 8 MiB，Strudel 源文件上限为 256 KiB。超出限制时，请先在原软件中拆分乐段。
 
-> **请保留原稿**　网页混音台会合并原生工程中的两路混响发送。录音、详细的效果链、自定义采样和变速信息需要在原生工程中保留。
+> **请保留原稿**　录音、自定义采样和变速信息需要在原生工程中保留。
 
 ## Regression checks
 
-Run `node --test checks/score.mjs` with Node 22.12 or later in `website/`. Tests cover the bundled scores, site examples, the limits above, MIDI event ordering, unsupported input and pattern expansion. No network connection or dependencies are required.
+Run `node --test checks/score.mjs checks/mix-score.test.mjs` with Node 22.12 or later in `website/`. Tests cover bundled scores, site examples, scene edits and round trips, the limits above, MIDI event ordering, unsupported input and pattern expansion. No network connection or dependencies are required.

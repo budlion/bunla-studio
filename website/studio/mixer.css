@@ -222,3 +222,65 @@
   .mx-console button:not([disabled]):hover{filter:brightness(1.17)}
   .mx-control:hover>i{filter:brightness(1.2)}
 }
+
+/* Timed settings shared by the effects blueprint and Room A. */
+.scene-strip,.scene-edit,.scene-position,.scene-strip label{display:flex;align-items:center;gap:5px;min-width:0}
+.scene-strip{
+  flex:none;flex-wrap:wrap;gap:6px 15px;border-top:1px solid #cbc7ff35;
+  font:650 12px/1.2 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:#e1ddf7;
+  padding-top:7px;white-space:nowrap;font-variant-numeric:tabular-nums
+}
+.scene-edit{flex:1 1 250px}
+.scene-edit label{color:var(--mint);flex:1}
+.scene-position{flex:1 1 265px;justify-content:space-between}
+.scene-position label{flex:1 1 80px}
+.scene-position label+label{flex-basis:100px}
+.scene-strip select[data-scene]{padding-inline:4px;flex:1;width:0;min-width:0;height:36px;font-size:12px;color:var(--ink);border-radius:9px}
+.scene-strip button[data-scene]{
+  border-radius:9px;padding:0;width:36px;height:36px;min-width:36px;
+  color:var(--ink);background:#514b81;border:1px solid #c4bdff36;flex:none;font-size:12px
+}
+.scene-strip button[data-scene=remove]{color:#ffbbcf}
+.scene-strip button[data-scene=write]{width:auto;padding:0 9px;color:#211d43;background:var(--mint)}
+.scene-strip button.scene-replace{background:var(--gold)}
+.scene-strip button[data-scene=write]:disabled{color:#dbd6f3;background:#302a53;opacity:1}
+.scene-error{color:#ffb9c5;white-space:normal;flex-basis:100%}
+.mx-rooms .scene-strip{
+  grid-column:1/-1;padding:6px 9px;background:#363258;border:1px solid #aea6e342;border-radius:12px
+}
+.mx-room .mx-rack{min-height:max-content}
+.mx-rooms .mx-groups{align-content:start}
+@container console (min-width:781px) or ((min-width:520px) and (max-height:310px)){
+  .mx-rooms .mx-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mx-rooms .mx-groups{grid-template-rows:minmax(min-content,1fr) auto;max-height:445px}
+  .mx-rooms .scene-strip{order:1}
+  .mx-rooms .scene-position{max-width:390px}
+}
+@container console (max-width:780px) and (max-height:310px){
+  .mx-body:has(.mx-rooms) .mx-output{display:none}
+  .mx-rooms .scene-strip{column-gap:8px;padding-inline:5px}
+  .mx-rooms .scene-edit{flex-basis:228px}
+  .mx-rooms .scene-position{flex-basis:249px}
+}
+@container console (max-height:310px){
+  .mx-rooms,.mx-rooms .mx-groups{gap:4px}
+  .mx-rooms .mx-guide{min-height:30px}
+  .mx-rooms .mx-room{min-height:116px;padding-block:5px;gap:3px}
+  .mx-rooms .mx-rack .mx-knob{--size:29px}
+  .mx-rooms .scene-strip{padding-block:4px}
+}
+/* Share the page bar on short landscape displays so the entire scene
+   editor remains visible without scrolling past the room dials. */
+.mx-console[data-page=rooms]{position:relative}
+@container console (min-width:520px) and (max-height:246px){
+  .mx-console[data-page=rooms] .mx-pages{flex:none}
+  .mx-console[data-page=rooms] .mx-head :is(small,[data-mx=automate] span),.mx-rooms .mx-guide p{display:none}
+  .mx-console[data-page=rooms] .mx-head [data-mx=automate]{padding-inline:6px}
+  .mx-rooms .mx-guide{position:absolute;top:2px;right:98px}
+  .mx-rooms .mx-guide button{height:30px}
+  .mx-rooms .scene-strip{padding-block:3px}
+}
+@container console (max-width:420px){
+  .mx-rooms .mx-guide{gap:5px}
+  .mx-rooms .mx-room,.mx-rooms .scene-strip{padding-inline:7px}
+}

@@ -39,7 +39,7 @@ With `BUNLA_FX_REALTIME=1 node checks/fx-engine.mjs`, 24 tracks plus a monitor a
 
 ## Boundaries
 
-- A/B comparisons live in the open editor. The selected rig is stored in the project. Room impulse responses, timed room and pedal scenes, Audio Units and captured audio need the native session.
+- A/B comparisons live in the open editor. The selected rig is stored in the project. The [scene checks](Validation-Web-Scenes.md) cover subsequent timed room and pedal changes. Room impulse responses, Audio Units and captured audio need the native session.
 - Mono inserts feed a stereo mix. The limiter follows sample peaks. The analysis worker estimates true peaks and gated loudness on the finished PCM16 WAV. Tail time is bounded at nine seconds.
 - Keep Web JSON to preserve the independent Drive slider and implicit defaults. A native save can replace defaults or convert a single quick overdrive to a pedal. If a separate Drive adjustment is layered on a graph, a native save can drop that adjustment.
 - Touch automation and MIDI fixtures cover event behavior. No physical tablet, controller, recording interface or end-to-end latency measurement was used.

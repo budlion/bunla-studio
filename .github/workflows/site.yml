@@ -38,6 +38,7 @@ jobs:
           node --test checks/score.mjs
           node checks/engine.mjs
           node checks/fx-engine.mjs
+          node checks/scene-engine.mjs
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Exercise the gallery, feature search, instruments, playback and duet

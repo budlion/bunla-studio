@@ -3,7 +3,8 @@
 // view state and a transient value for the current gesture.
 import {icon,escape as esc,color,clamp} from './ui.js';
 import {trackName} from './views.js';
-import {defaultHalls,defaultMaster} from './score.js';
+import {defaultHalls,defaultMaster,setRoomCue} from './score.js';
+import {sceneAt,sceneControls} from './scenes.js';
 
 const savedViews=new WeakMap();
 const percent=n=>Math.round(n*100)+'%';
@@ -19,7 +20,7 @@ const spaces=[
   ['Cathedral','穹顶教堂',.53,.91,.38,.52]
 ].map(([en,zh,mix,decay,damping,predelay])=>({en,zh,hall:{enabled:true,mix,decay,damping,predelay,legacy:false}}));
 
-export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wide,analyze,automate}){
+export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wide,analyze,automate,beat=0,seek}){
   const names=score.tracks.map(tr=>trackName(tr));
   const tracks=score.tracks.map((tr,i)=>number(i)+' · '+names[i]);
   const rooms=[t('Room A','空间 A'),t('Room B','空间 B')];
@@ -47,6 +48,7 @@ export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wid
   if(view.selected!==sel){view.offset=null;view.selected=sel;}
   savedViews.set(host,view);
   let current=score,gesture=null,latest=null,bank,readouts;
+  let roomBeat=sceneAt(current.rooms,beat),scenePanel,playing=false;
   const controller=new AbortController();
   const on=(element,event,fn,capture=false)=>element.addEventListener(event,fn,{capture,signal:controller.signal});
   const root=document.createElement('div');
@@ -69,9 +71,17 @@ export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wid
   function adjust(track,patch){
     return {...current,tracks:replace(current.tracks,track,{...current.tracks[track],...patch})};
   }
+  function room(index){
+    if(index===0&&roomBeat!==null)return current.rooms.find(c=>c.beat===roomBeat).hall;
+    return (current.halls??initialRooms)[index];
+  }
   function changeRoom(index,patch){
     const halls=current.halls??initialRooms;
-    return {...current,halls:replace(halls,index,{...halls[index],...patch,legacy:false})};
+    const hall={...room(index),...patch,legacy:false};
+    if(index===0&&roomBeat!==null){
+      return {...current,rooms:current.rooms.map(c=>c.beat===roomBeat?{...c,hall}:c)};
+    }
+    return {...current,halls:replace(halls,index,hall)};
   }
   function edited(input,value){
     const {scope,mix,index}=input.dataset,patch={[mix]:value};
@@ -88,7 +98,7 @@ export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wid
     if(scope==='master'){
       who=master;reset=initialMaster[field];value=current.master?.[field]??reset;
     }else if(scope==='room'){
-      who=rooms[index];reset=initialRooms[index][field];value=current.halls?.[index][field]??reset;
+      who=rooms[index];reset=initialRooms[index][field];value=room(index)[field];
     }
     const limits=scope==='track'&&eq.includes(field)?[-18,18]:[min,max];
     const text=esc(who+' · '+name);
@@ -180,9 +190,9 @@ export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wid
     </div>`;
   }
   function roomPanel(){
-    const halls=current.halls??initialRooms;
+    const halls=[room(0),room(1)];
     return `<div class="mx-sheet mx-rooms">
-      <div class="mx-guide"><p>${t('Send each track to A or B. Editing a room switches both returns to custom reverb.','用 A、B 旋钮发送每轨声音。调节空间时，两路返回切换到自定义混响。')}</p>
+      <div class="mx-guide"><p>${t('Send tracks to A or B. Scenes change Room A at the chosen beat.','将各轨发送至 A 或 B。空间 A 会在指定的拍位切换场景。')}</p>
         ${button('rooms',t('Custom rooms','自定义空间'),t('Custom rooms','自定义空间'),'',!!current.halls)}</div>
       <div class="mx-groups">${halls.map((hall,i)=>{
         const options=spaces.map(({en,zh,hall:settings},j)=>{
@@ -235,6 +245,36 @@ export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wid
   const observer=new ResizeObserver(fit);
   observer.observe(root);
   on(body,'scroll',markEnds,true);
+  function jump(when){
+    // Seeking remounts the mixer. Keep the scene list in reach for keyboard users.
+    seek(when);
+    const picker=host.querySelector('[data-scene=edit]');
+    picker?.focus({preventScroll:true});
+    picker?.closest('.scene-strip').scrollIntoView({block:'nearest'});
+  }
+  function writeRoom(when,remove){
+    if(gesture)return;
+    const next=setRoomCue(current,when,remove?null:room(0));
+    roomBeat=remove?sceneAt(next.rooms,beat):when;
+    scenePanel=null;
+    save(next);
+    if(!remove&&!playing&&when!==beat)jump(when);
+  }
+  function roomScenes(){
+    // Keep a manually chosen write position across dial and preset edits.
+    if(scenePanel)scenePanel.refresh(current.rooms?.find(c=>c.beat===roomBeat));
+    else scenePanel=sceneControls({label:t('Room A scenes','空间 A 场景'),heading:t('A · Scenes','空间 A 场景'),bars:current.bars,beat,
+      cues:current.rooms,selected:roomBeat,seek:jump,write:writeRoom,
+      summary:({hall})=>hall.enabled?percent(hall.mix)+' '+t('wet','湿声'):t('Off','关闭'),
+      select:when=>{
+        if(gesture)return;
+        roomBeat=when;
+        scenePanel=null;
+        if(when!==null&&when!==beat)jump(when);
+        else render();
+      }});
+    body.querySelector('.mx-room').after(scenePanel.root);
+  }
   function render(){
     if(bank)view.offset=bank.scrollLeft;
     const last=body.contains(document.activeElement)?document.activeElement:null;
@@ -245,6 +285,7 @@ export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wid
     const page=pane==='mix'?`<div class="mix-view">${current.tracks.map(strip).join('')}</div>`:
       pane==='duck'?sidechain():pane==='rooms'?roomPanel():masterPanel();
     body.innerHTML=page+output();
+    if(pane==='rooms')roomScenes();
     for(const input of body.querySelectorAll('input'))draw(input);
     readouts=body.querySelectorAll('[data-vu]');
     meters(latest);
@@ -260,7 +301,8 @@ export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wid
     if(last){
       const same=[...body.querySelectorAll('input,button,select')].find(el=>el.tagName===last.tagName
         && Object.keys(last.dataset).every(key=>el.dataset[key]===last.dataset[key]));
-      same?.focus({preventScroll:true});
+      if(same?.disabled&&same.dataset.scene)body.querySelector('[data-scene=edit]').focus({preventScroll:true});
+      else same?.focus({preventScroll:true});
     }
   }
   function save(next,refresh=true){
@@ -269,6 +311,8 @@ export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wid
     if(refresh&&!controller.signal.aborted)render();
   }
   function switchTo(pane){
+    scenePanel=null;
+    if(pane==='rooms')roomBeat=sceneAt(current.rooms,beat);
     view.pane=pane;
     render();
   }
@@ -305,7 +349,7 @@ export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wid
         if(current.halls){bypassedRooms=current.halls;delete next.halls;}
         else next.halls=bypassedRooms??defaultHalls();
         return save(next);
-      case 'room':return save(changeRoom(i,{enabled:!(current.halls??initialRooms)[i].enabled}));
+      case 'room':return save(changeRoom(i,{enabled:!room(i).enabled}));
       case 'reset-room':return save(changeRoom(i,initialRooms[i]));
       case 'reset-master':return save({...current,master:defaultMaster()});
     }
@@ -436,7 +480,11 @@ export function mountMixer({host,score,sel,t,commit,preview,select,fx,expand,wid
   on(window,'blur',cancel);
   on(document,'visibilitychange',()=>{if(document.hidden)cancel();});
   render();
-  return {meters,destroy(){
+  return {meters,update(cursor,running){
+    beat=cursor;
+    playing=running;
+    scenePanel?.update(beat);
+  },destroy(){
     if(bank)view.offset=bank.scrollLeft;
     cancel();
     observer.disconnect();

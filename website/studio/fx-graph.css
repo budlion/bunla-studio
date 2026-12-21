@@ -190,7 +190,7 @@
 .fxg-groups b{color:var(--fx-gold);font-size:13px;margin:2px 0 4px}
 .fxg-groups button{justify-content:flex-start;background:#645c9780;border-radius:10px}
 .fxg-groups button i{width:11px;height:11px;border-radius:50%;background:var(--fx-accent)}
-@container fxg (max-width:1070px){
+@container fxg (max-width:1220px){
   .fxg .fxg-settings{display:inline-flex;margin-left:auto}
   .fxg .fxg-extra{display:none}
   .fxg.fxg-expanded .fxg-extra{
@@ -248,4 +248,36 @@
 @container fxg (max-width:400px){
   .fxg-head .fxg-test span{display:none}
   .fxg-head .fxg-test,.fxg-head .fxg-transport,.fxg-head .fxg-bypass{width:36px;min-width:36px;padding:0}
+}
+
+.fxg .fxg-scenes{color:var(--fx-mint)}
+.fxg .fxg-scenes[aria-expanded=true]{background:#242042;border-color:var(--fx-mint)}
+.fxg>.scene-strip{
+  margin:0 13px 10px;padding:6px 9px;background:#2b274f;border-radius:12px;
+  border:1px solid #b2aae538;justify-content:space-between
+}
+.fxg .scene-edit{max-width:410px}
+.fxg .scene-position{max-width:390px}
+.fxg .scene-position button[data-scene=write]{min-width:100px}
+@container fxg (max-width:680px){
+  .fxg>.scene-strip{padding:5px;margin:0 6px 6px}
+  .fxg .scene-edit,.fxg .scene-position{max-width:none}
+  .fxg .fxg-scenes{padding-inline:7px}
+  .fxg .scene-position button[data-scene=write]{min-width:86px}
+}
+@container fxg (max-width:430px){
+  .fxg .fxg-toolbar{gap:4px}
+  .fxg .fxg-gold,.fxg .fxg-settings{padding-inline:7px}
+  .fxg .fxg-scenes svg{display:none}
+  .fxg .fxg-toolbar [data-fx-select=preset]{flex:1;min-width:0;padding:0 3px}
+  .fxg .fxg-scenes span{overflow:hidden;max-width:64px;text-overflow:ellipsis}
+}
+@container fxg (max-width:360px){
+  .fxg .fxg-gold svg{display:none}
+}
+@container fxg (max-height:515px){
+  .fxg>.scene-strip{margin-bottom:4px;padding-block:3px}
+}
+@container fxg (max-height:355px){
+  .fxg:has(.scene-strip:not([hidden])) .fxg-foot:not(:has(.fxg-actions button,.fxg-alert)){display:none}
 }
