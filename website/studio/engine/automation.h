@@ -53,6 +53,11 @@ static inline double interpolate(const Knot *p,double t) {
     if (p->shape==SMOOTH) t=t*t*(3-2*t);
     return p->value+(p[1].value-p->value)*t;
 }
+static inline double beatValue(const Knot *p,double beat) {
+    if (beat<=p->beat) return p->value;
+    if (beat>=p[1].beat) return p[1].value;
+    return interpolate(p,(beat-p->beat)/(p[1].beat-p->beat));
+}
 static inline double control(Automation *a,u32 id,double fallback) {
     if (!(a->mask & (1u<<id))) return fallback;
     // A bar preview keeps the last audible mix through the release.
@@ -65,7 +70,8 @@ static inline double control(Automation *a,u32 id,double fallback) {
         p=bank.points+lane->current;
     }
     if (frame<=p->frame || lane->current+1==lane->end) return p->value;
-    return interpolate(p,(frame-p->frame)/(p[1].frame-p->frame));
+    if (bars) return beatValue(p,currentBeat);
+    return interpolate(p,(double)(frame-p->frame)/(p[1].frame-p->frame));
 }
 
 // Range-reduced exp2, within 24 semitones of the sample's normal speed.
@@ -77,31 +83,43 @@ static inline double transpose(double semitones) {
     return .25*(1u<<octave)*e;
 }
 
-// The page precomputes the integral at knot boundaries. Use the same
-// eight-point quadrature on the one partial segment touched by a seek.
+// The page precomputes the integral at knot boundaries. Integrate only
+// the partial segment touched by a seek, splitting it at tempo changes.
+static inline double pitchAt(const Knot *p,u32 i,double frame) {
+    return transpose(bars ? beatValue(p,beatInBar(i,frame)) :
+        interpolate(p,(frame-p->frame)/(p[1].frame-p->frame)));
+}
+static const double offsets[4]={.1834346425,.5255324099,.7966664774,.9602898565};
+static const double weights[4]={.3626837834,.3137066459,.2223810345,.1012285363};
+static double pitchSpan(const Knot *p,u32 i,u32 from,u32 to) {
+    if (to-from<=32) {
+        double area=0;
+        for (u32 frame=from;frame<to;frame++) area+=pitchAt(p,i,frame);
+        return area;
+    }
+    double half=.5*(to-from),sum=0;
+    for (u32 j=0;j<4;j++) {
+        double x=pitchAt(p,i,from+half*(1-offsets[j]));
+        double y=pitchAt(p,i,from+half*(1+offsets[j]));
+        sum+=weights[j]*(x+y);
+    }
+    return half*sum+.5*(pitchAt(p,i,from)-pitchAt(p,i,to));
+}
+
 static double pitchArea(const Lane *lane,u32 frame) {
     u32 index=knotIndex(lane,frame);
     const Knot *p=bank.points+index;
     if (frame<=p->frame || index+1==lane->end || p->shape==HOLD)
-        return p->area+(frame-p->frame)*transpose(p->value);
-    if (p[1].frame-p->frame<=32) {
-        // The integral correction loses accuracy for sub-millisecond bends.
-        double area=p->area;
-        for (u32 i=(u32)p->frame;i<frame;i++)
-            area+=transpose(interpolate(p,(i-p->frame)/(p[1].frame-p->frame)));
-        return area;
+        return p->area+((double)frame-p->frame)*transpose(p->value);
+    if (!bars) return p->area+pitchSpan(p,0,p->frame,frame);
+    double area=p->area;
+    u32 start=p->frame;
+    for (u32 i=(u32)(p->beat/4);start<frame && i<bars;i++) {
+        u32 stop=frame<ticks[4*i+4] ? frame : ticks[4*i+4];
+        area+=pitchSpan(p,i,start,stop);
+        start=stop;
     }
-    static const double offsets[4]={.1834346425,.5255324099,.7966664774,.9602898565};
-    static const double weights[4]={.3626837834,.3137066459,.2223810345,.1012285363};
-    double half=.5*(frame-p->frame), fraction=half/(p[1].frame-p->frame);
-    double sum=0;
-    for (u32 i=0;i<4;i++) {
-        double x=interpolate(p,(1-offsets[i])*fraction);
-        double y=interpolate(p,(1+offsets[i])*fraction);
-        sum+=weights[i]*(transpose(x)+transpose(y));
-    }
-    double correction=.5*(transpose(p->value)-transpose(interpolate(p,2*fraction)));
-    return p->area+half*sum+correction;
+    return area;
 }
 
 static inline double elapsedPhase(u32 index,u32 age) {

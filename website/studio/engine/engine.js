@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { MAX_TRACKS, MAX_NOTES, FIELDS, EVENT, STRIP, BUSES, MAX_POINTS, MAX_CUES } from "./core.js";
 
+import { beatAtFrame, clockFor, frameAtBeat } from "./tempo.js";
 import { VOICES as voices } from "./instruments.js";
 const waveRate = 48000;
 const asset = name => globalThis.BUNLA_ASSETS?.["engine/" + name] ?? new URL("./" + name, import.meta.url);
@@ -211,11 +212,11 @@ function shapeValue(a,b,t) {
 
 // Integrate the playback speed once for each pitch segment so seeking into
 // a bent note never has to replay the passage from the start.
-function pitchArea(a,b,frames) {
+function pitchArea(a,b,frames,read=t=>shapeValue(a,b,t)) {
   if (a.shape==="hold" || a.value===b.value) return frames*2**(a.value/12);
   if (frames<=32) {
     let samples=0;
-    for (let i=0;i<frames;i++) samples+=2**(shapeValue(a,b,i/frames)/12);
+    for (let i=0;i<frames;i++) samples+=2**(read(i/frames)/12);
     return samples;
   }
   const offsets=[.1834346425,.5255324099,.7966664774,.9602898565];
@@ -223,15 +224,33 @@ function pitchArea(a,b,frames) {
   let sum=0;
   for (let i=0;i<4;i++) {
     const y=offsets[i]*.5;
-    sum+=weights[i]*(2**(shapeValue(a,b,.5-y)/12)+2**(shapeValue(a,b,.5+y)/12));
+    sum+=weights[i]*(2**(read(.5-y)/12)+2**(read(.5+y)/12));
   }
   // Correct the integral for the renderer's left-endpoint sample advance.
-  return sum*.5*frames+.5*(2**(a.value/12)-2**(b.value/12));
+  return sum*.5*frames+.5*(2**(read(0)/12)-2**(read(1)/12));
 }
 
-function automation({tracks,bars,bpm},rate) {
+// Split only the integral at tempo boundaries. The curve itself retains
+// the original start and end beats, including smooth segments across bars.
+function segmentArea(a,b,start,end,clock) {
+  if (!clock.tempo || a.shape==="hold" || a.value===b.value)
+    return pitchArea(a,b,end-start);
+  let area=0;
+  for (let bar=Math.floor(a.beat/4);start<end;bar++) {
+    const stop=Math.min(end,Math.round(clock.tempo[3*bar+3]));
+    const span=stop-start;
+    area+=pitchArea(a,b,span,t=>{
+      const beat=beatAtFrame(clock,start+t*span);
+      return shapeValue(a,b,Math.max(0,Math.min(1,(beat-a.beat)/(b.beat-a.beat))));
+    });
+    start=stop;
+  }
+  return area;
+}
+
+function automation({tracks,bars},clock) {
   if (!tracks.some(t=>t.curves && Object.keys(t.curves).length)) return null;
-  const limit=number(bars,1,64,true)*4, period=60*rate/number(bpm,40,220);
+  const limit=bars*4;
   let total=0,count=0;
   for (const {curves} of tracks) {
     for (const [name,list] of Object.entries(curves??{})) {
@@ -254,20 +273,23 @@ function automation({tracks,bars,bpm},rate) {
   if (!count) return null;
   const ends=new Uint32Array(MAX_TRACKS*controls.length);
   const points=new Float64Array(count*4);
+  // Knot occupies the same 32 bytes for constant and changing tempos.
+  const fields=new Uint32Array(points.buffer);
   let next=0,slot=0;
   for (const {curves} of tracks) {
     for (const name of controls) {
       const list=curves?.[name]??[];
       let area=0,lastFrame=0;
       for (let k=0;k<list.length;k++) {
-        const point=list[k], frame=Math.round(point.beat*period);
+        const point=list[k], frame=Math.round(frameAtBeat(clock,point.beat));
         if (name==="pitch") {
-          area+=pitchArea(list[k-1]??point,point,frame-lastFrame);
+          area+=segmentArea(list[k-1]??point,point,lastFrame,frame,clock);
           lastFrame=frame;
         }
-        points[4*next]=frame;
+        fields[8*next]=frame;
+        fields[8*next+1]=shapes.indexOf(point.shape??"linear");
         points[4*next+1]=point.value;
-        points[4*next+2]=shapes.indexOf(point.shape??"linear");
+        points[4*next+2]=point.beat;
         points[4*next+3]=area;
         ++next;
       }
@@ -334,13 +356,13 @@ function atCursor(track,beat) {
 // Compile sparse cue lanes off the audio thread. Slot zero holds the
 // initial setting. The last cue on a rounded frame wins, while guitar
 // source selection keeps the original beats for Attack3 parity.
-function scenePlans(score,rate,strips,bus) {
+function scenePlans(score,rate,strips,bus,clock) {
   const scenes=[];
   function lane(index,cues,base,compile,guitar=false) {
     if (cues===undefined) return;
     if (!Array.isArray(cues) || cues.length>MAX_CUES) throw RangeError("Invalid scene count");
     if (!cues.length) return;
-    const limit=4*number(score.bars,1,64,true),period=60*rate/number(score.bpm,40,220);
+    const limit=4*score.bars;
     const frames=new Uint32Array(cues.length+1),plans=[base];
     const programs=guitar ? new Float64Array(frames.length*2) : null;
     if (programs) programs[1]=base[4];
@@ -351,7 +373,7 @@ function scenePlans(score,rate,strips,bus) {
       if (beat<=last || beat>=limit || !value || typeof value!=="object" || Array.isArray(value))
         throw RangeError("Invalid scene");
       const plan=compile(value),n=plans.length;
-      frames[n]=Math.round(beat*period);
+      frames[n]=Math.round(frameAtBeat(clock,beat));
       if (programs) {
         programs[2*n]=beat;
         programs[2*n+1]=plan[4];
@@ -367,7 +389,7 @@ function scenePlans(score,rate,strips,bus) {
   return scenes;
 }
 
-export function mixPlan(score, rate, cursor, end) {
+export function mixPlan(score, rate, cursor, end, clock=clockFor(score,rate)) {
   const {tracks} = score;
   const count = number(tracks.length,1,MAX_TRACKS,true);
   const channels = new Float32Array(count*FIELDS);
@@ -378,8 +400,8 @@ export function mixPlan(score, rate, cursor, end) {
     return compileTrack(track,rate);
   });
   const bus=buses(score,rate,cursor?.beat,end);
-  return {channels,strips,buses:bus,automation:cursor ? null : automation(score,rate),
-    scenes:cursor ? null : scenePlans(score,rate,strips,bus)};
+  return {channels,strips,buses:bus,automation:cursor ? null : automation(score,clock),
+    scenes:cursor ? null : scenePlans(score,rate,strips,bus,clock)};
 }
 
 function monitor(voice,track,score,index,rate,beat) {
@@ -393,33 +415,55 @@ function monitor(voice,track,score,index,rate,beat) {
 // Sort and quantize once on the page, never in the audio callback. Quantize
 // absolute ends so adjacent notes meet even for non-integer frames per beat.
 export function pack(score, rate, endBeat) {
-  const { bpm, bars, tracks } = score;
-  const beats = number(bars, 1, 64, true) * 4;
-  const period = 60 * number(rate, 8000, 192000) / number(bpm, 40, 220);
-  const stop=number(endBeat??beats,0,beats);
-  const length = Math.round(stop * period);
+  const { bars, tracks } = score;
+  const clock=clockFor(score,number(rate,8000,192000));
+  const beats=bars*4, stop=number(endBeat??beats,0,beats);
+  const length=Math.round(frameAtBeat(clock,stop));
+  const ticks=clock.tempo ? Uint32Array.from({length:beats+1},(_,i)=>Math.round(frameAtBeat(clock,i))) : null;
   if (!length) throw RangeError("Empty playback range");
-  const mix = mixPlan(score,rate,null,stop);
+  const mix = mixPlan(score,rate,null,stop,clock);
   const rows = [];
+  let articulated=false;
   tracks.forEach((track, index) => {
     const pedal=sustainFor(track,stop);
     if (track.notes.length + rows.length > MAX_NOTES) throw RangeError("Too many notes");
-    for (const { pitch, velocity, start, duration } of track.notes) {
-      const first = Math.round(number(start, 0, beats) * period);
+    for (const { pitch, velocity, start, duration, lag=0, style, bend=0 } of track.notes) {
+      const delay=number(lag,0,.3)*rate;
+      const first=Math.round(frameAtBeat(clock,number(start,0,beats))+delay);
       if (first>=length) continue;
       const end = number(start + number(duration, 1 / 3840, beats + 1e-6), 0, beats + 1e-6);
-      rows.push([first, Math.max(first + 1, Math.min(length,Math.round((pedal ? pedal(end) : end) * period))), index,
-        number(pitch, 0, 127, true), number(velocity, 1, 127, true),start]);
+      let gate=Math.round(frameAtBeat(clock,end)+delay)-first;
+      if (style==="legato") gate+=Math.round(1800*rate/44100);
+      if (style==="staccato") gate=Math.min(Math.round(7800*rate/44100),Math.floor(gate*2/5));
+      if (style==="pizzicato") gate=Math.min(Math.round(6300*rate/44100),gate);
+      let last=first+gate;
+      if (pedal) {
+        const release=pedal(end);
+        if (release>end) last=Math.max(last,Math.round(frameAtBeat(clock,release)));
+      }
+      // Keep inflection local to a note, including overlapping attacks.
+      const short=style==="staccato" || style==="pizzicato";
+      const kind=style==="vibrato" ? 3 : style==="slide" ? 2 : style==="bend" || bend ? 1 : 0;
+      const depth=number(bend,-24,24) || (kind===3 ? .25 : kind===2 ? 3 : kind===1 ? 2 : 0);
+      if (kind || short) articulated=true;
+      rows.push([first, Math.max(first+1,Math.min(length,last)), index,
+        number(pitch, 0, 127, true), number(velocity, 1, 127, true),start,kind+(short?4:0),depth]);
     }
   });
   rows.sort((a, b) => a[0] - b[0]);
   const events = new Uint32Array(rows.length * EVENT);
   const onsets=new Float64Array(rows.length);
+  const gestures=articulated ? new Float32Array(rows.length*2) : null;
   rows.forEach((note, i) => {
+    const depth=note.pop(), flags=note.pop();
+    if (gestures) {
+      gestures[2*i]=flags;
+      gestures[2*i+1]=depth;
+    }
     onsets[i]=note.pop();
     events.set(note,i*EVENT);
   });
-  return { ...mix, events, onsets, length, period, excerpt:stop<beats, tail:mix.buses[21] };
+  return { ...mix, events, onsets, gestures, length, ...clock, ticks, stop, excerpt:stop<beats, tail:mix.buses[21] };
 }
 
 export class Engine {

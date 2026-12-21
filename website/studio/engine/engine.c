@@ -28,7 +28,7 @@ typedef struct {
 typedef struct {
     float gain, attack, release, decay, cutoff;
 } Patch;
-typedef struct { double frame, value, shape, area; } Knot;
+typedef struct { u32 frame, shape; double value, beat, area; } Knot;
 _Static_assert(sizeof(Knot)*MAX_POINTS <= BANK_FRAMES/2, "automation scratch overflow");
 typedef struct {
     u32 magic, tableSize, bytes, regions;
@@ -101,6 +101,10 @@ API int init(u32 length, u32 hz) {
 }
 
 typedef struct { u32 start, end, lane, pitch, velocity; } Event;
+typedef struct { float flags, depth; } Gesture;
+static Gesture gestures[NOTES];
+static int articulated;
+API void *gestures_ptr(void) { return gestures; }
 typedef struct { float instrument, volume, pan, wet, drive, audible; } Channel;
 typedef struct { float left, right, wet, drive, gain; } Level;
 typedef struct {
@@ -108,6 +112,7 @@ typedef struct {
     double phase, step;
     float gain, decay, lowpass, filter, attack, release;
     u32 lane, age, sustain, key;
+    Gesture gesture;
 } Voice;
 static Channel channels[TRACKS+1];
 static Level levels[TRACKS+1], targets[TRACKS+1];
@@ -130,7 +135,9 @@ static u32 tick;
 static float clockPhase, clockHz, clockVolume;
 
 #include "effects.h"
+#include "tempo.h"
 #include "automation.h"
+#include "articulation.h"
 
 API void *events_ptr(void) { return events; }
 API void *channels_ptr(void) { return channels; }
@@ -141,7 +148,7 @@ API void metronome(int enabled) {
     if (click != enabled) {
         click = enabled;
         clockVolume = 0;
-        if (playing) tick = (u32)__builtin_ceil((position - .5) / framesPerBeat);
+        if (playing) tick = nextTick(position);
     }
 }
 API void loop(int enabled) { repeat = enabled; }
@@ -202,7 +209,7 @@ static inline double wrap(const Zone *z, double p) {
 }
 
 static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
-                  u32 age, u32 sustain, u32 key, u32 source) {
+                  u32 age, u32 sustain, u32 key, u32 source, Gesture gesture) {
     if (instrument >= INSTRUMENTS || pitch >= 128 || !velocity) return;
     // Electric and nylon are recorded programs. The stage models palm
     // muting with a damped envelope and steel with a brighter acoustic.
@@ -211,10 +218,14 @@ static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
     const Zone *z = &bank.zones[instrument * 128 + pitch];
     const Patch *patch = &bank.patches[instrument];
     const double step = z->speed * 44100.0 / rate;
-    const double phase = wrap(z, step * elapsedPhase(lane,age));
+    double elapsed=elapsedPhase(lane,age);
+    if (age && gesture.depth) elapsed*=meanSpeed(gesture,age,sustain);
+    const double phase=wrap(z,step*elapsed);
     if (phase >= z->count - 1) return;
     if (instrument == DRUMS) sustain = z->count / step;
-    if (age >= sustain + patch->release * rate) return;
+    float release=patch->release*rate;
+    if (gesture.flags>=4) release=min(release,1500.f*rate/44100);
+    if (age >= sustain + release) return;
 
     // Propagate gain and sample position when seeking into a held note.
     const float vel = velocity / 100.f;
@@ -237,7 +248,7 @@ static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
         .zone = z, .phase = phase, .step = step,
         .gain = gain / (1.f + age * invTime), .decay = 1.f - invTime,
         .filter = brightness, .attack = 1.f / (patch->attack * rate),
-        .release = 1.f / (patch->release * rate),
+        .release = 1.f / release, .gesture = gesture,
         .sustain = sustain, .lane = lane, .age = age,
         .key = instrument == DRUMS ? 0 : key
     };
@@ -246,7 +257,7 @@ static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
 API void audition(u32 instrument, u32 pitch, u32 velocity,
                   float volume, float pan, float wet, float drive) {
     preview(instrument,volume,pan,wet,drive);
-    start(instrument, pitch, velocity, MONITOR, 0, rate * .56f, 0, (u32)strip[MONITOR].source);
+    start(instrument, pitch, velocity, MONITOR, 0, rate * .56f, 0, (u32)strip[MONITOR].source, (Gesture){0});
     silentFrames = 0;
 }
 
@@ -255,7 +266,7 @@ API void audition(u32 instrument, u32 pitch, u32 velocity,
 API void key_down(u32 key, u32 instrument, u32 pitch, u32 velocity,
                   float volume, float pan, float wet, float drive) {
     preview(instrument,volume,pan,wet,drive);
-    start(instrument, pitch, velocity, MONITOR, 0, rate * 60, key, (u32)strip[MONITOR].source);
+    start(instrument, pitch, velocity, MONITOR, 0, rate * 60, key, (u32)strip[MONITOR].source, (Gesture){0});
     silentFrames = 0;
 }
 
@@ -287,7 +298,8 @@ static void trigger(const Event *e) {
         source = (u32)list[low].source;
     }
     start((u32)ch->instrument, e->pitch, e->velocity, e->lane,
-        position - e->start, e->end - e->start, 0, source);
+        position - e->start, e->end - e->start, 0, source,
+        articulated ? gestures[e-events] : (Gesture){0});
 }
 
 // Muted tracks used as sidechain sources still feed their pre-fader detector.
@@ -318,8 +330,8 @@ API void stop(void) {
     __builtin_memset(programCount,0,sizeof(programCount));
     resetMixer();
 }
-API int play(u32 tracks, u32 notes, u32 offset, u32 frames, double beat, int loopPass, int clipped) {
-    if (!rate || tracks > TRACKS || notes > NOTES || !frames || offset >= frames || beat < 1) return 0;
+API int play(u32 tracks, u32 notes, u32 offset, u32 frames, double beat, int loopPass, int clipped, u32 tempoBars, int withGestures) {
+    if (!rate || tempoBars > BARS || tracks > TRACKS || notes > NOTES || !frames || offset >= frames || beat < 1) return 0;
     stop();
     length = frames;
     lanes = tracks;
@@ -329,7 +341,10 @@ API int play(u32 tracks, u32 notes, u32 offset, u32 frames, double beat, int loo
     excerpt = clipped;
     position = offset;
     framesPerBeat = beat;
-    tick = (u32)__builtin_ceil((offset - .5) / beat);
+    articulated = withGestures;
+    bars = tempoBars;
+    bar = 0;
+    tick = nextTick(offset);
     tail = rate * 3 / 2;
     silentFrames = 0;
     mix(1);
@@ -351,7 +366,7 @@ static inline float limit(float x) {
 }
 
 static inline float nextClick(void) {
-    if (position >= (u32)(tick * framesPerBeat + .5)) {
+    if (position >= (bars ? ticks[tick] : (u32)(tick * framesPerBeat + .5))) {
         int first = (tick & 3) == 0;
         clockPhase = 0;
         clockHz = (first ? 1410.f : 940.f) / rate;
@@ -373,7 +388,10 @@ API int render(u32 frames, u32 offset) {
         float mono[STRIPS], l = 0, r = 0, send = 0, sendB = 0;
         mono[MONITOR] = 0;
         for (u32 i = 0; i < lanes; ++i) mono[i] = 0;
-        if (animated) pitchFrame();
+        if (animated) {
+            if (bars) advanceClock();
+            pitchFrame();
+        }
         if (playing && position < length) {
             due();
             if (click) l = r = nextClick();
@@ -395,10 +413,12 @@ API int render(u32 frames, u32 offset) {
             x = v->lowpass * v->gain * envelope * envelope * min(1, v->age * v->attack);
             mono[v->lane] += x;
             u32 lane=v->lane==MONITOR?monitorIndex:v->lane;
-            if (animated & (1u<<lane)) v->phase += v->step*automation[lane].speed;
+            double step=v->step;
+            if (v->gesture.depth) step*=noteSpeed(v->gesture,v->age,v->sustain);
+            if (animated & (1u<<lane)) step*=automation[lane].speed;
             else if (v->lane==MONITOR && !playing && strip[MONITOR].monitorSpeed)
-                v->phase += v->step*strip[MONITOR].monitorSpeed;
-            else v->phase += v->step;
+                step*=strip[MONITOR].monitorSpeed;
+            v->phase+=step;
             ++v->age;
             v->gain *= v->decay;
             ++i;
