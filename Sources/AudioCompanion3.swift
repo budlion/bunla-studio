@@ -163,32 +163,39 @@ struct AudioQuickMenu3: View {
         Divider()
       }
       Button(tr("退出 Bunla Audio", "Quit Bunla Audio")) { NSApp.terminate(nil) }
-    } label: { Image(systemName: "ellipsis.circle").frame(width: 24, height: 28) }
-    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-    .accessibilityLabel(tr("更多选项", "More options"))
+    } label: {
+      Image(systemName: "ellipsis").font(.system(size: 16, weight: .medium))
+        .frame(width: 34, height: 34).contentShape(Rectangle())
+    }
+    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+    .accessibilityLabel(tr("更多选项", "More options")).help(tr("更多选项", "More options"))
     .onAppear { if standalone { login = SMAppService.mainApp.status } }
   }
 
   private var header: some View {
-    HStack(spacing: 8) {
-      Image(systemName: "waveform").font(.title3.weight(.semibold)).foregroundStyle(skin.audioTint)
-      Text("Bunla Audio").font(.system(size: 15, weight: .bold, design: .rounded))
+    HStack(spacing: 9) {
+      Image(systemName: "waveform").font(.system(size: 18, weight: .medium)).foregroundStyle(skin.audioTint)
+      AudioHeading3(title: "Bunla Audio", detail: session.busy ? tr("音频使用中", "Audio active") : session.audioSummary)
       Spacer(minLength: 0)
-      if session.busy {
-        Button(tr("全部停止", "Stop all")) { session.stopAll() }
-          .buttonStyle(.plain).foregroundStyle(skin.track(1))
-      }
-      if !session.presetNames.isEmpty {
-        Menu {
-          ForEach(session.presetNames, id: \.self) { title in
-            Button(title) { session.loadPreset(title); show(.canvas) }
+      HStack(spacing: 0) {
+        if session.busy {
+          Button(tr("全部停止", "Stop all")) { session.stopAll() }
+            .buttonStyle(.plain).foregroundStyle(skin.track(1)).padding(.leading, 12)
+        }
+        if !session.presetNames.isEmpty {
+          Menu {
+            ForEach(session.presetNames, id: \.self) { title in
+              Button(title) { session.loadPreset(title); show(.canvas) }
+            }
+          } label: {
+            Image(systemName: "folder").frame(width: 34, height: 34).contentShape(Rectangle())
           }
-        } label: { Image(systemName: "folder").frame(width: 24, height: 28) }
-        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .disabled(!session.readyToEdit).accessibilityLabel(tr("预设", "Presets"))
-      }
-      preferences
-    }.frame(height: 28)
+          .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+          .disabled(!session.readyToEdit).accessibilityLabel(tr("预设", "Presets")).help(tr("预设", "Presets"))
+        }
+        preferences
+      }.audioGlass3()
+    }.frame(height: 34)
   }
 
   private var captured: some View {
@@ -259,7 +266,7 @@ struct AudioQuickMenu3: View {
       if !sources.isEmpty { captured }
       actions
       if !warning.isEmpty { Text(warning).font(.caption).fixedSize(horizontal: false, vertical: true) }
-    }.padding(16).frame(width: 388).foregroundStyle(skin.text)
+    }.padding(.horizontal, 16).padding(.vertical, 13).frame(width: 388).foregroundStyle(skin.text)
       .background(skin.audioSurface).tint(skin.audioTint).preferredColorScheme(skin.scheme)
       .onDisappear { session.drag(false) }
   }

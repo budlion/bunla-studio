@@ -275,16 +275,16 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 ## Patch an app and an interface on Mac
 
-Open **Record → Audio → Audio routing** in Studio, or launch the separate **Bunla Audio** preview. Only one window can own routing per login. Close the other window and retry if it is busy. The standalone menu bar can recall a patch or stop all routes.
+Open **Record → Audio → Audio routing** in Studio, or launch the separate **Bunla Audio** preview. Only one window can own routing per login. Close the other window and retry if it is busy. The **…** menu includes presets and undo. Use the back arrow to return to Studio after stopping audio and handling takes.
 
-1. Choose **Add source**. Select an interface channel by its driver name, a running app or **System audio**. Use **+ Source** in the toolbar to add more. Switching interfaces replaces the original hardware connections after confirmation. Undo restores them together.
-2. The first source feeds the main mix. Choose **+ Bus** for another stereo bus. Drag a port to a destination or click the two ends in order. Select a cable for gain, pan, mute or disconnect. Close its controls with ×.
+1. Choose **Add source**. Select an interface channel by its driver name, a running app or **System audio**. Click the waveform with a plus to add more. Switching interfaces replaces the original hardware connections after confirmation. Undo restores them together.
+2. The first source feeds the main mix. Choose **… → Add bus** for another stereo bus. Drag a port to a destination or click the two ends in order. Select a cable for gain, pan, mute or disconnect. Close its controls with ×.
 
 One source fader changes both channels of an app on all connected buses. The L and R sockets stay independent. Hardware inputs each have their own fader. Click a dB value for unity gain. A drag takes one undo step.
 
 ### Change what you hear
 
-On macOS 14.2 or later, play a lesson and open **App mixer**. Refresh if needed. In the lesson row choose a stereo output, lower the volume and click **Route**. Expand **FX** to add EQ or compression, change the order or bypass both. Undo affects the selected app. Restarting restores settings and leaves routing off.
+On macOS 14.2 or later, play a lesson, click the **Audio routing** title and choose **App mixer**. Refresh if needed. In the lesson row choose a stereo output, lower the volume and click **Route**. Expand **FX** to add EQ or compression, change the order or bypass both. Undo affects the selected app. Restarting restores settings and leaves routing off.
 
 Choose **Restore** before changing devices or adding a take. Pause private audio first. Stopping a route or unplugging headphones can restore speakers. Some helper processes are unavailable. Capture and redirection cannot use the same app at once.
 

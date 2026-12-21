@@ -251,7 +251,7 @@ import SwiftUI
     }
     let idleSize = CGSize(width: 880, height: 480)
     StudioLanguage.shared.english = true
-    try render(LoopWorkspace3(session: LoopSession3(testPresetURL: URL(filePath: "Welcome.json"))), "EditorWelcome", idleSize)
+    try render(LoopWorkspace3(session: LoopSession3(testPresetURL: URL(filePath: "Welcome.json")), done: {}), "EditorWelcome", idleSize)
     try render(AudioSources3(session: fixture, destination: .constant(nil)), "EditorAddSource", CGSize(width: 390, height: 385))
     try render(AudioQuickMenu3(session: fixture), "EditorAudioMenuIdle", CGSize(width: 388, height: 104))
     fixture.addInput(device: "m4", channel: 1, to: mix)
@@ -265,6 +265,15 @@ import SwiftUI
     fixture.editSource(.input(0)) { $0.gainDB = -6 }
     fixture.edit { $0.graph.output = port.id; $0.graph.buses[0].monitor = true }
     fixture.selected = nil
+    try check(fixture.audioSummary == "3 sources · 1 bus",
+      "The routing title counts one stereo card and two hardware inputs")
+    fixture.pane = .playback
+    try check(fixture.audioSummary == "4 apps", "The mixer title counts current players instead of cables")
+    StudioLanguage.shared.english = false
+    try check(fixture.audioSummary == "4 个应用", "The mixer subtitle follows the active language")
+    fixture.pane = .canvas
+    try check(fixture.audioSummary == "3 个音源 · 1 条总线", "The title switches panes without dropping inputs")
+    StudioLanguage.shared.english = true
     let layout = LoopLayout3(idleSize, fixture.edits.patch.sources, fixture.graph)
     let left = LoopPin3.source(.application("test.music", 0)), right = LoopPin3.source(.application("test.music", 1))
     guard let lp = layout.sockets[left], let rp = layout.sockets[right] else { throw Failure.invalid }
@@ -301,18 +310,19 @@ import SwiftUI
         let title = pane == .playback ? "AppMixer" : "Routing"
         try render(LoopWorkspace3(session: windowSession(pane), done: {}), "Editor\(title)-\(width)", size)
         if width == 764 {
-          try render(LoopWorkspace3(session: windowSession(pane)), "Editor\(title)Light", size, skin: .sky)
+          try render(LoopWorkspace3(session: windowSession(pane), done: {}), "Editor\(title)Light", size, skin: .sky)
         }
       }
     }
-    try render(LoopWorkspace3(session: windowSession(.playback, effects: true)), "EditorEffects", idleSize)
-    try render(LoopWorkspace3(session: windowSession(.canvas, cable: true)), "EditorCable", idleSize)
+    try render(LoopWorkspace3(session: windowSession(.playback, effects: true), done: {}), "EditorEffects", idleSize)
+    try render(LoopWorkspace3(session: windowSession(.canvas, cable: true), done: {}), "EditorCable", idleSize)
     let two = windowSession(.canvas)
     let second = LoopBus3(name: "Mix 2")
     two.edit { $0.graph.buses.append(second) }
     two.add([.application("test.music", 0), .application("test.music", 1)], to: second.id)
     two.selected = nil
-    try render(LoopWorkspace3(session: two), "EditorTwoBuses", idleSize)
+    try check(two.audioSummary == "3 sources · 2 buses", "Parallel sends count a source only once")
+    try render(LoopWorkspace3(session: two, done: {}), "EditorTwoBuses", idleSize)
     try render(AudioQuickMenu3(session: fixture), "EditorAudioMenu", CGSize(width: 388, height: 322))
     let practice = try scaleGuide()
     let prior = practice.score, revision = practice.revision
