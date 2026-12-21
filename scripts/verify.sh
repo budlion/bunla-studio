@@ -41,6 +41,10 @@ trap cleanup EXIT
 export HOME="$scratch/home" CFFIXED_USER_HOME="$scratch/home" TMPDIR="$scratch/tmp/"
 mkdir -p "$HOME/Library/Preferences" "$TMPDIR" "$scratch/tree"
 cp -R Bunla.xcodeproj Sources Art Config Icons.xcassets Tests Examples "$scratch/tree/"
+# The isolated editor suite builds the virtual bus in a temporary folder.
+cp -R AudioDriver "$scratch/tree/"
+mkdir "$scratch/tree/scripts"
+cp scripts/virtual-bus-build.sh "$scratch/tree/scripts/"
 cd "$scratch/tree"
 
 # Keep diagnostics for the exit trap. Each compiler cache is private to
