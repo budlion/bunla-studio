@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On the home page, a gold note leads from the Web Studio shortcut to the main button. In Web Studio and the Apple app, a note lifts from Play when music starts. Reduce Motion keeps the controls still.
+
 - Returning players can open Web Studio while it checks for updates. The launch button stays centered on phones and wide screens. A slow connection keeps you on the site where you saved your work.
 
 - Open Web Studio on a fresh browser to play the rock version of **Twin Echoes**. All 7,927 notes across the three full arrangements are editable offline. **Project** also contains **Jiangyue**, **Three Violins** and the original short studies. Saved drafts take priority.
