@@ -13,6 +13,12 @@ In Studio 3.2 Preview 2, open Record → Audio in English, then repeat in Chines
 - **Guides.** The repository print script produced 36 pages per language. The page fit checks passed. Reviewed page 19 in [English](pdf/Bunla-Studio-Guide-en.pdf) and [Chinese](pdf/Bunla-Studio-Guide-zh-CN.pdf) against the native layouts. Both include the Preview 1 and 2 instructions. Local browser checks used an isolated headless profile after the sandbox blocked browser startup.
 - **Repository.** The documentation coverage check, repository checks including qpdf, and Git whitespace check passed.
 
+## Checks after upstream changes
+
+Tested the combined branch at `2fbc0e1` against `6b10d39`. The editor suite passed 663 checks after the additional upstream test. The bilingual workspace images were identical to the first run. The site suite passed after rebuilding the local site with the updated Stage and mixer chapters and a Preview 1 download fixture. No live installation package was tested.
+
+Both regenerated PDFs contain 36 pages. Compared with the new main branch, only the English text on page 19 and Chinese text on pages 17, 19 and 20 changed. Both routing pages matched the reviewed renders pixel for pixel.
+
 ## Screenshots
 
 ![English audio routing workspace at minimum size](images/EditorRouting-en.png)
