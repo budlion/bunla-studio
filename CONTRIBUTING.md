@@ -8,6 +8,12 @@ Tell us which platform, OS version and build you used. Include the smallest set 
 
 A short script or a few bars of MIDI often make a useful test case. Project files can embed recordings and samples. Remove private audio and local paths before sharing a project or log.
 
+## Referencing another product
+
+Describe the task in your own words. Give an issue a title that explains what a musician wants to do. When comparing workflows, name the product in the references and link to the publisher's documentation. Keep device names exactly as the driver reports them.
+
+Use original code, wording, icons and artwork. Explain the design choices and tests in the change record. For any material you redistribute, document its source and permission in [the third-party notices](THIRD_PARTY_NOTICES.md). Avoid implying a partnership or endorsement.
+
 ## Before merging
 
 Read [the test cases](docs/Verification.md). From a clean candidate branch run `./scripts/merge-gate.sh "$(git merge-base HEAD origin/main)"`. Attach the report for the exact candidate. Preserve a summary of failures, their fixes and any manual checks still pending. The editor suite is available separately with `./Tests/editor.sh`. The Strudel reference comparison is optional and runs outside the app build.

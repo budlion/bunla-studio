@@ -194,6 +194,17 @@ import SwiftUI
         try png.write(to: URL(filePath: label + ".png"))
       }
     }
+    // Render the embedded host at minimum width without opening a device or a capture lease.
+    for english in [false, true] {
+      StudioLanguage.shared.english = english
+      try check(LoopWorkspace3.title == (english ? "Audio routing" : "音频路由")
+        && LoopWorkspace3.canvasTitle == (english ? "Routing canvas" : "路由画布"),
+        "Recording entry and routing workspace use the current language")
+      let session = LoopSession3(testPresetURL: URL.temporaryDirectory.appending(path: "routing-fixture.json"))
+      try render(LoopWorkspace3(session: session, desk: desk, done: {}),
+        english ? "EditorRouting-en" : "EditorRouting-zh", CGSize(width: 764, height: 600))
+    }
+    StudioLanguage.shared.english = previous
     let practice = try scaleGuide()
     let prior = practice.score, revision = practice.revision
     let layouts: [(Int, ScaleGuide3)] = [(390, .manual(2, .majorFive)), (680, .follow), (1024, .manual(9, .minorFive))]

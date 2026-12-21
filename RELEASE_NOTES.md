@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Mac, open **Record → Audio → Audio routing** and choose **Routing canvas** to patch sources. These controls were called **Loopback** and **Blueprint** in 3.2 Preview 1 and 2. Existing patches, device channel names and the **Quick mix** controls are unchanged.
+
 ## 3.2.0 Preview 2
 
 - [Try Web Studio](https://bunla-studio.app/studio.html?lang=en) from the keyboard button in the header or the second section on the homepage. Finish a duet, open a copy and arrange it offline.

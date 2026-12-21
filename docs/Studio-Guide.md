@@ -268,10 +268,10 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 ## Patch an app and an interface on Mac
 
-Open **Record → Audio → Loopback** in Studio, or launch the separate **Bunla Audio** preview. Only one routing window and one active capture session can own audio per Mac login. Close the other window and retry if it is in use. Standalone mode opens without an arrangement and includes a small menu bar mixer.
+Open **Record → Audio → Audio routing**. In 3.2 Preview 1 and 2, choose **Loopback** to reach the same window. The optional **Bunla Audio** preview opens the mixer from the menu bar without an arrangement. Only one routing window and one recording session can run per Mac login. If the mixer is busy, close the other window and try again.
 
 1. Select the interface. **Add input** lists its reported channels. Pick the driver return by its name. A device without a return cannot supply one here. **Add app** lists running applications. Connect a chosen app or **System audio**, which can include alerts and calls. The latter and individual apps are mutually exclusive. Review every connected source, including muted ones, before starting.
-2. The first connection goes to Mix. Add another stereo bus for a separate stem. Drag a port to a destination, or select the two ends in order. Select a cable to change gain or pan. Its menu can disconnect the cable, reset it or remove its source. **Quick mix** shows one row per connection. Left and right start hard-panned. The wiring and quick controls change the same patch.
+2. In **Routing canvas**, the first connection goes to Mix. Add another stereo bus for a separate stem. Drag a port to a destination, or select the two ends in order. Select a cable to change gain or pan. Its menu can disconnect the cable, reset it or remove its source. **Quick mix** shows one row per connection. Left and right start hard-panned. Both views edit the same patch. Earlier previews call the canvas **Blueprint**.
 
 In **Quick mix → Sources · All connected buses**, drag one source to change both sides of a captured app or system feed on every bus. Each hardware input stays independent. Click the dB value to return to unity. A source mute leaves cable mutes and pan in place. A drag takes one undo step. Bunla Audio also has source controls in its menu bar panel.
 
