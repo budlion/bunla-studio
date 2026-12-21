@@ -102,6 +102,12 @@ module.exports=async function({browser,base,qa}){
     const song=await download('wav');
     assert.ok(song.length>3000000);
     if(qa)fs.writeFileSync(path.join(qa,'Parallel-Canon-Web.wav'),song);
+    await p.setViewportSize({width:844,height:390});
+    await p.goto(base+'?lang=en&fx=1');await fx('back');
+    await p.waitForSelector('#workspace.mix-focus');
+    const strip=await p.locator('.mx-strip').first().boundingBox();
+    assert.ok(strip.y<180&&strip.y+strip.height<=390,'Landscape faders should fit on entry');
+    await save('console-landscape');
     assert.deepEqual(errors,[]);
     console.log('PASS five-pedal parallel guitar, audition isolation, bypass, take history, identical restored stereo PCM, offline recovery and mobile entry');
   }finally{await context.close();}

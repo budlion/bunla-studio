@@ -115,9 +115,9 @@
   border-radius:50%;background:#f8f6ff;box-shadow:0 1px 3px #14112b80}
 .mx-console .mx-line input[type=range]{cursor:ew-resize}
 .mx-line:has(input:disabled){opacity:.5}
-.mx-output{--tone:var(--mint);flex:0 0 clamp(126px,17cqw,164px);background:linear-gradient(159deg,#3c3964,#2a264a);gap:5px}
-.mx-stereo{gap:10px;padding:1px 4px}
-.mx-stereo .mx-fader{width:40%}
+.mx-output{--tone:var(--mint);grid-template-columns:minmax(0,1fr);flex:0 0 clamp(126px,17cqw,164px);background:linear-gradient(159deg,#3c3964,#2a264a);gap:5px}
+.mx-stereo{gap:5px;padding:1px 3px}
+.mx-stereo .mx-fader{width:48%}
 .mx-levels{flex:1;gap:3px;padding-right:24px}
 .mx-levels .mx-vu{flex:1;margin-right:0}
 .mx-levels div{position:absolute;top:7px;bottom:20px;right:0;color:var(--dim);font-size:10px}
@@ -199,7 +199,8 @@
   .mx-pages{flex:1}
   .mx-pages button{padding:0 4px;flex:auto;font-size:12px}
   .mx-sheet p{font-size:12px}
-  .mx-output{flex-basis:115px;padding-inline:4px}
+  .mx-output{flex-basis:119px;padding-inline:4px}
+  .mx-stereo .mx-fader output{font-size:10px}
   .mx-master .mx-guide{flex-wrap:wrap;gap:7px}
   .mx-master-actions{gap:4px;flex-wrap:nowrap}
   .mx-master-actions button{font-size:11px;padding-inline:5px;gap:3px}

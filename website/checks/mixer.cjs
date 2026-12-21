@@ -111,10 +111,12 @@ module.exports=async function checkMixer({browser,base,qa}){
       await page.setViewportSize({width,height});
       for(const mode of ['mix','duck','rooms','master']){
         await pageOf(mode);
+        // Exercise the widest negative dB readout with the platform font.
+        if(mode==='master')await field('gainDB').press('Home');
         const issues=await page.evaluate(()=>{
           const nodes=document.querySelectorAll('.mx-head,.mx-strip,.mx-output,.mx-sheet,.mx-rack');
           return [...nodes].filter(el=>el.scrollWidth-el.clientWidth>1||
-            (!el.classList.contains('mx-sheet')&&el.scrollHeight-el.clientHeight>2)).map(el=>el.className);
+            (!el.classList.contains('mx-sheet')&&el.scrollHeight-el.clientHeight>2)).map(el=>[el.className,el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight]);
         });
         assert.deepEqual(issues,[],width+' px '+mode);
         if(width===320)await shot('zh-'+mode);

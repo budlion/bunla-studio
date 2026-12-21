@@ -18,7 +18,7 @@ const build = {
     "engine/instruments.js": "6deb0570824c1124d7ccf3be04ff7d78fcc93637a245ec6173213e8eed11d7c0",
     "engine/processor.js": "e521ae3245f0e496aa43bf2bc824ad7bc8cfb8645deabb4834e088ccd003c117",
     "fx-graph.css": "87f2e592ecad25627eaeea6cb8dd902c7c8c8012a9e6659b7991577e22a6003b",
-    "fx-graph.js": "494e641e389e8362e6e83a5b6e3585a2e2281142e839b20d4ee396a170c4566d",
+    "fx-graph.js": "502bd4aedb96e3e9f860da2e9eb368f85f45401c838c111aee75b9ab810dccd6",
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
     "icons/192.png": "839ddef49644297059d00c9b29a4966924212026090f68fc4812f392dc4d1d01",
     "icons/512.png": "e25b68963457e8350adf7887545178366b8bc722773a4166e58bd3a9091f125f",
@@ -26,8 +26,8 @@ const build = {
     "library.js": "ee05b9a4f6a3ee5a00d93454e9fed87a0ad848b49752249e4c277acceec28e36",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
-    "mix-desk.js": "20f29b850d1d6d08623c4b258ad198945638133fae95917305f9c585c2975e49",
-    "mixer.css": "cfb9c1d7be5688bdcec35cdf0d950a4661781cec8d2e5dcb5e96ae14bc038303",
+    "mix-desk.js": "7090b94a10d1fedd92f0dbd8b295bfb96566aeddceae7b7575f6d2f44294395f",
+    "mixer.css": "5020bbab9e64b612af569567827fcc9aeafb3f419de0aa673cf161eae69d4d41",
     "mixer.js": "c598c0511d097ee88c0e4e0624082697e2eebdde279841d4367c14bd2d0b2eca",
     "offline.js": "94a89574c44f6aa5d5636d1f83f29abfb4b22590de26d14d4b38f01c6cdf0fdd",
     "pattern.js": "0560b5c7f2ba751430645c92c5c82c57adf31e4b3e36e049d33a84d2e1ca10d5",
@@ -44,7 +44,7 @@ const build = {
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
     "views.js": "5df5dcdce9bbb6852a60f6f5f7f3cc8211b15a96da84aafc0cbca9e2076d2ca8"
   },
-  "version": "3fde07c64b91ae837c0c6ee9"
+  "version": "8ae48f84b2a206ded1f45718"
 };
 // END GENERATED
 

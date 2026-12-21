@@ -13,6 +13,7 @@ const paths={
   back:'M10 5l-7 7 7 7M4 12h17',undo:'M9 5l-6 6 6 6M4 11h10a6 6 0 0 1 6 6v2',
   redo:'M15 5l6 6-6 6M20 11H10a6 6 0 0 0-6 6v2',
   plus:'M5 12h14M12 5v14',minus:'M5 12h14',close:'M5 5l14 14M19 5 5 19',
+  phrase:'M9 17V5l11-2v12M9 17a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 15a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0',
   play:'M6 4v16l14-8z',power:'M12 2v9M7 5a9 9 0 1 0 10 0',
   input:'M3 12h10m-4-4 4 4-4 4m3-12h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6',
   output:'M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',
@@ -148,7 +149,7 @@ export function mountGraph({host,rig,voice,t,play,commit,preview,test,close,undo
       <span class="fxg-count"></span>
       <i class="fxg-spacer"></i>
       ${play?button('transport','play',t('Play mix','播放混音'),true,'fxg-transport'):''}
-      ${button('test','play',t('Test','试听'),true,'fxg-test')}
+      ${button('test','phrase',t('Test','试听'),true,'fxg-test')}
       ${button('bypass','power',t('Bypass','旁通'),true,'fxg-bypass')}
       <div class="fxg-history">${button('undo','undo',t('Undo','撤销'))}${button('redo','redo',t('Redo','重做'))}</div>
     </header>

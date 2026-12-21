@@ -1,6 +1,6 @@
 # Web mixer and effects verification
 
-21 December 2026 · candidate `39023db` · Apple silicon macOS · Chromium 159 · English and Simplified Chinese. The previous Web Studio had four strip controls and reduced imported rigs to a single drive setting. The acceptance project is **Project → Parallel Canon in D**. It has four parts and 184 notes.
+21 December 2026 · Web Studio mixer candidate · Apple silicon macOS · Chromium 159 · English and Simplified Chinese. The previous Web Studio had four strip controls and reduced imported rigs to a single drive setting. The acceptance project is **Project → Parallel Canon in D**. It has four parts and 184 notes.
 
 ## Reproduction and outcome
 
@@ -19,6 +19,12 @@ Run commands in website unless noted. Use a current Chromium with Playwright. Re
 | MAC-09 | Run `bash Tests/editor.sh` with an isolated DEST. The mock update response takes 650 ms. Two fixed screenshot delays previously raced detached cache verification. Both language snapshots now wait for a terminal state, with a 10 s failure deadline. | Passed, unsigned offer remained manual |
 
 The browser test compares exported PCM. Removing the parallel preset with one undo returned the exact dry bytes. Redo returned the exact processed bytes. Bypass matched the dry signal across the common duration. Drawing a pan curve changed the audio. The packaged Mac and browser use different renderers and tail lengths. Their waveforms are not expected to match each other.
+
+## Small screens and WebKit
+
+Run `python3 checks/webkit-mixer.py out` on macOS after staging the site. The runner uses a loopback server, temporary homes and a fresh WKWebView for each size. At 1280×840, 390×844, 320×667 and 844×390 it checked the parallel graph, bypass, undo, automation, mix analysis, Stage and a non-silent stereo WAV. Short landscape windows now open the console expanded, with a separate button to restore the timeline.
+
+The Linux browser job exposed an overflow on the 390 px master strip. A −60.0 dB readout could expand the entire column. The grid now reserves space for the value, meters and scale. The browser case sets the gain to its lower limit in every compact layout. Local checks at 390 px found no excess width in either language with system UI, Helvetica, Courier, Arial Black and Verdana.
 
 ## Stress results
 

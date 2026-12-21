@@ -129,7 +129,12 @@ export function mixDesk({audio,state,history,change,step,select,render,release,s
     }
     return true;
   }
+  const shortScreen=matchMedia('(orientation:landscape) and (max-height:520px)');
+  shortScreen.addEventListener('change',()=>{
+    if(shortScreen.matches&&mixer&&!wide){wide=true;render();}
+  });
   function layout(workspace){
+    if(state.tab==='mix'&&!workspace.classList.contains('mix-desk')&&shortScreen.matches)wide=true;
     workspace.classList.toggle('mix-desk',state.tab==='mix');
     workspace.classList.toggle('mix-focus',state.tab==='mix'&&wide);
   }
