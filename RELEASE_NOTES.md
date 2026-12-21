@@ -2,14 +2,19 @@
 
 ## Unreleased
 
-- [Web Studio](https://bunla-studio.app/studio.html?lang=en) lets you take a duet into a seven-instrument arrangement. Record keyboard notes, edit the piano roll and export a stereo WAV or an editable score. The cloud menu includes two offline downloads.
+## 3.2.0 Preview 2
 
-- [Play a two-bar duet](https://budlion.github.io/bunla-studio/duet.html?lang=en) with a partner. Export both parts to a project that Preview 1 can open. Take the [printable music games](docs/Family-Music.md) to a lesson.
+- [Try Web Studio](https://bunla-studio.app/studio.html?lang=en) from the keyboard button in the header or the second section on the homepage. Finish a duet, open a copy and arrange it offline.
+- Switch among 40 sounds, including erhu, accordion, harmonica and electric guitars. The string ensemble now plays its own sound.
+- Open **Bunla Studio → Check for Updates** on Mac. Pick a channel and let the app check for newer versions and download a verified ZIP. Install Preview 2 manually to get the updater. This Apple silicon preview remains unsigned and requires manual installation.
+- Export your score as Web JSON, Bunla v3 JSON, MIDI or a supported Strudel pattern. Export stereo WAV for listening. See [format limits](website/studio/Formats.md).
+
+- [Play a two-bar duet](https://bunla-studio.app/duet.html?lang=en) with a partner. Export both parts to a project that Preview 1 can open. Take the [printable music games](docs/Family-Music.md) to a lesson.
 - The practice library accepts folder paths with spaces and percent signs, with or without a trailing slash. Copies in other folders stay separate.
 - The current source build adds a skippable invitation, a quiet option in the native duet, separate practice copies and a direct way into piano ear practice from Learn or All tools. A custom ear-practice ending can be exported before leaving.
 - The sixteen lessons start with listening. Hear the guitar and a new piano voice before moving on. Choose an original or an auditioned variation. Earlier checks and language preferences carry over. New installs use Chinese when it is the first preferred language, English otherwise.
 
-- [Open the listening room](https://budlion.github.io/bunla-studio/?lang=en). The new Jiangyue and Twin Echoes scores each contain 17 tracks and 37 bars. Follow the public-domain score in Three Violins, a 57-bar performance with cello and harpsichord. Switch between highlights and full performances, then download the editable projects. The three-string study includes jump points and its own score.
+- [Open the listening room](https://bunla-studio.app/?lang=en). The new Jiangyue and Twin Echoes scores each contain 17 tracks and 37 bars. Follow the public-domain score in Three Violins, a 57-bar performance with cello and harpsichord. Switch between highlights and full performances, then download the editable projects. The three-string study includes jump points and its own score.
 
 - Audition any detected note, including a note beyond the first 30 seconds. Correct its pitch before adding the track.
 - Adjust one captured app across every connected bus in Quick mix or the Bunla Audio menu. Active routing and pending Loopback takes block normal Quit in both Mac hosts. After a WAV export, verify it and clear the pending take.

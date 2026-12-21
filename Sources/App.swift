@@ -20,6 +20,7 @@ import SwiftUI
         }
         return
       }
+      if MacInstall3.installOnLaunch() { return }
     #endif
     BunlaApp.main()
   }
@@ -27,6 +28,7 @@ import SwiftUI
 struct BunlaApp: App {
   @StateObject var studio = Studio()
   #if os(macOS)
+    @StateObject private var updates = MacUpdates3()
     @NSApplicationDelegateAdaptor(AudioTermination3.self) private var termination
   #endif
   var body: some Scene {
@@ -34,9 +36,13 @@ struct BunlaApp: App {
       Window("Bunla Studio", id: "studio") {
         Root3(s: studio).frame(minWidth: 410, minHeight: 395)
           .environment(\.audioTermination3, termination)
+          .task { await updates.observe() }
       }
         .defaultSize(width: 1380, height: 900)
-        .commands { StudioMenus3(); EditCommands3() }
+        .commands { StudioMenus3(); EditCommands3(); MacUpdateCommands3(updates: updates) }
+      Window(tr("软件更新", "Software Update"), id: MacUpdates3.window) {
+        MacUpdatePanel3(updates: updates)
+      }.defaultSize(width: 490, height: 540)
       Settings { StudioPreferences3(s: studio) }
     #else
       WindowGroup { Root3(s: studio) }.commands { StudioMenus3(); EditCommands3() }

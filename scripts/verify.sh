@@ -67,6 +67,9 @@ fi
 
 rm -rf -- "$scratch/build"/{Build/Intermediates.noindex,SDKExplicitPrecompiledModules,SDKStatCaches.noindex,ModuleCache.noindex,Build/Products/Release-iphonesimulator}
 binary="$scratch/build/Build/Products/Release/Bunla.app/Contents/MacOS/Bunla"
+echo "Checking Mac update feeds, integrity and rollback"
+DEST="$scratch/updates" bash Tests/mac-updates.sh
+retire updates
 echo "Checking Strudel examples, CLI conversions and invalid input"
 python3 -I Tests/StrudelCheck.py "$binary"
 echo "Checking the capability map, rejected requests and matched-level comparisons"

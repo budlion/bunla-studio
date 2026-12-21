@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parent
 REPO = 'budlion/bunla-studio'
 SITE = 'https://bunla-studio.app'
 UPLOAD = SITE + '/_publisher'
+CLIENT = f'BunlaStudio-Release/1.0 (+https://github.com/{REPO})'
+CDN = 'https://download.bunla-studio.app'
 CHUNK = 8 * 1024 * 1024
 SUFFIXES = ('docs-and-skill', 'macOS-arm64-unsigned')
 VERSION = re.compile(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?')
@@ -143,7 +145,7 @@ def build(channels,blobs):
 
 def request(url,data=None,token=None,method=None):
     # Identify the release job on the public origin, including its initial read.
-    headers={'User-Agent':'BunlaStudio-Release/1.0 (+https://github.com/budlion/bunla-studio)'}
+    headers={'User-Agent':CLIENT}
     if token:
         headers['Authorization']='Bearer '+token
     if data is not None:
@@ -158,6 +160,38 @@ def live():
         if err.code not in (404,503):
             raise
         return {}
+
+def check_update_feed(info, channel, release):
+    """Validate the exact client contract before reading from any download URL."""
+    tag = release['version']
+    check(info.get('channel') == channel and info.get('version') == tag, 'Wrong update channel or tag')
+    check(info.get('signed') is False and info.get('notarized') is False, 'Unexpected trust level for unsigned release')
+    check(info.get('releaseNotes') == 'https://github.com/'+REPO+'/releases/tag/'+tag,'Incorrect release notes')
+    expected = {f['name']:dict(name=f['name'], sha256=f['sha256'], bytes=f['bytes'], url=CDN+path)
+                for path, f in release['files'].items()}
+    entries = info.get('downloads')
+    check(isinstance(entries,list) and len(entries)==len(expected), 'Missing or duplicate downloads')
+    check({item['name']:item for item in entries}==expected, 'Update download metadata differs from the verified release')
+
+def verify_mac_cdn(release):
+    """Exercise the same immutable URL used by the native app, independently of /download/."""
+    matches = [(path,f) for path,f in release['files'].items() if f['name'].endswith('-macOS-arm64-unsigned.zip')]
+    check(len(matches)==1, 'Missing unique Apple silicon update')
+    path, mac = matches[0]
+    url = CDN+path
+    req = urllib.request.Request(url, headers={'User-Agent':CLIENT, 'Accept-Encoding':'identity'})
+    digest = sha256()
+    received = 0
+    with urllib.request.urlopen(req,timeout=90) as r:
+        check(r.geturl()==url and r.status==200, 'Unexpected CDN response')
+        check(r.headers.get('Accept-Ranges')=='bytes', 'Resumable updates unavailable')
+        check(r.headers.get('Content-Type','').split(';')[0]=='application/zip', 'Expected a ZIP from the CDN')
+        while chunk := r.read(1024*1024):
+            received += len(chunk)
+            check(received<=mac['bytes'], 'Oversized Mac package')
+            digest.update(chunk)
+    check(received==mac['bytes'] and digest.hexdigest()==mac['sha256'], 'CDN Mac package mismatch')
+    print('Verified Mac update',url,received,digest.hexdigest())
 
 def publish(plan,blobs):
     prior=live()
@@ -204,6 +238,8 @@ def publish(plan,blobs):
             time.sleep(5)
         else:
             raise RuntimeError('Update metadata not yet live')
+        check_update_feed(info,channel,release)
+        verify_mac_cdn(release)
         for path,f in release['files'].items():
             data=request(SITE+'/download'+path)
             check(sha256(data).hexdigest()==f['sha256'],'Download mismatch '+path)

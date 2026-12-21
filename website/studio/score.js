@@ -3,19 +3,9 @@
 export const MAX_BYTES = 8 * 1024 * 1024;
 export const MAX_TRACKS = 24;
 export const MAX_NOTES = 16384;
-export const VOICES = Object.freeze(["piano","epiano","guzheng","guitar","bass","strings","drums"]);
+import {instruments as voices, VOICES} from "./engine/instruments.js";
+export {VOICES};
 export const DRUMS = Object.freeze([36,38,42,47,49,46,50,41,51,37,44]);
-
-// Native instrument, playable range, General MIDI program and label.
-const voices = {
-  piano:   [0, 21,108,  0,"Piano"],
-  epiano:  [0, 21,108,  4,"Electric piano"],
-  guzheng: [7, 38, 86,107,"Guzheng"],
-  guitar:  [1, 40, 88, 27,"Guitar"],
-  bass:    [2, 28, 67, 33,"Bass"],
-  strings: [32,36, 96, 48,"Strings"],
-  drums:   [3,  0, 10,  0,"Drums"]
-};
 
 const messages = new Map(Object.entries({
   format:["Open a Bunla project or a web score.", "请选择 Bunla 工程或网页版乐谱。"],
@@ -110,8 +100,10 @@ export function validate(score) {
 }
 
 export function nativeVoice(id, piano) {
-  if (id === 0) return piano === "tines" || piano === "fm" ? "epiano" : "piano";
-  if (id === 3) return "drums";
+  if (id === 0) return piano === "harpsichord" ? "harpsichord" :
+    piano === "tines" || piano === "fm" ? "epiano" : "piano";
+  const match = VOICES.find(key => voices[key][0] === id);
+  if (match) return match;
   if ([1,37,38,39,40,41,42].includes(id)) return "guitar";
   if ([2,12,20,43,44,45,46].includes(id)) return "bass";
   if ([6,7,34,47,73,74,75,76].includes(id) || between(id,79,86)) return "guzheng";
@@ -240,8 +232,12 @@ export function toNative(input, warnings = []) {
 const PPQN = 3840;
 const u16 = n => [n >> 8 & 255,n & 255];
 const u32 = n => [...u16(n >>> 16),...u16(n)];
-const preferProgram = program => {
-  if (program === 107 || program === 46 || program === 15) return "guzheng";
+const preferProgram = (program, instrumentName) => {
+  // GM has no dedicated pipa. Preserve it with the standard instrument name
+  // event while keeping the existing default for unlabelled program 107.
+  if (program === 107 && instrumentName.toLowerCase() === "pipa") return "pipa";
+  const match = VOICES.find(key => voices[key][3] === program);
+  if (match) return match;
   if (program >= 24 && program <= 31) return "guitar";
   if (program >= 32 && program <= 39) return "bass";
   if (program >= 40 && program <= 55) return "strings";
@@ -256,9 +252,9 @@ function writeDelta(bytes, value) {
   bytes.push(...out.reverse(),low);
 }
 
-function writeName(bytes, name) {
+function writeName(bytes, name, type = 3) {
   const data = textEncoder.encode(name);
-  bytes.push(0,0xff,3);
+  bytes.push(0,0xff,type);
   writeDelta(bytes,data.length);
   bytes.push(...data);
 }
@@ -291,6 +287,7 @@ export function toMidi(input) {
     const channel = drum || lane < 9 ? lane : lane+1;
     const bytes = [];
     writeName(bytes,track.name);
+    writeName(bytes,voices[track.voice][4],4);
     if (port) bytes.push(0,0xff,0x21,1,port);
     bytes.push(0,0xc0|channel,voices[track.voice][3],
       0,0xb0|channel,7,Math.round(track.volume*127),
@@ -363,7 +360,7 @@ export function fromMidi(bytes) {
     if (pos+size > bytes.length) bad("midi");
     stop = pos+size;
     const channels = new Map();
-    let tick = 0, running = 0, name = "", ended = false;
+    let tick = 0, running = 0, name = "", instrumentName = "", ended = false;
     function channelFor(number) {
       if (!channels.has(number)) channels.set(number,{program:null, notes:[], held:new Map()});
       return channels.get(number);
@@ -389,6 +386,8 @@ export function fromMidi(bytes) {
         } else if (type === 3 && !name) {
           name = importedLabel(decoder.decode(bytes.subarray(p,p+Math.min(n,512))),"");
           if (!index) title = name;
+        } else if (type === 4 && !instrumentName) {
+          instrumentName = decoder.decode(bytes.subarray(p,p+Math.min(n,128)));
         } else if (type === 0x51) {
           if (n !== 3) bad("midi");
           const value = bytes[p]*65536 + bytes[p+1]*256 + bytes[p+2];
@@ -444,7 +443,7 @@ export function fromMidi(bytes) {
         for (let i = next; i < queue.length; i++) release(queue[i]);
       }
       const program = ch.program ?? 0;
-      const voice = number === 9 ? "drums" : preferProgram(program);
+      const voice = number === 9 ? "drums" : preferProgram(program,instrumentName);
       if (voices[voice][3] !== program) warnings.add("substitute");
       const track = makeTrack(voice);
       if (name) track.name = name;

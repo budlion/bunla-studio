@@ -42,3 +42,42 @@ class SiteSync(unittest.TestCase):
                 self.assertEqual(req.get_header('User-agent'),first.get_header('User-agent'))
                 self.assertEqual(req.get_header('Content-type'),mime)
                 self.assertEqual(req.get_header('Authorization'),'Bearer fixture')
+
+    def test_native_update_contract(self):
+        import json
+        import io
+        from copy import deepcopy
+        rel=json.loads((sync.ROOT/'distribution/release.json').read_text())
+        entries=[dict(f,url=sync.CDN+path) for path,f in rel['files'].items()]
+        feed=dict(version=rel['version'],channel='preview',signed=False,notarized=False,
+                  releaseNotes='https://github.com/'+sync.REPO+'/releases/tag/'+rel['version'],downloads=entries)
+        sync.check_update_feed(feed,'preview',rel)
+        for key,value in [('version','v9.0.0'),('channel','stable'),('signed',True),('notarized',True),
+                          ('downloads',[entries[0]]*2),('releaseNotes','https://example.org/')]:
+            with self.assertRaises(ValueError):
+                sync.check_update_feed(dict(feed,**{key:value}),'preview',rel)
+        for key,value in [('sha256','f'*64),('bytes',0),('url','https://example.org/app.zip')]:
+            bad=deepcopy(feed)
+            bad['downloads'][1][key]=value
+            with self.assertRaises(ValueError):
+                sync.check_update_feed(bad,'preview',rel)
+        payload=b'fixture'
+        mac=entries[1]
+        rel['files'][mac['url'].removeprefix(sync.CDN)].update(bytes=len(payload),sha256=sha256(payload).hexdigest())
+        with patch('sync.urllib.request.urlopen') as fetch:
+            for body,url,valid in [(payload,mac['url'],True),(payload[:-1],mac['url'],False),
+                                   (payload+b'0',mac['url'],False),(b'changed',mac['url'],False),
+                                   (payload,'https://example.org/app.zip',False)]:
+                stream=io.BytesIO(body)
+                stream.status=200
+                stream.headers={'Accept-Ranges':'bytes','Content-Type':'application/zip'}
+                stream.geturl=lambda:url
+                fetch.return_value=stream
+                if valid:
+                    with patch('builtins.print'):
+                        sync.verify_mac_cdn(rel)
+                    self.assertEqual(fetch.call_args.args[0].full_url,mac['url'])
+                    self.assertFalse(fetch.call_args.args[0].has_header('Authorization'))
+                else:
+                    with self.assertRaises(ValueError):
+                        sync.verify_mac_cdn(rel)

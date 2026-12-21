@@ -67,15 +67,10 @@ img { display: block; max-width: 100%; height: auto }
 .letters b:nth-child(4) { color: #9cdaff }
 .letters b:nth-child(5) { color: #d9b7ff }
 .wordmark .studio-name { color: var(--title); font: 600 .7em/1.2 var(--type); letter-spacing: .04em }
-.tools .get-link { color: var(--base); background: var(--accent); border-color: var(--accent); font-weight: 650 }
-.tools .get-link:hover { background: #ffebae; border-color: transparent }
 nav, .tools { font-size: 14px; font-weight: 600 }
 nav { gap: clamp(15px, 2vw, 32px) }
 nav > a, #lang, footer > a { padding-block: 11px }
 .tools > * { gap: 7px }
-.tools > a { border: 1px solid var(--outline); border-radius: 30px; padding: 7px 19px }
-.tools > a:hover { border-color: currentColor }
-.tools .play-link { display: none }
 .tools { gap: clamp(18px, 2.3vw, 34px) }
 #lang { font: 600 14px Arial, sans-serif }
 #lang .icon { width: 19px; height: 19px }
@@ -362,7 +357,6 @@ footer .wordmark { font-size: 19px; margin-right: auto }
   nav { gap: 17px; font-size: 14px }
   nav .guide, .rail em { display: none }
   .tools { gap: 15px }
-  .tools > a { padding-inline: 15px }
   .transport { margin-block: 14px }
   #toggle { width: 48px; font-size: 20px }
   .wave { margin-inline: 6px; height: 42px }
@@ -380,10 +374,8 @@ footer .wordmark { font-size: 19px; margin-right: auto }
   .wrap { width: min(89%, 530px) }
   .masthead { height: 67px }
   .wordmark { font-size: 18px }
-  nav, .tools .get-link { display: none }
-  .tools .play-link { display: flex }
+  nav { display: none }
   .tools, #lang { font-size: 13px }
-  .tools > a { padding: 5px 12px }
   .tools > * { gap: 4px }
   #lang .icon { width: 16px; height: 16px }
   .split, .walk { display: block }
@@ -422,13 +414,10 @@ footer .wordmark { font-size: 19px; margin-right: auto }
   .wordmark { font-size: 17px }
   .wordmark img { width: 26px }
   .tools .icon { display: none }
-  .tools .play-link .icon { display: inline-block }
 }
 @media (max-width: 360px) {
   .wordmark { font-size: 15px }
-  .tools .play-link .icon { display: none }
   .tools { gap: 8px }
-  .tools > a { padding-inline: 8px }
   h2 { font-size: 30px }
   .instrument .hint { font-size: 12px }
   .hero .hint { font-size: 12px }
@@ -449,7 +438,7 @@ footer .wordmark { font-size: 19px; margin-right: auto }
 }
 
 /* Keep the same navigation links in wide, split and compact windows. */
-#nav-toggle, .nav-files { display: none }
+#nav-toggle { display: none }
 #features { border-top: 1px solid var(--line); padding-block: clamp(42px, 5vw, 78px); background: #2b274e }
 .index-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 26px }
 .index-head h2 { margin-bottom: 0 }
@@ -499,14 +488,11 @@ footer .wordmark { font-size: 19px; margin-right: auto }
 }
 @media (max-width: 430px) {
   .tools { gap: 10px; margin-right: 4px }
-  .tools .play-link { padding-inline: 10px; min-height: 44px; white-space: nowrap }
-  .tools .play-link .icon { display:none }
 }
 @media (max-width: 365px) {
   .masthead { width: 93% }
   .masthead .wordmark { gap: 5px; font-size: 15px }
   .tools { gap: 5px; margin-right: 0 }
-  .tools .play-link { padding-inline: 8px }
   #lang { min-width: 36px; min-height: 44px }
 }
 #nav-toggle { -webkit-tap-highlight-color: transparent; border-radius: 50% }
@@ -528,7 +514,6 @@ footer .wordmark { font-size: 19px; margin-right: auto }
 .hero-actions, .mac-action, .kit-action, .download-name, .file-links, .file-links a,
 .zoom-hint, .gallery-choices button { display: flex; align-items: center }
 .hero-actions { margin: 22px 0 10px; gap: 22px; flex-wrap: wrap }
-.hero-actions .mac-action { flex: none; min-height: 52px; padding: 0 23px }
 .mac-action, .kit-action {
   gap: 11px; font-size: 16px; font-weight: 730; line-height: 1.35;
   padding: 15px 21px; border-radius: 15px; color: var(--base);
@@ -538,8 +523,6 @@ footer .wordmark { font-size: 19px; margin-right: auto }
 .mac-action:hover { background: #ffe79e; color: var(--base) }
 .mac-action .icon, .kit-action .icon { stroke-width: 2.3; width: 21px; height: 21px }
 .spec { color: #cdc7ec; font-size: 13px; line-height: 1.6; font-weight: 510 }
-.tools .get-link { min-height: 43px; border-radius: 14px; gap: 8px; padding-inline: 17px }
-.tools .get-link .icon { stroke-width: 2.2 }
 #open-score { display: inline-block; margin-top: 2px; max-width: 32em }
 #open-score summary, .build-info summary { cursor: pointer; padding-block: 6px; color: #cec6ec }
 #open-score summary:hover, .build-info summary:hover { color: var(--accent) }
@@ -565,29 +548,22 @@ footer .wordmark { font-size: 19px; margin-right: auto }
   .masthead { width: 92% }
   #main-nav { gap: 16px; font-size: 13px }
   .tools { gap: 13px }
-  .tools .get-link { padding-inline: 13px }
 }
 @media (min-width:741px) and (max-width:1100px) {
   .hero { grid-template-columns: 47% 47%; padding-block: 45px 40px }
   .hero-actions { gap: 14px }
-  .hero-actions .mac-action { font-size: 14px; min-height:48px; padding-inline:14px; gap:7px }
-  .hero-actions .duet-link { font-size:14px; gap:5px }
   .hero .spec { font-size: 12px }
 }
 @media (max-width:740px) {
   .hero h1 { margin: 14px 0 }
   .hero .lead { font-size: 15px; max-width: 29em }
   .hero-actions { gap: 16px; margin: 18px 0 11px }
-  .hero-actions .mac-action { font-size:14px; padding-inline:16px; min-height: 47px; gap:7px }
-  .hero-actions .duet-link { gap:5px }
   .hero .spec { font-size:12px }
   #record { width:min(83%,355px); margin-block: 31px 5px }
   .hero .player { margin-top: 24px }
 }
 @media (max-width:365px) {
   .hero-actions { gap: 12px }
-  .hero-actions .mac-action { padding-inline: 11px; font-size:13px }
-  .hero-actions .duet-link { font-size:13px }
   .hero .spec { font-size: 11px }
 }
 
@@ -707,10 +683,10 @@ body:has(dialog[open]) { overflow:hidden }
   #showcase-view img:not([hidden]), .gallery-open img { animation:page-turn .42s var(--ease) }
   .gallery-choices button { transition:background .26s var(--ease), border-color .26s var(--ease), color .25s var(--ease),transform .28s var(--ease) }
   #photo[open] { animation:reveal-dialog .26s var(--ease) }
-  .mac-action, .kit-action, .get-link { transition:background-color .23s var(--ease),transform .25s var(--lift),box-shadow .25s var(--ease) }
-  :is(.mac-action,.kit-action,.get-link):hover { transform:translateY(-2px) }
-  :is(.mac-action,.kit-action,.get-link):hover .icon { transform:translateY(2px) }
-  :is(.mac-action,.kit-action,.get-link,.gallery-choices button):active { transform:translateY(1px) scale(.982) }
+  .mac-action, .kit-action, .web-link { transition:background-color .23s var(--ease),transform .25s var(--lift),box-shadow .25s var(--ease) }
+  :is(.mac-action,.kit-action,.web-link):hover { transform:translateY(-2px) }
+  :is(.mac-action,.kit-action):hover .icon { transform:translateY(2px) }
+  :is(.mac-action,.kit-action,.web-link,.gallery-choices button):active { transform:translateY(1px) scale(.982) }
   .chapter button::after { transition:transform .32s var(--ease) }
   .chapter button[aria-expanded=true]::after { transform:rotate(180deg) }
   .zoom-hint { transition:transform .25s var(--ease) }
@@ -728,31 +704,12 @@ body:has(dialog[open]) { overflow:hidden }
 .hero::before { bottom:26%; left:37% }
 .hero .intro { align-self:center }
 .room-entry { display:flex; align-items:center; flex-wrap:wrap; gap:5px clamp(14px,2vw,26px); margin-block:-9px }
-.room-entry .web-link {
-  display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px;
-  padding-inline:15px; border:1px solid #8af1d575; border-radius:14px;
-  font-size:14px; font-weight:700; line-height:1.3; color:var(--mint); background:#8af1d50b;
-}
-.room-entry .web-link:hover { background:#8af1d51c; border-color:var(--mint) }
-@media (max-width:740px) {
-  .room-entry { justify-content:space-between }
-  .room-entry .web-link { font-size:13px; padding-inline:12px }
-}
-@media (prefers-reduced-motion:no-preference) {
-  .room-entry .web-link { transition:background-color .23s var(--ease),border-color .23s var(--ease),transform .25s var(--lift) }
-  .room-entry .web-link:hover { transform:translateY(-2px) }
-  .room-entry .web-link:active { transform:scale(.982) }
-}
 .hero #record { grid-row:1; width:96%; justify-self:center }
 .hero h1 { margin-block:21px 22px; line-height:1.14 }
 :lang(zh) .hero .lead { max-width:none }
 .hero .lead span { display:block }
 .hero .lead { font-weight:460; color:#e6e1fc }
-.hero-actions { margin:29px 0 14px; gap:26px }
-.hero-actions .duet-link { color:var(--ink); font-size:15px; gap:9px }
-.hero-actions .duet-link span:last-child { color:var(--mint) }
-.hero-actions .duet-link:hover { color:var(--mint) }
-.hero-actions .mac-action { min-height:54px; padding-inline:25px }
+.hero-actions { margin:28px 0 14px; gap:16px }
 .hero .player {
   grid-column: 1/-1;
   width:100%; max-width:none; margin:0;
@@ -793,8 +750,6 @@ body:has(dialog[open]) { overflow:hidden }
   #open-score { margin-left:auto }
   #open-score summary span { position:static; clip-path:none; width:auto; height:auto }
   .hero-actions { gap:14px; margin-top:20px }
-  .hero-actions .mac-action { min-height:48px; font-size:14px; padding-inline:14px }
-  .hero-actions .duet-link { font-size:14px; gap:5px }
   .hero h1 { margin-block:16px }
   .hero .lead { font-size:15px }
 }
@@ -821,8 +776,6 @@ body:has(dialog[open]) { overflow:hidden }
 @media (max-width:389px) {
   .hero .player { padding-inline:11px }
   .hero-actions { gap:11px }
-  .hero-actions .mac-action { font-size:13px; padding-inline:11px }
-  .hero-actions .duet-link { font-size:13px }
   .hero .lead { font-size:14px }
   .hero .spec { font-size:11px }
   .hero .sides button { font-size:12px }

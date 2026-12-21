@@ -28,7 +28,8 @@ const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.woff
         return route.fulfill({status:200,headers,body:fs.readFileSync(file)});
       });
       await p.goto(site+'?lang='+lang);
-      await p.click('.web-link');
+      if(lang==='zh')await p.tap('.studio-badge');
+      else await p.locator('.web-invite').press('Enter');
       await p.waitForURL(root+'studio/?lang='+lang);
       await p.waitForSelector('body[data-audio=wasm]');assert.equal(await p.textContent('#title'),'Canon in D');
       await p.goto(site+'duet.html?lang='+lang);

@@ -8,19 +8,21 @@ export const PATTERNS = Object.freeze({
   drums:'stack(s("bd ~ bd ~"), s("~ sd ~ sd"), s("hh*8").velocity(0.46))'
 });
 
+// Share the native pattern vocabulary so exported patterns still open on Mac.
+const voices = new Map([
+  ["piano",0],["gm_piano",0],["guitar",1],["gm_acoustic_guitar_nylon",37],
+  ["bass",2],["gm_acoustic_bass",2],["gm_church_organ",5],["gm_orchestral_harp",6],
+  ["gm_violin",9],["gm_viola",10],["gm_cello",11],["gm_contrabass",12],["gm_flute",13],
+  ["gm_oboe",14],["gm_clarinet",15],["gm_bassoon",16],["gm_french_horn",17],
+  ["gm_trumpet",18],["gm_trombone",19],["gm_tuba",20],["gm_timpani",21],
+  ["gm_accordion",22],["gm_harmonica",23],["gm_harpsichord",26],["gm_celesta",28],
+  ["gm_overdriven_guitar",40],["gm_distortion_guitar",41],
+  ["guzheng",7],["erhu",8],["guqin",79],["pipa",80]
+]);
+
 // Bunla's bounded pattern reader. Imported text is data. Never evaluate it as JavaScript.
 // One cycle is four quarter notes, irrespective of the time signature.
 const readPattern = (() => {
-  const voices = new Map([
-    ["piano",0],["gm_piano",0],["guitar",1],["gm_acoustic_guitar_nylon",1],
-    ["bass",2],["gm_acoustic_bass",2],["gm_church_organ",5],["gm_orchestral_harp",6],
-    ["gm_violin",9],["gm_viola",10],["gm_cello",11],["gm_contrabass",12],["gm_flute",13],
-    ["gm_oboe",14],["gm_clarinet",15],["gm_bassoon",16],["gm_french_horn",17],
-    ["gm_trumpet",18],["gm_trombone",19],["gm_tuba",20],["gm_timpani",21],
-    ["gm_accordion",22],["gm_harmonica",23],["gm_harpsichord",26],["gm_celesta",28],
-    ["gm_overdriven_guitar",40],["gm_distortion_guitar",41],
-    ["guzheng",7],["erhu",8],["guqin",79],["pipa",80]
-  ]);
   const maxText = 256 * 1024;
   function parse(text, requested) {
     if(typeof text!=="string" || text.length > maxText || new TextEncoder().encode(text).length>maxText)
@@ -194,6 +196,7 @@ const readPattern = (() => {
       const instrument=p.drum?3:voice??0;
       if(part.instrument!==undefined && part.instrument!==instrument)fail("Use one sound per nested stack",p.at);
       part.instrument=instrument;
+      if (p.drum || voice!==undefined) part.assigned=true;
       // Query one local cycle. A branch may wrap mid-cycle or have a slice
       // spanning the boundary. Keep its full gate, emitting each onset once.
       function generate(groups,steps,t,d,c,lo=t,hi=t+d){
@@ -267,7 +270,8 @@ function selected(source, bars) {
   const {parts, cycles} = read(source,bars);
   if (parts.some(p => p.instrument !== parts[0].instrument)) throw new ScoreError("stack");
   const track = convert({instrument:parts[0].instrument, notes:parts.flatMap(p => p.notes)});
-  return validate({title:"Strudel", bpm:120, bars:cycles, tracks:[track]}).tracks[0];
+  const validated = validate({title:"Strudel", bpm:120, bars:cycles, tracks:[track]}).tracks[0];
+  return {notes:validated.notes, voice:parts.some(p=>p.assigned) ? validated.voice : null};
 }
 
 export function parsePattern(source, bars) {
@@ -275,15 +279,14 @@ export function parsePattern(source, bars) {
 }
 
 export function patternVoice(source, bars) {
-  return selected(source,bars).voice === "drums" ? "drums" : null;
+  return selected(source,bars).voice;
 }
 
 export function fromPattern(source) {
   const {parts, cycles, bpm} = read(source);
   const tracks = parts.map(convert);
   const score = validate({title:"Strudel", bars:cycles, bpm:bpm ?? 120, tracks});
-  const warnings = parts.some(p => ![0,1,2,3,7,9,10,11].includes(p.instrument)) ? ["substitute"] : [];
-  return {score,warnings};
+  return {score,warnings:[]};
 }
 
 export function toPattern(input, warnings = []) {
@@ -291,7 +294,7 @@ export function toPattern(input, warnings = []) {
   const warn = code => { if (!warnings.includes(code)) warnings.push(code); };
   function soundName(track) {
     const instrument = nativeInstrument(track,warn);
-    if (track.voice === "epiano") warn("substitute");
+    if (track.voice === "epiano" || instrument === 32) warn("substitute");
     if (instrument === 32) {
       // The native pattern dialect has individual string players.
       for (const [name,lo,hi] of [["gm_violin",55,103],["gm_viola",48,93],["gm_cello",36,84]]) {
@@ -300,7 +303,9 @@ export function toPattern(input, warnings = []) {
       warn("substitute");
       return "piano";
     }
-    return ({0:"piano", 1:"guitar", 2:"bass", 7:"guzheng"})[instrument];
+    for (const [name, id] of voices) if (id === instrument) return name;
+    warn("substitute");
+    return "piano";
   }
   let count = 0;
   const rows = tracks.map(track => {

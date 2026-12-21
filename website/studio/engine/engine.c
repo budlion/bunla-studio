@@ -7,14 +7,14 @@ typedef unsigned char u8;
 typedef signed short pcm16;
 #define API __attribute__((visibility("default")))
 #define BLOCK 2048
-#define BANK_FRAMES 7400000
+#define BANK_FRAMES 17400000
 #define TRACKS 24
 #define VOICES 80
 #define NOTES 16384
 #define TAPS 8
 #define DELAY 12288
 
-enum { PIANO, TINES, ZHENG, GUITAR, BASS, STRINGS, DRUMS, INSTRUMENTS };
+enum { DRUMS = 6, INSTRUMENTS = 40 };
 
 static inline float min(float a, float b) { return a < b ? a : b; }
 static inline int clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -25,7 +25,11 @@ typedef struct {
     float speed, gain;
 } Zone;
 typedef struct {
+    float gain, attack, release, decay, cutoff;
+} Patch;
+typedef struct {
     u32 magic, tableSize, bytes, regions;
+    Patch patches[INSTRUMENTS];
     Zone zones[INSTRUMENTS * 128];
     u8 packed[BANK_FRAMES / 2];
 } Bank;
@@ -63,9 +67,15 @@ static float room[TAPS][DELAY], damp[TAPS];
 static u32 cursor[TAPS];
 
 API int init(u32 length, u32 hz) {
-    if (hz < 8000 || hz > 192000 || bank.magic != 0x314e5542 ||
+    if (hz < 8000 || hz > 192000 || bank.magic != 0x324e5542 ||
         bank.tableSize != sizeof(bank.zones) || bank.bytes > BANK_FRAMES / 2 ||
-        length != 16 + bank.tableSize + bank.bytes) return 0;
+        length != 16 + sizeof(bank.patches) + bank.tableSize + bank.bytes) return 0;
+    for (u32 i = 0; i < INSTRUMENTS; ++i) {
+        const Patch *p = &bank.patches[i];
+        if (!(p->gain > 0 && p->gain <= 2 && p->attack >= .0001f && p->attack <= 1 &&
+              p->release > 0 && p->release <= 2 && p->decay >= .1f && p->decay <= 60 &&
+              p->cutoff > 0 && p->cutoff <= 20000)) return 0;
+    }
 
     u32 next = 0, regions = 0;
     for (u32 i = 0; i < INSTRUMENTS * 128; ++i) {
@@ -147,23 +157,19 @@ static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
                   u32 age, u32 sustain, Level preview, u32 key) {
     if (instrument >= INSTRUMENTS || pitch >= 128 || !velocity) return;
     const Zone *z = &bank.zones[instrument * 128 + pitch];
-    static const float gains[] = {.47f,.48f,.64f,.51f,.56f,.43f,1.10f};
-    static const float attacks[] = {.0009f,.0012f,.0009f,.0009f,.001f,.043f,.00018f};
-    static const float releases[] = {.19f,.22f,.34f,.115f,.075f,.32f,.045f};
-    static const float times[] = {3.8f,3.1f,8.f,3.f,2.6f,48.f,8.f};
-    static const float cutoff[] = {5100,5400,7600,4700,3200,5300,12600};
+    const Patch *patch = &bank.patches[instrument];
     const double step = z->speed * 44100.0 / rate;
     const double phase = wrap(z, step * age);
     if (phase >= z->count - 1) return;
     if (instrument == DRUMS) sustain = z->count / step;
-    if (age >= sustain + releases[instrument] * rate) return;
+    if (age >= sustain + patch->release * rate) return;
 
     // Propagate gain and sample position when seeking into a held note.
     const float vel = velocity / 100.f;
-    const float invTime = 1.f / (times[instrument] * rate);
-    const float freq = cutoff[instrument] * (.42f + .62f * vel);
+    const float invTime = 1.f / (patch->decay * rate);
+    const float freq = patch->cutoff * (.42f + .62f * vel);
     const float brightness = min(.97f, (6.28318f * freq) / (rate + 3.14f * freq));
-    const float gain = gains[instrument] * z->gain * vel * (.72f + .28f * vel) / 32768;
+    const float gain = patch->gain * z->gain * vel * (.72f + .28f * vel) / 32768;
     u32 index = voices;
     if (index < VOICES) ++voices;
     else {
@@ -178,8 +184,8 @@ static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
     active[index] = (Voice){
         .zone = z, .phase = phase, .step = step,
         .gain = gain / (1.f + age * invTime), .decay = 1.f - invTime,
-        .filter = brightness, .attack = 1.f / (attacks[instrument] * rate),
-        .release = 1.f / (releases[instrument] * rate),
+        .filter = brightness, .attack = 1.f / (patch->attack * rate),
+        .release = 1.f / (patch->release * rate),
         .sustain = sustain, .lane = lane, .age = age, .preview = preview,
         .key = instrument == DRUMS ? 0 : key
     };
