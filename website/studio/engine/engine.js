@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { MAX_TRACKS, MAX_NOTES, FIELDS, EVENT } from "./core.js";
+import { MAX_TRACKS, MAX_NOTES, FIELDS, EVENT, STRIP, BUSES } from "./core.js";
 
 import { VOICES as voices } from "./instruments.js";
 const waveRate = 48000;
@@ -21,7 +21,7 @@ function number(n, min, max, integer = false) {
 function channel(voice, { volume = .72, pan = 0, reverb = .16, drive = 0 }) {
   const id = voices.indexOf(voice);
   if (id < 0) throw RangeError("Unknown instrument");
-  return [id, number(volume, 0, 1), number(pan, -1, 1), number(reverb, 0, 1), number(drive, 0, 1)];
+  return [id, number(volume, 0, 1.5), number(pan, -1, 1), number(reverb, 0, 1), number(drive, 0, 1)];
 }
 
 function paramsFor(voice, pitch, velocity, track) {
@@ -29,18 +29,187 @@ function paramsFor(voice, pitch, velocity, track) {
   return [id, number(pitch, 0, 127, true), number(velocity, 1, 127, true), ...mix];
 }
 
+
+// Compile the graph and all sample-rate-dependent constants on the page.
+// The worklet and the export worker consume the same packed plan. Each row
+// contains a kind, eight coefficients, a state tag and up to 13 input pairs.
+const kinds = ["gate","compressor","wah","overdrive","distortion","fuzz","amp",
+  "eq","chorus","flanger","tremolo","delay","reverb"];
+const db = d => 10 ** (d / 20);
+const unit = n => number(n, 0, 1);
+const tone = n => number(n ?? 0, -24, 24);
+
+function eq(target, at, {lowDB,midDB,highDB}, rate) {
+  const gains = [tone(lowDB),tone(midDB),tone(highDB)];
+  if (!gains.some(Boolean)) return;
+  target[at++] = 1;
+  for (const [i,hz] of [160,1200,6000].entries()) {
+    const w = Math.PI * 2 * Math.min(.45, hz/rate);
+    const a = Math.sqrt(db(gains[i])), cos = Math.cos(w), sin = Math.sin(w);
+    const c = i ? cos : -cos, k = sin / 1.6;
+    const sign = i ? -2 : 2, s = Math.sqrt(2*a)*sin, m = a+1, p = a-1;
+    const [a0,...terms] = i === 1
+      ? [1+k/a,1+k*a,-2*cos,1-k*a,-2*cos,1-k/a]
+      : [m-p*c+s,a*(m+p*c+s),sign*a*(p+m*c),a*(m+p*c-s),-sign*(p-m*c),m-p*c-s];
+    for (const x of terms) target[at++] = x / a0;
+  }
+}
+
+function coefficients({kind,values}, rate) {
+  if (!Array.isArray(values) || values.length !== 3) throw RangeError("Expected three pedal values");
+  const [a,b,c] = Array.from(values,unit);
+  const coef = hz => 1 - Math.exp(-2*Math.PI*hz/rate);
+  const delta = (.08 + 4*a*a) / rate;
+  const speed = 44100 / rate;
+  switch (kind) {
+    case "gate": return [db(-72+54*a),Math.floor(b*.15*rate)+1,1/((.02+c*.55)*rate),.018*speed];
+    case "compressor": return [.38*.06**a,1/((.001+b*.059)*rate),db(c*15),.96*a,.00024*speed];
+    case "wah": return [delta,b,1.15-.88*c,speed];
+    case "overdrive": case "distortion": case "fuzz": case "amp": {
+      const cab = kind==="amp", over = kind==="overdrive", fuzz = kind==="fuzz";
+      const drive = cab?1.3+13*a*a:over?2+34*a*a:fuzz?12+160*a*a:5+84*a*a;
+      const bias = fuzz?1.4*(b-.5):over ? .15 : 0;
+      return [drive,coef(cab?74:over?225:116),coef(cab?1800+b*4100:fuzz?3200:700+6600*b*b),
+        (.06+.66*c*c)*(cab?1.22:1),bias,.004*speed];
+    }
+    case "eq": return [db((a-.5)*24),db((b-.5)*24),db((c-.5)*24),coef(240),coef(2350)];
+    case "chorus": return [delta,b*335/speed,c,750/speed,0,1-.6*c];
+    case "flanger": return [delta,106/speed,c,115/speed,b*.88,1-.6*c];
+    case "tremolo": return [(.5+11*a)/rate,b*.5,1+8*c];
+    case "delay": return [0,0,c,(.04+.86*a)*rate,b*.88,1-.35*c];
+    case "reverb": return [.4+.54*a,.12+.83*b,c];
+    default: throw RangeError("Unknown pedal");
+  }
+}
+
+function compileTrack(track, rate) {
+  const plan = new Float32Array(STRIP);
+  const {sendB=0,ducking=0,sidechain,rig} = track;
+  plan[0] = 1;
+  plan[1] = unit(sendB);
+  plan[2] = unit(ducking);
+  plan[3] = sidechain == null ? 0 : number(sidechain,0,MAX_TRACKS-1,true)+1;
+  if (track.voice === "guitar" && rig?.source) {
+    plan[4] = number(["electric","muted","steel","nylon"].indexOf(rig.source),0,3);
+  }
+  eq(plan, 5, track, rate);
+  if (!rig || rig.bypass) return plan;
+  const {pedals=[],output=.5} = rig;
+  plan[0] = db(24*(unit(output)-.5));
+  if (!Array.isArray(pedals) || pedals.length > 12) throw RangeError("Too many pedals");
+  const ids = pedals.map((p,i) => p.id ?? String(i));
+  const all = ["in",...ids,"out"];
+  const edges = rig.links ?? all.slice(1).map((to,i) => ({from:all[i],to}));
+  if (new Set(all).size !== all.length || !Array.isArray(edges) || edges.length > 91)
+    throw RangeError("Invalid effect graph");
+  const incoming = new Map(all.map(id => [id,[]]));
+  for (const e of edges) {
+    if (!incoming.has(e.from) || !incoming.has(e.to) || e.from==="out" || e.to==="in"
+        || incoming.get(e.to).some(w => w.from===e.from)) throw RangeError("Invalid cable");
+    incoming.get(e.to).push(e);
+  }
+  const pending = [...ids], order = ["in"];
+  while (pending.length) {
+    const i = pending.findIndex(id => incoming.get(id).every(e => order.includes(e.from)));
+    if (i < 0) throw RangeError("Effect graph has a cycle");
+    order.push(...pending.splice(i,1));
+  }
+  order.push("out");
+  plan[21] = order.length-1;
+  for (let n=1;n<order.length;n++) {
+    const id=order[n], pedal=pedals[ids.indexOf(id)], parents=incoming.get(id);
+    const offset=24+(n-1)*40;
+    if (pedal && pedal.on !== false) {
+      plan[offset] = kinds.indexOf(pedal.kind)+1;
+      plan.set(coefficients(pedal,rate),offset+1);
+      // Preserve delay lines while tweaking controls. Reset on identity or type change.
+      let tag = 0;
+      for (const ch of String(id)) tag = (tag*31+ch.charCodeAt(0)) & 0xffffff;
+      plan[offset+9] = tag;
+    }
+    plan[offset+10] = parents.length;
+    parents.forEach(({from,mute,gainDB=0},i) => {
+      plan[offset+11+2*i] = order.indexOf(from);
+      plan[offset+12+2*i] = mute ? 0 : db(number(gainDB,-60,12))/Math.sqrt(parents.length);
+    });
+  }
+  return plan;
+}
+
+// Keep legacy tails at 1.5 s. Allow serial echoes and hall returns to
+// decay to roughly -60 dB, bounded by the native nine-second tail budget.
+function releaseFrames({tracks=[],halls},rate) {
+  let tail = 1.5;
+  for (const track of tracks) {
+    let seconds = 0;
+    if (track.rig && !track.rig.bypass) {
+      for (const {kind,on,values} of track.rig.pedals??[]) {
+        if (on===false || !values[2]) continue;
+        const [a,b]=values;
+        const echoes = gain => gain>0 ? Math.ceil(Math.log(.001)/Math.log(gain)) : 1;
+        if (kind==="delay") seconds += (.04+.86*a)*echoes(.88*b);
+        if (kind==="reverb") seconds += .038*echoes(.4+.54*a);
+      }
+    }
+    let room = 0;
+    for (let i=0;i<2;i++) {
+      const h=halls?.[i];
+      if (h && h.enabled!==false && h.mix!==0 && (i?track.sendB:track.reverb??.16))
+        room = Math.max(room,.4+5.6*(h.decay??.38)+.12*(h.predelay??.18));
+    }
+    tail=Math.max(tail,seconds+room+.25);
+  }
+  return Math.floor(Math.min(9,tail)*rate);
+}
+
+function buses(score,rate) {
+  const {master,halls}=score;
+  const data = new Float32Array(BUSES);
+  data[21] = releaseFrames(score,rate);
+  if (master) {
+    const {gainDB=0,threshold=-12,ratio=2,ceiling=-1} = master;
+    data.set([1,db(number(gainDB,-60,24)),db(number(threshold,-80,0)),
+      1-1/number(ratio,1,40),db(number(ceiling,-30,0))]);
+    eq(data,5,master,rate);
+  }
+  for (let i=0;i<2;i++) {
+    const hall = halls?.[i];
+    if (!hall) continue;
+    const {enabled=true,mix=.46,decay=.38,damping=.46,predelay=.18} = hall;
+    const rt = .4+5.6*unit(decay);
+    data.set([1,enabled?unit(mix):0,.08+.85*unit(damping),Math.round(.12*rate*unit(predelay)),
+      ...[1213,1499,1723,1999,2281,2593,2837,3253].map(n => .001**(n/(44100*rt)))],24+12*i);
+  }
+  return data;
+}
+
+export function mixPlan(score, rate) {
+  const {tracks} = score;
+  const count = number(tracks.length,1,MAX_TRACKS,true);
+  const channels = new Float32Array(count*FIELDS);
+  const solo = tracks.some(t => t.solo);
+  const strips = tracks.map((track,index) => {
+    channels.set([...channel(track.voice,track),!track.mute&&(!solo||track.solo)?1:0],index*FIELDS);
+    return compileTrack(track,rate);
+  });
+  return {channels,strips,buses:buses(score,rate)};
+}
+
+function monitor(voice,track,score,index,rate) {
+  return {strip:compileTrack({...track,voice},rate),buses:buses(score??{tracks:[track]},rate),
+    index:index==null ? -1 : number(index,0,MAX_TRACKS-1,true)};
+}
+
 // Sort and quantize once on the page, never in the audio callback. Quantize
 // absolute ends so adjacent notes meet even for non-integer frames per beat.
-export function pack({ bpm, bars, tracks }, rate) {
+export function pack(score, rate) {
+  const { bpm, bars, tracks } = score;
   const beats = number(bars, 1, 64, true) * 4;
   const period = 60 * number(rate, 8000, 192000) / number(bpm, 40, 220);
   const length = Math.round(beats * period);
-  const channels = new Float32Array(FIELDS * number(tracks.length, 1, MAX_TRACKS, true));
-  const solo = tracks.some(t => t.solo);
+  const mix = mixPlan(score,rate);
   const rows = [];
   tracks.forEach((track, index) => {
-    const audible = !track.mute && (!solo || track.solo);
-    channels.set([...channel(track.voice, track), audible ? 1 : 0], index * FIELDS);
     if (track.notes.length + rows.length > MAX_NOTES) throw RangeError("Too many notes");
     for (const { pitch, velocity, start, duration } of track.notes) {
       const first = Math.min(length - 1, Math.round(number(start, 0, beats) * period));
@@ -52,7 +221,7 @@ export function pack({ bpm, bars, tracks }, rate) {
   rows.sort((a, b) => a[0] - b[0]);
   const events = new Uint32Array(rows.length * EVENT);
   rows.forEach((note, i) => events.set(note, i * EVENT));
-  return { channels, events, length, period };
+  return { ...mix, events, length, period, tail:mix.buses[21] };
 }
 
 export class Engine {
@@ -147,6 +316,11 @@ export class Engine {
           this.metronome(this.click);
           return resolve();
         }
+        if (data.type === "meters") {
+          this.onMeters?.({tracks:data.peaks.subarray(0,MAX_TRACKS),
+            left:data.peaks[MAX_TRACKS],right:data.peaks[MAX_TRACKS+1]});
+          return;
+        }
         const transport = this.transport;
         if (!transport || data.ticket !== this.sequence) return;
         if (data.type === "end") this.transport = null;
@@ -178,12 +352,18 @@ export class Engine {
 
   // While dragging a fader, leave the event list in the audio worklet.
   fader(index, track) {
-    if (!this.transport?.started || !this.transport.score.tracks[index]) return;
-    this.node.port.postMessage({ type: "fader", index, values: channel(track.voice, track).slice(1) });
+    if (!this.node) return;
+    this.node.port.postMessage({ type: "fader", index, values: channel(track.voice, track).slice(1),
+      strip:compileTrack(track,this.context.sampleRate) });
+  }
+
+  mix(score) {
+    if (!this.node) return;
+    this.node.port.postMessage({ type: "mix", plan: mixPlan(score,this.context.sampleRate) });
   }
 
   update(score) {
-    if (!this.transport) return;
+    if (!this.transport) return this.mix(score);
     this.transport.score = score;
     if (this.transport.started) {
       this.node.port.postMessage({ type: "update", score: pack(score, this.context.sampleRate) });
@@ -207,14 +387,15 @@ export class Engine {
     this.node?.port.postMessage({ type: "metronome", enabled: this.click });
   }
 
-  async audition(voice, pitch, velocity = 90, track = {}) {
+  async audition(voice, pitch, velocity = 90, track = {}, score, index) {
     const ticket = this.sequence;
     const params = paramsFor(voice, pitch, velocity, track);
     await this.connect();
-    if (ticket === this.sequence) this.node.port.postMessage({ type: "audition", params });
+    if (ticket === this.sequence) this.node.port.postMessage({ type: "audition", params,
+      monitor:monitor(voice,track,score,index,this.context.sampleRate) });
   }
 
-  async keyDown(id, voice, pitch, velocity = 90, track = {}) {
+  async keyDown(id, voice, pitch, velocity = 90, track = {}, score, index) {
     const ticket = this.sequence;
     const params = paramsFor(voice, pitch, velocity, track);
     this.keyUp(id);
@@ -225,7 +406,8 @@ export class Engine {
       await this.connect();
       if (ticket !== this.sequence) return;
       // The key may already have gone up while the worklet was loading.
-      this.node.port.postMessage({ type: "down", key: press.key, released: press.released, params });
+      this.node.port.postMessage({ type: "down", key: press.key, released: press.released, params,
+        monitor:monitor(voice,track,score,index,this.context.sampleRate) });
       press.sent = true;
     } catch (error) {
       if (this.keys.get(id) === press) this.keys.delete(id);
