@@ -66,6 +66,8 @@ function drawTrack() {
   requestAnimationFrame(positionIndicator);
   one("#playError a").href = recording();
   one("#score-file").href = "examples/Canon-" + tracks[side].name + ".json";
+  one("#edit-score").href = "./studio.html?lang=" + t("zh","en") + "&canon=" + tracks[side].name.toLowerCase();
+  label(one("#edit-score"), t("在网页版编辑","Edit in Web Studio · ") + t(...tracks[side].title));
   const parts = tracks[side].parts;
   one("#score-file span").textContent = t("下载 " + parts + " 轨工程", parts + "-track project");
   label(one("#score-file"), t(...tracks[side].title) + " · " + t("", "Get the ") + one("#score-file span").textContent);

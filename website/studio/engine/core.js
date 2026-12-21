@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // This module runs in both the audio worklet and the WAV worker.
 // Keep the shape and limits in sync with engine.c.
+import { beatAtFrame, frameAtBeat } from "./tempo.js";
+
 export const BLOCK = 2048;
 export const FIELDS = 6;
 export const EVENT = 5;
@@ -28,6 +30,7 @@ export class Core {
     this.strips = new Float32Array(memory,dsp.strips_ptr(),(MAX_TRACKS+1)*STRIP);
     this.buses = new Float32Array(memory,dsp.buses_ptr(),BUSES);
     this.cue = new Float32Array(memory,dsp.cue_ptr(),STRIP);
+    this.gestures = new Float32Array(memory,dsp.gestures_ptr(),MAX_NOTES*2);
     this.onsets = new Float64Array(memory,dsp.onsets_ptr(),MAX_NOTES);
     this.programs = new Float64Array(memory,dsp.programs_ptr(),MAX_TRACKS*(MAX_CUES+1)*2);
     this.counts = new Uint32Array(memory,dsp.counts_ptr(),MAX_TRACKS);
@@ -36,6 +39,8 @@ export class Core {
     // The instrument bank's encoded bytes are no longer needed after init.
     this.points = new Float64Array(memory,dsp.points_ptr(),MAX_POINTS*4);
     this.ends = new Uint32Array(memory,dsp.ends_ptr(),MAX_TRACKS*6);
+    this.tempo = new Float64Array(memory,dsp.tempo_ptr(),3*64+1);
+    this.ticks = new Uint32Array(memory,dsp.ticks_ptr(),4*64+1);
     this.events = new Uint32Array(memory, dsp.events_ptr(), MAX_NOTES * EVENT);
     this.left = new Float32Array(memory, dsp.output_ptr(), BLOCK);
     this.right = new Float32Array(memory, dsp.output_ptr() + 4 * BLOCK, BLOCK);
@@ -44,11 +49,17 @@ export class Core {
 
   play(score, beat, repeat) {
     const { channels, events, length, period } = score;
-    const offset = Math.max(0, Math.round(beat * period));
+    const offset = Math.max(0, Math.round(frameAtBeat(score,beat)));
+    if (score.tempo) {
+      this.tempo.set(score.tempo);
+      this.ticks.set(score.ticks);
+    }
     this.channels.set(channels);
     this.events.set(events);
+    if (score.gestures) this.gestures.set(score.gestures);
     if (!this.dsp.play(channels.length / FIELDS, events.length / EVENT,
-        offset >= length ? 0 : offset, length, period, +repeat, +score.excerpt)) {
+        offset >= length ? 0 : offset, length, period, +repeat, +score.excerpt,
+        score.tempo ? (score.tempo.length-1)/3 : 0, +!!score.gestures)) {
       throw Error("Invalid audio sequence");
     }
     this.score = score;
@@ -184,7 +195,15 @@ export class Core {
     const { channels, events, length, period } = score;
     const prev = this.score;
     let same = length === prev.length && period === prev.period &&
-      channels.length === prev.channels.length && events.length === prev.events.length;
+      channels.length === prev.channels.length && events.length === prev.events.length &&
+      score.tempo?.length === prev.tempo?.length && score.gestures?.length === prev.gestures?.length;
+    if (score.gestures) for (let i=0;same && i<score.gestures.length;i++) {
+      same = score.gestures[i] === prev.gestures[i];
+    }
+    // Equal total duration does not imply equal timing inside the piece.
+    if (score.tempo) for (let i=0;same && i<score.tempo.length;i++) {
+      same = score.tempo[i] === prev.tempo[i];
+    }
     for (let i = 0; same && i < channels.length; i += FIELDS) {
       same = channels[i] === this.channels[i];
     }
@@ -207,11 +226,17 @@ export class Core {
       for (let i=0;restore && i<MAX_TRACKS;i++) if (restore & (1<<i)) this.dsp.restore(i);
       this.score = score;
     } else if (this.dsp.frame() < prev.length) {
-      this.play(score, this.dsp.frame() / prev.period, repeat);
+      this.play(score, this.beat, repeat);
     }
   }
 
   get beat() {
-    return Math.min(this.dsp.frame(), this.score.length) / this.score.period;
+    const frame=this.dsp.frame(), score=this.score;
+    if (frame>=score.length) return score.stop;
+    const beat=beatAtFrame(score,frame);
+    // A rounded downbeat can be a fraction of a sample early. Report its
+    // actual bar number when a seek or an update lands on that sample.
+    const nearest=Math.round(beat);
+    return score.ticks?.[nearest]===frame ? nearest : beat;
   }
 }

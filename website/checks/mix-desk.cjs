@@ -25,7 +25,7 @@ module.exports=async function({browser,base,qa}){
       await p.locator('[data-mx=fx][data-index="4"]').first().click();
       await p.waitForSelector('#fx-layer[open] [data-fx=back]');
     };
-    await p.goto(base+'?lang=en&mix=1');
+    await p.goto(base+'?lang=en&mix=1&canon=study');
     await p.waitForSelector('body[data-audio=wasm] [data-state=ready]',{timeout:60000});
     await p.waitForSelector('[data-pane=mix]');
     await p.locator('[data-mx=expand]').click();

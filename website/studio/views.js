@@ -8,7 +8,7 @@ export function trackName(track){
 }
 export function offlineText(s) {
   if(location.protocol==='file:') return t('Portable','便携版');
-  return ({ready:t('Offline ready','已可离线'),onlineOnly:t('Online only','仅在线'),checking:t('Preparing','准备中'),update:t('Update ready','有更新'),error:t('Retry offline','重新缓存')})[s] || t('Offline','离线');
+  return ({ready:t('Offline ready','已可离线'),onlineOnly:t('Online only','仅在线'),checking:t('Preparing','准备中'),update:t('Update ready','有新版本'),error:t('Retry offline','重新缓存')})[s] || t('Offline','离线');
 }
 export function appFrame() {
   return `<header class="top strip">
@@ -16,7 +16,7 @@ export function appFrame() {
     ${btn('projects','folder',t('Project','工程'),t('Projects & import','工程与导入'),'soft withtext')}
     <div class="project-title"><button data-act="title" id="title" title="${t('Rename project','重命名工程')}"></button><span id="saved"></span></div>
     <div class="history">${btn('undo','undo','',t('Undo','撤销')+' · ⌘ Z')}${btn('redo','redo','',t('Redo','重做')+' · ⇧ ⌘ Z')}</div>
-    ${btn('offline','cloud','',t('Use offline','离线使用'),'online')}
+    ${btn('offline','cloud','',t('Offline use and updates','离线使用与更新'),'online','aria-live="polite"')}
     ${btn('language','globe',t('中文','EN'),t('Switch to Chinese','切换为英文'),'language')}
     ${btn('export','upload',t('Export','导出'),undefined,'gold withtext')}
   </header>
@@ -61,7 +61,15 @@ function thumb(tr,bars){
   return `<svg class="map" aria-hidden="true" viewBox="0 0 ${bars*120} 50" preserveAspectRatio="none"><path d="${d}"/></svg>`;
 }
 export function arrangement({score,sel,bar,beat}){
-  const {bars,tracks}=score;
+  const {bars,tracks,tempoMap,tempoEnds}=score;
+  function marker(n){
+    const section=score.barMarks?.find(m=>m.bar===n)?.label;
+    const bpm=tempoMap?.[n],end=tempoEnds?.[n]??bpm;
+    const info=[t('Bar ','第 ')+(n+1)+t('',' 小节'),section,bpm&&Math.round(bpm)+(end!==bpm?' → '+Math.round(end):'')+' BPM'];
+    const cue=section||(bpm&&(!n||bpm!==tempoMap[n-1]||end!==bpm)?'♩ '+Math.round(bpm):'');
+    return btn('bar:'+n,null,num(n+1),info.filter(Boolean).join(' · '),'',
+      'aria-pressed="'+(n===bar)+'"'+(cue?' data-cue="'+esc(cue)+'"':''));
+  }
   const solo=tracks.some(tr=>tr.solo);
   const lanes=tracks.map((tr,i)=>{
     const name=esc(trackName(tr)), active=sel===i?'active':'';
@@ -82,7 +90,7 @@ export function arrangement({score,sel,bar,beat}){
   }).join('');
   return `<div class="sheet" style="--bars:${bars};--tone:${color[tracks[sel].voice]};--tracks:${tracks.length}">
     <div class="ruler"><div class="ruler-label"><strong>${t('Tracks','音轨')}</strong>${btn('bars',null,bars+' '+t(bars===1?'bar':'bars','小节')+'  ▾',t('Change song length','更改小节数'),'bar-size')}</div>
-    <div class="bar-numbers">${Array.from({length:bars},(_,n)=>btn('bar:'+n,null,num(n+1),t('Bar ','第 ')+(n+1)+t('',' 小节'),'','aria-pressed="'+(n===bar)+'"')).join('')}</div></div>
+    <div class="bar-numbers">${Array.from({length:bars},(_,n)=>marker(n)).join('')}</div></div>
     ${lanes}
     <div class="pos"><div id="focus-bar" style="left:${100*bar/bars}%"></div><div id="cursor" style="left:${100*beat/(4*bars)}%"></div></div>
   </div>`;
@@ -147,7 +155,7 @@ function stageView(state,tr){
         <select id="stage-track" aria-label="${t('Playing track','演奏音轨')}">${score.tracks.map((track,i)=>'<option value="'+i+'" '+(i===sel?'selected':'')+'>'+(i+1)+' · '+esc(trackName(track))+'</option>').join('')}</select>
         ${!register?'':'<div class="stepper">'+btn('oct-down','minus','',t('Lower register','降低音区'),'',''+(octave<=1?'disabled':''))+'<span>'+noteName(octave*12)+'</span>'+btn('oct-up','plus','',t('Higher register','升高音区'),'',octave>=8?'disabled':'')+'</div>'}
         <label class="stage-dynamics">${t('Touch','力度')}<input type="range" id="stage-strength" min="12" max="127" value="${state.strength}" aria-label="${expression}" style="--pct:${100*(state.strength-12)/115}%"><output>${state.strength}</output></label>
-        ${btn('midi',null,'MIDI',t('Connect or disconnect MIDI inputs','连接或断开 MIDI 输入'),'stage-midi','aria-pressed="'+(state.midi!==null)+'"')}
+        ${btn('midi',null,'MIDI',t('Connect a MIDI keyboard or disconnect all inputs','连接 MIDI 键盘或断开所有输入'),'stage-midi','aria-pressed="'+(state.midi!==null)+'"')}
       </div>
       ${btn('stage-zoom',wide?'shrink':'expand','',enlarge,'soft stage-zoom','aria-pressed="'+wide+'"')}
     </div>
@@ -214,7 +222,7 @@ function learnView(state){
   ${btn('lesson:duet','notes',t('Open the duet','打开二重奏'),undefined,'mint')}</article>
   <article><h2>${t('Who answers?','谁来接下一句？')}</h2>
   <p>${t('Solo the guzheng with S. Bring back the piano, then swap the strings for a guitar.','点 S 单听古筝，再让钢琴加入。把弦乐换成吉他听听。')}</p>
-  ${btn('lesson:canon','guzheng',t('Try Canon in D','试试 D 大调卡农'),undefined,'soft')}</article>
+  ${btn('lesson:canon','guzheng',t('Try eight bars of Canon','试试卡农的八小节练习'),undefined,'soft')}</article>
   <article><h2>${t('A room for the band','给乐队换个房间')}</h2>
   <p>${t('In Mixer, move Reverb on the guitar. Listen to the silence after its last note.','在混音台改变吉他的混响，听听最后一个音结束后的余韵。')}</p>
   ${btn('lesson:rock','guitar',t('Mix the band','给乐队混音'),undefined,'soft')}</article></div>`;

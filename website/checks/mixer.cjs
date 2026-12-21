@@ -21,7 +21,7 @@ module.exports=async function checkMixer({browser,base,qa}){
       await command('out:web');
       return JSON.parse(fs.readFileSync(await (await pending).path()));
     };
-    await page.goto(base+'?lang=en');
+    await page.goto(base+'?lang=en&canon=study');
     await page.waitForSelector('body[data-audio=wasm] [data-state=ready]',{timeout:60000});
     await command('tab:mix');
     const before=await score();

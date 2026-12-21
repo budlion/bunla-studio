@@ -4,6 +4,7 @@ Run from `website/` in the Bunla Studio repository. Use Python 3.11+ and Node.js
 
 ```sh
 npm ci --ignore-scripts
+node scripts/canon-library.mjs --check
 python3 scripts/offline.py build
 python3 scripts/offline.py check
 python3 sync.py --fixture
@@ -18,6 +19,7 @@ Use Node.js with Playwright and its Chromium browser available. Set `BROWSER_PAT
 ```sh
 node --test checks/score.mjs checks/*.test.mjs
 node checks/engine.mjs
+node checks/tempo-engine.mjs
 node checks/fx-engine.mjs
 node checks/fx-graph.cjs
 node checks/automation.cjs
@@ -29,7 +31,7 @@ node checks/studio.cjs
 The suite uses temporary profiles, muted audio and loopback listeners. It tests the following cases.
 
 - A broken initial install and a stale update never replace a working release. A partial cache is detected and repaired after reconnecting.
-- An update waits while two tabs use the previous build. The draft stays open until the user closes the editor.
+- A verified update applies when the launcher or a loaded editor requests activation. Pass the delayed-start regression before shipping changes to worker or editor startup. Active tabs can finish playing and saving on their original build. Test both automatic and manual refresh with a second tab open for the manual case.
 - A prefixed site that redirects `index.html` to a directory works offline with either language query. Caches from a different scope survive.
 - The ZIP is built, extracted and served by its own launcher. Chromium checks installability. The server and browser then stop, and a new browser process opens the same profile offline. Playback, undo, redo, project persistence and stereo WAV output must still work.
 - The optional `--html` case opens the supplied file in a clean offline profile. It checks the editor image, credits, playback and non-silent export without a server.

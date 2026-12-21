@@ -32,6 +32,7 @@ jobs:
           persist-credentials: false
       - run: |
           npm ci --ignore-scripts
+          node scripts/canon-library.mjs --check
           node --test checks/*.test.mjs
           python3 -m unittest discover -s checks -p 'test_*.py'
           python3 sync.py
@@ -39,6 +40,7 @@ jobs:
           node checks/engine.mjs
           node checks/fx-engine.mjs
           node checks/scene-engine.mjs
+          node checks/tempo-engine.mjs
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Exercise the gallery, feature search, instruments, playback and duet

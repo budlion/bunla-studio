@@ -9,7 +9,7 @@
 
 Bunla Studio is an open-source music workstation for Mac, iPad and iPhone. Play an instrument, record a take and arrange the parts on a timeline. Your recordings, lessons and mixes stay on your device.
 
-In [Web Studio](https://bunla-studio.app/studio.html?lang=en), solo the guzheng in the eight-bar Canon. Try the same line on erhu, harmonica or electric guitar. Open [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) to sweep across 21 strings, pick out a chord on the guitar or tap a beat on the kit. Record an answer, edit the notes and export your mix. All 40 sounds work offline once **Offline ready** appears.
+In [Web Studio](https://bunla-studio.app/studio.html?lang=en), a new session opens with 17 tracks of rock guitar and orchestra. Solo the lead in **Twin Echoes**, then listen for the reply. Open **Project** to switch to **Jiangyue** or **Three Violins**. Open [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) to sweep across 21 strings, pick out a chord on the guitar or tap a beat on the kit. Connect a keyboard with **Stage → MIDI** in Chrome or Edge, record an answer and export your mix. All 40 sounds work offline once **Offline ready** appears.
 
 [Listen to the guitar in the mix](https://bunla-studio.app/studio/?lang=en&fx=1). In **Project → Parallel Canon in D**, one cable takes the lead through an amp. Another passes through chorus and delay. Mute one cable, bring it back and draw a pan curve. The [mixer](https://bunla-studio.app/studio/?lang=en&mix=1) lets you hear the result against piano, bass and drums.
 
