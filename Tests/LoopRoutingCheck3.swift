@@ -104,6 +104,23 @@ struct LoopRoutingCheck3 {
       && invalid { $0.sources.append(.application("studio.rebuilt.bandroom3.audio", 1)) },
       "Reject dangling connections, invalid gain, pan, channels and self capture")
 
+    // A serialized patch may have been edited outside macOS. Loading into
+    // history and requesting I/O must each check Mac endpoint policy.
+    var foreign = patch
+    let selfID = "studio.rebuilt.bandroom3.audio"
+    foreign.connect(.application(selfID, 0), to: id)
+    let decoded = try JSONDecoder().decode(LoopPatch3.self, from: JSONEncoder().encode(foreign))
+    var rejected = LoopEdits3()
+    try rejected.edit(patch, live: false)
+    try rejected.step(false, live: false)
+    let before = rejected.patch
+    try check((try? rejected.edit(decoded, live: false)) == nil
+      && rejected.patch == before && rejected.canRedo && !rejected.canUndo
+      && !ready(decoded, available: [app, selfID]),
+      "A decoded self-capture patch cannot bypass endpoint checks or consume redo")
+    try rejected.step(true, live: false)
+    try check(rejected.patch == patch, "A failed patch import retains the previous edit")
+
     var changes = LoopEdits3()
     let empty = changes.patch
     try changes.edit(patch, live: false)
