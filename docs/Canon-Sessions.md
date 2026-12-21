@@ -1,6 +1,10 @@
 # The Canon sessions
 
-[Listen to the chamber version](https://budlion.github.io/bunla-studio/?lang=en&take=full) · [Listen to the band](https://budlion.github.io/bunla-studio/?lang=en&side=B&take=full) · [Follow the three violins](https://budlion.github.io/bunla-studio/?lang=en&side=C&take=full)
+[Listen to the chamber version](https://bunla-studio.app/?lang=en&take=full) · [Listen to the band](https://bunla-studio.app/?lang=en&side=B&take=full) · [Follow the three violins](https://bunla-studio.app/?lang=en&side=C&take=full)
+
+Start with the **full recording** to hear how each player enters. The thirty-second excerpts begin later in the piece. Select a title below to open the corresponding native score. If you prefer to play in a browser, open [Web Studio](https://bunla-studio.app/studio.html?lang=en) and choose **Project → Canon in D** for a shorter, five-part exercise.
+
+## Choose a recording
 
 The first two sessions are new arrangements of Pachelbel’s Canon in D. The eight bass notes fit into four bars. The cello plays them nine times before the final chord. Both scores use a two-beat harmonic rhythm, staggered entries and a small lift in tempo on the way out of bar 24.
 
@@ -20,17 +24,19 @@ Bunla Studio renders all five parts with its own instruments. We chose the seati
 
 ## Explore the arrangements
 
- The original 13-part demo in the app and the earlier [guitar exercise](../Examples/Twin.js) remain available. The [pipa exercise](../Examples/Canon-Pipa.json) is an independent eight-bar Strudel project.
+The original 13-part demo in the app and the earlier [guitar exercise](../Examples/Twin.js) remain available. The [pipa exercise](../Examples/Canon-Pipa.json) is an independent eight-bar Strudel project.
 
-### Listen in the editor
+### Compare Jiangyue and Twin Echoes in Studio
 
-Open a downloaded JSON file with **All tools → Open project**. Start quietly. The first two versions build from a smaller ensemble into the last three turns.
+> **Before opening a score**  Save a version of your current project. Choose **All tools → Open project** and select the downloaded JSON file.
+
+Start at a low level. The first two versions build from a smaller ensemble into the last three turns.
 
 1. At bar 1, solo the cellos. Sing the eight bass notes. Turn off solo and follow them under the upper voices.
 2. Jump to bar 21. The texture thins. Watch how the tempo picks up before bar 25, where the website excerpts begin.
 3. At bar 29, listen for the answering line. In Twin Echoes, open the two lead guitar tracks and compare the changes of rig. Mute the left and right rhythm parts together, then restore them.
 4. At bar 33, compare the first and second violins. The intervals move under a slower solo line. Listen through the release of the final D.
-5. Save a copy before experimenting. Use **Undo** after an edit and **Redo** to bring it back. The project contains notes, mix settings and automation. These sessions use the included sounds.
+5. Use **Undo** after an edit and **Redo** to bring it back. The project contains notes, mix settings and automation. These sessions use the included sounds.
 
 ## Render from a checkout
 

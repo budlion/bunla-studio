@@ -122,7 +122,8 @@ def build(channels,blobs):
     build_studio(out)
     for path in (ROOT.parent/'docs/pdf').glob('Bunla-Studio-Guide-*.pdf'):
         shutil.copyfile(path,out/path.name)
-    shutil.copyfile(ROOT.parent/'docs/pdf/Family-Music.pdf',out/'assets/Family-Music.pdf')
+    for sheet in ('Family-Music.pdf', 'Family-Music-zh-CN.pdf'):
+        shutil.copyfile(ROOT.parent/'docs/pdf'/sheet, out/'assets'/sheet)
     for path in (ROOT.parent/'Examples').glob('Canon-*.json'):
         shutil.copyfile(path,out/'examples'/path.name)
     for path in (ROOT.parent/'docs/audio').glob('*.mp3'):

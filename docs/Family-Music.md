@@ -1,8 +1,10 @@
 # Your turn, my turn
 
-Four short music games for a family, a pair of classmates or a whole class. Try one today. Each takes about five minutes. A child can lead the first turn.
+[中文活动说明](#中文活动说明) · [中文练习单](pdf/Family-Music-zh-CN.pdf)
 
-[Open the two-bar duet](https://budlion.github.io/bunla-studio/duet.html?lang=en) · [Print the one-page worksheet](pdf/Family-Music.pdf) · [Watch Three replies](https://budlion.github.io/bunla-studio/?lang=en#string-film) · [Hear Three Violins from the start](https://budlion.github.io/bunla-studio/?lang=en&side=C&take=full)
+These four games each take about five minutes. Pick one for a pair of players, or divide a class into two groups. One player marks the beat while the other decides what to play. The child can lead the first turn.
+
+[Open the two-bar duet](https://bunla-studio.app/duet.html?lang=en) · [Print the one-page worksheet](pdf/Family-Music.pdf) · [Watch Three replies](https://bunla-studio.app/?lang=en#string-film) · [Hear Three Violins from the start](https://bunla-studio.app/?lang=en&side=C&take=full)
 
 ## Set up together
 
@@ -16,7 +18,7 @@ One person points to the boxes. The other makes the musical choices. Swap after 
 
 ## 1. Where did the beat go?
 
-Open [A little duet](https://budlion.github.io/bunla-studio/duet.html?lang=en) directly. Start with **Hear four beats** or point across the first row.
+Open [A little duet](https://bunla-studio.app/duet.html?lang=en) directly. Start with **Hear four beats** or point across the first row.
 
 | | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
@@ -37,7 +39,7 @@ Continue with **Add a reply**. If you are starting here, first pick a note or re
 
 ## 3. Draw a string sound
 
-[Three replies](https://budlion.github.io/bunla-studio/?lang=en#string-film) lasts 15 seconds. Use the instrument buttons to revisit one phrase. [Open the film directly](https://budlion.github.io/bunla-studio/assets/Bunla-Studio-Resonant-Strings.mp4) · [Get the six-bar score](https://budlion.github.io/bunla-studio/examples/Bunla-Three-Replies.bandroom)
+[Three replies](https://bunla-studio.app/?lang=en#string-film) lasts 15 seconds. Use the instrument buttons to revisit one phrase. [Open the film directly](https://bunla-studio.app/assets/Bunla-Studio-Resonant-Strings.mp4) · [Get the six-bar score](https://bunla-studio.app/examples/Bunla-Three-Replies.bandroom)
 
 1. Let the child draw one line in the air while watching or listening. Ask **“Where would you move quickly? Where would you wait?”** Let them show you before you name the instruments.
 2. Each phrase starts on a low D. Try a rising sweep for the **harp** at 0:00, a falling run for the **guzheng** at 0:05 and separated touches for the **guqin** at 0:10. These are possible gestures. Invite a different one.
@@ -45,7 +47,7 @@ Continue with **Add a reply**. If you are starting here, first pick a note or re
 
 ## 4. Join while the first player keeps going
 
-Start the [full Three Violins recording](https://budlion.github.io/bunla-studio/?lang=en&side=C&take=full) at zero. The short excerpt starts after the entrances. The first 35 seconds are enough.
+Start the [full Three Violins recording](https://bunla-studio.app/?lang=en&side=C&take=full) at zero. The short excerpt starts after the entrances. The first 35 seconds are enough.
 
 1. The cello repeats an eight-note pattern with the harpsichord. Walk a finger across two rows of four. Each return to the start brings in another violin. Raise one finger at bar **3** (about 0:09), two at bar **5** (0:17) and three at bar **7** (0:26). Ask **“What was still going when the next player joined?”**
 2. Make a small canon. Agree on a sequence of three movements. Try **reach up**, **sweep down**, **tap the air**. Give each movement eight beats. B begins reaching up as A starts sweeping down. A third player can reach up as B sweeps down and A taps. Agree on a stop signal.
@@ -64,10 +66,38 @@ A gesture or a repeat can be the whole answer. Tell the child what you noticed, 
 
 ## Optional scores and desktop preview
 
-The web duet needs no account or microphone. The activity asks for no names, recordings or uploads. Browser edits do not save automatically. **Save duet · JSON** downloads an editable score as `Bunla-Duet.json`. A shared starting link can contain the first four beats. The language button can remember a preference in that browser. Keep the work on your own device.
+The web duet needs no account or microphone. The activity asks for no names, recordings or uploads. The two-bar duet page does not save your choices automatically. Before leaving it, save the JSON file or open a copy in **Web Studio**. **Save duet · JSON** downloads an editable score as `Bunla-Duet.json`. A shared starting link can contain the first four beats. The language button can remember a preference in that browser. Keep the work on your own device.
 
-[Three Violins score](https://budlion.github.io/bunla-studio/examples/Canon-Classical.json) · [Jiangyue score](https://budlion.github.io/bunla-studio/examples/Canon-Jiangyue.json) · [Twin Echoes score](https://budlion.github.io/bunla-studio/examples/Canon-Twin.json) · [Listening notes and source edition](Canon-Sessions.md)
+[Three Violins score](https://bunla-studio.app/examples/Canon-Classical.json) · [Jiangyue score](https://bunla-studio.app/examples/Canon-Jiangyue.json) · [Twin Echoes score](https://bunla-studio.app/examples/Canon-Twin.json) · [Listening notes and source edition](Canon-Sessions.md)
 
 These are editable project files. Save any open work first. In Studio choose **All tools → Open project**. In *Three Violins*, solo Violin I, then add II and III to the solo group. Clear Solo to bring back the cello and harpsichord. The duet may sound different in Studio.
 
-[Desktop Preview 1](https://budlion.github.io/bunla-studio/?lang=en#download) requires an Apple silicon Mac with macOS 14 or later. The build is unsigned and unnotarized. macOS may block it. The iOS archive is for the arm64 Simulator. The in-app duet, revised learning sequence and local collection of practice pieces are **in development**. You can play all four games without them.
+[Desktop Preview 1](https://bunla-studio.app/?lang=en#download) requires an Apple silicon Mac with macOS 14 or later. The build is unsigned and unnotarized. macOS may block it. The iOS archive is for the arm64 Simulator. The 3.2 source build also includes an in-app duet, a revised learning sequence and a local collection of practice pieces. You can play all four games without them.
+
+## 中文活动说明
+
+[打开二重奏](https://bunla-studio.app/duet.html?lang=zh) · [下载中文单页练习单](pdf/Family-Music-zh-CN.pdf) · [下载英文单页练习单](pdf/Family-Music.pdf)
+
+每次选一个游戏，预留约五分钟。两个人可以轮流带领练习。全班一起参加时，请分成两组，每组选一人发出开始和结束的信号。
+
+### 准备练习
+
+在纸上画两行，每行四格。每格代表一拍，每行代表一个小节。一人匀速指向格子，另一人选择音符。练完一遍后交换角色。孩子也可以用指向、眼神或手势表达选择。无需出声的练习可以直接使用纸张，或者在二重奏开始时关闭自动试听。
+
+### 练习一　休止时保持节拍
+
+第一行按 Do、Mi、休止、Sol 的顺序演奏。第三拍不出声，手指仍以原来的速度移向第四格。第二遍时，请同伴在第三格选择 Do、Fa 或休止。问问对方，第三拍安静下来时，手指走到了哪里。
+
+### 练习二　为答句选择结尾
+
+第二行从 Sol、Mi、Re 开始。由另一人选择最后一拍的 Do、Sol 或休止。两行之间保持连续，交换角色后换一种结尾。也可以只把答句的乐器从古筝换成钢琴，比较相同旋律在两种音色下的差别。
+
+### 练习三　用线条表示声音
+
+播放[弦乐示范](https://bunla-studio.app/?lang=zh#string-film)。竖琴、古筝和古琴分别在第 0、5 和 10 秒进入。请孩子用手势表现每个乐句，再把自己的回应画在练习单上。关闭声音后，也可以观察琴弦的运动来完成这项练习。
+
+### 练习四　听见同伴时继续演奏
+
+从头播放[《三把小提琴》](https://bunla-studio.app/?lang=zh&side=C&take=full)。约在第 9、17 和 26 秒，依次举起一根、两根和三根手指。每位演奏者都从向上伸手开始，八拍后换成向下挥手，再过八拍轻点空气。后一位在前一位挥手时加入。结束时按约好的信号一起停下。
+
+> **保存作品**　二重奏页面不会自动保存每次选音。关闭页面前，请下载 JSON，或在网页编曲中打开副本，再导出 **网页版 JSON**。练习无需登录，也无需提交姓名或录音。

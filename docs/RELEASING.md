@@ -64,6 +64,24 @@ The merge gate checks the standalone companion bundle before the app tests. Each
 
 The offline kit includes the Bunla Studio guides, the three Canon projects and their score scripts, excerpt audio, feature coverage and verification cases. Check a score export with the packaged executable before releasing a new recording.
 
+## Print and verify the manuals
+
+Update the two Markdown guides together. Both editions follow the same chapter sequence. A level-two heading starts a task page. Use level-three headings to split a long operation, bold the control names and use a block quote beginning with **Tip** or **Important** for an action that readers might otherwise miss. Keep the archived Bandroom editions with their original release.
+
+On a Mac with PingFang SC, Pandoc 3.14, Node and Chrome, run the following commands from the repository root. Playwright uses the local edition of Plus Jakarta Sans. The print job blocks external requests.
+
+```sh
+cd website
+npm ci --ignore-scripts
+BROWSER_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' node scripts/guides.cjs
+python3 sync.py --fixture
+cd ..
+python3 Tests/manuals.py
+bash Tests/offline-kit.sh
+```
+
+The print script checks heading anchors, page fit and image loading. Install PyMuPDF in an isolated Python environment for the additional PDF checks in `Tests/manuals.py`. Inspect the page images, verify that the example matches the running editor, and check both worksheet downloads in the duet. Commit the PDFs with the sources. The website publishes the new editions when the verified change reaches main. Existing release archives retain the editions they shipped with.
+
 ## Web Studio
 
 Web Studio ships in the Website and downloads workflow. Generate both offline copies during the build. After a Worker routing change, use Wrangler to dry-run and deploy the updated main website Worker. Verify the live Studio URL, offline refresh, both browser downloads and the native release links. The companion distribution Worker is independent.

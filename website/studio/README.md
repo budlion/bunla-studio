@@ -1,12 +1,23 @@
-# Bunla Studio Web
+# Web Studio user guide
 
 [Open Web Studio](https://bunla-studio.app/studio.html?lang=en) · [Offline instructions](Offline.md) · [File formats](Formats.md) · [Audio engine](engine/README.md)
 
-## Try an arrangement
+[中文版](#网页编曲操作指南) · [Illustrated user guide](https://bunla-studio.app/Bunla-Studio-Guide-en.pdf)
 
-Start **Canon in D** and press **S** beside Guzheng. Release Solo and listen for the piano answering it. Select Guitar, open **Mixer** and move the reverb send while the last notes ring out. Export a stereo WAV to take the mix with you.
+## Make your first mix
 
-For a first lesson, open **Learn → Find the missing beat**. Start playback, clap the missing beat at the end of bar two, then play it. Select the guzheng track and bar two. In **Notes**, tap a cell on beat four. Press **Hear bar** and compare it with the original using Undo.
+Open **Web Studio** from the navigation bar on the [Bunla website](https://bunla-studio.app/?lang=en). The **Open Web Studio** button beside the Mac download opens the same editor.
+
+1. If you have work in progress, choose **Export → Web JSON** before opening an example. Select **Project → Canon in D**.
+2. Start playback. Press **S** on the guzheng track to hear it in isolation. Press **S** again to hear the piano answer.
+3. Select the guitar and open **Mixer**. Increase **Reverb** a little and listen to the decay after the last note.
+4. Clear any unwanted Solo or Mute settings. Choose **Export → Stereo WAV** to save the mix. Export **Web JSON** separately to keep editing.
+
+> **If playback is silent**, check your output device and the browser tab’s mute setting. If the audio prompt appears, select **Render & listen** to hear a rendered copy.
+
+## Practice a missing beat
+
+Select **Learn → Find the missing beat**. Start playback and clap on the last beat of bar two. Select the guzheng track and bar two. In **Notes**, tap an empty cell on beat four. Choose **Hear bar**, undo the edit and play the bar again.
 
 ## Choose a sound
 
@@ -20,9 +31,11 @@ The [instrument list](Formats.md#bunla-projects) gives the native range for each
 - **Play** uses the virtual keys, drum pads or computer keyboard. Try A S D F for white keys and W E for black keys. Hold more than one key to play a chord. Change octave beside the instrument name.
 - **Record** captures virtual and computer keys on the selected track. Timing snaps to sixteenths. Press Stop to commit a take. One undo removes that take. A single pass stops at the end of the piece.
 - **Notes** edits one bar at a time. Tap a cell to add a note, drag it to move, select a length or set velocity. Delete removes the selection. Copy and Paste replace notes starting in the destination bar. Change the number of bars in the timeline header.
-- **Mixer** adjusts volume, pan, room send and drive. M mutes a part and S solos it. The three-dot button renames, duplicates, clears or deletes a track.
+- **Mixer** adjusts volume, pan, room send and drive. M mutes a part and S solos it. Open the three-dot menu to rename, duplicate, clear or delete a track.
 - **Pattern** previews a supported Strudel pattern on one track. Replace track writes notes to the score. Use Project to import a supported multi-part file. Export a Pattern draft separately to retain the text. The editor never evaluates arbitrary JavaScript.
 - **Space** starts and stops. **Home** returns to the beginning. **⌘/Ctrl Z** undoes an edit and **Shift ⌘/Ctrl Z** redoes it. Text fields use the browser's editing history. The score keeps up to 48 edits for this session.
+
+### Save and reopen a piece
 
 **Web JSON** keeps the editable mix and parts. Save a file to move between browsers. A local draft is restored after reopening in the same browser profile. Versions are explicit snapshots. If two tabs edit the same draft, the older tab prompts you to export its copy. Storage is local and can be cleared by the browser. No account or server stores your work.
 
@@ -33,6 +46,27 @@ Work with 1–24 tracks, up to 64 bars in 4/4, 40–220 BPM and up to 16,384 not
 Live playback requires a working Web Audio output and a user gesture. If output stays suspended, **Render & listen** generates a copy that can be opened in the browser's audio player. WAV export remains available without starting a live output device.
 
 Use the native app for recording microphones or interfaces, external MIDI controllers, application routing, plug-ins, the full instrument library, variable tempo, detailed effects and the complete script workspace. An imported score can simplify these parts. Keep the original files.
+
+## 网页编曲操作指南
+
+在[官网](https://bunla-studio.app/?lang=zh)导航栏选择 **网页编曲**，或点击首页的 **打开网页编曲**。如果当前工程已有修改，请先导出 **网页版 JSON**。详细步骤和示例截图请参阅[中文使用手册](https://bunla-studio.app/Bunla-Studio-Guide-zh-CN.pdf)。
+
+### 搜索和试听音色
+
+点击 **添加音轨**，输入中文或英文乐器名。点击三角按钮可以试听，点击名称才会添加音轨。网页版的 40 种音色分为七组。如果要保留原有旋律，请选中一轨，在 **演奏** 中打开键盘上方的乐器菜单。例如，把第 5 小节的古筝换成二胡，听完再撤销，比较两种音色。
+
+### 录制第一条旋律
+
+1. 选择 **工程 → D 大调卡农**，点击 **播放**。在古筝轨上点击 **S** 可以单独听古筝，再点一次即可恢复合奏。
+2. 选择 **添加音轨 → 钢琴**，按 **Home** 回到开头。点击 **录制**，用屏幕琴键或电脑键盘弹奏。点击 **停止** 后，本次演奏将写入所选音轨。
+3. 在 **音符** 中选择一个小节，点击空格子可以添加音符。拖动音符可改变位置。点击 **听本小节** 检查节奏。
+4. 选择 **混音台**，调整音量、声像和混响。取消不需要的静音和独奏，再选择 **导出 → 立体声 WAV**。
+
+### 继续编辑与备份
+
+**工程 → 保存版本** 会在本机浏览器中保存一个版本。如果需要在别的设备继续编曲，请导出 **网页版 JSON**，再从另一台设备上的 **工程 → 打开文件** 载入。脚本草稿需要单独导出。
+
+> 网页版记录屏幕琴键和电脑键盘的音符。需要录制麦克风、外置声卡或 MIDI 键盘时，请使用原生应用。请保留原生工程，网页版会简化部分音色、效果器和变速信息。
 
 ## Maintainers
 
