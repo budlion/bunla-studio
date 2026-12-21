@@ -13,6 +13,7 @@ a:hover {
   min-width: 65px;
 }
 footer a,
+#studio-fallback:not([hidden]),
 #preview {
   display: inline-flex;
   align-items: center;
@@ -356,6 +357,18 @@ html:lang(zh) h1 {
 }
 #next button {
   min-width: 175px;
+}
+#studio-fallback {
+  font-weight: 700;
+}
+@media (max-width: 670px) {
+  #next:has(#open-studio) {
+    flex-direction: column;
+    gap: 10px;
+  }
+  #next:has(#open-studio) button {
+    width: min(100%, 275px);
+  }
 }
 #note {
   font-size: 16px;

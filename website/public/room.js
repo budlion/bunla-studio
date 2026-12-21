@@ -668,6 +668,7 @@ function translate() {
   label(one("#lang"), t("Switch to English", "切换到中文"));
   for (const [element, zh, en] of bilingual) element.textContent = t(zh, en);
   for (const [image, zh, en] of translatedArt) image.alt = t(zh, en);
+  for (const link of all(".web-link")) link.href = "./studio/?lang=" + t("zh", "en");
   for (const link of all(".guide")) {
     link.href = t("Bunla-Studio-Guide-zh-CN.pdf", "Bunla-Studio-Guide-en.pdf");
   }

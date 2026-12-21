@@ -6,6 +6,7 @@
     "jose": "6.3.1"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "playwright": "1.57.0"
   }
 }

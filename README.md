@@ -2,11 +2,14 @@
 
 <p align="center">
   <a href="https://bunla-studio.app/?lang=en#download"><strong>Download&nbsp;for&nbsp;Mac</strong></a> &nbsp;·&nbsp;
+  <a href="https://bunla-studio.app/studio/?lang=en"><strong>Web&nbsp;Studio</strong></a> &nbsp;·&nbsp;
   <a href="https://bunla-studio.app/?lang=en#playground">Play&nbsp;a&nbsp;bar</a> &nbsp;·&nbsp;
   <a href="https://bunla-studio.app/duet.html?lang=en">Try&nbsp;a&nbsp;duet</a>
 </p>
 
 Bunla Studio is an open-source music workstation for Mac, iPad and iPhone. Play an instrument, record a take and arrange the parts on a timeline. Your recordings, lessons and mixes stay on your device.
+
+Open **Web Studio** to play the eight-bar Canon in your browser. Solo the guzheng, record an answer on the keys and export a mix. Once **Offline ready** appears, the editor and its seven instruments can reopen without a connection.
 
 ## One canon, three ensembles
 

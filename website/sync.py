@@ -89,6 +89,26 @@ def render(html, release):
         check('href="/download'+path+'"' in html, 'Missing link '+path)
     return html
 
+def build_studio(out):
+    # The same manifest selects the runtime files for the site and the offline ZIP.
+    from scripts import offline
+    packages = out/'downloads'
+    packages.mkdir(exist_ok=True)
+    files = offline.assets()
+    worker = offline.worker(files)
+    check(worker == offline.WORKER.read_bytes(), 'Stale Studio worker. Run python3 scripts/offline.py build')
+    for name, data in {**files, 'sw.js': worker}.items():
+        target = out/'studio'/name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    archive = packages/'Bunla-Studio-Web.zip'
+    portable = packages/'Bunla-Studio-Web.html'
+    offline.package(archive, files)
+    subprocess.run([sys.executable, str(ROOT/'scripts/offline-portable.py'),
+                    '--esbuild', str(ROOT/'node_modules/.bin/esbuild'), str(portable)], check=True)
+    (packages/'SHA256SUMS').write_text(''.join(
+        sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in [portable,archive]))
+
 def build(channels,blobs):
     release=channels.get('stable') or channels['preview']
     out=ROOT/'out'
@@ -97,6 +117,7 @@ def build(channels,blobs):
         if stale.is_file():
             stale.unlink()
     shutil.copytree(ROOT/'public',out,dirs_exist_ok=True)
+    build_studio(out)
     for path in (ROOT.parent/'docs/pdf').glob('Bunla-Studio-Guide-*.pdf'):
         shutil.copyfile(path,out/path.name)
     shutil.copyfile(ROOT.parent/'docs/pdf/Family-Music.pdf',out/'assets/Family-Music.pdf')

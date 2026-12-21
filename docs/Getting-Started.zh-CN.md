@@ -1,5 +1,7 @@
 # Bunla Studio
 
+**浏览器版**　[进入网页版编曲](https://bunla-studio.app/studio/?lang=zh)。从官网直接进入，或完成二重奏后选择「在网页版继续编曲」。联网时等待「已可离线」，也可以在云朵菜单下载单文件 HTML 或本地服务器 ZIP。浏览器录制屏幕和电脑键盘的音符。跨站点或浏览器迁移请导出网页版 JSON，回到 Mac 继续制作请导出 Bunla v3 JSON。导入时录音、插件与变速等内容可能简化，请保留原工程。
+
 原有工程、音色、学习进度和 Strudel 草稿沿用原存储位置。首次打开默认使用糖果紫，已选皮肤不会重置。2026 年 12 月 19 日及以前生成的截图和 PDF 仍可能显示旧名称 Bandroom。
 
 [English](../README.md) · **简体中文** · [贡献指南](../CONTRIBUTING.md) · [Apache 2.0 许可](../LICENSE) · [![构建与测试](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml)

@@ -35,6 +35,8 @@ jobs:
           node --test checks/*.test.mjs
           python3 -m unittest discover -s checks -p 'test_*.py'
           python3 sync.py
+          node --test checks/score.mjs
+          node checks/engine.mjs
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Exercise the gallery, feature search, instruments, playback and duet
@@ -44,6 +46,9 @@ jobs:
           export BROWSER_PATH="$(command -v google-chrome)"
           DESIGN_ONLY=1 node checks/site.cjs
           node checks/site.cjs
+          node checks/engine-browser.cjs
+          node checks/offline.cjs --html out/downloads/Bunla-Studio-Web.html
+          node checks/studio.cjs
   publish:
     needs: check
     if: github.ref == 'refs/heads/main' && github.repository == 'budlion/bunla-studio' && github.event_name != 'pull_request'
@@ -57,6 +62,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: npm ci --ignore-scripts
       - name: Sync verified public content and check both download channels
         env:
           GH_TOKEN: ${{ github.token }}

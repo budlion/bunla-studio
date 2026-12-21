@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Web Studio](https://bunla-studio.app/studio/?lang=en) lets you take a duet into a seven-instrument arrangement. Record keyboard notes, edit the piano roll and export a stereo WAV or an editable score. The cloud menu includes two offline downloads.
+
 - [Play a two-bar duet](https://budlion.github.io/bunla-studio/duet.html?lang=en) with a partner. Export both parts to a project that Preview 1 can open. Take the [printable music games](docs/Family-Music.md) to a lesson.
 - The practice library accepts folder paths with spaces and percent signs, with or without a trailing slash. Copies in other folders stay separate.
 - The current source build adds a skippable invitation, a quiet option in the native duet, separate practice copies and a direct way into piano ear practice from Learn or All tools. A custom ear-practice ending can be exported before leaving.
