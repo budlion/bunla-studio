@@ -1,0 +1,16 @@
+{
+  "version": "v3.2.0-preview.1",
+  "files": {
+    "/v3.2.0-preview.1/Bunla-Studio-3.2.0-preview.1-docs-and-skill.zip": {
+      "name": "Bunla-Studio-3.2.0-preview.1-docs-and-skill.zip",
+      "bytes": 37430683,
+      "sha256": "f0ce2fd3a3ca243b943d18aac7cb9b5c38ff6507fc77ac4cdd5f6b360dc050f0"
+    },
+    "/v3.2.0-preview.1/Bunla-Studio-3.2.0-preview.1-macOS-arm64-unsigned.zip": {
+      "name": "Bunla-Studio-3.2.0-preview.1-macOS-arm64-unsigned.zip",
+      "bytes": 98214370,
+      "sha256": "20eb495009780f17268ce640b22c6bd6a9bee90b3bb302be7f38a2866f33b2f7"
+    }
+  },
+  "chunkSize": 8388608
+}

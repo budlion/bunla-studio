@@ -1,0 +1,191 @@
+"""Build the public files and optionally upload one verified revision from Actions."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+ROOT = Path(__file__).resolve().parent
+REPO = 'budlion/bunla-studio'
+SITE = 'https://bunla-studio.app'
+UPLOAD = SITE + '/_publisher'
+CHUNK = 8 * 1024 * 1024
+SUFFIXES = ('docs-and-skill', 'macOS-arm64-unsigned')
+VERSION = re.compile(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?')
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+def gh(*args):
+    return subprocess.check_output(['gh', *args])
+
+def select(releases):
+    selected = {}
+    for release in releases:
+        tag = release['tag_name']
+        match = VERSION.fullmatch(tag)
+        if release['draft'] or not match or len(tag)>65:
+            continue
+        base = tuple(map(int,match.groups()[:3]))
+        if base < (3,2,0):
+            continue  # Older Bandroom binaries predate the Apple silicon distribution.
+        pre = match[4]
+        check(bool(pre)==release['prerelease'], 'Inconsistent prerelease metadata for '+tag)
+        channel = 'preview' if pre else 'stable'
+        rank = base + (tuple((0,int(x)) if x.isdigit() else (1,x) for x in (pre or '').split('.')),)
+        if channel not in selected or rank>selected[channel][0]:
+            selected[channel] = rank,release
+    check(selected,'No eligible GitHub releases')
+    return {key:value[1] for key,value in selected.items()}
+
+def output_assets(release, blobs, local=None):
+    tag = release['tag_name']
+    assets = {a['name']:a for a in release['assets']}
+    def read(name):
+        if local:
+            return (local/tag/name).read_bytes()
+        data = gh('release','download',tag,'-R',REPO,'-p',name,'-O','-')
+        meta = assets[name]
+        check(len(data)==meta['size'] and 'sha256:'+sha256(data).hexdigest()==meta['digest'], 'GitHub digest mismatch '+name)
+        return data
+    sums = read('SHA256SUMS').decode('ascii').splitlines()
+    files = {}
+    for suffix in SUFFIXES:
+        name='Bunla-Studio-'+tag[1:]+'-'+suffix+'.zip'
+        data=read(name)
+        digest=sha256(data).hexdigest()
+        check([s.split() for s in sums if s.endswith(name)] in ([[digest,name]],[[digest,'./'+name]]),'SHA256SUMS mismatch '+name)
+        parts=[]
+        for pos in range(0,len(data),CHUNK):
+            block=data[pos:pos+CHUNK]
+            key=sha256(block).hexdigest()
+            parts.append(key)
+            blobs[key]=block
+        files['/'+tag+'/'+name]=dict(name=name,bytes=len(data),sha256=digest,parts=parts)
+    return dict(version=tag,files=files,chunkSize=CHUNK)
+
+def render(html, release):
+    tag=release['version']
+    kit,mac=release['files'].values()
+    en=tag[1:]
+    zh=en
+    if '-' not in tag:
+        html=html.replace('下载 Mac 预览版','下载 Mac 版').replace('Unsigned preview','Unsigned').replace('This preview is','This build is')
+    else:
+        en=en.replace('-preview.', ' Preview ').replace('-rc.',' RC ')
+        zh=zh.replace('-preview.', ' 预览版 ').replace('-rc.', ' 候选版 ')
+    for before,after in [('3.2.0-preview.1',tag[1:]),('3.2 preview',en),('3.2 预览版',zh),
+                         ('98 MB',f"{round(mac['bytes']/1e6)} MB"),('37 MB',f"{round(kit['bytes']/1e6)} MB")]:
+        check(before in html,'Missing template label '+before)
+        html=html.replace(before,after)
+    for path in release['files']:
+        check('href="/download'+path+'"' in html, 'Missing link '+path)
+    return html
+
+def build(channels,blobs):
+    release=channels.get('stable') or channels['preview']
+    out=ROOT/'out'
+    out.mkdir(exist_ok=True)
+    for stale in out.rglob("*"):
+        if stale.is_file():
+            stale.unlink()
+    shutil.copytree(ROOT/'public',out,dirs_exist_ok=True)
+    for path in (ROOT.parent/'docs/pdf').glob('Bunla-Studio-Guide-*.pdf'):
+        shutil.copyfile(path,out/path.name)
+    shutil.copyfile(ROOT.parent/'docs/pdf/Family-Music.pdf',out/'assets/Family-Music.pdf')
+    for path in (ROOT.parent/'Examples').glob('Canon-*.json'):
+        shutil.copyfile(path,out/'examples'/path.name)
+    for path in (ROOT.parent/'docs/audio').glob('*.mp3'):
+        shutil.copyfile(path,out/'audio'/path.name)
+    home=out/'index.html'
+    home.write_text(render(home.read_text(),release))
+    (out/'SHA256SUMS.txt').write_text(''.join(f['sha256']+'  '+f['name']+'\n' for f in release['files'].values()))
+    files={}
+    for file in sorted(out.rglob('*')):
+        if file.is_dir() or file.name=='_headers':
+            continue
+        rel=file.relative_to(out).as_posix()
+        check(not file.is_symlink() and not any(x.startswith('.') for x in file.relative_to(out).parts),rel)
+        data=file.read_bytes()
+        check(0<len(data)<=12*1024**2,rel)
+        key=sha256(data).hexdigest()
+        blobs[key]=data
+        files['/'+rel]=dict(sha256=key,bytes=len(data))
+    return dict(commit=os.getenv('GITHUB_SHA','local'),files=files,channels=channels)
+
+def request(url,data=None,token=None,method=None):
+    headers={'Authorization':'Bearer '+token} if token else {}
+    with urllib.request.urlopen(urllib.request.Request(url,data,headers,method=method),timeout=60) as r:
+        return r.read()
+
+def live():
+    try:
+        return json.loads(request(SITE+'/build.json'))
+    except urllib.error.HTTPError as err:
+        if err.code not in (404,503):
+            raise
+        return {}
+
+def publish(plan,blobs):
+    prior=live()
+    known={f['sha256'] for f in prior.get('files',{}).values()}
+    for channel,release in prior.get('channels',{}).items():
+        check(channel in plan['channels'],'Refusing to drop a channel')
+        for f in release['files'].values():
+            known.update(f['parts'])
+    endpoint=os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']
+    from urllib.parse import quote
+    token=json.loads(request(endpoint+('&' if '?' in endpoint else '?')+'audience='+quote(UPLOAD,safe=''),
+                             token=os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']))['value']
+    # Never echo the short-lived identity token or its request URL.
+    def put(name,data):
+        for attempt in range(5):
+            try:
+                return request(UPLOAD+'/'+name,data,token,'PUT')
+            except urllib.error.HTTPError as err:
+                if err.code not in (409,429,500,502,503,504) or attempt==4:
+                    raise RuntimeError('Publish failed: '+str(err.code)+' '+name) from None
+                time.sleep(2**attempt)
+    changed=set(blobs)-known
+    print('Uploading',len(changed),'verified objects')
+    for key in sorted(changed):
+        put(key,blobs[key])
+    put('manifest',json.dumps(plan).encode())
+    for _ in range(24):
+        if (current:=live()).get('run')==int(os.environ['GITHUB_RUN_NUMBER']) and current.get('channels')==plan['channels']:
+            expected=plan['files']['/index.html']['sha256']
+            if sha256(request(SITE+'/?lang=en')).hexdigest()==expected:
+                break
+        time.sleep(5)
+    else:
+        raise RuntimeError('Live revision has not propagated')
+    for channel,release in plan['channels'].items():
+        info=json.loads(request('https://update.bunla-studio.app/'+channel+'.json?run='+os.environ['GITHUB_RUN_ID']))
+        check(info['version']==release['version'],'Update metadata not yet live')
+        for path,f in release['files'].items():
+            data=request(SITE+'/download'+path)
+            check(sha256(data).hexdigest()==f['sha256'],'Download mismatch '+path)
+            print('Verified',path,len(data))
+    print('Live',plan['commit'])
+
+if __name__=='__main__':
+    os.chdir(ROOT)
+    blobs={}
+    if '--fixture' in sys.argv:
+        seed=json.loads(Path('distribution/release.json').read_text())
+        channels={'preview':seed}
+    else:
+        pages=json.loads(gh('api','--paginate','--slurp','repos/'+REPO+'/releases?per_page=100'))
+        channels={c:output_assets(r,blobs) for c,r in select([r for group in pages for r in group]).items()}
+    plan=build(channels,blobs)
+    print('Website',len(plan['files']),'files',[(c,r['version']) for c,r in channels.items()])
+    if '--publish' in sys.argv:
+        check('--fixture' not in sys.argv and os.getenv('GITHUB_REF')=='refs/heads/main','Only main can publish')
+        publish(plan,blobs)

@@ -202,32 +202,41 @@ jobs:
           jq -r 'to_entries[] | "- " + .key + " — " + .value.result' <<< "$RESULTS" >> "$GITHUB_STEP_SUMMARY"
           jq -e 'length == 5 and all(.[]; .result == "success")' <<< "$RESULTS"
 
-  draft:
-    name: Create a draft for a version tag
+  release:
+    name: Publish verified version tag
     needs: [merge-gate, package]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ needs.package.outputs.artifact }}
-      - name: Stage a draft without publishing or replacing a release
+      - name: Publish a new verified release and request a website sync
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(find . -maxdepth 1 -name '*-macOS-arm64-unsigned.zip' | wc -l)" -eq 1
           sha256sum ./*.zip | sort | diff - <(sort SHA256SUMS)
-          flags=()
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release already exists. Keeping its notes, files and publication status."
-            exit 0
+          tag="$GITHUB_REF_NAME"
+          flags=(--latest=false --prerelease)
+          if [[ "$tag" != *-* ]]; then flags=(); fi
+          if existing=$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft); then
+            if jq -e .isDraft <<< "$existing"; then
+              echo "::error::An existing draft needs review. No files or notes were replaced."
+              exit 1
+            fi
+            echo "Already published. Retrying website sync only."
+          else
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+              --draft "${flags[@]}" --title "Bunla Studio $tag" \
+              --notes "Unsigned macOS build for Apple silicon, arm64 iOS Simulator build, guides and agent skill. The Mac build is not notarized. Verify SHA256SUMS before opening." \
+              ./*.zip SHA256SUMS
+            gh release download "$tag" -R "$GITHUB_REPOSITORY" --dir published
+            (cd published && sha256sum -c ../SHA256SUMS && cmp SHA256SUMS ../SHA256SUMS)
+            gh release edit "$tag" -R "$GITHUB_REPOSITORY" --draft=false "${flags[@]}"
           fi
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --verify-tag --generate-notes "${flags[@]}" \
-            --title "Bunla Studio $GITHUB_REF_NAME" \
-            --notes "Unsigned test builds for macOS (Apple silicon only) and iOS Simulator (arm64). Includes the user guides and agent skill. Check SHA256SUMS before use." \
-            ./*.zip SHA256SUMS
+          gh workflow run site.yml --ref main -R "$GITHUB_REPOSITORY"

@@ -1,0 +1,37 @@
+/* Latin only. The system's native CJK face supplies the rest. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-display: swap;
+  src: url("assets/jakarta-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2010-2027, U+20AC, U+2122;
+}
+:root {
+  --type: "Plus Jakarta Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --ease: cubic-bezier(.22, .76, .2, 1);
+  --lift: cubic-bezier(.22, .86, .32, 1.08);
+}
+body { text-rendering: optimizeLegibility; line-break: strict }
+:where(h1,h2,h3,h4,summary,button,a) { text-wrap: pretty }
+:where(p) { text-wrap: pretty }
+:where(button,a,summary) { -webkit-tap-highlight-color: transparent }
+@keyframes entrance {
+  from { opacity: .05; transform: translateY(14px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+@keyframes page-turn {
+  from { opacity: .35; transform: translateX(var(--shift,10px)) scale(.988) }
+  to { opacity: 1; transform: none }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(a,button,summary) { transition: background-color .22s var(--ease), color .22s var(--ease), transform .25s var(--ease), border-color .22s var(--ease) }
+  .arrive { animation: entrance .52s var(--ease) }
+  :where(.wordmark,.logo) img { transition: transform .38s var(--lift) }
+  :where(.wordmark,.logo):hover img { transform: rotate(-9deg) scale(1.08) }
+  .duet-link span:last-child, a .icon { transition: transform .27s var(--ease) }
+  .duet-link:hover span:last-child { transform: translateX(4px) }
+  details[open] > :not(summary) { animation: entrance .28s var(--ease) }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
+}

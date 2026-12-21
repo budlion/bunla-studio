@@ -53,7 +53,7 @@ Optional hardware diagnostics use exact device names from `"$BR" studio --device
 
 Run `./Tests/studio3.sh --themes` on a Mac desktop to switch languages and cycle each desk through all nine palettes, including a compact layout. The test compares rendered pixels, restores the original palette and checks the score, cursor, selected track and undo history. To keep screenshots for inspection, set `DEST` to an empty temporary directory and add `--preview`. The hosted checks use simulated inputs and do not cover physical device latency.
 
-See [release builds and drafts](docs/RELEASING.md) for downloadable artifacts and tag handling.
+See [release builds and website delivery](docs/RELEASING.md) for downloadable artifacts and tag handling.
 
 ## Open a pull request
 
@@ -93,3 +93,5 @@ Keep lesson IDs stable. Add both languages, a musical goal, a hint, the listenin
 An arrangement recipe is data. The host bounds note selection and turns the result into a proposal. When changing the format, update the [protocol](bunla-studio/references/production.md), capability tests and the bundled example. Both targets must include the same resource. Run XcodeGen after adding files. Packaging copies the example from Art to Examples in the kit and exercises it with the extracted launcher. The [architecture review](docs/Architecture-Review-2026-12-19.md) records the boundaries and open work.
 
 Read [Studio 3.2 command ownership](docs/Architecture-3.2.md) before adding tools. Include a refusal case, an inverse operation and a scoped redo test. A tool that only navigates needs a check that the score and history stay unchanged. Keep the project marketing version in major.minor form for CI.
+
+Edit the [website source](https://github.com/budlion/bunla-studio/tree/main/website) alongside the app. Test both languages and review screenshots before merging. A version tag publishes after the release checks. Do not push test tags.

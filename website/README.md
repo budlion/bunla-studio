@@ -1,0 +1,26 @@
+# Bunla Studio website
+
+Edit the bilingual listening room in `public/`. The build copies the canonical PDF guides, score JSON and audio excerpts from the app repository. Only `out/` becomes public. Never add ZIPs, private credentials or personal recordings.
+
+## Preview and test
+
+Run these commands here using Node 22+, Python 3.11+ and Chromium. Set BROWSER_PATH to use a local Chrome installation. The fixture uses a checked-in public release descriptor and requires no GitHub login.
+
+```sh
+npm ci --ignore-scripts
+npx playwright install chromium
+python3 sync.py --fixture
+node --test checks/*.test.mjs
+python3 -m unittest discover -s checks -p 'test_*.py'
+DESIGN_ONLY=1 node checks/site.cjs
+node checks/site.cjs
+python3 -m http.server 8080 --directory out --bind 127.0.0.1
+```
+
+## Production
+
+Website and downloads runs on main for site and shared content changes, on a successful version release through workflow dispatch, and once a day to catch manually published releases. Use the manual run on main to retry. A failed upload leaves the preceding manifest active. Blob keys are SHA-256 digests. The manifest selects a revision, with separate stable and preview channels. A stable Mac release takes priority on the home page. The update endpoints are metadata only. Previously published artifacts are immutable. Never remove a version still referenced by a channel.
+
+Only the GitHub-hosted website job on main can request a short-lived GitHub identity for the publisher. Changes to Worker logic require a separate operator deployment. Rebuild the seed with `python3 sync.py --fixture`, put the original verified v3.2.0-preview.1 archives in the seed folder and run `python3 seed.py SEED_FOLDER` to prepare the distribution bootstrap. Preview with `wrangler deploy --dry-run` in each Worker directory. Deploy distribution first, then web. Roll back code via the prior Cloudflare Worker versions or revert website content on main and run the workflow again.
+
+Check [live metadata](https://bunla-studio.app/build.json) and monitor KV capacity before each release. Old blobs remain available. If free storage is exhausted, pause deployment and plan retention or migrate storage. No billing changes are automatic.

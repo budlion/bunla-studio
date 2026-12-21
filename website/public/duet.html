@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#232044">
+  <title>Bunla Studio · A little duet</title>
+  <meta name="description" content="Clap the missing beat, take turns choosing notes and save your two-bar duet as an editable Bunla Studio score.">
+  <meta property="og:title" content="Bunla Studio · A little duet">
+  <meta property="og:description" content="One player starts a phrase. The other chooses the ending. Play together in your browser.">
+  <meta property="og:url" content="https://bunla-studio.app/duet.html">
+  <meta property="og:image" content="https://bunla-studio.app/assets/rabbit.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/rabbit-small.png" type="image/png" sizes="32x32">
+  <link rel="canonical" href="https://bunla-studio.app/duet.html">
+  <link rel="alternate" hreflang="en" href="https://bunla-studio.app/duet.html?lang=en">
+  <link rel="alternate" hreflang="zh-CN" href="https://bunla-studio.app/duet.html?lang=zh">
+  <link rel="preload" as="font" type="font/woff2" href="assets/jakarta-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="type.css?v=1">
+  <link rel="stylesheet" href="duet.css?v=2">
+  <script type="module" src="duet.js?v=3"></script>
+</head>
+<body>
+  <header>
+    <a class="logo" id="home" href="./" aria-label="Bunla Studio">
+      <img alt="" src="assets/rabbit.png" width="44" height="44">
+      <span class="letters" aria-hidden="true"><b>B</b><b>u</b><b>n</b><b>l</b><b>a</b></span> <span class="studio-name">Studio</span>
+    </a>
+    <div class="tools">
+      <button id="undo" class="plain" disabled>↶</button>
+      <button id="redo" class="plain" disabled>↷</button>
+      <button id="lang" class="plain" lang="zh-CN">中文</button>
+    </div>
+  </header>
+  <main>
+    <noscript>Enable JavaScript to play. 请启用 JavaScript 来弹奏。</noscript>
+    <div id="stage"></div>
+    <h1 id="heading" tabindex="-1" aria-describedby="tip"></h1>
+    <p id="tip"></p>
+    <section class="score" aria-labelledby="heading">
+      <div id="music"></div>
+      <div id="transport" class="action"></div>
+      <div id="choices" class="action"></div>
+      <div id="next" class="action"></div>
+    </section>
+    <p id="note" role="status"></p>
+    <p id="error" role="alert"></p>
+    <div id="handoff" hidden>
+      <p id="open-score"></p>
+      <a id="preview" href="./#download"></a>
+    </div>
+  </main>
+  <footer>
+    <details id="adults">
+      <summary id="parent"></summary>
+      <p id="info"></p>
+      <p id="teacher"></p>
+      <a id="example" href="./#string-film"></a>
+      <a id="worksheet" href="assets/Family-Music.pdf" download="Bunla-Family-Music.pdf"></a>
+      <p id="privacy"></p>
+    </details>
+    <a id="back" href="./#playground"></a>
+    <a id="credits" href="credits.txt"></a>
+  </footer>
+</body>
+</html>

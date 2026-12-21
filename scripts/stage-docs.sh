@@ -19,6 +19,7 @@ cp docs/{Architecture-3.2,Architecture-Review-2026-12-19,Engineering-Review,Veri
 cp docs/pdf/Bandroom-Studio-Architecture-3.2.pdf docs/pdf/Bandroom-Engineering-Review-2026-12-18.pdf "$docs/docs/pdf/"
 cp docs/pdf/Family-Music.pdf docs/pdf/Bunla-Studio-Guide-{en,zh-CN}.pdf "$docs/docs/pdf/"
 cp docs/{Audio-Routing-Review,Feature-Delivery,Canon-Sessions}.md "$docs/docs/"
+cp docs/images/{Listening-Room.svg,Concert-Harp.webp,Guitar.webp} "$docs/docs/images/"
 cp docs/images/{Bunla-Studio.png,Session.png,Jiangyue.webp,Twin.webp,Classical.webp} "$docs/docs/images/"
 cp docs/pdf/Bandroom-Studio-{Architecture-zh-CN,Guide-en,Guide-zh-CN}.pdf "$docs/docs/pdf/"
 cp docs/images/{Automation,BlueprintEN,Mixer,Stage,PianoHints,CandyPurple,CandyPink,CandyBlue,CandyGreen,Celadon,Mint,Rose,Sky}.png "$docs/docs/images/"

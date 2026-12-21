@@ -1,0 +1,65 @@
+name: Website and downloads
+on:
+  push:
+    branches: [main]
+    paths: [website/**, .github/workflows/site.yml, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
+  pull_request:
+    branches: [main]
+    paths: [website/**, .github/workflows/site.yml, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: website
+
+jobs:
+  check:
+    name: Verify site, releases and identity policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          npm ci --ignore-scripts
+          node --test checks/*.test.mjs
+          python3 -m unittest discover -s checks -p 'test_*.py'
+          python3 sync.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Exercise the gallery, feature search, instruments, playback and duet
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+          export BROWSER_PATH="$(command -v google-chrome)"
+          DESIGN_ONLY=1 node checks/site.cjs
+          node checks/site.cjs
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.repository == 'budlion/bunla-studio' && github.event_name != 'pull_request'
+    environment: website
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sync verified public content and check both download channels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/budlion/bunla-studio/commits/main --jq .sha)" = "$GITHUB_SHA"
+          python3 sync.py --publish

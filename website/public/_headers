@@ -1,0 +1,12 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/duet.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/examples/*
+  Cache-Control: public, max-age=600
