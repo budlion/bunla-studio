@@ -371,6 +371,7 @@ struct StudioPreferences3: View {
   #if os(macOS)
     @AppStorage("studio.layout.tightRows") private var compactRows = false
     @AppStorage("studio.layout.slimMixer") private var slimMixer = true
+    @Environment(\.openWindow) private var openWindow
   #endif
   var body: some View {
     let target = preferences.target
@@ -389,6 +390,12 @@ struct StudioPreferences3: View {
           .accessibilityIdentifier("settings.tips")
       }
       #if os(macOS)
+        Section {
+          LabeledContent(s.l("软件更新", "Software Update")) {
+            Button(s.l("更新设置…", "Update Settings…")) { openWindow(id: MacUpdates3.window) }
+              .accessibilityIdentifier("settings.updates")
+          }
+        }
         Section(s.l("制作台布局", "Studio layout")) {
           Toggle(s.l("紧凑音轨", "Compact tracks"), isOn: preferences.track($compactRows))
           Toggle(s.l("窄混音通道", "Slim mixer strips"), isOn: preferences.track($slimMixer))
