@@ -111,3 +111,14 @@
   #web-action span { transition:transform .28s var(--ease) }
   .web-invite:is(:hover,:focus-visible) #web-action span:last-child { transform:translateX(4px) }
 }
+
+.studio-doors { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; align-items:center; padding:0 0 38px; color:var(--ink) }
+.studio-doors > span { font-size:15px; opacity:.86; margin-right:4px }
+.studio-doors a { display:inline-flex; align-items:center; gap:9px; min-height:44px; padding:0 16px; font-size:15px; font-weight:680; border:1px solid #b8abeb57; border-radius:14px; background:#51477f66; color:var(--ink) }
+.studio-doors a:hover,.studio-doors a:focus-visible { background:#574991; border-color:var(--mint) }
+.studio-doors .icon { color:var(--mint); width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8 }
+@media(max-width:620px) {
+  .studio-doors { gap:9px; padding-bottom:30px }
+  .studio-doors > span { flex-basis:100%; text-align:center; margin:0 0 5px }
+  .studio-doors a { font-size:13px; padding:0 10px }
+}

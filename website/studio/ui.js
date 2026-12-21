@@ -1,5 +1,6 @@
 import {instruments,VOICES} from "./engine/instruments.js";
 const paths={
+  blueprint:'M3 4h6v5H3zM15 15h6v5h-6zM15 4h6v5h-6zM9 6.5h6M6 9v6q0 2.5 3 2.5h6',
   expand:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',
   shrink:'M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6',
   organ:'M4 17V7h4v10m2 0V3h4v14m2 0V7h4v10M2 17h20v4H2z',

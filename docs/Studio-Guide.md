@@ -38,7 +38,7 @@ Press **Record**, play a phrase and press **Stop**. The score keeps pitch, lengt
 
 One undo removes a completed take. Press **⌘Z** on Mac or **Ctrl+Z** on Windows, then play the bar again. Hold **Shift** with the same shortcut to restore the change. A text field has its own history. Click the score before undoing a musical edit.
 
-Open **Mixer** and adjust **Reverb** on the guitar. Compare the decay after the last note with the reverb turned down. If the phrase sounds crowded, reduce the send before changing the notes.
+Open **Mixer** and turn down **A** on the guitar. Compare the decay after its last note. For a parallel effects exercise, see chapter 20.
 
 > **Important**  Use the native app to record a microphone or an audio interface. System audio routing and audio plug-ins require the Mac app.
 
@@ -48,7 +48,7 @@ Open **Mixer** and adjust **Reverb** on the guitar. Compare the decay after the 
 
 ### Choose a file for the next step
 
-- **Web JSON** preserves the editable notes and mix. On another device, choose **Project → Open file** and select the exported file.
+- **Web JSON** keeps the notes, pedal wiring, mix and automation curves. On another device, choose **Project → Open file** and select the exported file.
 - **Bunla v3 JSON** transfers compatible parts to the native app. Open a copy and check the instrument assignments and pitch ranges.
 - **Stereo WAV** exports a 48 kHz, 16-bit mix. Mute and Solo affect this file. The metronome stays out of the mix. **MIDI** includes every track.
 - **Pattern draft** saves the source text separately. Export it if you want to keep comments and phrasing.
@@ -318,6 +318,13 @@ The selected bars must be free of existing rig scenes, including at the start. C
 
 Play the same sustained chord through both chains. Listen first to the pick striking the string, then to the way the chord fades. A preset that sounds clear in isolation may hide a quiet piano part. Compare again with the accompaniment before you keep a scene.
 
+### Hear a parallel guitar in Web Studio
+
+1. Open [Web Studio](https://bunla-studio.app/studio/?lang=en&fx=1). If a draft opens, export **Web JSON** first, then choose **Project → Parallel Canon in D → Open a copy**.
+2. In **Mixer**, select **FX** on the **Split lead** guitar. Press **Play mix**. One path runs through overdrive and an amp, the other through chorus and delay. Both feed the reverb.
+3. Select the cable from delay to reverb and press **Mute**. Listen for the change in the echoes, then **Undo**. Use **Test** for a short phrase or **Bypass** for the dry sound.
+4. Drag from an output to an input to connect pedals. Choose up to 12 pedals from 13 types. The editor rejects feedback loops. A and B are temporary comparisons. Select the version to keep before leaving.
+
 ## Balance two reverbs
 
 Start with a short phrase that ends in silence. A plucked instrument works well because its attack and the following reflections are easy to distinguish.
@@ -333,7 +340,15 @@ Start with a short phrase that ends in silence. A plucked instrument works well 
 
 A loop restarts at the bar line. To evaluate the final decay, turn off the loop and listen through the end. Under **Master → WAV tail**, leave enough time after the final bar and check the exported WAV.
 
-> **Tip**  The native app can add up to 12 seconds of tail within the 15-minute render limit. The web mixer has a single **Reverb** control for each part.
+> **Tip**  The native app can add up to 12 seconds of tail within the 15-minute render limit. Web Studio allows up to nine seconds automatically.
+
+### Listen for changes in the web mixer
+
+In the parallel example from chapter 20, open **Mixer** and choose **Expand mixer**. Each strip has a fader, pan, three bands of EQ and two sends. In **Rooms**, switch off each return in turn. Which one rings longer? In **Sidechain**, change **Depth** on **Bass** and listen for the dip when **Kit** plays.
+
+Select **Split lead** and open **Automation → Pan**. Drag a point or enter its beat and value. Try **Hold**, **Linear** and **Smooth**, or use **Draw**. Other lanes cover volume, sends A and B, expression, pitch and sustain. A curve overrides the knob. Choose **Presets → Clear curve** to restore the fixed setting.
+
+**Master → Analyze mix** renders the stereo mix with its tail. The report estimates integrated loudness and true peaks and shows sample peaks. The limiter follows sample peaks. Measure again after compression or **Apply gain**. You can undo the gain change.
 
 ## Save and export
 
@@ -439,7 +454,7 @@ Click **Play** once to let the browser start audio. Check the tab’s mute setti
 
 ### The imported arrangement sounds different
 
-Open the original in the native app. The web editor uses the first tempo and a single reverb send. It can simplify instruments and does not reproduce native audio recordings or plug-ins. For an exact listening copy, export WAV from the original.
+Open the original in the native app. The web editor uses the first tempo and can simplify instruments. Keep the Mac project for audio recordings, impulse responses, Audio Units and timed changes to rigs or rooms. For an exact listening copy, export WAV from the original.
 
 ### A project appears to be missing
 

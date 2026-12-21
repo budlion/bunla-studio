@@ -6,7 +6,7 @@ import { Core, BLOCK } from "./core.js";
 function render({ assets, score, rate }) {
   const core = new Core(assets, rate);
   core.play(score, 0, false);
-  const frames = score.length + Math.floor(rate * 1.5);
+  const frames = score.length + score.tail;
   const out = new ArrayBuffer(44 + frames * 4);
   const view = new DataView(out);
   const u16 = (at, value) => view.setUint16(at, value, true);

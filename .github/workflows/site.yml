@@ -37,6 +37,7 @@ jobs:
           python3 sync.py
           node --test checks/score.mjs
           node checks/engine.mjs
+          node checks/fx-engine.mjs
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Exercise the gallery, feature search, instruments, playback and duet
@@ -49,6 +50,8 @@ jobs:
           node checks/engine-browser.cjs
           node checks/offline.cjs --html out/downloads/Bunla-Studio-Web.html
           node checks/launch.cjs
+          node checks/fx-graph.cjs
+          node checks/automation.cjs
           node checks/stage-strings.cjs
           node checks/stage-winds.cjs
           node checks/stage-drums.cjs

@@ -1,4 +1,5 @@
-import { makeTrack, validate } from "./score.js";
+import {rigPreset} from "./fx-rig.js";
+import {makeTrack, validate, defaultHalls, defaultMaster} from "./score.js";
 
 function part(voice, volume, pan, reverb, drive = 0) {
   return {...makeTrack(voice), volume, pan, reverb, drive};
@@ -84,7 +85,48 @@ function rock() {
   return {title:"After school", bars:4, bpm:112, tracks:[guitar,bass,drums,keys]};
 }
 
+// The same eight bars exercise the browser and the packaged Mac renderer.
+function parallelCanon(){
+  const point=(beat,value,shape='smooth')=>({beat,value,shape});
+  const guitar={...makeTrack('guitar'),name:'Split lead',rig:rigPreset('parallel'),volume:.67,
+    pan:-.15,reverb:.23,sendB:.19,lowDB:-2,midDB:1.5,highDB:.7,
+    curves:{
+      volume:[point(0,.53),point(7,.65,'linear'),point(24,.71),point(32,.58)],
+      pan:[point(0,-.22,'linear'),point(16,.15),point(32,-.17)],
+      sendA:[point(0,.23,'hold'),point(12,.31),point(32,.23)],
+      sendB:[point(0,.09),point(8,.18),point(28,.16),point(32,.31)],
+      expression:[point(0,.76),point(14,.9),point(29,1),point(32,.63)],
+      pitch:[point(0,0,'hold'),point(26,0),point(26.25,.4),point(26.5,0)]
+    }};
+  guitar.rig.links[4].gainDB=-3;
+  guitar.rig.links[5].gainDB=-4.5;
+  const piano={...makeTrack('piano'),name:'Felt piano',volume:.39,pan:.17,sendB:.13,
+    curves:{sustain:[point(0,1,'hold'),point(3.9,0,'hold'),point(4,1,'hold'),point(7.9,0,'hold')]}};
+  const bass={...makeTrack('bass'),name:'Bass',volume:.56,lowDB:1.2,sidechain:3,ducking:.34};
+  const kit={...makeTrack('drums'),name:'Kit',volume:.37,reverb:.08};
+  const note=(pitch,start,duration,velocity)=>({pitch,start,duration,velocity});
+  const chords=[[50,54,57],[45,49,52],[47,50,54],[42,45,49],[43,47,50],[50,54,57],[43,47,50],[45,49,52]];
+  const tune=[[78,76,74,76],[73,76,81,76],[74,73,71,74],[73,69,66,69],
+    [71,74,79,78],[78,76,74,69],[71,74,79,83],[81,76,73,74]];
+  chords.forEach(([root,third,fifth],i)=>{
+    const beat=i*4;
+    tune[i].forEach((pitch,j)=>guitar.notes.push(note(pitch,beat+[0,1,1.5,3][j],[.87,.42,1.27,.96][j],[92,69,84,78][j])));
+    [root,third,fifth,root+12,third+12,root+12,fifth,third].forEach((n,j)=>
+      piano.notes.push(note(n+12,beat+j*.5,.46,j%4?61:74)));
+    bass.notes.push(note(root-12,beat,1.8,91),note(fifth-12,beat+2,.8,75),note(root-12,beat+3.5,.43,68));
+    for(let j=0;j<4;j++){
+      kit.notes.push(note(j%2?38:36,beat+j,.18,j%2?68:82),note(42,beat+j+.5,.09,49));
+    }
+  });
+  const halls=defaultHalls();
+  Object.assign(halls[0],{decay:.31,mix:.4,damping:.55,predelay:.11});
+  Object.assign(halls[1],{decay:.72,mix:.48,damping:.58,predelay:.37});
+  const master={...defaultMaster(),ratio:2.2,ceiling:-1.5,threshold:-13,lowDB:.6,midDB:-.3,highDB:1.2,gainDB:1};
+  return validate({title:'Parallel Canon in D',bpm:108,bars:8,tracks:[guitar,piano,bass,kit],halls,master});
+}
+
 export function demo(id = "canon") {
+  if (id === "parallel") return parallelCanon();
   if (id === "duet") return validate(duet());
   if (id === "rock") return validate(rock());
   if (id === "blank") return validate({title:"Untitled", bars:4, bpm:100, tracks:[makeTrack()]});

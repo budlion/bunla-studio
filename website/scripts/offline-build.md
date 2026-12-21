@@ -16,8 +16,11 @@ Run `build` after editing any runtime asset in `studio/` or rebuilding the instr
 Use Node.js with Playwright and its Chromium browser available. Set `BROWSER_PATH` to a local Chromium or Chrome executable to run with that installation. Set `PYTHON` when your Python 3 interpreter has a different command name.
 
 ```sh
-node --test checks/score.mjs
+node --test checks/score.mjs checks/*.test.mjs
 node checks/engine.mjs
+node checks/fx-engine.mjs
+node checks/fx-graph.cjs
+node checks/automation.cjs
 node checks/engine-browser.cjs
 node checks/offline.cjs --html out/downloads/Bunla-Studio-Web.html
 node checks/studio.cjs

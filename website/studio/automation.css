@@ -1,0 +1,140 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.autoedit{
+  width:100%;height:100%;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;
+  position:relative;isolation:isolate;container:automation / size;
+  background:linear-gradient(125deg,#443d71,#35315d 62%,#332f58);color:#fcfaff;
+  font:620 14px/1.3 ui-rounded,"SF Pro Rounded","Avenir Next",system-ui,sans-serif;
+  --amute:#cbc6eb;--adeep:#242043;--amint:#83e8c8;
+  font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none
+}
+.autoedit *{box-sizing:border-box}
+.autoedit [hidden]{display:none!important}
+.autoedit button,.autoedit select,.autoedit input{
+  font:inherit;color:inherit;border-radius:11px;border:1px solid #c6bcfe40;
+  min-width:0;height:38px;flex:none;white-space:nowrap;display:inline-flex;align-items:center;
+  gap:7px;justify-content:center;padding:0 11px;background:linear-gradient(#5b568b,#4e497e);
+  box-shadow:inset 0 1px 0 #ffffff17,0 1px 3px #17122c30
+}
+.autoedit select,.autoedit input{
+  background:#272345;box-shadow:inset 0 2px 4px #100d232a;display:block;
+  border-color:#c6bcfe35;padding:0 8px
+}
+.autoedit button{cursor:pointer;touch-action:manipulation}
+.autoedit button:disabled{opacity:.4;cursor:default}
+.autoedit button:enabled:hover{filter:brightness(1.09)}
+.autoedit :is(button,input,select,canvas):focus-visible{outline:2px solid var(--auto-tint);outline-offset:1px}
+.autohead,.autotools,.autofoot,.autolanes,.autosegment,.autofoot label,.autohead h2{
+  display:flex;align-items:center;min-width:0;gap:8px
+}
+.autohead,.autotools,.autofoot,.autolanes{padding:11px 15px;flex:none}
+.autohead{border-bottom:1px solid #e3d9ff1c}
+.autohead h2{font:800 18px/1.2 ui-rounded,system-ui,sans-serif;margin:0 6px}
+.autohead h2 svg{color:var(--amint)}
+.autohead .autoname{color:var(--amute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.autohead .autoread{margin-left:auto;min-width:88px;color:#ffda7b;font-size:15px;white-space:nowrap;text-align:center}
+.autohead [data-auto=back]{background:none;box-shadow:none}
+.autoedit [data-auto=play],.autoedit [data-auto=add]{
+  color:var(--adeep);font-weight:770;border-color:#bdffeb;background:linear-gradient(#a6f6dd,#78dfbf)
+}
+.autoedit .autosegment{gap:1px;background:#272345;padding:3px;border-radius:13px;flex:none}
+.autoedit .autosegment :is(button,select){height:32px;box-shadow:none;background:none;border:none;border-radius:9px;padding:0 9px}
+.autoedit .autosegment option{background:#272345}
+.autoedit button[aria-pressed=true]{background:var(--auto-tint);border-color:transparent;color:#221f3e}
+.autolanes{padding-bottom:0;gap:5px;font-size:13px}
+.autoedit .autolanes button{
+  flex:1 1 auto;justify-content:flex-start;border:1px solid #cbc4ff25;background:#28264370;
+  box-shadow:none;padding:0 10px;gap:8px;height:41px
+}
+.autoedit .autolanes button[aria-pressed=true]{
+  background:color-mix(in srgb,var(--lane) 16%,var(--adeep));color:var(--lane);
+  border-color:color-mix(in srgb,var(--lane) 60%,transparent)
+}
+.autolanes i{width:9px;height:9px;background:var(--lane);border-radius:50%;flex:none}
+.autolanes b{margin-left:auto;font-size:11px;color:var(--lane)}
+.autotools,.autofoot{font-size:13px}
+.autotools>i,.autofoot>i{flex:1}
+.autoedit .autotools [data-auto-select=channel],.autoedit .autotools [data-auto-select=shape]{display:none}
+.autoplot{
+  flex:1;min-height:0;margin:0 13px;overflow:hidden;position:relative;border-radius:16px;
+  background:radial-gradient(ellipse at 50% 0,#312d54 10%,#201d3c);
+  border:1px solid #aca1e04d;box-shadow:inset 0 1px 6px #14112652
+}
+.autoplot canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.autoedit .autoplot canvas:focus-visible{outline-offset:-3px;border-radius:15px}
+.autoplayhead{
+  display:block;position:absolute;left:0;width:2px;background:#fff8edc9;pointer-events:none;
+  box-shadow:0 0 8px #fffde733;will-change:transform
+}
+.autoplayhead:before{
+  content:"";position:absolute;top:-8px;left:-5px;width:12px;height:10px;background:#ffffef;
+  clip-path:polygon(0 0,100% 0,100% 43%,50% 100%,0 43%)
+}
+.autonotice{
+  position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:2;
+  background:#292341;color:#ffda7b;border:1px solid #cbbbf84f;padding:9px 15px;
+  border-radius:12px;pointer-events:none;text-align:center
+}
+.autofoot .autopoints output{font-size:12px;min-width:51px;white-space:nowrap;text-align:center}
+.autofoot label{color:var(--amute);white-space:nowrap;flex:none;gap:6px}
+.autofoot input{width:98px;color:#fff;text-align:center}
+.autofoot input:disabled{color:var(--amute)}
+.autofoot .autolevel{min-width:68px;color:var(--auto-tint);font-size:14px;white-space:nowrap}
+.autoedit [data-auto=clear],.autoedit [data-auto=remove]{color:#ffced7}
+.autoconfirm{
+  position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:14px;
+  background:#100c28b0;overflow:auto
+}
+.autoconfirm>section{
+  background:#393462;border:1px solid #bbb0eb70;border-radius:20px;box-shadow:0 8px 24px #110c28bb;
+  padding:20px;width:min(100%,390px);font-size:16px
+}
+.autoconfirm>section>div{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;font-size:14px}
+.autoedit [data-auto=confirm]{background:#ffaeae;color:#211e3f}
+@container automation (max-width:1050px){
+  .autoedit .autolanes{display:none}
+  .autoedit .autotools [data-auto-select=channel]{display:block;color:var(--auto-tint);max-width:150px}
+  .autohead h2{font-size:17px}
+  .autoedit .autofoot :is(input,button){padding-inline:7px}
+  .autofoot input{width:80px}
+  .autofoot,.autotools{gap:6px}
+}
+@container automation (max-width:945px){
+  .autoedit .autotools [data-auto-select=shape]{display:block}
+  .autoedit .autoshapes,.autofoot [data-auto=remove] span,.autofoot [data-auto=add] span{display:none}
+  .autoedit .autotools [data-auto=draw] span,.autotools [data-auto=snap] span{display:none}
+  .autohead,.autotools,.autofoot{padding:8px}
+  .autoplot{margin:0 7px}
+}
+@container automation (max-width:700px){
+  .autoedit .autohead h2,.autoname,.autohead button span{display:none}
+  .autohead .autoread{margin:auto}
+  .autotools,.autofoot{flex-wrap:wrap;gap:5px;justify-content:space-between}
+  .autoedit .autotools [data-auto-select=channel]{max-width:none;flex:1}
+  .autotools>i,.autofoot>i{display:none}
+  .autoedit .autotools [data-auto-select=preset]{flex:1}
+  .autoedit .autotools button,.autoedit .autofoot button{padding:0 8px}
+  .autoedit .autofoot [data-auto=remove]{order:1}
+  .autoedit .autofoot [data-auto=clear]{order:2}
+  .autofoot label,.autofoot .autolevel{order:3}
+  .autofoot label{min-width:93px}
+  .autofoot .autolevel{min-width:45px;text-align:center;font-size:13px}
+  .autofoot input{flex:1 1 auto;width:auto;min-width:0;padding:0 2px}
+  .autoedit .autofoot .autopoints{flex:1 0 calc(100% - 208px);justify-content:space-between}
+  .autoedit .autofoot [data-auto=clear]{flex:0 0 102px}
+  .autofoot label{flex:1 1 91px}
+  .autofoot .autolevel{min-width:57px}
+}
+@container automation (max-width:565px){
+  .autoedit input,.autoedit button,.autoedit select{font-size:12px}
+  .autoedit .autotools [data-auto-select=channel]{flex-basis:calc(100% - 187px)}
+  .autoedit .autotools [data-auto-select=shape]{width:88px}
+  .autoedit .autotools [data-auto-select=preset]{flex-basis:calc(100% - 186px)}
+  .autofoot label{font-size:12px;gap:3px}
+}
+@container automation (max-height:510px){
+  .autohead,.autotools,.autofoot{padding:4px 7px}
+  .autolanes{display:none}
+  .autoedit .autotools [data-auto-select=channel]{display:block;max-width:145px}
+  .autoedit :is(input,button,select){height:32px}
+  .autoedit .autosegment :is(button,select){height:28px}
+}
