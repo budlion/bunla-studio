@@ -16,6 +16,9 @@ import {midiInput} from './stage-midi.js';
 
 const audio=new Engine(), lib=new Library(), history=new History();
 const modal=$('#modal'),workspace=$('#workspace');
+const motion=matchMedia('(prefers-reduced-motion: no-preference)');
+let playbackConfirmed=false;
+motion.addEventListener('change',()=>drawPlayCue());
 const state={score:demo('twin'),sel:0,bar:0,beat:0,tab:'keys',octave:4,wide:false,strength:92,midi:null,
   length:.5,velocity:92,note:-1,clipboard:null,loop:false,metro:false,playing:false,recording:false,
   code:PATTERNS.melody,save:'ready',offline:'checking'};
@@ -128,8 +131,9 @@ function drawStatus(){
   const symbol=state.playing?'stop':'play';
   if(play.dataset.symbol!==symbol){
     play.dataset.symbol=symbol;
-    play.innerHTML=icon(symbol,22);
+    play.firstElementChild.outerHTML=icon(symbol,22);
   }
+  drawPlayCue(play);
   play.title=(state.playing?t('Stop','停止'):t('Play','播放'))+' · Space';play.setAttribute('aria-label',play.title);
   $('body').classList.toggle('playing',state.playing);
   $('body').classList.toggle('recording',state.recording);
@@ -258,7 +262,7 @@ function step(forward){
 }
 function seek(beat){
   const restart=state.playing&&!state.recording&&!preview;
-  stop();
+  stop(false,restart);
   const end=state.score.bars*4;
   state.beat=Number.isFinite(beat)&&beat>=0&&beat<end?beat:clamp(beat,0,end-.25);
   state.bar=Math.floor(state.beat/4);state.note=-1;
@@ -290,8 +294,10 @@ function offerMix(){
       '请检查浏览器的声音权限和输出设备。也可先合成一份音频，在浏览器中试听。'))+
     row(btn('close',null,t('Close','关闭')),btn('listen','wave',t('Render & listen','合成并试听'),undefined,'mint')));
 }
-function stop(natural=false){
+function stop(natural=false,seeking=false){
   ++turn;
+  // A seek restarts the audio clock without interrupting the visual loop.
+  if(!seeking)playbackConfirmed=false;
   cancelAnimationFrame(mixFrame);
   if(state.playing||preview)audio.stop();
   const wasRec=state.recording;
@@ -312,19 +318,19 @@ function stop(natural=false){
   if(natural&&!back){renderTracks(true);if(state.tab==='notes')renderEditor(true);}
 }
 function togglePlayback(){
-  return state.playing?stop():start({cue:true});
+  return state.playing?stop():start();
 }
-function playCue(){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const play=$('[data-act="play"]');
+function drawPlayCue(play=$('[data-act="play"]')){
+  if(!play)return;
+  const note=play.querySelector('.play-cue');
+  if(!playbackConfirmed||!motion.matches){note?.remove();return;}
+  if(note)return;
   play.insertAdjacentHTML('beforeend',`<svg class="play-cue" focusable="false" viewBox="0 0 26 26" aria-hidden="true">
   <path d="M11.3 16.7V4.3c0-1.4 1.35-2.35 2.63-1.73 2.05 1.27 4.9 3.05 5.46 6.38.22 1.44-.88 2.11-1.8 1.35L14.6 8v10.4c0 4.28-7.74 6.65-9.73 3.46-1.99-3.25 2.15-6.43 6.43-5.16Z" transform="rotate(12 13 13)" fill="#ffda78" stroke="#2c254c" stroke-width="2.9" stroke-linejoin="round" paint-order="stroke fill"/>
   <path fill="#ffadc4" d="M4 4Q4.2 7.35 7.35 7.5Q4.2 7.8 4 11 3.73 7.9.5 7.5Q3.7 7.1 4 4Z"/>
  </svg>`);
-  const note=play.lastElementChild;
-  note.onanimationend=note.onanimationcancel=()=>note.remove();
 }
-async function start({record=false,small=null,barStart=null,cue=false}={}){
+async function start({record=false,small=null,barStart=null}={}){
   if(state.playing)stop();
   if(audioProblem)prepareAudio();
   if(record){
@@ -344,9 +350,8 @@ async function start({record=false,small=null,barStart=null,cue=false}={}){
   try{
     await audio.play(project,point,state.loop&&!record&&!small,beat=>{
       if(turn!==token)return;
-      // The worklet has rendered the first block. A seek, audition or
-      // recording shares this clock but never requests a play cue.
-      if(cue){cue=false;playCue();}
+      // Only a confirmed transport start gets the note, never a preview or recording.
+      if(!playbackConfirmed&&!record&&!small){playbackConfirmed=true;drawPlayCue();}
       state.beat=clamp(beat,0,state.score.bars*4);
       if(record&&state.beat>=project.bars*4){stop(true);return;}
       updateClock();
