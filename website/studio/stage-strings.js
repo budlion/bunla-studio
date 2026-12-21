@@ -754,7 +754,7 @@ export function mount({host,voice,octave,lo,hi,t,noteName,down,up,hit}){
   observer.observe(host);
   resize();
   return {
-    hint,sync,
+    hint,sync,reset,
     destroy(){
       if(dead)return;
       dead=true;listener.abort();observer.disconnect();cancelAnimationFrame(frame);reset();

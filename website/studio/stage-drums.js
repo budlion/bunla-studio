@@ -900,7 +900,7 @@ export function mount({host,voice,octave,lo,hi,t,noteName,hit}){
   const resize=new ResizeObserver(()=>layout());
   resize.observe(root);layout();
   return {
-    hint:t(...tips[voice]),
+    hint:t(...tips[voice]),reset:clearPointers,
     sync(pitches){
       if(gone||pitches.size===lit.size&&[...pitches].every(p=>lit.has(p)))return;
       for(const p of pitches)if(!lit.has(p)){

@@ -35,7 +35,7 @@ The [instrument list](Formats.md#bunla-projects) gives the native range for each
 3. On the accordion, play the keys and change the bellows. Try another open pitch on trumpet, then press valves together. A small hint under the instrument explains each playing area.
 4. Tap two parts of the drum kit together, strike a bar on the marimba or pluck a kalimba tine. Record a short phrase and undo it after listening.
 
-Stage maps gestures to pitched or percussive notes with velocity and duration. The bowed instruments use semitone steps. The 47 harp strings play natural notes. A take does not store continuous bends, breath curves or bow pressure. The controls work offline with the same local sound bank as Keys.
+Stage maps gestures to pitched or percussive notes with velocity and duration. Woodwind touch points follow a simplified concert-pitch scale. Bellows and breath change the next attack. The bowed instruments use semitone steps. The 47 harp strings play natural notes. A take does not store continuous bends, breath curves or bow pressure. The controls work offline with the same local sound bank as Keys.
 
 ## What fits in the browser
 
