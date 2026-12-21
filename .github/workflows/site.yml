@@ -49,6 +49,9 @@ jobs:
           node checks/engine-browser.cjs
           node checks/offline.cjs --html out/downloads/Bunla-Studio-Web.html
           node checks/launch.cjs
+          node checks/stage-strings.cjs
+          node checks/stage-winds.cjs
+          node checks/stage-drums.cjs
           node checks/studio.cjs
   publish:
     needs: check

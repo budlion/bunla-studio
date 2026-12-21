@@ -9,7 +9,7 @@
 
 Bunla Studio is an open-source music workstation for Mac, iPad and iPhone. Play an instrument, record a take and arrange the parts on a timeline. Your recordings, lessons and mixes stay on your device.
 
-In [Web Studio](https://bunla-studio.app/studio.html?lang=en), solo the guzheng in the eight-bar Canon. Try the same line on erhu, harmonica or electric guitar. Record an answer on the keys, then export your mix. All 40 sounds work offline once **Offline ready** appears.
+In [Web Studio](https://bunla-studio.app/studio.html?lang=en), solo the guzheng in the eight-bar Canon. Try the same line on erhu, harmonica or electric guitar. Open [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) to sweep across 21 strings, pick out a chord on the guitar or tap a beat on the kit. Record an answer, edit the notes and export your mix. All 40 sounds work offline once **Offline ready** appears.
 
 ## One canon, three ensembles
 
