@@ -24,7 +24,7 @@ export function appFrame() {
     <div class="controls">
       ${btn('rewind','home','',t('Back to start','回到开头')+' · Home')}
       ${btn('play','play','',t('Play','播放')+' · Space','mint play')}
-      ${btn('record','record','',t('Record keys into this track','把琴键演奏录入当前轨'),'record')}
+      ${btn('record','record','',t('Record a performance on this track','把演奏录入当前轨'),'record')}
       ${btn('loop','loop','',t('Loop','循环'))}
       ${btn('metro','metro','',t('Metronome','节拍器'))}
     </div>
@@ -42,7 +42,7 @@ export function appFrame() {
   <input type="file" id="file" accept=".json,.mid,.midi,.strudel" hidden>`;
 }
 export function tabs(state){
-  return [['keys','piano',t('Play','演奏')],['notes','notes',t('Notes','音符')],['mix','mixer',t('Mixer','混音台')],['code','code',t('Pattern','节奏脚本')],['learn','book',t('Learn','学习')]]
+  return [['keys','piano',t('Keys','键盘')],['stage','guitar',t('Stage','乐器')],['notes','notes',t('Notes','音符')],['mix','mixer',t('Mixer','混音台')],['code','code',t('Pattern','节奏脚本')],['learn','book',t('Learn','学习')]]
     .map(([id,ic,name])=>btn('tab:'+id,ic,name,name,'tab',state.tab===id?'aria-current="page"':'')).join('')+
     '<div class="flexible"></div>'+btn('help','help','',t('Shortcuts & help','快捷键与帮助'));
 }
@@ -134,6 +134,27 @@ function playView(state,tr) {
     ${keyboard(state)}
   </div>`;
 }
+function stageView(state,tr){
+  const {octave,wide,sel,score}=state;
+  // Fixed tunings and fret/position menus already define their playing range.
+  const register=!['drums','harmonica','guzheng','guqin','pipa','erhu'].includes(tr.voice)
+    && !['strings','guitars','brass'].includes(instruments[tr.voice][6]);
+  const expression=t('Touch strength','演奏力度'), enlarge=wide?t('Show tracks','显示音轨'):t('Expand instrument','放大乐器');
+  return `<div class="stage-view">
+    <div class="stage-tools">
+      ${voiceSelect(tr)}
+      <div class="stage-scroll">
+        <select id="stage-track" aria-label="${t('Playing track','演奏音轨')}">${score.tracks.map((track,i)=>'<option value="'+i+'" '+(i===sel?'selected':'')+'>'+(i+1)+' · '+esc(trackName(track))+'</option>').join('')}</select>
+        ${!register?'':'<div class="stepper">'+btn('oct-down','minus','',t('Lower register','降低音区'),'',''+(octave<=1?'disabled':''))+'<span>'+noteName(octave*12)+'</span>'+btn('oct-up','plus','',t('Higher register','升高音区'),'',octave>=8?'disabled':'')+'</div>'}
+        <label class="stage-dynamics">${t('Touch','力度')}<input type="range" id="stage-strength" min="12" max="127" value="${state.strength}" aria-label="${expression}" style="--pct:${100*(state.strength-12)/115}%"><output>${state.strength}</output></label>
+        ${btn('midi',null,'MIDI',t('Connect or disconnect MIDI inputs','连接或断开 MIDI 输入'),'stage-midi','aria-pressed="'+(state.midi!==null)+'"')}
+      </div>
+      ${btn('stage-zoom',wide?'shrink':'expand','',enlarge,'soft stage-zoom','aria-pressed="'+wide+'"')}
+    </div>
+    <div id="instrument-host" role="group" aria-label="${esc(label(tr.voice))}" aria-describedby="stage-hint" data-voice="${tr.voice}"></div>
+    <div class="stage-foot"><output id="stage-note" aria-live="off">—</output><span id="stage-hint"></span></div>
+  </div>`;
+}
 function notesView(state,tr){
   const {bar,score,note,length,velocity}=state,drums=tr.voice==='drums',n=tr.notes[note];
   const start=4*bar,end=start+4;
@@ -211,5 +232,5 @@ function learnView(state){
 }
 export function editor(state){
   const tr=state.score.tracks[state.sel];
-  return ({keys:playView,notes:notesView,mix:mixView,code:patternView,learn:learnView})[state.tab](state,tr);
+  return ({keys:playView,stage:stageView,notes:notesView,mix:mixView,code:patternView,learn:learnView})[state.tab](state,tr);
 }

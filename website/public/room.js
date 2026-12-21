@@ -668,7 +668,7 @@ function translate() {
   label(one("#lang"), t("Switch to English", "切换到中文"));
   for (const [element, zh, en] of bilingual) element.textContent = t(zh, en);
   for (const [image, zh, en] of translatedArt) image.alt = t(zh, en);
-  for (const link of all("[data-studio]")) link.href = "./studio.html?lang=" + t("zh", "en");
+  for (const link of all("[data-studio]")) link.href = "./studio.html?lang=" + t("zh", "en") + (link.matches(".web-invite") ? "&stage=1" : "");
   label(one(".studio-badge"), t("打开网页编曲", "Open Web Studio"));
   for (const link of all(".guide")) {
     link.href = t("Bunla-Studio-Guide-zh-CN.pdf", "Bunla-Studio-Guide-en.pdf");

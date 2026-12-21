@@ -3,7 +3,7 @@
 // BEGIN GENERATED
 const build = {
   "files": {
-    "app.js": "bccca91e62b1b84a3518155a299d9a868992a94ed93ef0d78b995041c10b2fe3",
+    "app.js": "85681127b691d54104d9b7c8d949b478e9ab6b39e968657976df3be6415383aa",
     "engine/FluidR3-License.txt": "95ff4aa7d41c7596413b4ae9c110639d0bd2836baa75af3df01718b3260faac4",
     "engine/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "engine/NOTICE.txt": "f1596b0a1030734d711dc9d9440c460c1c85d82db0480ec2c535f0f2f40c3af2",
@@ -24,11 +24,17 @@ const build = {
     "presets.js": "bcb4c759dfb742951871e7f43ecceb58e11d220f646b1de73e3974122212b81d",
     "rabbit.png": "a4d2145a33c6a9622a4f26f60c44c903408770804fd1156486a71374152b088a",
     "score.js": "8ae00b33e4c1aeafa5d8773b365adb89c0cb021998ae3c75cdbdb7c7cda89f6d",
-    "style.css": "ad0d2531384baa38a15c55e88017555256bf73e03d08481e819febda112966fd",
-    "ui.js": "f95889745609c1b774fc04e9f9533f063b87c000fa8f19be2cdbda50df9ada75",
-    "views.js": "292836b20d449d74142df0b3194e9b50d643d4020855793886e74ca405063af4"
+    "stage-drums.js": "97807e1cd71ddbd2170d1993f144f994415ae378ae00798e91b83f713be1e9d4",
+    "stage-keys.js": "7544efa2dda20f5f64d0d26f81db74ea396df3dad431dee094e18ef74991b4b2",
+    "stage-midi.js": "53f06ed0f3f70a3c41564b430ba119d7d55a00a6f1b1dca24799d25cf153906c",
+    "stage-strings.js": "f4e862acdb9d5e23134c01fe275270c1e6c831a5d1fd8225cc613412b8f4adf5",
+    "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
+    "stage.js": "675be137911820711234621569a6a43253bdb07268348ca7f1d19082441ae0c7",
+    "style.css": "622b9f752515e606dc78959a15fe02dbbffcf6d54c7e006254d09d9b6bb9b529",
+    "ui.js": "0d19c9c3fa827afb968691c88702e98a251bf3cd560591f32d906eff920884e5",
+    "views.js": "acefcab3fa9e8f7659229456b42872f6d485fc5d93e0357b43f59b73fd71fb37"
   },
-  "version": "196f438a76e3156b91ab88ed"
+  "version": "02dde5df2733580bee8cd27a"
 };
 // END GENERATED
 

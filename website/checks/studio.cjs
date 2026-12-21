@@ -228,6 +228,7 @@ const server=http.createServer((req,res)=>{
     console.log('PASS offline reload and playback, byte-identical WAV, two-tab conflict handling');
 
     assert.deepEqual(errors,[]);
+    await require('./stage.cjs')({browser,base,qa});
     console.log('PASS Studio · '+base);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

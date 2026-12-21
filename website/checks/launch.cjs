@@ -32,7 +32,9 @@ const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.woff
         if(entry==='.studio-menu') await p.tap('#nav-toggle');
         if(entry==='.web-invite') await p.locator(entry).press('Enter');
         else await p.tap(entry);
-        await p.waitForURL(root+'studio/?lang='+lang);
+        const stage=entry==='.web-invite';
+        await p.waitForURL(root+'studio/?lang='+lang+(stage?'&stage=1':''));
+        if(stage)await p.waitForSelector('#instrument-host[data-voice=guzheng] canvas');
         await p.waitForSelector('body[data-audio=wasm]');
         assert.equal(await p.textContent('#title'),'Canon in D');
       }

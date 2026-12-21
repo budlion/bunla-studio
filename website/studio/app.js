@@ -1,5 +1,5 @@
-import {btn,icon,escape as esc,t,lang,setLanguage,$,$$,clamp,color,label,groups} from './ui.js';
-import {appFrame,offlineText,arrangement,editor,tabs,trackName,keyShortcut,highlight} from './views.js';
+import {btn,icon,escape as esc,t,noteName,lang,setLanguage,$,$$,clamp,color,label,groups} from './ui.js';
+import {appFrame,offlineText,arrangement,editor,tabs,drumName,trackName,keyShortcut,highlight} from './views.js';
 import {validate,fromJSON,fromMidi,toNative,toMidi,describe,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
 import {PATTERNS,parsePattern,patternVoice,fromPattern,toPattern} from './pattern.js';
 import {demo} from './presets.js';
@@ -8,9 +8,12 @@ import {Engine} from './engine/engine.js';
 import {History,Library} from './library.js';
 import {startOffline,installOffline} from './offline.js';
 
+import {attachStage} from './stage.js';
+import {midiInput} from './stage-midi.js';
+
 const audio=new Engine(), lib=new Library(), history=new History();
 const modal=$('#modal'),workspace=$('#workspace');
-const state={score:demo('canon'),sel:0,bar:0,beat:0,tab:'keys',octave:4,
+const state={score:demo('canon'),sel:0,bar:0,beat:0,tab:'keys',octave:4,wide:false,strength:92,midi:null,
   length:.5,velocity:92,note:-1,clipboard:null,loop:false,metro:false,playing:false,recording:false,
   code:PATTERNS.melody,save:'ready',offline:'checking'};
 let recordRoom=0,overflow=false,draftUnsaved=false,mixFrame=0;
@@ -18,6 +21,53 @@ const tr=()=>state.score.tracks[state.sel];
 const focused=()=>({score:state.score,sel:state.sel,bar:state.bar,octave:state.octave});
 let timer,saveNo=0,turn=0,activeKeys=new Map(),recorded=[],preview=false,exporting=false,stopOffline=()=>{};
 let rollDrag=null, audioProblem=false, lastPosition=0;
+let surface=null, surfaceKey='', highlights=new Set();
+const midi=midiInput({
+  down:(id,pitch,velocity)=>keyDown(id,pitch,1,velocity),up:keyUp,
+  drums:()=>tr().voice==='drums',
+  update:count=>{
+    state.midi=count;
+    const badge=$('[data-act="midi"]');
+    if(badge)badge.setAttribute('aria-pressed',String(count!==null));
+    if(count!==null)toast(count?t('MIDI inputs · ','MIDI 输入 · ')+count:t('MIDI on · Connect a device','MIDI 已开启，请连接设备'));
+  }
+});
+function showTouches(){
+  if(!surface)return;
+  const live=[...activeKeys.values()].map(note=>note.pitch);
+  const notes=new Set([...live,...highlights]);
+  surface.sync(notes);
+  const output=$('#stage-note');
+  const pitch=live.at(-1)??[...highlights].at(-1);
+  const text=pitch===undefined?'—':tr().voice==='drums'?drumName(pitch):noteName(pitch);
+  if(output&&output.textContent!==text)output.textContent=text;
+}
+function releaseLive(keepPedal=false){
+  midi.reset(null,keepPedal===true);surface?.silence();
+  for(const id of activeKeys.keys())keyUp(id);
+}
+function closeStage(){
+  if(surface){const current=surface;surface=null;current.destroy();}
+  surfaceKey='';highlights.clear();
+}
+const shortScreen=matchMedia('(orientation:landscape) and (max-height:520px)');
+shortScreen.addEventListener('change',()=>{
+  if(shortScreen.matches&&surface&&!state.wide)zoomStage();
+});
+function stageSize(){
+  workspace.classList.toggle('with-stage',state.tab==='stage');
+  workspace.classList.toggle('stage-focus',state.tab==='stage'&&state.wide);
+}
+function zoomStage(){
+  state.wide=!state.wide;
+  const control=$('[data-act="stage-zoom"]');
+  control.innerHTML=icon(state.wide?'shrink':'expand');
+  control.title=state.wide?t('Show tracks','显示音轨'):t('Expand instrument','放大乐器');
+  control.setAttribute('aria-label',control.title);
+  control.setAttribute('aria-pressed',String(state.wide));
+  stageSize();
+  if(!state.wide){renderTracks(true);updateClock();}
+}
 function toast(message){
   clearTimeout(timer);
   if(modal.open){
@@ -27,7 +77,7 @@ function toast(message){
     return;
   }
   const node=$('#toast');node.textContent=message;node.hidden=false;
-  timer=setTimeout(()=>node.hidden=true,4200);
+  timer=setTimeout(()=>node.hidden=true,state.tab==='stage'?2200:4200);
 }
 const explain=e=>describe(e,lang);
 const status=s=>({ready:t('On device','本机工程'),saving:t('Saving…','保存中…'),done:t('Saved locally','已存于本机'),
@@ -66,6 +116,7 @@ function drawStatus(){
 }
 function render(full=false,center=false){
   if(full){
+    closeStage();
     document.documentElement.lang=lang==='zh'?'zh-CN':'en';
     workspace.innerHTML=appFrame();
   }
@@ -83,10 +134,22 @@ function renderTracks(center=false){
   }
 }
 function renderEditor(center=false){
+  stageSize();
+  const current=state.tab==='stage';
+  if(!current)midi.close();
+  const key=current?JSON.stringify([tr().voice,state.octave,state.sel,lang,state.score.tracks.map(trackName)]):'';
+  if(current&&surface&&surfaceKey===key&&$('#instrument-host'))return;
+  closeStage();
   const oldY=$('.roll-scroll')?.scrollTop,oldX=$('.roll-scroll')?.scrollLeft,oldMix=$('.mix-view')?.scrollLeft;
   $('#tabs').innerHTML=tabs(state);
   $('#editor').style.setProperty('--tone',color[tr().voice]);
   $('#editor').innerHTML=editor(state);
+  if(current){
+    surfaceKey=key;
+    surface=attachStage($('#instrument-host'),tr().voice,state.octave,keyDown,keyUp);
+    $('#stage-hint').textContent=surface.hint;
+    showTouches();
+  }
   if(state.tab==='notes'){
     const sc=$('.roll-scroll'), target=tr().notes.find(n=>Math.floor(n.start/4)===state.bar)?.pitch??tr().notes[0]?.pitch??state.octave*12;
     const cell=$('[data-pitch="'+target+'"]');
@@ -119,6 +182,7 @@ function updateClock(){
     const notes=tr().notes;
     const lit=new Set();
     for(const n of notes){if(n.start>beat)break;if(n.start+n.duration>beat)lit.add(n.pitch);}
+    if(surface){highlights=lit;showTouches();}
     $$('.keys button').forEach(el=>el.classList.toggle('sounding',lit.has(+el.dataset.key)));
   }
 }
@@ -140,6 +204,7 @@ function edit(fn,opts){
 function install(s){
   cancelAnimationFrame(mixFrame);
   const {score}=s;
+  if(s.sel!==state.sel||tr().voice!==score.tracks[s.sel]?.voice)releaseLive();
   state.score=score;
   state.octave=s.octave;
   state.sel=clamp(s.sel,0,score.tracks.length-1);
@@ -166,7 +231,8 @@ function seek(beat){
 }
 function tab(id){
   if(preview||state.recording)stop();
-  state.tab=id;
+  releaseLive();state.tab=id;
+  if(id==='stage'&&shortScreen.matches)state.wide=true;
   if(id==='notes' && state.playing){state.bar=clamp(Math.floor(state.beat/4),0,state.score.bars-1);renderTracks();}
   renderEditor(true);updateClock();
 }
@@ -176,7 +242,7 @@ function octaveFor(voice){
 }
 function selected(index){
   if(state.recording||preview)stop();
-  state.sel=index;state.note=-1;state.octave=octaveFor(tr().voice);
+  releaseLive();state.sel=index;state.note=-1;state.octave=octaveFor(tr().voice);
   render(false,true);
 }
 function failure(){
@@ -194,13 +260,13 @@ function stop(natural=false){
   if(state.playing||preview)audio.stop();
   const wasRec=state.recording;
   const back=preview;
-  for(const n of activeKeys.keys())keyUp(n);
+  highlights.clear();releaseLive();showTouches();
   state.playing=state.recording=preview=false;
   if(back)state.beat=state.bar*4;
   else if(natural){state.beat=0;state.bar=0;}
   if(wasRec){
     const events=recorded;recorded=[];
-    if(!events.length){renderEditor();toast(t('No keys recorded','未录入音符'));}
+    if(!events.length){renderEditor();toast(t('No notes recorded','未录入音符'));}
     else if(edit(track=>{track.notes.push(...events);}))
       toast(overflow?t('Note limit reached. Kept the first ','音符达到上限，已保留前 ')+events.length+t(' notes.',' 个音符。'):
         t('Recorded ','已录入 ')+events.length+t(' notes · Undo to remove',' 个音符 · 可撤销'));
@@ -222,13 +288,15 @@ async function start(record=false,small=null){
   if(!small && state.beat>=project.bars*4-.02)state.beat=0;
   let point=small?0:state.beat;
   if(record)point=state.beat=Math.floor(point*4)/4;
+  releaseLive(true);audio.releaseKeys();
   state.playing=true;state.recording=record;preview=!!small;lastPosition=-1;
-  if(record){audio.releaseKeys();activeKeys.clear();state.tab='keys';renderEditor();}
+  if(record&&state.tab!=='stage'){state.tab='keys';renderEditor();}
   drawStatus();audio.metronome(state.metro&&!small);
   try{
     await audio.play(project,point,state.loop&&!record&&!small,beat=>{
       if(turn!==token)return;
       state.beat=clamp(beat+(small?.bars===1?state.bar*4:0),0,state.score.bars*4);
+      if(record&&state.beat>=project.bars*4){stop(true);return;}
       updateClock();
     },()=>{if(turn===token)stop(true);});
   }catch(e){if(token===turn){stop();if(audio.ready&&!modal.open)offerMix();else failure();}}
@@ -243,22 +311,24 @@ function hear(pitch,velocity=state.velocity){
   const channel=tr();
   audio.audition(channel.voice,pitch,velocity,{...channel,solo:false,mute:false}).catch(failure);
 }
-function keyDown(id,pitch){
+function keyDown(id,pitch,scale=1,rawVelocity){
   if(activeKeys.has(id))return;
+  if(surface)$('#toast').hidden=true;
   const start=clamp(Math.round(state.beat*4)/4,0,state.score.bars*4-.25);
-  activeKeys.set(id,{pitch,start});
+  const velocity=clamp(Math.round(rawVelocity??(state.tab==='stage'?state.strength:state.velocity)*scale),1,127);
+  activeKeys.set(id,{pitch,start,velocity});showTouches();
   $$('[data-key="'+pitch+'"]').forEach(el=>el.classList.add('pressed'));
-  audio.keyDown(id,tr().voice,pitch,state.velocity,{...tr(),solo:false,mute:false}).catch(failure);
+  audio.keyDown(id,tr().voice,pitch,velocity,{...tr(),solo:false,mute:false}).catch(failure);
 }
 function keyUp(id){
   const value=activeKeys.get(id);if(!value)return;
-  activeKeys.delete(id);audio.keyUp(id);
+  activeKeys.delete(id);audio.keyUp(id);showTouches();
   if(![...activeKeys.values()].some(v=>v.pitch===value.pitch))
     $$('[data-key="'+value.pitch+'"]').forEach(el=>el.classList.remove('pressed'));
   if(state.recording){
     if(recorded.length===recordRoom){overflow=true;return;}
     const duration=clamp(Math.round((state.beat-value.start)*4)/4,.25,state.score.bars*4-value.start);
-    recorded.push({...value,duration,velocity:state.velocity});
+    recorded.push({...value,duration});
   }
 }
 function changeVoice(track,voice){
@@ -269,6 +339,7 @@ function changeVoice(track,voice){
 
 let pending=null, versions=[];
 function dialog(title,body){
+  releaseLive();
   delete modal.dataset.offline;
   modal.innerHTML='<header><h2 id="modal-title">'+esc(title)+'</h2>'+btn('close','close','',t('Close','关闭'))+'</header>'+body;
   if(!modal.open)modal.showModal();
@@ -466,6 +537,12 @@ async function action(act){
   const [id,arg]=act.split(':'),i=Number(arg);
   if(['projects','title','export','add','track','bars','offline','help','code-help'].includes(id))stop();
   switch(id){
+    case 'stage-zoom':zoomStage();break;
+    case 'midi':
+      if(!navigator.requestMIDIAccess)return toast(t('Web MIDI is unavailable in this browser. Use the touch controls or computer keys.','此浏览器不支持网页 MIDI，可用触控或电脑键盘演奏。'));
+      try{await midi.toggle();if(state.midi===null)toast(t('MIDI disconnected','MIDI 已断开'));}
+      catch{toast(t('MIDI access was not granted. Check browser permissions.','没有 MIDI 访问权限，请检查浏览器设置。'));}
+      break;
     case 'close':modal.close();break;
     case 'ok':modal.close();pending?.();pending=null;break;
     case 'projects':projects();break;
@@ -512,7 +589,7 @@ async function action(act){
       return audio.audition(arg,arg==='drums'?38:clamp(62,lo,hi),94,{volume:.65,reverb:.13}).catch(failure);
     }
     case 'new':
-      modal.close();state.tab='keys';
+      modal.close();if(state.tab!=='stage')state.tab='keys';
       edit((_,s)=>s.tracks.push(makeTrack(arg)),{sel:state.score.tracks.length,center:true,octave:octaveFor(arg)});break;
     case 'duplicate':
       if(state.score.tracks.length>=MAX_TRACKS)return toast(explain('tracks'));
@@ -520,7 +597,7 @@ async function action(act){
     case 'remove':case 'clear':
       modal.close();edit((_,s)=>{if(id==='clear')s.tracks[i].notes=[];else if(s.tracks.length>1)s.tracks.splice(i,1);},
         {sel:state.sel-(id==='remove'&&state.sel>i?1:0),center:true});break;
-    case 'language':setLanguage(lang==='en'?'zh':'en');render(true,true);break;
+    case 'language':$('#toast').hidden=true;releaseLive();setLanguage(lang==='en'?'zh':'en');render(true,true);break;
     case 'offline':offlineGuide();break;
     case 'retry':modal.close();stopOffline();observe();break;
     case 'install':{
@@ -529,7 +606,7 @@ async function action(act){
       else modal.close();break;
     }
     case 'help':dialog(t('At the keyboard','键盘操作'),para(t('Space starts or stops playback. Home returns to the beginning. A S D F play white keys. W E play the black keys above.','空格开始或停止，Home 回到开头。A S D F 弹白键，W E 弹上方黑键。'))+
-      para(t('Record captures the on-screen or computer keys on a sixteenth-note grid. Press Stop to finish. Select a bar and open Notes to edit.','录制会将屏幕或电脑键盘的演奏按十六分音符对齐。点停止完成。选中小节，打开音符进行编辑。'))+
+      para(t('Open Stage to play the instrument. Expand it for more room. Connect MIDI only when needed. Record captures gestures, MIDI and keys on a sixteenth-note grid. Press Stop to finish, then open Notes to edit.','打开乐器页，通过右侧按钮放大演奏区。需要时连接 MIDI。触控、MIDI 或电脑键盘演奏可按十六分音符录制，点停止完成，在音符页编辑。'))+
       para(t('M mutes a track. S plays it solo. Use ⌘/Ctrl Z to undo and Shift ⌘/Ctrl Z to redo.','M 静音，S 独奏。⌘/Ctrl Z 撤销，Shift ⌘/Ctrl Z 重做。'))+row(btn('offline','cloud',t('Offline use','离线使用'))));break;
     case 'code-help':dialog(t('Strudel patterns','Strudel 节奏脚本'),para(t('One cycle fills a bar. ~ rests, [a4 b4] shares a beat, [c4,e4,g4] makes a chord.','每个周期占一小节。~ 表示休止，[a4 b4] 平分一拍，[c4,e4,g4] 为和弦。'))+
       '<pre>'+esc(PATTERNS.melody+'\n'+PATTERNS.drums)+'</pre>'+para(t('Preview uses the current track sound or drums. Apply replaces its notes. To open a multi-part score, use Project → Open file. Only the supported pattern subset runs.','试听使用当前音色或鼓组。替换会改写本轨音符。多声部请使用工程 → 打开文件。仅支持部分语法。')));break;
@@ -626,7 +703,8 @@ function release(e){
 }
 window.addEventListener('pointerup',release);
 window.addEventListener('pointercancel',release);
-window.addEventListener('blur',()=>{for(const k of activeKeys.keys())keyUp(k);});
+window.addEventListener('blur',releaseLive);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseLive();});
 function isExample(){return !state.code.trim()||Object.values(PATTERNS).includes(state.code);}
 function setCode(text){
   state.code=text;
@@ -637,6 +715,7 @@ function setCode(text){
 document.addEventListener('input',({target:el})=>{
   if(el.id==='pattern')return setCode(el.value);
   if(el.type!=='range')return;
+  if(el.id==='stage-strength')state.strength=el.valueAsNumber;
   el.style.setProperty('--pct',100*(el.valueAsNumber-Number(el.min))/(Number(el.max)-Number(el.min))+'%');
   const out=el.parentElement.querySelector('output');if(out)out.textContent=el.value;
   if(el.dataset.mix&&state.playing&&!preview){
@@ -660,6 +739,7 @@ document.addEventListener('change',({target:el})=>{
   }
   switch(el.id){
     case 'file':readFile(el.files[0]);el.value='';break;
+    case 'stage-track':selected(Number(el.value));break;
     case 'voice':edit(track=>changeVoice(track,el.value),{octave:octaveFor(el.value)});break;
     case 'bpm':if(el.value)edit((_,s)=>s.bpm=clamp(Math.round(el.valueAsNumber),40,220));el.value=state.score.bpm;break;
     case 'velocity':state.velocity=el.valueAsNumber;noteEdit(n=>n.velocity=state.velocity);break;
@@ -676,7 +756,7 @@ let keyboardFocus=false;
 document.addEventListener('pointerdown',()=>keyboardFocus=false);
 document.addEventListener('keydown',e=>{
   if(e.key==='Tab')keyboardFocus=true;
-  if(e.isComposing)return;
+  if(e.isComposing||e.defaultPrevented)return;
   if(modal.open){
     if(e.key==='Enter'&&e.target.tagName==='INPUT')modal.querySelector('.mint')?.click();
     return;
@@ -690,13 +770,13 @@ document.addEventListener('keydown',e=>{
   if(mod&&(letter==='z'||letter==='y')){e.preventDefault();step(e.shiftKey||letter==='y');}
   else if(e.code==='Space'&&e.target.matches('button:focus-visible')&&keyboardFocus)return;
   else if(e.code==='Space'){e.preventDefault();if(!e.repeat)request('play');}
-  else if(e.key==='Escape')stop();
+  else if(e.key==='Escape'){if(state.tab==='stage'&&state.wide&&!state.playing)zoomStage();else stop();}
   else if(e.key==='Home'){e.preventDefault();seek(0);}
   else if(state.tab==='notes'&&['Delete','Backspace'].includes(e.key)){e.preventDefault();request('delete');}
   else if(pitch!==undefined&&!e.repeat){e.preventDefault();keyDown('k'+e.code,pitch);}
 });
 window.addEventListener('keyup',e=>keyUp('k'+e.code));
-window.addEventListener('pagehide',()=>{if(state.playing)stop();});
+window.addEventListener('pagehide',()=>{midi.close();if(state.playing)stop();else releaseLive();});
 window.addEventListener('beforeunload',e=>{
   if(lib.pending||state.recording||draftUnsaved||['conflict','failed'].includes(state.save)&&history.undo.length){
     e.preventDefault();e.returnValue=true;
@@ -715,6 +795,11 @@ async function boot(){
     const draft=await lib.open();
     if(draft){state.score=validate(draft);state.save='done';}
   }catch{state.save='failed';}
+  if(new URLSearchParams(location.search).get('stage')==='1'){
+    state.tab='stage';state.wide=shortScreen.matches;
+    state.sel=Math.max(0,state.score.tracks.findIndex(track=>track.voice==='guzheng'));
+    state.octave=octaveFor(tr().voice);
+  }
   render(true,true);observe();prepareAudio();
   try{
     const duet=sessionStorage.getItem('bunla.web.handoff');

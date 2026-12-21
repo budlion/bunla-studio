@@ -1,7 +1,8 @@
 // Keep the public URL usable while the content deployment and the Worker
 // routing deployment roll out independently. Only two fixed targets are allowed.
 const zh = new URLSearchParams(location.search).get('lang') === 'zh';
-const query = '?lang=' + (zh ? 'zh' : 'en');
+const stage = new URLSearchParams(location.search).get('stage') === '1';
+const query = '?lang=' + (zh ? 'zh' : 'en') + (stage ? '&stage=1' : '');
 const mirror = 'https://budlion.github.io/bunla-studio/';
 const message = document.querySelector('#message');
 const link = document.querySelector('#continue');

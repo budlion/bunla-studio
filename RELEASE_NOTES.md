@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Web Studio has a [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) beside Keys. Sweep across strings, finger a melody, play two manuals or drum with both hands. All 40 instruments are available offline. A take becomes editable notes with one-step undo and redo.
+- On supported browsers, choose **MIDI** in Stage to play the selected track from a controller. Leaving Stage disconnects the input.
+
 ## 3.2.0 Preview 2
 
 - [Try Web Studio](https://bunla-studio.app/studio.html?lang=en) from the keyboard button in the header or the second section on the homepage. Finish a duet, open a copy and arrange it offline.
