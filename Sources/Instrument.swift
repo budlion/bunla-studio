@@ -34,8 +34,34 @@ private struct PerformanceMIDI: View {
   var buttonHeight: CGFloat = 28
   @State private var source: UInt32 = 0
   @State private var channel = 0
+  @State private var choice = StageMIDIChoice3()
   @State private var outputs = [AudioPort3]()
   private var engaged: Bool { input.connected || input.connecting }
+  private func connect(_ port: UInt32, _ selectedChannel: Int) {
+    s.bindPerformanceMIDI(input)
+    input.connect(port, Part3(name: s.name(s.track), instrument: s.track), selectedChannel)
+  }
+  private func resume() {
+    #if os(iOS)
+      guard phase == .active, !engaged else { return }
+      let saved = StageMIDIChoice3.load()
+      choice = saved
+      channel = saved.channel
+      input.stagePreference = saved
+      input.scan()
+      restore(saved, ports: input.ports)
+    #endif
+  }
+  private func restore(_ saved: StageMIDIChoice3, ports: [Port3]) {
+    guard phase == .active, !engaged else { return }
+    if let port = saved.choose(ports) {
+      source = port.id
+      channel = saved.channel
+      connect(port.id, saved.channel)
+    } else if source == 0, let previous = saved.preferred(in: ports) {
+      source = previous.id
+    }
+  }
   private func refresh() {
     input.scan()
     #if os(macOS)
@@ -52,15 +78,28 @@ private struct PerformanceMIDI: View {
     }
     .accessibilityLabel(tr("MIDI 键盘", "MIDI keyboard"))
     .accessibilityValue(displayStatus(input.label))
-    .popover(isPresented: $showing) { settings }
-    .onChange(of: input.ports.map(\.id)) { _, ids in
-      if !ids.contains(source) { source = 0 }
+    .popover(isPresented: $showing) {
+      StageMIDIPanel3(input: input, s: s, source: $source, channel: $channel,
+        showing: $showing, choice: $choice, outputs: outputs, refresh: refresh, connect: connect)
+    }
+    .onChange(of: input.ports) { _, ports in
+      if !ports.contains(where: { $0.id == source }) { source = 0 }
+      #if os(iOS)
+        restore(choice, ports: ports)
+      #endif
     }
     .onChange(of: input.connected) { _, connected in
       guard connected else { return }
       do {
         try s.audio.start()
         s.silent = s.audio.silent
+        #if os(iOS)
+          if let port = input.ports.first(where: { $0.id == source }) {
+            choice.remember(port, channel: channel)
+            choice.save()
+            input.stagePreference = choice
+          }
+        #endif
       } catch {
         input.disconnect()
         s.alert = error.localizedDescription
@@ -78,26 +117,51 @@ private struct PerformanceMIDI: View {
         s.releaseMIDI()
       }
     }
+    .onAppear { resume() }
     .onChange(of: phase) { _, state in
-      if state != .active {
+      if state == .active {
+        resume()
+      } else {
         showing = false
         input.shutdown()
       }
     }
     .onDisappear { input.shutdown() }
   }
-  private var settings: some View {
+}
+
+// Observe the live model inside the presented popover. The USB endpoint list
+// usually arrives after the popover has already been presented.
+private struct StageMIDIPanel3: View {
+  @ObservedObject var input: Keyboard3
+  @ObservedObject var s: Studio
+  @Binding var source: UInt32
+  @Binding var channel: Int
+  @Binding var showing: Bool
+  @Binding var choice: StageMIDIChoice3
+  let outputs: [AudioPort3]
+  let refresh: () -> Void
+  let connect: (UInt32, Int) -> Void
+  private var engaged: Bool { input.connected || input.connecting }
+
+  var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
         Text(tr("MIDI 键盘", "MIDI keyboard")).font(.headline)
         Spacer()
         Button(tr("完成", "Done")) { showing = false }
       }
-      Picker(tr("输入", "Input"), selection: $source) {
+      Picker(tr("输入", "Input"), selection: Binding(get: { source }, set: {
+        choice.automatic = false
+        source = $0
+      })) {
         Text(tr("选择 MIDI 端口", "Select MIDI port")).tag(UInt32(0))
         ForEach(input.ports) { port in Text(port.name).tag(port.id) }
       }.disabled(engaged)
-      Picker(tr("通道", "Channel"), selection: $channel) {
+      Picker(tr("通道", "Channel"), selection: Binding(get: { channel }, set: {
+        choice.automatic = false
+        channel = $0
+      })) {
         Text(tr("全部", "All")).tag(0)
         ForEach(1...16, id: \.self) { ch in Text("CH \(ch)").tag(ch) }
       }.disabled(engaged)
@@ -106,15 +170,37 @@ private struct PerformanceMIDI: View {
           StageOutput(s: s, desk: desk, devices: outputs).disabled(engaged)
         }
       #endif
-      Text(input.ports.isEmpty
-        ? tr("连接键盘后刷新端口。", "Connect your keyboard and refresh the ports.")
-        : displayStatus(input.label)).font(.callout)
+      if let error = input.scanIssue {
+        Text(displayStatus(error)).font(.callout)
+      } else if choice.automatic, let name = choice.preferredName,
+        choice.preferred(in: input.ports) == nil, !engaged {
+        Text(tr("正在等待 \(name)。也可手动选择其他输入。", "Waiting for \(name). You can choose another input."))
+          .font(.callout).fixedSize(horizontal: false, vertical: true)
+      } else if input.ports.isEmpty {
+        Text(input.scanning ? tr("正在查找 MIDI 输入…", "Looking for MIDI inputs…") :
+          tr("未发现 MIDI 输入。请解锁设备，重新插入 USB 数据线后刷新。",
+            "No MIDI inputs found. Unlock the device, reconnect the USB data cable and refresh."))
+          .font(.callout).fixedSize(horizontal: false, vertical: true)
+      } else {
+        Text(displayStatus(input.label)).font(.callout)
+        if !engaged {
+          Text(tr("选择标有 MIDI 的音符端口，避开 DAW 和 MCU/HUI。", "Choose the MIDI port for notes. Skip DAW and MCU/HUI."))
+            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+      }
       if !s.midiPedals.isEmpty {
         Label(tr("延音踏板按下", "Sustain pedal down"), systemImage: "pianokeys")
       }
       HStack {
         if engaged {
-          Button(tr("断开", "Disconnect")) { input.disconnect() }
+          Button(tr("断开", "Disconnect")) {
+            #if os(iOS)
+              choice.automatic = false
+              choice.save()
+              input.stagePreference = choice
+            #endif
+            input.disconnect()
+          }
           Button(tr("全部松开", "All notes off")) {
             input.panic()
             s.releaseMIDI()
@@ -122,8 +208,8 @@ private struct PerformanceMIDI: View {
         } else {
           Button(tr("刷新", "Refresh")) { refresh() }
           Button(tr("连接", "Connect")) {
-            s.bindPerformanceMIDI(input)
-            input.connect(source, Part3(name: s.name(s.track), instrument: s.track), channel)
+            choice.automatic = false
+            connect(source, channel)
           }.disabled(source == 0)
         }
       }.buttonStyle(.bordered)

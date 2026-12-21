@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On iPad and iPhone, **Play instruments** connects to the first available hardware MIDI input for notes. Returning to the stage restores the last working port and channel, even after a restart. Tap **Disconnect** to pause automatic connection until you connect manually.
 - Mac builds now seal app resources as well as the executable. Packaging checks the complete signature before archiving and after extraction. The original 3.2.0 download remains unchanged. These local builds have no Developer ID or Apple notarization.
 
 ## 3.2.0

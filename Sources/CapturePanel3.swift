@@ -487,6 +487,7 @@ struct CapturePanel3: View {
       if !ids.contains(source) { source = 0 }
     }
     .onChange(of: phase) { _, new in
+      if new == .active { midi.scan() }
       if new == .background {
         stopPreview()
         midi.disconnect()
@@ -594,7 +595,7 @@ struct CapturePanel3: View {
     VStack(alignment: .leading, spacing: 9) {
       HStack {
         Circle().fill(midi.connected ? skin.signal : Color.secondary).frame(width: 8, height: 8)
-        Text(displayStatus(midi.label)).lineLimit(2)
+        Text(displayStatus(midi.scanIssue ?? midi.label)).lineLimit(2)
         Spacer()
         Image(systemName: "pianokeys").foregroundStyle(midi.pedal ? skin.accent : Color.secondary)
       }
@@ -607,7 +608,7 @@ struct CapturePanel3: View {
     if track.instrument == 4 {
       Text(tr("请选择乐器轨道录入音符。", "Select an instrument track to record notes.")).foregroundStyle(
         skin.accent)
-    } else if midi.ports.isEmpty {
+    } else if midi.ports.isEmpty && midi.scanIssue == nil && !midi.scanning {
       Text(
         tr(
           "未发现 MIDI 输入。连接 USB 键盘，或将键盘的 MIDI OUT 接到声卡的 MIDI IN。",

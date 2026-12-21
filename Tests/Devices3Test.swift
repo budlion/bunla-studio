@@ -4,9 +4,10 @@ import CoreMIDI
 
 private final class SyntheticMIDI: MIDIInput3 {
   let list = CurrentValueSubject<[Port3], Never>([])
+  var discover: (() throws -> [Port3])?
   let last = CurrentValueSubject<(UInt32, MIDIReceive3)?, Never>(nil)
   var changes: AnyPublisher<Void, Never> { list.dropFirst().map { _ in () }.eraseToAnyPublisher() }
-  func sources() throws -> [Port3] { list.value }
+  func sources() throws -> [Port3] { try discover?() ?? list.value }
   func open(_ source: UInt32, receive: @escaping MIDIReceive3) throws -> AnyObject {
     guard list.value.contains(where: { $0.id == source }) else { throw Failure.invalid }
     last.send((source, receive))
@@ -68,6 +69,112 @@ private final class SyntheticMIDI: MIDIInput3 {
     print("Channel-specific CC64, CC120, CC121 and CC123 validated")
   }
 
+  static func testStageMIDIChoice() {
+    let suite = "bunla.tests.stage-midi." + UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    func reopen() -> StageMIDIChoice3 {
+      StageMIDIChoice3.load(from: UserDefaults(suiteName: suite)!)
+    }
+    let piano = Port3(id: 16, name: "KL Essential mk3 MIDI", hardware: true, uniqueID: -303)
+    let controls = ["DINTHRU", "MCU/HUI", "ALV", "DAW"].enumerated().map {
+      Port3(id: UInt32($0.offset + 1), name: "KL Essential mk3 " + $0.element, hardware: true)
+    }
+    let other = Port3(id: 40, name: "Second keyboard", hardware: true)
+    let excluded = controls + [Port3(id: 9, name: "Virtual MIDI")]
+    var choice = reopen()
+    precondition(choice.automatic && choice.channel == 0)
+    precondition(choice.choose(excluded) == nil)
+    precondition(choice.choose(excluded + [piano, other]) == piano)
+    // Merely discovering a candidate must not pin it if opening the port fails.
+    precondition(choice.choose([other, piano]) == other)
+    choice.remember(piano, channel: 16)
+    choice.save(to: defaults)
+
+    choice = reopen()
+    precondition(choice.automatic && choice.channel == 16)
+    precondition(choice.choose([other]) == nil, "Do not switch keyboards on unplug")
+    precondition(choice.choose([Port3(id: 33, name: piano.name)]) == nil)
+    // The OS can recycle an endpoint reference for another unit of the same model.
+    let twin = Port3(id: piano.id, name: piano.name, hardware: true, uniqueID: 812)
+    let replug = Port3(id: 44, name: piano.name, hardware: true, uniqueID: piano.uniqueID)
+    precondition(choice.choose([other, twin, replug]) == replug)
+    let renumbered = Port3(id: 45, name: piano.name, hardware: true, uniqueID: 814)
+    precondition(choice.choose([other, renumbered]) == renumbered)
+    precondition(choice.choose([twin, renumbered]) == nil)
+
+    choice.automatic = false
+    choice.save(to: defaults)
+    choice = reopen()
+    precondition(!choice.automatic && choice.choose([replug]) == nil)
+    choice.remember(other, channel: 3)
+    choice.save(to: defaults)
+    choice = reopen()
+    let moved = Port3(id: 51, name: other.name, hardware: true)
+    precondition(choice.automatic && choice.channel == 3)
+    precondition(choice.choose([piano, moved]) == moved)
+    precondition(choice.choose([moved, other]) == nil, "A name alone cannot distinguish identical ports")
+    // An explicitly connected virtual instrument is still a valid saved choice.
+    let virtual = Port3(id: 61, name: "Virtual MIDI", uniqueID: 901)
+    choice.remember(virtual, channel: 0)
+    choice.save(to: defaults)
+    choice = reopen()
+    precondition(choice.channel == 0 && choice.choose([piano, virtual]) == virtual)
+    print("First hardware keyboard, KeyLab ports, saved channel, replug, manual disconnect and reconnection validated")
+  }
+
+  static func testMIDIDiscovery() {
+    let input = SyntheticMIDI()
+    let keys = Keyboard3(input: input)
+    let piano = Port3(id: 16, name: "KL Essential mk3 MIDI", hardware: true)
+    let replug = Port3(id: 44, name: piano.name, hardware: true)
+    var calls = 0
+    input.discover = {
+      calls += 1
+      // A cold USB attach can complete after the notification that prompted the scan.
+      return calls == 1 ? [] : [piano]
+    }
+    keys.scan()
+    let until = Date().addingTimeInterval(1.6)
+    while keys.ports.isEmpty && Date() < until {
+      RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+    }
+    precondition(keys.ports == [piano], "Lost a delayed USB MIDI source with no second notification")
+    keys.shutdown()
+    precondition(keys.ports.isEmpty && !keys.scanning)
+    var preferred = StageMIDIChoice3()
+    preferred.remember(piano, channel: 12)
+    keys.stagePreference = preferred
+    let spare = Port3(id: 78, name: "Spare keys", hardware: true)
+    calls = 0
+    input.discover = {
+      calls += 1
+      return calls == 1 ? [spare] : [spare, replug]
+    }
+    keys.scan()
+    let attach = Date().addingTimeInterval(1.6)
+    while keys.ports.count < 2 && Date() < attach {
+      RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+    }
+    precondition(preferred.choose(keys.ports) == replug)
+    keys.shutdown()
+    input.discover = { throw OpusError("MIDI unavailable") }
+    keys.scan()
+    let deadline = Date().addingTimeInterval(0.25)
+    while keys.scanIssue == nil && Date() < deadline {
+      RunLoop.main.run(until: Date().addingTimeInterval(0.005))
+    }
+    precondition(keys.scanIssue == "MIDI unavailable")
+    keys.shutdown()
+    input.discover = { [replug] }
+    RunLoop.main.run(until: Date().addingTimeInterval(0.45))
+    precondition(keys.ports.isEmpty && keys.scanIssue == nil && !keys.scanning)
+    keys.scan()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+    precondition(keys.ports == [replug] && !keys.scanning)
+    keys.shutdown()
+    print("Delayed USB discovery, scan failure, retry cancellation and recovery validated")
+  }
   static func testMIDIConnections() throws {
     func waitFor(_ condition: () -> Bool) {
       let end = Date().addingTimeInterval(2)
@@ -137,6 +244,15 @@ private final class SyntheticMIDI: MIDIInput3 {
     play(mach_absolute_time(), 9, 15, 72, 90)
     waitFor { !stage.isEmpty }
     precondition(stage == [72])
+    let physical = Port3(id: first.id, name: first.name, hardware: true, uniqueID: 10)
+    let renamed = Port3(id: first.id, name: "Renamed keyboard", hardware: true, uniqueID: 10)
+    input.list.send([physical])
+    waitFor { keys.ports == [physical] }
+    input.list.send([renamed])
+    waitFor { keys.ports == [renamed] }
+    precondition(keys.connected && disconnects == 0)
+    input.list.send([Port3(id: first.id, name: "Other device", hardware: true, uniqueID: 98)])
+    waitFor { !keys.connected }
     keys.shutdown()
     precondition(disconnects == 1 && !keys.connected)
     print("MIDI selection, channel filter, cancellation, panic, unplug, reconnect and Stage isolation validated")
@@ -473,6 +589,8 @@ private final class SyntheticMIDI: MIDIInput3 {
     print("MIDI input, velocity, pedal and final note validated")
     testMIDIPackets()
     testMIDIPedals()
+    testStageMIDIChoice()
+    testMIDIDiscovery()
     try testMIDIConnections()
     try checkDevices(CommandLine.arguments)
     if CommandLine.arguments.contains("--hardware") {

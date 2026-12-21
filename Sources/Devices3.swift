@@ -75,6 +75,17 @@ extension AudioPort3 {
 struct Port3: Identifiable, Equatable {
   let id: UInt32
   let name: String
+  var hardware = false
+  var uniqueID: Int32?
+
+  // Keep every online port selectable. Only use a hardware music input
+  // for hands-free playing. Controllers also publish transport and display ports.
+  var keyboardCandidate: Bool {
+    guard hardware else { return false }
+    let words = name.uppercased().split { !$0.isLetter && !$0.isNumber }
+    return !words.contains { ["MCU", "HUI", "DAW", "DINTHRU", "THRU", "ALV", "IAC", "NETWORK", "SESSION"].contains($0) }
+  }
+
   static func midi() -> [Port3] {
     (0..<MIDIGetNumberOfSources()).compactMap { i in
       let ref = MIDIGetSource(i)
@@ -83,10 +94,68 @@ struct Port3: Identifiable, Equatable {
       if MIDIObjectGetIntegerProperty(ref, kMIDIPropertyOffline, &offline) == noErr, offline != 0 {
         return nil
       }
-      var text: Unmanaged<CFString>?
-      MIDIObjectGetStringProperty(ref, kMIDIPropertyDisplayName, &text)
-      return Port3(id: ref, name: (text?.takeRetainedValue() as String?) ?? "MIDI \(i+1)")
+      func text(_ key: CFString) -> String? {
+        var value: Unmanaged<CFString>?
+        guard MIDIObjectGetStringProperty(ref, key, &value) == noErr,
+          let name = value?.takeRetainedValue() as String?, !name.isEmpty else { return nil }
+        return name
+      }
+      var entity: MIDIEntityRef = 0
+      var device: MIDIDeviceRef = 0
+      let hardware = MIDIEndpointGetEntity(ref, &entity) == noErr && entity != 0
+        && MIDIEntityGetDevice(entity, &device) == noErr && device != 0
+      let name = text(kMIDIPropertyDisplayName) ?? text(kMIDIPropertyName) ?? "MIDI \(i+1)"
+      var uid: MIDIUniqueID = 0
+      let identified = MIDIObjectGetIntegerProperty(ref, kMIDIPropertyUniqueID, &uid) == noErr && uid != 0
+      return Port3(id: ref, name: name, hardware: hardware, uniqueID: identified ? uid : nil)
     }
+  }
+}
+
+// The endpoint reference expires on unplug. Save the last successful input,
+// never a pending connection or an assumption that the keyboard is still online.
+struct StageMIDIChoice3: Codable {
+  private static let key = "bunla.stage.midi.v1"
+  private(set) var preferredName: String?
+  private var preferredHardware: Bool?
+  private var uniqueID: Int32?
+  private(set) var channel = 0
+  var automatic = true
+
+  init() {}
+
+  func preferred(in ports: [Port3]) -> Port3? {
+    let compatible = ports.filter { $0.hardware == preferredHardware }
+    if let uniqueID, let exact = compatible.first(where: { $0.uniqueID == uniqueID }) { return exact }
+    guard let preferredName else { return nil }
+    let matches = compatible.filter { $0.name == preferredName }
+    return matches.count == 1 ? matches[0] : nil
+  }
+
+  func choose(_ ports: [Port3]) -> Port3? {
+    guard automatic else { return nil }
+    if preferredName != nil { return preferred(in: ports) }
+    return ports.first(where: \.keyboardCandidate)
+  }
+
+  mutating func remember(_ port: Port3, channel: Int) {
+    guard (0...16).contains(channel) else { return }
+    preferredName = port.name
+    preferredHardware = port.hardware
+    uniqueID = port.uniqueID
+    self.channel = channel
+    automatic = true
+  }
+
+  func save(to defaults: UserDefaults = .standard) {
+    if let data = try? JSONEncoder().encode(self) { defaults.set(data, forKey: Self.key) }
+  }
+
+  static func load(from defaults: UserDefaults = .standard) -> Self {
+    guard let data = defaults.data(forKey: key),
+      let choice = try? JSONDecoder().decode(Self.self, from: data),
+      (0...16).contains(choice.channel) else { return Self() }
+    return choice
   }
 }
 
@@ -341,6 +410,9 @@ private final class MIDIConnection3 {
 
 final class Keyboard3: ObservableObject {
   @Published var ports = [Port3]()
+  @Published private(set) var scanning = false
+  @Published private(set) var scanIssue: String?
+  var stagePreference: StageMIDIChoice3?
   @Published var connected = false
   @Published private(set) var connecting = false
   @Published var running = false
@@ -390,21 +462,44 @@ final class Keyboard3: ObservableObject {
     }
     refresh()
   }
-  private func refresh() {
+  private func refresh(attempt: Int = 0) {
     let id = UUID()
     scanID = id
+    if ports.isEmpty && !scanning { scanning = true }
     midiSetupQueue.async { [weak self, input] in
       let result = Result { try input.sources() }
       DispatchQueue.main.async { [weak self] in
         guard let self, self.scanID == id else { return }
         do {
           let ports = try result.get()
-          if self.source != 0 && !ports.contains(where: { $0.id == self.source }) {
+          if self.scanIssue != nil { self.scanIssue = nil }
+          let oldUID = self.ports.first { $0.id == self.source }?.uniqueID
+          let current = ports.first { $0.id == self.source }
+          // Renaming a port must not interrupt a take. A new stable ID on
+          // a reused endpoint, however, belongs to a different input.
+          let replaced = oldUID != nil && current?.uniqueID != nil && oldUID != current?.uniqueID
+          if self.source != 0 && (current == nil || replaced) {
             self.disconnect()
             self.label = "MIDI 设备已断开，请重新连接"
           }
           if self.ports != ports { self.ports = ports }
-        } catch { self.label = error.localizedDescription }
+        } catch {
+          self.scanIssue = error.localizedDescription
+        }
+        // On USB attach the first callback can precede endpoint enumeration.
+        // Never spin, keep a failed scan distinct from a successful empty scan,
+        // and invalidate pending retries on a newer scan or a closed session.
+        let delays = [0.35, 0.9, 1.8]
+        let waiting = self.stagePreference.map { $0.automatic && $0.choose(self.ports) == nil }
+          ?? self.ports.isEmpty
+        if attempt < delays.count, self.scanIssue != nil || waiting {
+          DispatchQueue.main.asyncAfter(deadline: .now() + delays[attempt]) { [weak self] in
+            guard let self, self.scanID == id else { return }
+            self.refresh(attempt: attempt + 1)
+          }
+        } else if self.scanning {
+          self.scanning = false
+        }
       }
     }
   }
@@ -503,6 +598,10 @@ final class Keyboard3: ObservableObject {
     changes = nil
     scanID = UUID()
     disconnect()
+    scanning = false
+    scanIssue = nil
+    stagePreference = nil
+    ports = []
   }
   func panic() {
     ignoreBefore = mach_absolute_time()
