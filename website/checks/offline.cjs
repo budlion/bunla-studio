@@ -65,7 +65,7 @@ function fixture() {
   fs.writeFileSync(path.join(studio,"app.js"),'import {startOffline} from "./offline.js";window.rev=1;window.events=[];startOffline(s=>{window.state=s;window.events.push(s)});');
   for (const file of ["rabbit.png", "score.js", "presets.js", "ui.js", "views.js", "pattern.js",
                        "library.js", "engine/engine.js", "engine/core.js", "engine/processor.js",
-                       "engine/export.js", "engine/bank.bin", "engine/LICENSE", "engine/NOTICE.txt",
+                       "engine/export.js", "engine/bank.bin", "engine/instruments.js", "engine/LICENSE", "engine/NOTICE.txt",
                        "engine/FluidR3-License.txt"]) {
     fs.writeFileSync(path.join(studio,file),"fixture");
   }

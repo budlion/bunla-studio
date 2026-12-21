@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { MAX_TRACKS, MAX_NOTES, FIELDS, EVENT } from "./core.js";
 
-const voices = ["piano", "epiano", "guzheng", "guitar", "bass", "strings", "drums"];
+import { VOICES as voices } from "./instruments.js";
 const waveRate = 48000;
 const asset = name => globalThis.BUNLA_ASSETS?.["engine/" + name] ?? new URL("./" + name, import.meta.url);
 

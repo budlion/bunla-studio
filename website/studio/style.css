@@ -305,3 +305,19 @@ dialog pre{padding:14px;color:var(--mint);background:var(--deep);white-space:pre
 .choices a{color:var(--mint);padding:6px 0;text-underline-offset:4px}
 .take-source{display:flex;align-items:center;gap:7px;margin:16px 0}
 .take-source input{accent-color:var(--mint);width:18px;height:18px}
+
+/* The search field stays visible while the families scroll independently. */
+dialog[open]:has(.instrument-list){width:min(795px,94vw);display:flex;flex-direction:column;height:88dvh}
+#find-voice::placeholder{color:var(--dim)}
+#find-voice{min-height:42px;flex:none}
+.instrument-list{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-gutter:stable;padding-right:4px}
+.instrument-list h3{margin:16px 0 7px}
+.family-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(206px,100%),1fr));gap:8px}
+.voice-card{display:flex;align-items:center;border:1px solid #ffffff14;border-radius:12px;background:#ffffff0d}
+.voice-card button{min-width:0;min-height:45px;height:auto}
+.voice-card button:first-child{flex:1;justify-content:flex-start;text-align:left;white-space:normal}
+.voice-card button:first-child svg{color:var(--tone)}
+.voice-card button:last-child{flex:none;color:var(--tone);width:44px}
+.voice-card button:last-child svg{width:16px}
+.voice-card:has(button:last-child:active){background:color-mix(in srgb,var(--tone) 20%,transparent)}
+@media(max-width:540px){dialog[open]:has(.instrument-list){padding:14px}#find-voice{font-size:16px}}

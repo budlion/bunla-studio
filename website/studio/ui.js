@@ -1,4 +1,17 @@
+import {instruments,VOICES} from "./engine/instruments.js";
 const paths={
+  organ:'M4 17V7h4v10m2 0V3h4v14m2 0V7h4v10M2 17h20v4H2z',
+  accordion:'M3 5h4v14H3zM17 5h4v14h-4zM7 7h10M7 17h10M10 6v12m4-12v12M3 9h2m-2 3h2m-2 3h2',
+  harp:'M3 4Q8 8 14 4T21 6Q18 15 9 21H6zM5 20h6M8 6v12m4-13v10m4-11v7',
+  erhu:'M10 20V3h3v2h-3m-3 3h4m-3 3h4M4 14l16 3M7 18l8-1 1 4-8 1z',
+  pipa:'M16 4l3-2 2 2-3 3M15 6c-3 5-8 4-11 9s3 8 7 5 3-7 6-12zM8 16l8-10m-9 9 3 3',
+  flute:'M3 18 18 3l3 3-15 15zM6 15l3 3m1-7 1 1m2-4 1 1m2-4 1 1',
+  reed:'M12 3h3v3l-2 2v8l4 5H7l4-5V7zM9 11h4m-2 3h4',
+  sax:'M7 4q7-4 7 3v9c0 3 4 2 4-1l-2-3 5-1v5a5 5 0 0 1-10 0V7L7 6zM9 10h4m-4 3h4',
+  trumpet:'M2 9h12l7-5v15l-7-6H4M7 6v3m4-3v3M5 9v6c0 4 8 4 8 0v-2',
+  horn:'M5 5h6l4 6a6 6 0 1 1-10 1l5-2q4-1 9-7l3 8-8 2M8 14q4-3 4 1t-4 1z',
+  harmonica:'M2 9l18-4 2 10-18 4zM3 13l18-4M7 12l1 6m3-7 1 6m3-7 1 6',
+  mallet:'M3 10h4v11H3zm7-2h4v11h-4zm7-2h4v11h-4zM3 4l8 2M17 3l-4 3',
   folder:'M3 19V5h7l2 3h9v11z M3 10h18', down:'m6 9 6 6 6-6',left:'m14 5-7 7 7 7',right:'m9 5 7 7-7 7',
   upload:'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',download:'M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4',
   play:'M7 4v16l13-8z',stop:'M5 5h14v14H5z',record:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
@@ -29,7 +42,7 @@ const paths={
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3M12 17h.01'
 };
 export function icon(id,size=19) {
-  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(id==='more'?3.5:1.8)+'" stroke-linejoin="round" stroke-linecap="round" fill="'+(['play','pause','record','stop'].includes(id)?'currentColor':'none')+'"><path d="'+(paths[id]||paths.notes)+'"/></svg>';
+  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(id==='more'?3.5:1.8)+'" stroke-linejoin="round" stroke-linecap="round" fill="'+(['play','pause','record','stop'].includes(id)?'currentColor':'none')+'"><path d="'+(paths[instruments[id]?.[7]||id]||paths.notes)+'"/></svg>';
 }
 export const escape = value => String(value).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 export const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
@@ -45,8 +58,21 @@ export function setLanguage(next){
   try {const u=new URL(location.href);u.searchParams.set('lang',lang);history.replaceState(null,'',u);}catch{}
 }
 export const t=(en,zh)=>lang==='zh'?zh:en;
-export const color={piano:'#ffda7b',guzheng:'#80e4c7',guitar:'#ff9ebe',epiano:'#97ceff',strings:'#c2a6ff',bass:'#81c8ff',drums:'#ffa889'};
-export const label=key=>({piano:t('Piano','钢琴'),epiano:t('Electric piano','电钢琴'),guzheng:t('Guzheng','古筝'),guitar:t('Guitar','吉他'),strings:t('Strings','弦乐'),bass:t('Bass','贝斯'),drums:t('Drums','鼓组')})[key];
+const families={
+  keys:['Keys & accordion','键盘与手风琴','#ffda7b'],
+  chinese:['Chinese instruments','中国乐器','#80e4c7'],
+  guitars:['Guitars & bass','吉他与贝斯','#ff9ebe'],
+  strings:['Strings & harp','弦乐与竖琴','#c2a6ff'],
+  woodwinds:['Winds & harmonica','木管与口琴','#97ceff'],
+  brass:['Brass','铜管','#ffd19b'],
+  percussion:['Percussion','打击乐','#ffa889']
+};
+export const groups=()=>Object.entries(families).map(([key,[en,zh]])=>({
+  label:t(en,zh),keys:VOICES.filter(v=>instruments[v][6]===key)
+}));
+export const color=Object.fromEntries(VOICES.map(v=>[v,families[instruments[v][6]][2]]));
+Object.assign(color,{epiano:'#97ceff',bass:'#81c8ff',erhu:'#faadd3',harp:'#ffda7b'});
+export const label=key=>t(instruments[key][4],instruments[key][5]);
 export const noteName=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-1);
 export function btn(action,id,text='',title=text,cls='',extra=''){
   return '<button type="button" data-act="'+action+'" class="'+cls+'" aria-label="'+escape(title)+'" title="'+escape(title)+'" '+extra+'>'+(id?icon(id):'')+(text?'<span>'+escape(text)+'</span>':'')+'</button>';
