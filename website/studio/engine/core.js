@@ -4,6 +4,8 @@
 export const BLOCK = 2048;
 export const FIELDS = 6;
 export const EVENT = 5;
+export const STRIP = 544;
+export const BUSES = 48;
 export const MAX_TRACKS = 24;
 export const MAX_NOTES = 16384;
 
@@ -16,6 +18,11 @@ export class Core {
     new Uint8Array(memory, dsp.bank_ptr(), bank.byteLength).set(new Uint8Array(bank));
     if (!dsp.init(bank.byteLength, rate)) throw Error("Unsupported bank or audio sample rate");
     this.channels = new Float32Array(memory, dsp.channels_ptr(), MAX_TRACKS * FIELDS);
+    this.monitorChannel = new Float32Array(memory,dsp.channels_ptr()+4*MAX_TRACKS*FIELDS,FIELDS);
+    this.strips = new Float32Array(memory,dsp.strips_ptr(),(MAX_TRACKS+1)*STRIP);
+    this.buses = new Float32Array(memory,dsp.buses_ptr(),BUSES);
+    this.peaks = new Float32Array(memory,dsp.meters_ptr(),MAX_TRACKS+2);
+    this.monitorIndex = -1;
     this.events = new Uint32Array(memory, dsp.events_ptr(), MAX_NOTES * EVENT);
     this.left = new Float32Array(memory, dsp.output_ptr(), BLOCK);
     this.right = new Float32Array(memory, dsp.output_ptr() + 4 * BLOCK, BLOCK);
@@ -32,12 +39,41 @@ export class Core {
       throw Error("Invalid audio sequence");
     }
     this.score = score;
+    this.monitorIndex = -1;
+    this.mix(score,true);
   }
 
-  fader(index, values) {
-    if (!this.dsp.running() || !Number.isInteger(index) || index < 0 ||
-        index * FIELDS >= this.score.channels.length || values.length !== 4) return;
-    this.channels.set(values, index * FIELDS + 1);
+  monitor({index,strip,buses}) {
+    this.dsp.monitor(index<0 ? MAX_TRACKS : index);
+    this.monitorIndex = index;
+    this.strips.set(strip,MAX_TRACKS*STRIP);
+    if (index>=0 || !this.dsp.running()) this.buses.set(buses);
+  }
+
+  mix({channels,strips,buses},initial=false) {
+    const count = channels.length / FIELDS;
+    if (this.dsp.running() && this.score.channels.length !== channels.length) return;
+    this.channels.set(channels);
+    this.buses.set(buses);
+    for (let i=0;i<count;i++) this.strips.set(strips[i],i*STRIP);
+    if (this.monitorIndex>=0 && this.monitorIndex<count) {
+      const i=this.monitorIndex;
+      this.strips.set(strips[i],MAX_TRACKS*STRIP);
+      for (let j=1;j<5;j++) this.monitorChannel[j]=channels[i*FIELDS+j];
+    }
+    this.dsp.mix(+initial);
+  }
+
+  fader(index, values, strip) {
+    if (!Number.isInteger(index) || index<0 || index>=MAX_TRACKS || values.length!==4) return;
+    if (this.dsp.running() && index*FIELDS < this.score.channels.length) {
+      this.channels.set(values,index*FIELDS+1);
+      if (strip) this.strips.set(strip,index*STRIP);
+    }
+    if (this.monitorIndex===index) {
+      this.monitorChannel.set(values,1);
+      if (strip) this.strips.set(strip,MAX_TRACKS*STRIP);
+    }
     this.dsp.mix(0);
   }
 
@@ -54,11 +90,7 @@ export class Core {
     }
     for (let i = 0; same && i < events.length; i++) same = events[i] === this.events[i];
     if (same) {
-      this.channels.set(channels);
-      this.dsp.mix(0);
-      for (let i = 0; i < channels.length; i += FIELDS) {
-        if (!prev.channels[i + 5] && channels[i + 5]) this.dsp.restore(i / FIELDS);
-      }
+      this.mix(score);
       this.score = score;
     } else if (this.dsp.frame() < prev.length) {
       this.play(score, this.dsp.frame() / prev.period, repeat);

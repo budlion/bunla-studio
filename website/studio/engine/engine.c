@@ -12,9 +12,8 @@ typedef signed short pcm16;
 #define VOICES 80
 #define NOTES 16384
 #define TAPS 8
-#define DELAY 12288
 
-enum { DRUMS = 6, INSTRUMENTS = 40 };
+enum { GUITAR = 3, DRUMS = 6, NYLON = 27, INSTRUMENTS = 40 };
 
 static inline float min(float a, float b) { return a < b ? a : b; }
 static inline int clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -63,8 +62,6 @@ static void unpack(const u8 *in, pcm16 *out, u32 count) {
 static u32 rate;
 static float smoothing;
 static u32 delaySize[TAPS];
-static float room[TAPS][DELAY], damp[TAPS];
-static u32 cursor[TAPS];
 
 API int init(u32 length, u32 hz) {
     if (hz < 8000 || hz > 192000 || bank.magic != 0x324e5542 ||
@@ -100,17 +97,15 @@ API int init(u32 length, u32 hz) {
 
 typedef struct { u32 start, end, lane, pitch, velocity; } Event;
 typedef struct { float instrument, volume, pan, wet, drive, audible; } Channel;
-typedef struct { float left, right, wet, drive; } Level;
+typedef struct { float left, right, wet, drive, gain; } Level;
 typedef struct {
     const Zone *zone;
     double phase, step;
     float gain, decay, lowpass, filter, attack, release;
     u32 lane, age, sustain, key;
-    // Preview notes have their own gain so touching a muted track still works.
-    Level preview;
 } Voice;
-static Channel channels[TRACKS];
-static Level levels[TRACKS], targets[TRACKS];
+static Channel channels[TRACKS+1];
+static Level levels[TRACKS+1], targets[TRACKS+1];
 static Event events[NOTES];
 static Voice active[VOICES];
 static u32 count, lanes, voices, nextEvent, position, length, tail, silentFrames;
@@ -119,6 +114,8 @@ static float output[2][BLOCK];
 static double framesPerBeat;
 static u32 tick;
 static float clockPhase, clockHz, clockVolume;
+
+#include "effects.h"
 
 API void *events_ptr(void) { return events; }
 API void *channels_ptr(void) { return channels; }
@@ -135,14 +132,42 @@ API void metronome(int enabled) {
 API void loop(int enabled) { looping = enabled; }
 
 static Level level(float volume, float pan, float wet, float drive) {
-    return (Level){volume * __builtin_sqrtf(1 - pan), volume * __builtin_sqrtf(1 + pan), wet, drive};
+    return (Level){volume * __builtin_sqrtf(1 - pan), volume * __builtin_sqrtf(1 + pan), wet, drive, volume};
 }
+API void restore(u32 lane);
 API void mix(int immediate) {
-    for (u32 i = 0; i < lanes; ++i) {
+    tail = clamp((int)buses.tail,rate*3/2,rate*9);
+    u32 previous = sources;
+    sources = 0;
+    for (u32 j=0;j<lanes+monitoring;j++) {
+        u32 i = j<lanes ? j : MONITOR;
         Channel *c = &channels[i];
-        targets[i] = level(c->volume * c->audible, c->pan, c->wet, c->drive);
+        targets[i] = level(c->volume*c->audible,c->pan,c->wet,c->drive);
         if (immediate) levels[i] = targets[i];
+        configureStrip(i,immediate);
+        const Strip *f = strip+i;
+        if (f->ducking && f->sidechain) sources |= 1u<<((u32)f->sidechain-1);
+        if (i<lanes && c->audible) sources |= 1u<<i;
     }
+    // An unmuted part or a newly selected muted sidechain source may
+    // already be sustaining a note. Recover it at the current sample.
+    u32 newlyActive = sources & ~previous;
+    if (!immediate && newlyActive) {
+        for (u32 i=0;i<lanes;i++) if (newlyActive & (1u<<i)) restore(i);
+    }
+    if (!buses.eq.enabled) __builtin_memset(masterEq,0,sizeof(masterEq));
+    if (!buses.enabled) { envelope = 0; reduction = 1; }
+}
+
+static void preview(u32 instrument, float volume, float pan, float wet, float drive) {
+    if (monitoring && channels[MONITOR].instrument != instrument) clearMonitor();
+    channels[MONITOR] = (Channel){instrument,volume,pan,wet,drive,1};
+    if (!monitoring) {
+        monitoring = 1;
+        levels[MONITOR] = level(volume,pan,wet,drive);
+        configureStrip(MONITOR,1);
+    }
+    mix(0);
 }
 
 static inline double wrap(const Zone *z, double p) {
@@ -154,8 +179,12 @@ static inline double wrap(const Zone *z, double p) {
 }
 
 static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
-                  u32 age, u32 sustain, Level preview, u32 key) {
+                  u32 age, u32 sustain, u32 key) {
     if (instrument >= INSTRUMENTS || pitch >= 128 || !velocity) return;
+    // Electric and nylon are recorded programs. The stage models palm
+    // muting with a damped envelope and steel with a brighter acoustic.
+    u32 source = instrument == GUITAR ? (u32)strip[lane].source : 0;
+    if (source==2 || source==3) instrument = NYLON;
     const Zone *z = &bank.zones[instrument * 128 + pitch];
     const Patch *patch = &bank.patches[instrument];
     const double step = z->speed * 44100.0 / rate;
@@ -166,8 +195,8 @@ static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
 
     // Propagate gain and sample position when seeking into a held note.
     const float vel = velocity / 100.f;
-    const float invTime = 1.f / (patch->decay * rate);
-    const float freq = patch->cutoff * (.42f + .62f * vel);
+    const float invTime = 1.f / ((source==1 ? .18f : patch->decay) * rate);
+    const float freq = (source==1 ? 1250 : source==2 ? 10500 : patch->cutoff) * (.42f + .62f * vel);
     const float brightness = min(.97f, (6.28318f * freq) / (rate + 3.14f * freq));
     const float gain = patch->gain * z->gain * vel * (.72f + .28f * vel) / 32768;
     u32 index = voices;
@@ -186,14 +215,15 @@ static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
         .gain = gain / (1.f + age * invTime), .decay = 1.f - invTime,
         .filter = brightness, .attack = 1.f / (patch->attack * rate),
         .release = 1.f / (patch->release * rate),
-        .sustain = sustain, .lane = lane, .age = age, .preview = preview,
+        .sustain = sustain, .lane = lane, .age = age,
         .key = instrument == DRUMS ? 0 : key
     };
 }
 
 API void audition(u32 instrument, u32 pitch, u32 velocity,
                   float volume, float pan, float wet, float drive) {
-    start(instrument, pitch, velocity, TRACKS, 0, rate * .56f, level(volume, pan, wet, drive), 0);
+    preview(instrument,volume,pan,wet,drive);
+    start(instrument, pitch, velocity, MONITOR, 0, rate * .56f, 0);
     silentFrames = 0;
 }
 
@@ -201,7 +231,8 @@ API void audition(u32 instrument, u32 pitch, u32 velocity,
 // A one-minute cap bounds missed releases even if an input device disappears.
 API void key_down(u32 key, u32 instrument, u32 pitch, u32 velocity,
                   float volume, float pan, float wet, float drive) {
-    start(instrument, pitch, velocity, TRACKS, 0, rate * 60, level(volume, pan, wet, drive), key);
+    preview(instrument,volume,pan,wet,drive);
+    start(instrument, pitch, velocity, MONITOR, 0, rate * 60, key);
     silentFrames = 0;
 }
 
@@ -219,12 +250,12 @@ API void key_up(u32 key) {
 static void trigger(const Event *e) {
     if (e->lane >= lanes || e->end <= position) return;
     const Channel *ch = channels + e->lane;
-    if (ch->audible) start((u32)ch->instrument, e->pitch, e->velocity, e->lane,
-        position - e->start, e->end - e->start, (Level){0}, 0);
+    if (sources & (1u<<e->lane)) start((u32)ch->instrument, e->pitch, e->velocity, e->lane,
+        position - e->start, e->end - e->start, 0);
 }
 
-// Muted events do not use the voice pool. On unmute recover held notes
-// without resetting the room or changing the timing of the other channels.
+// Muted tracks used as sidechain sources still feed their pre-fader detector.
+// Recover held notes without resetting the room or changing other channels.
 API void restore(u32 lane) {
     if (lane >= lanes || position >= length) return;
     for (u32 i = 0; i < voices;) {
@@ -246,12 +277,8 @@ API void stop(void) {
     lanes = 0;
     position = 0;
     clockVolume = 0;
-    silentFrames = rate * 2;
-    for (u32 i = 0; i < TAPS; ++i) {
-        cursor[i] = 0;
-        damp[i] = 0;
-        for (u32 j = 0; j < delaySize[i]; ++j) room[i][j] = 0;
-    }
+    silentFrames = rate * 10;
+    resetMixer();
 }
 API int play(u32 tracks, u32 notes, u32 offset, u32 frames, double beat, int repeat) {
     if (!rate || tracks > TRACKS || notes > NOTES || !frames || offset >= frames || beat < 1) return 0;
@@ -284,30 +311,6 @@ static inline float limit(float x) {
     return x < 0 ? -y : y;
 }
 
-static inline void add(float x, Level v, float *l, float *r, float *send) {
-    float sample = overdrive(x, v.drive);
-    *l += sample * v.left;
-    *r += sample * v.right;
-    *send += sample * (v.left + v.right) * (.5f * v.wet);
-}
-
-// Damped eight-line feedback delay network. The reflection across the mean
-// preserves energy before damping. Output taps decorrelate the two sides.
-static inline void ambience(float send, float *l, float *r) {
-    float sum = 0;
-    for (u32 i = 0; i < TAPS; ++i) {
-        float x = room[i][cursor[i]];
-        damp[i] += .61f * (x - damp[i]);
-        sum += damp[i];
-    }
-    for (u32 i = 0; i < TAPS; ++i) {
-        room[i][cursor[i]] = send + .777f * (.25f * sum - damp[i]);
-        if (++cursor[i] == delaySize[i]) cursor[i] = 0;
-    }
-    *l += .174f * (damp[0] + damp[2] - damp[4] - damp[6]);
-    *r += .174f * (damp[1] + damp[3] - damp[5] - damp[7]);
-}
-
 static inline float nextClick(void) {
     if (position >= (u32)(tick * framesPerBeat + .5)) {
         int first = (tick & 3) == 0;
@@ -326,9 +329,10 @@ static inline float nextClick(void) {
 
 API int render(u32 frames) {
     if (frames > BLOCK) return 0;
-    if (!playing && !voices && silentFrames > rate * 3 / 2) return 0;
+    if (!playing && !voices && silentFrames > tail) return 0;
     for (u32 k = 0; k < frames; ++k) {
-        float mono[TRACKS], l = 0, r = 0, send = 0;
+        float mono[STRIPS], l = 0, r = 0, send = 0, sendB = 0;
+        mono[MONITOR] = 0;
         for (u32 i = 0; i < lanes; ++i) mono[i] = 0;
         if (playing && position < length) {
             due();
@@ -349,24 +353,48 @@ API int render(u32 frames) {
             float x = a + (b - a) * (float)(v->phase - j);
             v->lowpass += (x - v->lowpass) * v->filter;
             x = v->lowpass * v->gain * envelope * envelope * min(1, v->age * v->attack);
-            if (v->lane == TRACKS) add(x, v->preview, &l, &r, &send);
-            else mono[v->lane] += x;
+            mono[v->lane] += x;
             v->phase += v->step;
             ++v->age;
             v->gain *= v->decay;
             ++i;
         }
-        for (u32 i = 0; i < lanes; ++i) {
+        // Pre-fader effects on ALL channels first, so sidechain routing is
+        // independent of track order and can safely use reciprocal detector keys.
+        for (u32 j=0;j<lanes+monitoring;j++) {
+            u32 i = j<lanes ? j : MONITOR;
+            if (strip[i].count || strip[i].eq.enabled) mono[i] = processStrip(mono[i],i);
+        }
+        for (u32 j=0;j<lanes+monitoring;j++) {
+            u32 i = j<lanes ? j : MONITOR;
             Level *p = levels + i, *q = targets + i;
             p->left += smoothing * (q->left - p->left);
             p->right += smoothing * (q->right - p->right);
             p->wet += smoothing * (q->wet - p->wet);
             p->drive += smoothing * (q->drive - p->drive);
-            if (mono[i]) add(mono[i], *p, &l, &r, &send);
+            p->gain += smoothing*(q->gain-p->gain);
+            path[i].sendB += smoothing*(strip[i].sendB-path[i].sendB);
+            float dry = duck(mono[i],i,mono);
+            if (!dry) continue;
+            float sample = overdrive(dry,p->drive);
+            float left = sample*p->left, right = sample*p->right;
+            l += left; r += right;
+            float center = sample*(p->left+p->right);
+            // The original send was derived from panned L+R. Native halls
+            // take a post-fader mono send, independent of the pan control.
+            send += buses.hall[0].custom ? sample*p->gain*p->wet : center*(.5f*p->wet);
+            sendB += sample*p->gain*path[i].sendB;
+            u32 lane = i==MONITOR ? monitorIndex : i;
+            if (lane<TRACKS) peaks[lane] = peak(peaks[lane],peak(left,right));
         }
-        ambience(send, &l, &r);
-        output[0][k] = limit(l);
-        output[1][k] = limit(r);
+        ambience(0,send,&l,&r);
+        ambience(1,sendB,&l,&r);
+        if (buses.enabled) master(&l,&r);
+        else { l = limit(l); r = limit(r); }
+        peaks[TRACKS] = peak(l,peaks[TRACKS]);
+        peaks[TRACKS+1] = peak(r,peaks[TRACKS+1]);
+        output[0][k] = l;
+        output[1][k] = r;
         if (playing) {
             if (++position >= length) {
                 if (looping) {
