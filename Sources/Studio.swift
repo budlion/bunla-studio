@@ -212,6 +212,7 @@ final class Studio: ObservableObject {
   }
   private typealias StageHistory = CommandHistory3<StageStep, StudioAction3>
   let historyFeedback = HistoryFeedback3()
+  let playbackFeedback = PlaybackFeedback3()
   private var history = StageHistory { $0.revision == $1.revision }
   #if BANDROOM_TESTING
     var undoStack: [StageStep] { history.undoStates }
@@ -576,7 +577,7 @@ final class Studio: ObservableObject {
     bar = clip(from, 0, song.bars - 1)
     start(false, audition: true)
   }
-  func start(_ record: Bool = false, audition: Bool = false) {
+  func start(_ record: Bool = false, audition: Bool = false, looping: Bool = false) {
     guard practice == nil else { return }
     stop()
     previewHall = audition
@@ -605,6 +606,7 @@ final class Studio: ObservableObject {
       takeGeneration = UUID()
       lastTake = nil
     }
+    if !record && !audition && !looping { playbackFeedback.prepare() }
     rec = record
     running = true
     let delay = record ? (recordMic ? 0.32 : song.step * 16 + 0.08) : 0.045
@@ -663,7 +665,7 @@ final class Studio: ObservableObject {
     if x >= Double(limit) {
       if song.loop && !rec && !previewHall {
         bar = song.lo
-        start()
+        start(looping: true)
       } else {
         stop()
         bar = song.loop ? song.lo : 0
@@ -672,6 +674,7 @@ final class Studio: ObservableObject {
       return
     }
     if silent && !rec && !audio.silent { silent = false }
+    if !silent && x >= Double(queueStart * 16) { playbackFeedback.confirm() }
     if abs(x - pos) > 0.18 || pos < 0 { pos = x }
     if x >= 0 && follow && bar != Int(x) / 16 { bar = Int(x) / 16 }
     while beat < limit && origin + sampleFrame(Double(beat) * song.step) <= now + 5072 {
@@ -742,6 +745,7 @@ final class Studio: ObservableObject {
     audio.mix.clear()
     stageStrings.reset()
     previewHall = false
+    playbackFeedback.cancel()
     audio.mix.setRoom(song)
     audio.mix.setGuitar(song)
     preview?.stop()

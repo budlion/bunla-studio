@@ -66,6 +66,85 @@ private struct Discrete3<Key: Equatable>: ViewModifier {
   }
 }
 
+/// Arm only a new Play request. Output confirmation can arrive on every
+/// clock update, but only the first one invalidates the decoration.
+@Observable final class PlaybackFeedback3 {
+  @ObservationIgnored private var pending = false
+  private(set) var starts = 0
+
+  func prepare() { pending = true }
+  func cancel() { pending = false }
+  func confirm() {
+    guard pending else { return }
+    pending = false
+    starts &+= 1
+  }
+}
+
+private struct PlaybackNote3: View {
+  let feedback: PlaybackFeedback3
+  let playing, compact: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  @State private var launch = 0
+
+  // Shared 26-point artwork with the website. The dark rim keeps the
+  // eighth note legible against the light, dark and candy skins.
+  private var artwork: some View {
+    Canvas { context, size in
+      context.scaleBy(x: size.width / 26, y: size.height / 26)
+      let note = Path { p in
+        p.move(to: CGPoint(x: 11.3, y: 16.7))
+        p.addLine(to: CGPoint(x: 11.3, y: 4.3))
+        p.addCurve(to: CGPoint(x: 13.93, y: 2.57), control1: CGPoint(x: 11.3, y: 2.9),
+          control2: CGPoint(x: 12.65, y: 1.95))
+        p.addCurve(to: CGPoint(x: 19.39, y: 8.95), control1: CGPoint(x: 15.98, y: 3.84),
+          control2: CGPoint(x: 18.83, y: 5.62))
+        p.addCurve(to: CGPoint(x: 17.59, y: 10.3), control1: CGPoint(x: 19.61, y: 10.39),
+          control2: CGPoint(x: 18.51, y: 11.06))
+        p.addLine(to: CGPoint(x: 14.6, y: 8))
+        p.addLine(to: CGPoint(x: 14.6, y: 18.4))
+        p.addCurve(to: CGPoint(x: 4.87, y: 21.86), control1: CGPoint(x: 14.6, y: 22.68),
+          control2: CGPoint(x: 6.86, y: 25.05))
+        p.addCurve(to: CGPoint(x: 11.3, y: 16.7), control1: CGPoint(x: 2.88, y: 18.61),
+          control2: CGPoint(x: 7.02, y: 15.43))
+        p.closeSubpath()
+      }
+      let glint = Path { p in
+        p.move(to: CGPoint(x: 4, y: 4))
+        p.addQuadCurve(to: CGPoint(x: 7.35, y: 7.5), control: CGPoint(x: 4.2, y: 7.35))
+        p.addQuadCurve(to: CGPoint(x: 4, y: 11), control: CGPoint(x: 4.2, y: 7.8))
+        p.addQuadCurve(to: CGPoint(x: 0.5, y: 7.5), control: CGPoint(x: 3.73, y: 7.9))
+        p.addQuadCurve(to: CGPoint(x: 4, y: 4), control: CGPoint(x: 3.7, y: 7.1))
+      }
+      context.fill(glint, with: .color(rgb(0xffadc4)))
+      context.stroke(note, with: .color(rgb(0x2c254c)), style: StrokeStyle(lineWidth: 2.9, lineJoin: .round))
+      context.fill(note, with: .color(rgb(0xffda78)))
+    }.frame(width: 18, height: 18)
+  }
+
+  var body: some View {
+    let height: CGFloat = compact ? 8 : 15
+    ZStack {
+      if playing && !reduced {
+        artwork.keyframeAnimator(initialValue: CGFloat.zero, trigger: launch) { face, t in
+          let rise = t * (2 - t)
+          let opacity = min(1, t * 4, (1 - t) * 2.5)
+          face.opacity(opacity).scaleEffect(0.58 + 0.44 * opacity)
+            .rotationEffect(.degrees(2 + 22 * t))
+            .offset(x: 1 + 7 * rise, y: -height * rise)
+        } keyframes: { _ in
+          MoveKeyframe(CGFloat.zero)
+          LinearKeyframe(CGFloat(1), duration: 0.48)
+        }.transition(.identity)
+      }
+    }
+    .onChange(of: feedback.starts) { _, value in
+      if playing && !reduced { launch = value }
+    }
+    .allowsHitTesting(false).accessibilityHidden(true)
+  }
+}
+
 private struct HistoryArrow3: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduced
   let step: Int
@@ -148,6 +227,12 @@ struct StudioLayers3<Key: Equatable, Content: View>: View {
 extension View {
   func reveal3(x: CGFloat = 0, y: CGFloat = 6) -> some View {
     modifier(Reveal3(x: x, y: y))
+  }
+
+  func playbackNote3(_ feedback: PlaybackFeedback3, playing: Bool, compact: Bool = false) -> some View {
+    overlay(alignment: .topTrailing) {
+      PlaybackNote3(feedback: feedback, playing: playing, compact: compact)
+    }
   }
 
   func historyArrow3(_ step: Int) -> some View {

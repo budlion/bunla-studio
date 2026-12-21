@@ -36,6 +36,25 @@ The graph uses elapsed monotonic time. A late redraw skips to the current fracti
 
 Avoid implicit animation on an entire project or a changing playback time. A keyed visual effect must leave the underlying controls mounted. Never gate note-on, note-off, recording, preview approval or project edits on a visual completion callback.
 
+## A note at the start of playback
+
+On the home page, the three keys in the navigation bar move first. One gold note rises at 680 ms. The larger **Open Web Studio** button answers at 1,660 ms, after the first note has faded. Both cues finish within 2.6 seconds. The links keep their original hit areas and focus indicators.
+
+In the editor, the note lasts 480 ms. It confirms a requested start, so rendering progress, metronome ticks, playhead movement and loop boundaries must not trigger it. The browser listens for the first worklet position. The native arrangement uses its first player position. The native performance desk waits for the start of the queued passage. Keep this transient feedback out of undo history, project storage, accessibility labels and exported audio. Reduce Motion suppresses it at both entry and playback.
+
+## Verification · 21 December 2026
+
+Baseline `012a682` with the saved-project launcher fix. The implementation commits are `04f8a6d` (site), `3bf02ec` (Web Studio) and `1014f08` (native). Tested on Apple silicon with Chrome 159 and SwiftUI. See the pull request checks for the final revision and package verification.
+
+| Case | Reproduce | Observed |
+| --- | --- | --- |
+| Entry | From `website/`, run `DESIGN_ONLY=1 node checks/site.cjs` after building the site. Check English and Chinese with and without Reduce Motion. | The desktop and mobile buttons occupy identical rectangles. In a separate frame inspection, the notes never overlapped in 96 frames at each of 1280 and 390 px. |
+| Web | Run `node checks/studio.cjs`. Set `QA_DIR` to an existing directory for two stills. | With networking off, Play and Space each produced one note. Clock updates, seek, Stop and Reduce Motion produced no new note. The standalone HTML passed the same test. |
+| Desktop | Run `bash Tests/editor.sh`. Set `BUNLA_TRANSPORT_SNAPSHOTS` to an existing directory for the rise and rest states. | Six widths from 420 through 2500 points, zero shift. Cancellation and repeated callbacks leave the start count unchanged. |
+| Scope | Apple build verification includes a simulator target. | Test-host screenshots exercise synthetic playback state. A simulator build does not establish frame pacing on physical iPhones or iPads. |
+
+If the decoration causes a regression, revert the relevant presentation changes and regenerate the Web Studio worker when changing browser runtime files. The project format and the audio renderer do not depend on the artwork.
+
 ## Transport stability
 
 The Studio clock reserves separate space for the bar, clock and time signature. The compact clock shares the same fixed time slot. The render percentage temporarily replaces elapsed time while the playback button keeps its normal size. The Stage count-in and beat position also share one slot. These numbers follow the audio or rendering clock directly, without scrolling digits or fading the header.

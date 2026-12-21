@@ -1,5 +1,64 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
+
+// Computed animation declarations survive the last frame. Compare the two
+// motion preferences without racing a short animation or waiting for playback.
+async function studioMotion(page,lang,width){
+  const targets=[
+    [".studio-badge","::after","studio-note",680,940],
+    [".web-link","::after","studio-note",1660,940],
+    ...[260,420,580].map((delay,i)=>[".studio-badge rect:nth-child("+(i+2)+")",null,"studio-key",delay,430]),
+    [".web-link .icon",null,"studio-chord",1490,620]
+  ];
+  let activeLayout;
+  await page.mouse.move(0,0);
+  for(const reducedMotion of ["no-preference","reduce"]){
+    await page.emulateMedia({reducedMotion});
+    const {styles,layout}=await page.evaluate(targets=>{
+      const styles=targets.map(([selector,pseudo])=>{
+        const element=document.querySelector(selector);
+        const css=getComputedStyle(element,pseudo);
+        return {name:css.animationName,count:css.animationIterationCount,transition:css.transitionProperty,
+          delay:Math.round(parseFloat(css.animationDelay)*1000),duration:Math.round(parseFloat(css.animationDuration)*1000),
+          content:css.content,position:css.position,pointer:css.pointerEvents,image:css.backgroundImage,
+          visible:(element.closest("svg")||element).getBoundingClientRect().width>0};
+      });
+      const layout=[".studio-badge",".studio-badge span",".web-link",".web-link span",".hero-actions .mac-action"].map(selector=>{
+        const {x,y,width,height}=document.querySelector(selector).getBoundingClientRect();
+        return [x,y,width,height];
+      });
+      return {styles,layout};
+    },targets);
+    const reduced=reducedMotion==="reduce";
+    for(const [i,[selector,pseudo,name,delay,duration]] of targets.entries()){
+      const label=[lang,width,selector+(pseudo||""),reducedMotion].join(" ");
+      const style=styles[i];
+      if(!pseudo)assert.equal(style.visible,width>355,label);
+      if(reduced){
+        assert.equal(style.name,"none",label);
+        assert.equal(style.transition,"none",label);
+        if(pseudo)assert.equal(style.content,"none",label);
+        continue;
+      }
+      if(!pseudo&&!style.visible)continue;
+      assert.equal(style.name,name,label);
+      assert.equal(style.count,"1",label);
+      assert.deepEqual([style.delay,style.duration],[delay,duration],label);
+      if(pseudo){
+        assert.equal(style.content,'""',label);
+        assert.equal(style.position,"absolute",label);
+        assert.equal(style.pointer,"none",label);
+        assert.match(style.image,/\/assets\/bunla-note\.svg"/,label);
+      }
+    }
+    if(reduced)assert.deepEqual(layout,activeLayout,lang+" "+width+" stable Studio links");
+    else {
+      activeLayout=layout;
+      assert.ok(styles[0].delay+styles[0].duration<=styles[1].delay,lang+" "+width+" overlapping Studio notes");
+    }
+  }
+}
+
 module.exports=async function(browser,base,output){
   let issues=[];
   for(const lang of ["zh","en"]){
@@ -15,6 +74,7 @@ module.exports=async function(browser,base,output){
       await page.setViewportSize({width,height});
       await page.evaluate(()=>{document.activeElement.blur();window.scrollTo(0,0)});
       await page.waitForFunction(()=>document.querySelector("#record img").naturalWidth>0);
+      if([1440,390,320].includes(width))await studioMotion(page,lang,width);
       const warnings=await page.evaluate(lang=>{
         const bad=[], rect=s=>document.querySelector(s).getBoundingClientRect();
         if (document.documentElement.scrollWidth>innerWidth+1) bad.push("overflow");
@@ -105,6 +165,6 @@ module.exports=async function(browser,base,output){
     await page.locator(".web-invite img").evaluate(img=>img.decode());
     await page.close();
   }
-  console.log("28 layout and project-help checks, direct downloads, font, gallery, keyboard navigation, focus, reduced motion");
+  console.log("28 layout and project-help checks, direct downloads, font, gallery, keyboard navigation, focus, staggered Studio notes, reduced motion");
   assert.deepEqual(issues,[]);
 }

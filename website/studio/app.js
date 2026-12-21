@@ -26,7 +26,7 @@ let timer,saveNo=0,turn=0,activeKeys=new Map(),recorded=[],preview=false,exporti
 let checkUpdates=()=>{},releaseInfo={},interacted=false;
 let rollDrag=null, audioProblem=false, lastPosition=0;
 let surface=null, surfaceKey='', highlights=new Set();
-const desk=mixDesk({audio,state,history,change,step,seek,select:selected,render,release:releaseLive,stop,play:()=>state.playing?stop():start(),failure,analyze});
+const desk=mixDesk({audio,state,history,change,step,seek,select:selected,render,release:releaseLive,stop,play:togglePlayback,failure,analyze});
 const midi=midiInput({
   down:(id,pitch,velocity)=>keyDown(id,pitch,1,velocity),up:keyUp,
   drums:()=>tr().voice==='drums',
@@ -125,7 +125,11 @@ function drawStatus(){
     $$('[data-act="'+a+'"]').forEach(b=>b.setAttribute('aria-pressed',String(on)));
   }
   const play=$('[data-act="play"]');
-  play.innerHTML=icon(state.playing?'stop':'play',22);
+  const symbol=state.playing?'stop':'play';
+  if(play.dataset.symbol!==symbol){
+    play.dataset.symbol=symbol;
+    play.innerHTML=icon(symbol,22);
+  }
   play.title=(state.playing?t('Stop','停止'):t('Play','播放'))+' · Space';play.setAttribute('aria-label',play.title);
   $('body').classList.toggle('playing',state.playing);
   $('body').classList.toggle('recording',state.recording);
@@ -307,7 +311,20 @@ function stop(natural=false){
   drawStatus();updateClock();
   if(natural&&!back){renderTracks(true);if(state.tab==='notes')renderEditor(true);}
 }
-async function start(record=false,small=null,barStart=null){
+function togglePlayback(){
+  return state.playing?stop():start({cue:true});
+}
+function playCue(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const play=$('[data-act="play"]');
+  play.insertAdjacentHTML('beforeend',`<svg class="play-cue" focusable="false" viewBox="0 0 26 26" aria-hidden="true">
+  <path d="M11.3 16.7V4.3c0-1.4 1.35-2.35 2.63-1.73 2.05 1.27 4.9 3.05 5.46 6.38.22 1.44-.88 2.11-1.8 1.35L14.6 8v10.4c0 4.28-7.74 6.65-9.73 3.46-1.99-3.25 2.15-6.43 6.43-5.16Z" transform="rotate(12 13 13)" fill="#ffda78" stroke="#2c254c" stroke-width="2.9" stroke-linejoin="round" paint-order="stroke fill"/>
+  <path fill="#ffadc4" d="M4 4Q4.2 7.35 7.35 7.5Q4.2 7.8 4 11 3.73 7.9.5 7.5Q3.7 7.1 4 4Z"/>
+ </svg>`);
+  const note=play.lastElementChild;
+  note.onanimationend=note.onanimationcancel=()=>note.remove();
+}
+async function start({record=false,small=null,barStart=null,cue=false}={}){
   if(state.playing)stop();
   if(audioProblem)prepareAudio();
   if(record){
@@ -327,6 +344,9 @@ async function start(record=false,small=null,barStart=null){
   try{
     await audio.play(project,point,state.loop&&!record&&!small,beat=>{
       if(turn!==token)return;
+      // The worklet has rendered the first block. A seek, audition or
+      // recording shares this clock but never requests a play cue.
+      if(cue){cue=false;playCue();}
       state.beat=clamp(beat,0,state.score.bars*4);
       if(record&&state.beat>=project.bars*4){stop(true);return;}
       updateClock();
@@ -633,7 +653,7 @@ function previewTrack(track,barStart=null){
   // pedal routing and automation, even if the previous scene is bars away.
   const notes=barStart==null?track.notes:track.notes.filter(n=>n.start>=barStart&&n.start<barStart+4);
   const isolated={...track,mute:false,solo:false,sidechain:undefined,notes};
-  return start(false,{...state.score,tracks:[isolated]},barStart);
+  return start({small:{...state.score,tracks:[isolated]},barStart});
 }
 function barNotes(){
   const head=state.bar*4;
@@ -736,8 +756,8 @@ async function action(act){
       '<pre>'+esc(PATTERNS.melody+'\n'+PATTERNS.drums)+'</pre>'+para(t('Preview uses the current track sound or drums. Apply replaces its notes. To open a multi-part score, use Project → Open file. Only the supported pattern subset runs.','试听使用当前音色或鼓组。替换会改写本轨音符。多声部请使用工程 → 打开文件。仅支持部分语法。')));break;
     case 'undo':case 'redo':step(id==='redo');break;
     case 'rewind':seek(0);break;
-    case 'play':return state.playing?stop():start();
-    case 'record':return state.recording?stop():start(true);
+    case 'play':return togglePlayback();
+    case 'record':return state.recording?stop():start({record:true});
     case 'loop':state.loop=!state.loop;audio.loop(state.loop&&!preview&&!state.recording);drawStatus();break;
     case 'metro':state.metro=!state.metro;audio.metronome(state.metro&&!preview);drawStatus();break;
     case 'slower':case 'faster':if(!state.recording)edit((_,s)=>setTempo(s,s.bpm+(id==='slower'?-1:1)));break;

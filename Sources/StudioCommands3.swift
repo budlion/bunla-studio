@@ -270,7 +270,8 @@ private struct PlaybackReadout3: View {
       .measureTransport3("rewind").accessibilityLabel(english ? "Rewind" : "回到开头")
     pad("", active ? "stop.fill" : "play.fill", true, 34) {
       if d.playing || d.progress != nil { d.stop() } else { d.bounce("play") }
-    }.measureTransport3("play").keyboardShortcut(.space, modifiers: [])
+    }.playbackNote3(d.playbackFeedback, playing: d.playing)
+      .measureTransport3("play").keyboardShortcut(.space, modifiers: [])
       .accessibilityLabel(active ? (english ? "Stop" : "停止") : (english ? "Play" : "播放"))
       .accessibilityValue(progress ?? "")
   }

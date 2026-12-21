@@ -448,7 +448,7 @@ On Mac, **Learning center**, **Loop**, **Project versions** and the **JavaScript
 
 ### Reduce motion
 
-For immediate transitions, enable **Reduce Motion** in Accessibility settings on Mac or iPad. Pressed buttons still change brightness. [Interaction checks](Interaction-Motion.md) cover both settings.
+The home page highlights **Web Studio**, then **Open Web Studio**, once. In the editor, a gold note rises from Play when playback starts. It stays out of the way during loops. Turn on **Reduce Motion** in Accessibility settings to hide both cues. Pressed buttons still change brightness. [Interaction checks](Interaction-Motion.md) cover both settings.
 
 ## Troubleshooting
 

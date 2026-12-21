@@ -789,7 +789,7 @@ struct Rack: View {
         }.rack(classical)
       } else {
         VStack(alignment: .leading, spacing: 4) {
-          transport.strip()
+          transportStrip
           tempo.strip()
         }.rack(classical)
       }
@@ -825,7 +825,7 @@ struct Rack: View {
           SkinChooser(skin: $skin, english: s.enMode, compact: true)
         }
         picker
-        if !compact { transport.strip() }
+        if !compact { transportStrip }
       } else {
         ForEach(0..<3, id: \.self) { i in
           pad(
@@ -931,7 +931,7 @@ struct Rack: View {
         stageControls(rows, compact)
       }
       if s.practice == nil && s.full && compact && !singleBar && !focusedKeys {
-        transport.strip()
+        transportStrip
       }
       if board && !popover {
         Pedalboard(s: s).frame(height: 182).reveal3(y: -8)
@@ -1309,6 +1309,15 @@ struct Rack: View {
     s.select(s.track, s.song.loop ? s.song.lo : 0)
   }
   var transport: some View { playback(short: false) }
+  // Extend only the drawing area above the horizontal scroll view.
+  private struct TransportClip: Shape {
+    func path(in rect: CGRect) -> Path {
+      Path(CGRect(x: rect.minX, y: rect.minY - 15, width: rect.width, height: rect.height + 15))
+    }
+  }
+  private var transportStrip: some View {
+    transport.strip().scrollClipDisabled().clipShape(TransportClip())
+  }
   private func playback(short: Bool, showClock: Bool = true, size: CGFloat = 38) -> some View {
     HStack(spacing: 5) {
       if !short {
@@ -1316,6 +1325,7 @@ struct Rack: View {
           .accessibilityLabel(s.l("回到开头", "Rewind"))
       }
       pad("", s.running ? "pause.fill" : "play.fill", true, size) { play() }
+        .playbackNote3(s.playbackFeedback, playing: s.running && !s.rec, compact: size == 44)
         .accessibilityLabel(s.running ? s.l("停止", "Stop") : s.l("播放", "Play"))
       Button {
         if s.running { s.stop() } else if s.track == 4 { s.voiceRecord() } else { s.start(true) }
