@@ -30,6 +30,15 @@ struct LoopWorkspace3: View {
         }
         if session.pane == .playback {
           AppMixerPanel3(session: session).reveal3(x: 6, y: 0)
+          if windowToolbar && !session.takes.isEmpty {
+            Divider()
+            HStack(spacing: 10) {
+              Label(takeStatus, systemImage: "waveform")
+              Spacer()
+              Button(tr("查看录音", "Review takes")) { session.pane = .canvas }
+                .buttonStyle(AudioAction3(color: skin.audioTint))
+            }.padding(.horizontal, 20).padding(.vertical, 8)
+          }
         } else if empty {
           AudioWelcome3(listening: false) { addButton }.reveal3()
         } else {
@@ -40,7 +49,11 @@ struct LoopWorkspace3: View {
             cableRow(cable).padding(.horizontal, 18).padding(.vertical, 6).reveal3(y: 3)
           }
           Divider()
-          footer.padding(.horizontal, 20).padding(.vertical, 8)
+          if windowToolbar {
+            windowTransport.padding(.horizontal, 20).padding(.vertical, 9)
+          } else {
+            footer.padding(.horizontal, 20).padding(.vertical, 8)
+          }
         }
         if !session.message.isEmpty && (session.pane == .canvas || session.protectsTake) {
           Text(tr(session.message)).font(.callout).foregroundStyle(skin.accent)
@@ -53,9 +66,15 @@ struct LoopWorkspace3: View {
         Spacer()
       }
     }
+    .environment(\.audioWindow3, windowToolbar)
     .motion3(session.pane, .selection).motion3(empty).motion3(session.selected != nil)
     .frame(minWidth: 720, idealWidth: 880, maxWidth: .infinity, minHeight: 428, idealHeight: windowToolbar ? 436 : 480, maxHeight: .infinity)
-    .foregroundStyle(skin.text).background(skin.audioSurface).tint(skin.audioTint).preferredColorScheme(skin.scheme)
+    .foregroundStyle(skin.text)
+    .background {
+      if windowToolbar {
+        AudioWindowSurface3(skin: skin).ignoresSafeArea()
+      } else { skin.audioSurface }
+    }.tint(skin.audioTint).preferredColorScheme(skin.scheme)
     .toolbar {
       if windowToolbar && session.ownsWorkspace {
         if #available(macOS 26, *) {
@@ -262,6 +281,120 @@ struct LoopWorkspace3: View {
       AudioTool3(icon: "xmark", title: tr("关闭", "Close")) { session.selected = nil }
     }.frame(height: 34).disabled(!session.canMix)
   }
+  private var takeStatus: String {
+    let total = session.takes.count
+    if total == 1 {
+      return session.allTakesSaved ? tr("已导出 1 段录音", "1 take exported") : tr("1 段录音待导出", "1 take ready")
+    }
+    return tr("已导出 \(session.savedTakes.count) / \(total) 段录音", "\(session.savedTakes.count) of \(total) takes exported")
+  }
+
+  private var monitorDestination: some View {
+    let graph = session.graph
+    let current = session.monitorOutputs.first { $0.id == graph.output }
+    let name = current?.name ?? tr("设备离线", "Device offline")
+    let buses = graph.buses.filter(\.monitor).map(\.displayName).joined(separator: ", ")
+    let title = tr("监听输出", "Monitor output")
+    return Menu {
+      Text(tr("监听总线", "Monitored buses") + " · " + buses)
+      Divider()
+      ForEach(session.monitorOutputs) { port in
+        Button {
+          if let bus = session.graph.buses.first(where: \.monitor) {
+            session.setMonitor(bus.id, output: port.id)
+          }
+        } label: {
+          if current?.id == port.id { Label(port.name, systemImage: "checkmark") }
+          else { Text(port.name) }
+        }
+      }
+    } label: {
+      HStack(spacing: 8) {
+        Image(systemName: "headphones").font(.system(size: 15, weight: .medium))
+        VStack(alignment: .leading, spacing: 1) {
+          Text(graph.buses.filter(\.monitor).count > 1 ? tr("共享监听", "Shared monitor") : title)
+            .font(.system(size: 10.5, weight: .medium)).foregroundStyle(skin.audioHint)
+          Text(name).font(.system(size: 12.5, weight: .medium)).lineLimit(1).truncationMode(.middle)
+        }
+        if session.readyToEdit { Image(systemName: "chevron.down").font(.caption.weight(.semibold)) }
+      }
+      .foregroundStyle(current == nil ? skin.accent : skin.text).frame(maxWidth: 220, alignment: .leading)
+        .frame(height: 34).contentShape(Rectangle())
+    }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+      .help(name + " · " + buses).accessibilityLabel(title).accessibilityValue(name + " · " + buses)
+      .disabled(!session.readyToEdit)
+  }
+
+  private var windowTransport: some View {
+    HStack(spacing: 16) {
+      if !session.takes.isEmpty {
+        Label(takeStatus, systemImage: "waveform").font(.body.monospacedDigit())
+        Spacer(minLength: 4)
+        if session.playback.active {
+          Button(tr("查看接管中的应用", "Show active apps")) { session.pane = .playback }
+        }
+        Menu(tr("导出 WAV", "Export WAV")) {
+          ForEach(session.takes) { take in
+            Button { session.export(take) } label: {
+              if session.savedTakes[take.id] != nil { Label(take.name, systemImage: "checkmark") }
+              else { Text(take.name) }
+            }
+          }
+        }.fixedSize().disabled(session.checkingExports)
+        if session.checkingExports {
+          ProgressView().controlSize(.small).accessibilityLabel(tr("核对录音文件", "Checking exported takes"))
+        } else if session.allTakesSaved {
+          Button(tr("完成", "Done")) { session.finishSavedTakes() }
+            .buttonStyle(AudioAction3(color: skin.audioTint))
+            .help(tr("保留已导出的文件并清除临时录音", "Keep exported files and clear the temporary takes"))
+        } else {
+          pad(tr("清除", "Clear"), "trash") { confirmDiscard = true }
+        }
+      } else {
+        let seconds = Int(session.elapsed)
+        let records = session.edits.patch.recordings > 0
+        HStack(spacing: 8) {
+          Image(systemName: records ? "record.circle" : "waveform")
+            .foregroundStyle(session.live ? skin.track(1) : skin.audioHint).font(.system(size: 16))
+          Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
+            .font(.system(size: 17, weight: .medium).monospacedDigit())
+        }.fixedSize().help(scope)
+        Text(windowStatus).font(.system(size: 12)).foregroundStyle(skin.audioHint)
+          .fixedSize(horizontal: false, vertical: true).help(scope)
+        Spacer(minLength: 2)
+        if session.edits.patch.monitored { monitorDestination }
+        if !session.locked {
+          Button {
+            if session.busInstalled { session.listApps() }
+            publish = true
+          } label: {
+            Label(tr("虚拟总线", "Virtual bus"), systemImage: "waveform.and.mic")
+              .font(.system(size: 12.5, weight: .medium)).fixedSize()
+          }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+            .popover(isPresented: $publish) { VirtualSendPanel3(session: session, desk: desk) }
+        }
+        Button {
+          if session.locked { session.stop() } else { session.start(nil) }
+        } label: {
+          Label(session.locked ? tr("停止", "Stop") : tr("启动", "Start"),
+            systemImage: session.locked ? "stop.fill" : "play.fill").fixedSize()
+        }.buttonStyle(AudioAction3(color: session.locked ? skin.track(1) : skin.audioTint))
+          .disabled(session.phase == .stopping || session.graph.cables.isEmpty)
+          .accessibilityIdentifier("audio.transport")
+      }
+    }.frame(minHeight: 34)
+  }
+
+  private var windowStatus: String {
+    let patch = session.edits.patch
+    if waiting || patch.wholeSystem || session.sharedBus != nil { return scope }
+    if !patch.monitored && patch.recordings == 0 { return tr("请选择录音或监听", "Choose Record or Monitor") }
+    if !patch.monitored { return session.live ? scope : tr("准备录音", "Ready to record") }
+    let hint = tr("建议用耳机 · 约 80 毫秒", "Use headphones · ~80 ms")
+    if patch.recordings == 0 { return tr("仅监听", "Monitor only") + " · " + hint }
+    return session.live ? tr("正在录音", "Recording") + " · " + hint : hint
+  }
+
   private var footer: some View {
     VStack(alignment: .leading, spacing: 6) {
       if session.playback.active && !session.takes.isEmpty && desk != nil {
@@ -394,7 +527,7 @@ struct AudioSources3: View {
         }
         AudioTool3(icon: "xmark", title: tr("关闭", "Close")) { dismiss() }.keyboardShortcut(.cancelAction)
       }
-      TextField(tr("查找设备或应用", "Find a device or app"), text: $query).textFieldStyle(.roundedBorder)
+      TextField(tr("查找设备或应用", "Find a device or app"), text: $query).studioTextField()
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 8) {
           ForEach(session.inputs.filter { matches($0.name) }) { port in
@@ -409,7 +542,7 @@ struct AudioSources3: View {
               }
             } label: {
               Label(port.description, systemImage: "mic.fill").frame(maxWidth: .infinity, alignment: .leading)
-            }.menuStyle(.borderlessButton).padding(.vertical, 5)
+            }.menuStyle(.button).buttonStyle(.borderless).padding(.vertical, 5)
           }
           if matches(tr("系统声音", "System audio")) {
             Button { add([.system(0), .system(1)]) } label: {
@@ -496,6 +629,18 @@ struct AudioHeading3: View {
 }
 
 extension View {
+  @ViewBuilder func audioMenu3(standalone: Bool) -> some View {
+    if standalone { menuStyle(.button).buttonStyle(.plain) }
+    else { menuStyle(.button).buttonStyle(.borderless) }
+  }
+
+  @ViewBuilder func audioScroll3(standalone: Bool) -> some View {
+    if standalone {
+      if #available(macOS 26, *) { scrollEdgeEffectHidden(true, for: .top).clipped() }
+      else { clipped() }
+    } else { self }
+  }
+
   /// A square capsule is a circle. Each group gets one surface, never one per symbol.
   @ViewBuilder func audioGlass3() -> some View {
     if #available(macOS 26, *) {
@@ -507,7 +652,90 @@ extension View {
   }
 }
 
+/// Let the native frame and both desks show one opaque window color.
+/// An extra translucent fill can differ by a pixel even with the same RGB.
+private struct AudioWindowSurface3: NSViewRepresentable {
+  let skin: StudioSkin
+  final class Host: NSView {
+    var skin = StudioSkin.initial
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      apply()
+    }
+    func apply() {
+      guard let window else { return }
+      let color = NSColor(skin.base)
+      if window.backgroundColor != color { window.backgroundColor = color }
+      if !window.titlebarAppearsTransparent { window.titlebarAppearsTransparent = true }
+      if window.titlebarSeparatorStyle != .none { window.titlebarSeparatorStyle = .none }
+    }
+  }
+  func makeNSView(context: Context) -> Host { Host() }
+  func updateNSView(_ view: Host, context: Context) {
+    view.skin = skin
+    view.apply()
+  }
+}
+
+/// Icon commands share the same footprint, including hover and selected states.
+struct AudioCircle3: View {
+  let symbol: String
+  var selected = false
+  var tint: Color?
+  var size: CGFloat = 30
+  @Environment(\.studioSkin) private var skin
+  @Environment(\.isEnabled) private var enabled
+  @State private var hover = false
+  @Environment(\.accessibilityReduceTransparency) private var opaque
+
+  @ViewBuilder private func surface(_ ink: Color, over: Bool) -> some View {
+    if selected {
+      Circle().fill(ink.gradient)
+    } else if opaque {
+      Circle().fill(over ? skin.outline : skin.surface)
+    } else if #available(macOS 26, *) {
+      Circle().fill(skin.grid.opacity(over ? 0.11 : 0.025))
+        .glassEffect(.regular.interactive(), in: Circle())
+    } else {
+      Circle().fill(.thinMaterial).overlay { Circle().fill(skin.grid.opacity(over ? 0.15 : 0.04)) }
+    }
+  }
+
+  var body: some View {
+    let over = enabled && hover
+    let ink = tint ?? skin.audioTint
+    Image(systemName: symbol)
+      .font(.system(size: size * 0.46, weight: .medium))
+      .foregroundStyle(selected ? skin.onAccent : tint ?? skin.text)
+      .frame(width: size, height: size)
+      .background {
+        surface(ink, over: over)
+          .overlay { Circle().strokeBorder(skin.grid.opacity(over ? 0.2 : 0.09), lineWidth: 0.75) }
+      }
+      .contentShape(Circle()).onHover { hover = $0 }
+      .motion3(over, .press).motion3(selected, .selection)
+  }
+}
+
+// Only the two full-size companion panes opt into this presentation.
+// The Studio sheet, menu extra and system panels keep their original controls.
+private struct AudioWindowKey3: EnvironmentKey {
+  static let defaultValue = false
+}
+extension EnvironmentValues {
+  var audioWindow3: Bool {
+    get { self[AudioWindowKey3.self] }
+    set { self[AudioWindowKey3.self] = newValue }
+  }
+}
+
 extension StudioSkin {
+  /// A device or player keeps its hue across scans and list reordering.
+  func audioColor3(for id: String) -> Color {
+    let slot = id.utf8.reduce(UInt32(0)) { $0 &* 31 &+ UInt32($1) }
+    return track([1, 3, 4, 0, 2, 5][Int(slot % 6)])
+  }
+
   /// Opaque surfaces keep the patch legible over both the arranger and the standalone window.
   var audioSurface: LinearGradient {
     LinearGradient(colors: [panel, base], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -530,6 +758,7 @@ struct AudioFader3: View {
   @Environment(\.isEnabled) private var enabled
   @FocusState private var focused: Bool
   @State private var moving = false
+  @Environment(\.audioWindow3) private var standalone
   @State private var hovering = false
 
   private var span: Double { range.upperBound - range.lowerBound }
@@ -548,8 +777,8 @@ struct AudioFader3: View {
       let width = max(1, bounds.size.width - 14)
       let offset = width * max(0, min(1, (value - range.lowerBound) / span))
       ZStack(alignment: .leading) {
-        Capsule().fill(skin.grid.opacity(0.13)).frame(height: 5)
-        Capsule().fill(tint.gradient).frame(width: offset + 7, height: 5)
+        Capsule().fill(skin.grid.opacity(standalone ? 0.17 : 0.13)).frame(height: standalone ? 4 : 5)
+        Capsule().fill(tint.gradient).frame(width: offset + 7, height: standalone ? 4 : 5)
         if range.contains(0), range.lowerBound < 0 {
           Capsule().fill(skin.text.opacity(0.55)).frame(width: 1.5, height: 9)
             .offset(x: 6 - width * range.lowerBound / span)
@@ -577,18 +806,62 @@ struct AudioFader3: View {
   }
 }
 
+/// Decorate a confirmed route without changing row measurements or hit targets.
+/// Hold across short gaps between notes. Stop and mute always clear immediately.
+private struct AudioNote3: View {
+  enum Signal { case stopped, sounding, gap }
+  let signal: Signal
+  @State private var feedback = PlaybackFeedback3()
+  @Environment(\.accessibilityReduceMotion) private var reduced
+
+  var body: some View {
+    let current: Signal = reduced ? .stopped : signal
+    Color.clear
+      .playbackNote3(feedback, playing: current != .stopped, compact: true)
+      .allowsHitTesting(false).accessibilityHidden(true)
+      .task(id: current) {
+        switch current {
+        case .sounding:
+          if feedback.startedAt == nil { feedback.prepare(); feedback.confirm() }
+        case .gap:
+          guard feedback.startedAt != nil else { return }
+          do { try await Task.sleep(for: .milliseconds(380)) } catch { return }
+          if !Task.isCancelled { feedback.cancel() }
+        case .stopped: feedback.cancel()
+        }
+      }
+      .onDisappear { feedback.cancel() }
+  }
+}
+
 struct AudioGlyph3: View {
   let symbol: String
   let color: Color
   var size: CGFloat = 36
   var app: String?
+  var playing = false
+  var hasLevel = true
   @Environment(\.studioSkin) private var skin
+  @Environment(\.audioWindow3) private var standalone
   @State private var icon: NSImage?
 
   var body: some View {
     Group {
       if let icon {
         Image(nsImage: icon).resizable().interpolation(.high)
+      } else if standalone {
+        let shape = RoundedRectangle(cornerRadius: size * 0.31, style: .continuous)
+        shape.fill(LinearGradient(colors: [color, color.opacity(0.78)],
+          startPoint: .topLeading, endPoint: .bottomTrailing))
+          .overlay {
+            shape.fill(LinearGradient(colors: [.white.opacity(0.28), .clear, skin.base.opacity(0.12)],
+              startPoint: .top, endPoint: .bottomTrailing))
+          }
+          .overlay { shape.strokeBorder(.white.opacity(0.28), lineWidth: 0.65) }
+          .overlay {
+            Image(systemName: symbol).font(.system(size: size * 0.48, weight: .semibold))
+              .symbolRenderingMode(.hierarchical).foregroundStyle(skin.onAccent)
+          }
       } else {
         let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
         shape.fill(LinearGradient(colors: [color, color.opacity(0.78)],
@@ -601,6 +874,9 @@ struct AudioGlyph3: View {
       }
     }
     .frame(width: size, height: size).shadow(color: .black.opacity(0.14), radius: 3, y: 2)
+    .overlay {
+      if standalone && playing { AudioNote3(signal: hasLevel ? .sounding : .gap) }
+    }
     .accessibilityHidden(true)
     .onChange(of: app, initial: true) { _, id in
       icon = id.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.icon }
@@ -613,17 +889,22 @@ struct AudioTool3: View {
   let title: String
   var highlighted = false
   let action: () -> Void
+  @Environment(\.audioWindow3) private var standalone
   @Environment(\.studioSkin) private var skin
   @Environment(\.isEnabled) private var enabled
   @State private var over = false
 
   var body: some View {
     Button(action: action) {
-      Image(systemName: icon).font(.system(size: 14, weight: .medium))
-        .foregroundStyle(highlighted ? skin.audioTint : skin.text)
-        .frame(width: 30, height: 30)
-        .background(skin.grid.opacity(over && enabled ? 0.1 : 0), in: RoundedRectangle(cornerRadius: 8))
-        .contentShape(Rectangle())
+      if standalone {
+        AudioCircle3(symbol: icon, selected: highlighted)
+      } else {
+        Image(systemName: icon).font(.system(size: 14, weight: .medium))
+          .foregroundStyle(highlighted ? skin.audioTint : skin.text)
+          .frame(width: 30, height: 30)
+          .background(skin.grid.opacity(over && enabled ? 0.1 : 0), in: RoundedRectangle(cornerRadius: 8))
+          .contentShape(Rectangle())
+      }
     }.buttonStyle(.plain).onHover { over = $0 }.opacity(enabled ? 1 : 0.37)
       .help(title).accessibilityLabel(title)
   }
@@ -646,6 +927,7 @@ struct AudioAction3: ButtonStyle {
 /// The only idle content, with an illustration of a stereo pair feeding a mix.
 struct AudioWelcome3<Control: View>: View {
   let listening: Bool
+  @Environment(\.audioWindow3) private var standalone
   @ViewBuilder var control: () -> Control
   @Environment(\.studioSkin) private var skin
   var body: some View {
@@ -678,7 +960,7 @@ struct AudioWelcome3<Control: View>: View {
         .font(.body).foregroundStyle(skin.audioHint)
       control().padding(.top, 7)
     }.multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(RadialGradient(colors: [skin.outline.opacity(0.11), .clear], center: .center,
+      .background(RadialGradient(colors: [skin.outline.opacity(standalone ? 0 : 0.11), .clear], center: .center,
         startRadius: 5, endRadius: 290))
   }
 }

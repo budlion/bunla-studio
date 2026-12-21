@@ -4,10 +4,21 @@ import SwiftUI
 struct PlaybackRackPanel3: View {
   @ObservedObject var rack: PlaybackRack3
   @Environment(\.studioSkin) private var skin
+  @Environment(\.audioWindow3) private var standalone
   private typealias Insert = PlaybackProfile3.Insert
+  private var highlight: Color { standalone ? skin.audioColor3(for: rack.bundleID) : skin.audioTint }
+
+  @ViewBuilder private func bypassToggle(_ caption: String, _ value: Binding<Bool>) -> some View {
+    if standalone {
+      Toggle(caption, isOn: value).toggleStyle(.switch).controlSize(.small)
+        .font(.callout).fixedSize().tint(skin.accent)
+    } else {
+      Toggle(caption, isOn: value)
+    }
+  }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: standalone ? 5 : 10) {
       HStack(spacing: 10) {
         if rack.profile.inserts.count < Insert.allCases.count {
           Menu {
@@ -15,7 +26,7 @@ struct PlaybackRackPanel3: View {
               Button(title(insert)) { rack.edit { $0.inserts.append(insert) } }
             }
           } label: { Label(tr("添加效果", "Add effect"), systemImage: "plus") }
-            .menuStyle(.borderlessButton).fixedSize()
+            .menuStyle(.button).buttonStyle(.borderless).fixedSize()
         } else {
           Label(tr("效果顺序", "Signal chain"), systemImage: "arrow.down").foregroundStyle(skin.audioHint)
         }
@@ -24,11 +35,12 @@ struct PlaybackRackPanel3: View {
           AudioTool3(icon: "arrow.counterclockwise", title: tr("重置应用设置", "Reset app settings")) { rack.reset() }
         }
         if !rack.profile.inserts.isEmpty {
-          Toggle(tr("全部旁通", "Bypass all"), isOn: binding(\.bypassed))
+          bypassToggle(tr("全部旁通", "Bypass all"), binding(\.bypassed))
         }
       }
       if !rack.profile.inserts.isEmpty {
         ForEach(rack.profile.inserts, id: \.self) { insert in
+          if standalone { Divider() }
           row(insert).transition(.opacity)
         }
       }
@@ -53,13 +65,13 @@ struct PlaybackRackPanel3: View {
     let off = rack.profile.bypassed || bypass.wrappedValue
     let move = first ? tr("下移", "Move down") : tr("上移", "Move up")
     let name = title(insert)
-    return VStack(alignment: .leading, spacing: 8) {
+    return VStack(alignment: .leading, spacing: standalone ? 3 : 8) {
       HStack(spacing: 8) {
         Text(first ? "01" : "02").font(.callout.bold().monospacedDigit())
-          .foregroundStyle(skin.accent).accessibilityHidden(true)
+          .foregroundStyle(standalone ? highlight : skin.accent).accessibilityHidden(true)
         Text(name).font(.headline).lineLimit(1)
         Spacer()
-        Toggle(tr("旁通", "Bypass"), isOn: bypass)
+        bypassToggle(tr("旁通", "Bypass"), bypass)
           .accessibilityLabel(name + " · " + tr("旁通", "Bypass"))
         AudioTool3(icon: first ? "arrow.down" : "arrow.up", title: move) {
           rack.edit { $0.inserts.reverse() }
@@ -68,7 +80,7 @@ struct PlaybackRackPanel3: View {
           rack.edit { $0.remove(insert) }
         }.help(tr("移除效果", "Remove effect")).accessibilityLabel(tr("移除", "Remove") + " · " + name)
       }
-      HStack(spacing: 20) {
+      HStack(spacing: standalone ? 24 : 20) {
         if insert == .eq {
           control(tr("低频", "Low"), \.eq.lowDB, -12...12, 0.5, "%+.1f dB")
           control(tr("中频", "Mid"), \.eq.midDB, -12...12, 0.5, "%+.1f dB")
@@ -80,8 +92,10 @@ struct PlaybackRackPanel3: View {
           control(tr("释放", "Release"), \.compressor.releaseMS, 30...500, 5, "%.0f ms")
         }
       }.tint(off ? skin.muted : skin.accent)
+        .opacity(standalone && off ? 0.7 : 1)
     }
-    .padding(12).background(skin.panel, in: RoundedRectangle(cornerRadius: skin.radius))
+    .padding(standalone ? 0 : 12)
+    .background(standalone ? Color.clear : skin.panel, in: RoundedRectangle(cornerRadius: skin.radius))
     .motion3(off).accessibilityElement(children: .contain)
   }
 
@@ -90,13 +104,13 @@ struct PlaybackRackPanel3: View {
     _ range: ClosedRange<Double>, _ step: Double, _ format: String
   ) -> some View {
     let text = String(format: format, rack.profile[keyPath: key])
-    return VStack(spacing: 3) {
+    return VStack(spacing: standalone ? 0 : 3) {
       HStack {
         Text(title)
         Spacer(minLength: 4)
         Text(text).monospacedDigit().foregroundStyle(skin.muted)
       }.font(.callout).accessibilityHidden(true)
-      AudioFader3(value: rack.profile[keyPath: key], range: range, tint: skin.audioTint, title: title,
+      AudioFader3(value: rack.profile[keyPath: key], range: range, tint: highlight, title: title,
         readout: text, change: { value in binding(key).wrappedValue = (value / step).rounded() * step }, drag: rack.drag, increment: step)
     }
   }

@@ -56,6 +56,47 @@ extension Desk3 {
   @Published private(set) var levels = [Float]()
   @Published private(set) var elapsed = 0.0
   @Published private(set) var takes = [LoopTake3]()
+  @Published private(set) var savedTakes = [UUID: URL]()
+  @Published private(set) var checkingExports = false
+  var allTakesSaved: Bool { !takes.isEmpty && takes.allSatisfy { savedTakes[$0.id] != nil } }
+
+  /// Compare the actual audio in bounded reads. Size and date alone can
+  /// match a different recording, especially on a removable volume.
+  nonisolated private static func matches(_ url: URL, _ wav: Data) -> Bool {
+    do {
+      guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { return false }
+      let input = try FileHandle(forReadingFrom: url)
+      defer { try? input.close() }
+      var offset = wav.startIndex
+      while offset < wav.endIndex {
+        guard let chunk = try input.read(upToCount: min(262144, wav.endIndex - offset)),
+          !chunk.isEmpty, chunk == wav[offset..<(offset + chunk.count)] else { return false }
+        offset += chunk.count
+      }
+      return try input.read(upToCount: 1)?.isEmpty ?? true
+    } catch { return false }
+  }
+
+  func finishSavedTakes() {
+    guard allTakesSaved, !checkingExports else { return }
+    checkingExports = true
+    let pending = takes, files = savedTakes
+    Task {
+      let verified = await Task.detached(priority: .userInitiated) {
+        files.filter { id, url in
+          guard let take = pending.first(where: { $0.id == id }) else { return false }
+          return Self.matches(url, take.wav)
+        }
+      }.value
+      checkingExports = false
+      guard pending.map(\.id) == takes.map(\.id), files == savedTakes else { return }
+      if verified.count == files.count { discard() }
+      else {
+        savedTakes = verified
+        message = tr("录音文件已移动或更改，请重新导出。", "An exported file moved or changed. Export it again.")
+      }
+    }
+  }
   @Published var message = ""
   @Published var selected: UUID?
   @Published var presetNames = [String]()
@@ -121,6 +162,11 @@ extension Desk3 {
   }
   #if BANDROOM_TESTING
     private var overrideURL: URL?
+    func previewMeters(_ peaks: [Float]) {
+      guard overrideURL != nil, mixer == nil else { return }
+      levels = peaks
+      phase = peaks.isEmpty ? .idle : .running
+    }
     func previewDevices(_ ports: [AudioPort3], virtual: Bool = true, inputs devices: [AudioPort3] = [],
       apps names: [(String, String)] = []) {
       inputs = devices
@@ -203,7 +249,7 @@ extension Desk3 {
     let token = UUID()
     scan = token
     Task {
-      let ports = await Task.detached { (AudioPort3.list(), AudioPort3.list(outputs: true), VirtualBus3.installed) }.value
+      let ports = await Task.detached { (AudioPort3.inputs(), AudioPort3.outputs(), VirtualBus3.installed) }.value
       guard scan == token && readyToEdit else { return }
       (inputs, outputs, busInstalled) = ports
     }
@@ -230,6 +276,23 @@ extension Desk3 {
     case .application(let id, _): return apps.first(where: { $0.id == id })?.name ?? id
     }
   }
+  var monitorOutputs: [AudioPort3] {
+    let input = edits.patch.needsInput ? graph.device : ""
+    return outputs.filter { $0.channels >= 2 && !$0.id.isEmpty && $0.id != input }
+  }
+
+  /// The device belongs to the patch. Switching it and enabling a bus undo together.
+  func setMonitor(_ bus: UUID, output: String?) {
+    guard readyToEdit else { return }
+    if let output, !monitorOutputs.contains(where: { $0.id == output }) { return }
+    edit { patch in
+      guard let i = patch.graph.buses.firstIndex(where: { $0.id == bus }) else { return }
+      patch.graph.buses[i].monitor = output != nil
+      if let output { patch.graph.output = output }
+      else if !patch.monitored { patch.graph.output = "" }
+    }
+  }
+
   func editSource(_ source: LoopSource3, _ change: (inout LoopSourceMix3) -> Void) {
     guard canMix, graph.cables.contains(where: { $0.source.mixKey == source.mixKey }) else { return }
     edit { patch in
@@ -431,7 +494,7 @@ extension Desk3 {
     workspace = nil
     ownsWorkspace = false
   }
-  func discard() { takes = []; selection = nil; message = "" }
+  func discard() { savedTakes.removeAll(); takes = []; selection = nil; message = "" }
   func insert(_ desk: Desk3) -> Bool {
     guard !playback.active, let selection else { return false }
     do { try desk.insertRoutes(takes, selection: selection); discard(); return true }
@@ -448,6 +511,12 @@ extension Desk3 {
   }
   func export(_ take: LoopTake3, to url: URL) throws {
     try take.wav.write(to: url, options: .atomic)
+    if takes.contains(where: { $0.id == take.id }) {
+      let destination = url.standardizedFileURL
+      // Reusing a file for another take replaced that export.
+      savedTakes = savedTakes.filter { $0.value != destination }
+      savedTakes[take.id] = destination
+    }
     message = url.lastPathComponent
   }
 }

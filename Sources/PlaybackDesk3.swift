@@ -78,6 +78,12 @@ private final class PlaybackConnection3: @unchecked Sendable {
     observing = rack.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
   }
 
+  #if BANDROOM_TESTING
+    func previewPlaying(_ id: String?) {
+      guard routes.isEmpty else { return }
+      states = id.map { [$0: .playing] } ?? [:]
+    }
+  #endif
   func scan() {
     guard AppPlayback3.supported else { return }
     let request = UUID()

@@ -286,11 +286,59 @@ struct LoopRoutingCheck3 {
         let wav = folder.appending(path: take.name + ".wav")
         try session.export(take, to: wav)
         try check((try? Data(contentsOf: wav)) == take.wav && gate.requestQuit() == .terminateCancel
-          && session.takes.count == takes.count, "Export keeps pending takes protected until explicit Clear")
+          && session.takes.count == takes.count, "Export keeps pending takes protected until explicitly finished")
       }
       session.discard()
       try check(gate.requestQuit() == .terminateNow && session.takes.isEmpty, "Clear releases Quit protection")
     }
+    let review = LoopSession3(testPresetURL: file, takes: takes)
+    let gate = AudioTermination3()
+    gate.attach(review, embedded: false)
+    func finish() -> Bool {
+      review.finishSavedTakes()
+      let deadline = Date().addingTimeInterval(5)
+      while review.checkingExports && Date() < deadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+      }
+      return review.takes.isEmpty
+    }
+    review.playback.previewPlaying("test.audio")
+    StudioLanguage.shared.english = true
+    try check(gate.requestQuit() == .terminateCancel && review.message.contains("App mixer"),
+      "During playback Quit points to the mixer even when takes are pending")
+    review.playback.previewPlaying(nil)
+    let first = folder.appending(path: "first.wav")
+    let second = folder.appending(path: "second.wav")
+    try check((try? review.export(takes[0], to: folder)) == nil && review.savedTakes.isEmpty
+      && !finish(), "Failed WAV writes do not count as exports")
+    try review.export(takes[0], to: first)
+    try check(!finish() && review.takes.count == 2, "Partial export retains all temporary takes")
+    try review.export(takes[1], to: first)
+    try check(!review.allTakesSaved && review.savedTakes[takes[0].id] == nil,
+      "Overwriting another take does not count the same WAV twice")
+    try review.export(takes[0], to: second)
+    try takes[0].wav.write(to: first, options: .atomic)
+    try check(!finish() && review.takes.count == 2 && review.savedTakes.count == 1,
+      "An externally replaced WAV of the same size still needs export")
+    try review.export(takes[1], to: first)
+    let date = try first.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate!
+    let output = try FileHandle(forWritingTo: first)
+    try output.write(contentsOf: takes[0].wav)
+    try output.close()
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: first.path(percentEncoded: false))
+    try check(!finish() && review.savedTakes[takes[1].id] == nil && gate.requestQuit() == .terminateCancel,
+      "Changing WAV bytes in place with the original timestamp keeps Quit protection")
+    try review.export(takes[1], to: first)
+    try FileManager.default.removeItem(at: second)
+    try check(!finish() && review.savedTakes[takes[0].id] == nil,
+      "A missing export cannot silently clear a take")
+    try review.export(takes[0], to: second)
+    StudioLanguage.shared.english = true
+    try check(review.allTakesSaved && gate.requestQuit() == .terminateCancel && review.message.contains("Done"),
+      "The companion explains how to finish after exporting every take")
+    try check(finish() && !review.allTakesSaved && review.savedTakes.isEmpty
+      && gate.requestQuit() == .terminateNow && (try? Data(contentsOf: first)) == takes[1].wav
+      && (try? Data(contentsOf: second)) == takes[0].wav, "Done releases Quit protection and keeps both WAVs")
     weak var released: LoopSession3?
     do {
       let sheet = LoopSession3(testPresetURL: file)

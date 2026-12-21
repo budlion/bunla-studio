@@ -31,6 +31,12 @@ struct AudioCompanion3: App {
     .defaultSize(width: 880, height: 436)
     .commands {
       EditCommands3()
+      CommandGroup(after: .toolbar) {
+        Button(tr("音频路由", "Audio routing")) { session.pane = .canvas }
+          .keyboardShortcut("1", modifiers: .command).disabled(!session.ownsWorkspace)
+        Button(tr("应用混音", "App mixer")) { session.pane = .playback }
+          .keyboardShortcut("2", modifiers: .command).disabled(!session.ownsWorkspace)
+      }
       CommandMenu(tr("外观", "Appearance")) {
         Button(tr("改用英文", "Switch to Chinese")) { StudioLanguage.shared.english.toggle() }
         Divider()
@@ -67,14 +73,19 @@ struct AudioCompanion3: App {
 
   func requestQuit() -> NSApplication.TerminateReply {
     guard let session, session.protectsTake else { return .terminateNow }
-    if session.busy {
+    if session.locked {
       session.message = tr("请先停止音频路由，再处理录音后退出。", "Stop audio routing and review any takes before quitting.")
+    } else if session.playback.active {
+      session.message = tr("请先到「应用混音」还原已接管的应用，再退出。",
+        "Restore active apps in App mixer before quitting.")
     } else if embedded {
       session.message = tr("请先将录音写入工程，或逐个导出 WAV 后点「清除」，再退出。",
         "Before quitting, add the takes to the project or export each WAV and choose Clear.")
     } else {
-      session.message = tr("请先逐个导出 WAV，再点「清除」后退出。",
-        "Before quitting, export each WAV and choose Clear.")
+      session.message = session.allTakesSaved
+        ? tr("请检查导出的录音，点「完成」后再退出。", "Check the exported files and choose Done before quitting.")
+        : tr("请先逐个导出 WAV，再点「完成」。要放弃录音，请点「清除」。",
+          "Export each WAV and choose Done. Choose Clear only to discard takes.")
     }
     return .terminateCancel
   }

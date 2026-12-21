@@ -309,6 +309,9 @@ import SwiftUI
       for pane in [LoopSession3.Pane.playback, .canvas] {
         let title = pane == .playback ? "AppMixer" : "Routing"
         try render(LoopWorkspace3(session: windowSession(pane), done: {}), "Editor\(title)-\(width)", size)
+        if width == 720 || width == 880 {
+          try render(LoopWorkspace3(session: windowSession(pane), windowToolbar: true), "EditorAudio\(title)-\(width)", size)
+        }
         if width == 764 {
           try render(LoopWorkspace3(session: windowSession(pane), done: {}), "Editor\(title)Light", size, skin: .sky)
         }
@@ -322,6 +325,29 @@ import SwiftUI
     two.add([.application("test.music", 0), .application("test.music", 1)], to: second.id)
     two.selected = nil
     try check(two.audioSummary == "3 sources · 2 buses", "Parallel sends count a source only once")
+    let duplex = LoopSession3(testPresetURL: URL(filePath: "Duplex.json"))
+    duplex.previewDevices([m4, other, port], inputs: [m4])
+    let main = duplex.graph.buses[0].id
+    duplex.add([.application("test.music", 0)], to: main)
+    try check(duplex.monitorOutputs.map(\.id) == [m4.id, port.id], "App playback can monitor on a duplex output")
+    duplex.addInput(device: m4.id, channel: 0, to: main)
+    duplex.setMonitor(main, output: m4.id)
+    try check(duplex.graph.output.isEmpty && duplex.monitorOutputs.map(\.id) == [port.id],
+      "An interface in use for input and a mono output are excluded before starting")
+    let original = two.edits.patch
+    two.setMonitor(second.id, output: "missing")
+    try check(two.edits.patch == original, "Only available stereo outputs can start monitoring")
+    two.setMonitor(second.id, output: port.id)
+    try check(two.graph.buses.allSatisfy(\.monitor) && two.graph.output == port.id, "Two buses share one output")
+    two.setMonitor(second.id, output: nil)
+    try check(two.edits.patch == original, "Disabling one monitor keeps the other bus connected")
+    two.setMonitor(two.graph.buses[0].id, output: nil)
+    try check(two.graph.output.isEmpty && !two.edits.patch.monitored, "The last monitor releases the output")
+    two.history(false)
+    try check(two.edits.patch == original, "Restoring a monitor and its device takes one undo")
+    two.edit { $0.removeBus($0.graph.buses[0].id) }
+    try check(two.graph.output.isEmpty, "Removing the only monitored bus clears its destination")
+    two.history(false)
     try render(LoopWorkspace3(session: two, done: {}), "EditorTwoBuses", idleSize)
     try render(AudioQuickMenu3(session: fixture), "EditorAudioMenu", CGSize(width: 388, height: 322))
     let practice = try scaleGuide()
