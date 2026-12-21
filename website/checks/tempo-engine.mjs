@@ -50,17 +50,39 @@ for(const name of ["Twin","Jiangyue","Classical"]) {
   const source=JSON.parse(readFileSync(new URL("../../Examples/Canon-"+name+".json",import.meta.url)));
   const score=demo(name.toLowerCase());
   let elapsed=0;
+  const starts=[];
   for (const [i,{bpm,endBPM}] of source.bars.entries()) {
     close(secondsAtBeat(score,i*4),elapsed);
+    starts.push(elapsed);
     elapsed+=bpm===endBPM ? 240/bpm : 240*Math.log(endBPM/bpm)/(endBPM-bpm);
   }
+  const attacks=source.parts.flatMap(part=>part.notes.map(({start,lag})=>{
+    const bar=Math.floor(start/4),q=start-4*bar;
+    const {bpm,endBPM}=source.bars[bar];
+    const k=(endBPM-bpm)/4;
+    return starts[bar]+(k ? 60*Math.log1p(k*q/bpm)/k : 60*q/bpm)+lag;
+  })).sort((a,b)=>a-b);
   for(const hz of [8000,44100,48000,192000]) {
     const plan=pack(score,hz);
     assert.equal(plan.length,Math.round(elapsed*hz));
-    assert.equal(plan.events.length/EVENT,source.parts.reduce((n,p)=>n+p.notes.length,0));
+    assert.equal(plan.events.length/EVENT,attacks.length);
+    // A native onset exactly between two samples can round either way.
+    attacks.forEach((t,i)=>close(plan.events[i*EVENT],t*hz,.500001));
   }
   console.log("PASS",name,score.bars,"bars,",elapsed.toFixed(3),"seconds before tail");
 }
+
+const extreme=song({notes:[]},{bars:64,bpm:220,tempoMap:Array(64).fill(220),tempoEnds:Array(64).fill(40)});
+const longPlan=pack(extreme,rate);
+const barSeconds=4/3*Math.log(220/40);
+assert.equal(longPlan.length,Math.round(64*barSeconds*rate));
+for(let bar=0;bar<64;bar++) {
+  const elapsed=bar*barSeconds+4/3*Math.log(220/85);
+  close(beatAtSeconds(extreme,elapsed),4*bar+3);
+  core.play(longPlan,4*bar+3,false);
+  assert.equal(core.dsp.frame(),Math.round(elapsed*rate));
+}
+console.log("PASS 64 decelerating bars accumulate no per-bar rounding drift");
 
 const phrased=song({notes:[
   {...note,start:3.5,duration:1.5,lag:.02},
@@ -125,7 +147,7 @@ function correlation(a,b) {
 for (const style of ["pitch","vibrato","slide","bend"]) {
   const score=style==="pitch" ? song({curves:{pitch:[
     {beat:0,value:-4,shape:"smooth"},{beat:8.5,value:6},{beat:12,value:0}]}})
-    : song({notes:[{...note,style,bend:style==="vibrato"?.14:2}]});
+    : song({notes:[{...note,style,bend:style==="vibrato" ? .14 : 2}]});
   const full=render(score);
   assert.notDeepEqual(full,dry);
   core.play(pack(score,rate),10,false);

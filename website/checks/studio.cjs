@@ -228,6 +228,7 @@ const server=http.createServer((req,res)=>{
     console.log('PASS offline reload and playback, byte-identical WAV, two-tab conflict handling');
 
     assert.deepEqual(errors,[]);
+    await require('./canons.cjs')({browser,base,qa});
     await require('./stage.cjs')({browser,base,qa});
     await require('./mixer.cjs')({browser,base,qa});
     await require('./mix-desk.cjs')({browser,base,qa});

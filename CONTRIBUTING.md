@@ -98,4 +98,4 @@ Edit the [website source](https://github.com/budlion/bunla-studio/tree/main/webs
 
 ## Web Studio
 
-Rebuild the Web Studio manifest after any browser runtime change. Run the web checks in website/README.md. Commit the sources and manifest. Leave generated downloads in website/out/. After changing mixer or project exchange, run `node Tests/web-mixer-native.mjs` from the repository root with `BUNLA_BIN` set to the built macOS executable. The fixture renders an isolated copy of Parallel Canon and checks the project returned by the native engine.
+After editing a Canon source or its import logic, run `node scripts/canon-library.mjs` from website/ and commit the generated scores. Rebuild the Web Studio manifest after any browser runtime change. Run the web checks in website/README.md. Commit the sources and manifest. Leave generated downloads in website/out/. After changing mixer or project exchange, run `node Tests/web-mixer-native.mjs` from the repository root with `BUNLA_BIN` set to the built macOS executable. The fixture renders an isolated copy of Parallel Canon and checks the project returned by the native engine.

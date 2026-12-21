@@ -39,7 +39,7 @@ const pageSource = `<!doctype html><button>Play</button><script type=module>
 
 const server = http.createServer((req, res) => {
   if (req.url === "/") return res.writeHead(200, {"Content-Type": "text/html"}).end(pageSource);
-  if (!/^\/(?:engine\.(?:wasm|js)|bank\.bin|(?:processor|export|core|instruments)\.js)$/.test(req.url)) {
+  if (!/^\/(?:engine\.(?:wasm|js)|bank\.bin|(?:processor|export|core|instruments|tempo)\.js)$/.test(req.url)) {
     return res.writeHead(404).end();
   }
   const filename = path.join(__dirname, "../studio/engine", req.url);

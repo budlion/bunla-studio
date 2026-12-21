@@ -20,7 +20,7 @@ Select the cloud in the toolbar to see the build number and **Check for updates*
 
 An untouched, idle tab can refresh automatically when it is the only Studio tab. Otherwise, choose **Update ready → Update now** when you have finished playing or recording and your changes are saved. Only that tab reloads. Saved music and the Pattern draft stay in this browser. Reloading clears Undo history. Choose **Later** to keep working. If saves failed or another tab changed your project, export Web JSON and the Pattern draft before reloading manually.
 
-If your old version has no update button, reconnect, open Studio and let it finish downloading. Reload the page after saving. You can leave other tabs open. Portable HTML and ZIP copies use the files you downloaded. Download a new copy to update them.
+If your old version has no update button, save your work and open the [online update link](https://bunla-studio.app/studio.html?lang=en&update=1). You can leave other tabs open. Portable HTML and ZIP copies use the files you downloaded. Download a new copy to update them.
 
 The offline check verifies the installed assets. It does not guarantee permanent storage. Browser settings, private browsing, low disk space, cache eviction and clearing site data may affect availability. If a file is missing, reconnect and reopen Studio. On a metered connection, prepare the browser or take the portable file with you in advance.
 
@@ -61,7 +61,7 @@ The ZIP includes licensing and recording credits in `LICENSE`, `NOTICE`, `THIRD_
 
 只有一个网页编曲页面、还没操作且处于空闲状态时，页面可以自动刷新。其他情况下，结束播放或录制并等待保存完成后，点 **有新版本 → 立即更新**。只会刷新当前页面，已保存的工程和脚本草稿会保留，撤销记录会清空。选 **稍后** 可继续工作。如果保存失败或有其他页面改动了工程，请先导出网页版 JSON 和脚本草稿，再手动刷新。
 
-旧版没有更新按钮时，请联网打开网页编曲，等待下载完成，保存后刷新当前页面。无需关闭其他页面。单文件 HTML 和 ZIP 版请重新下载新版。
+旧版没有更新按钮时，保存后打开[网页版更新入口](https://bunla-studio.app/studio.html?lang=zh&update=1)。无需关闭其他页面。单文件 HTML 和 ZIP 版请重新下载新版。
 
 ### 目标电脑无法联网
 

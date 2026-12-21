@@ -66,7 +66,17 @@ export function startOffline(onState, canRefresh = () => false) {
     for (const worker of [registration.installing, registration.waiting, registration.active]) {
       if (!worker || seen.has(worker)) continue;
       seen.add(worker);
+      const activate = () => {
+        if (worker.state !== "installed") return;
+        // Wait for the install task to settle before asking an older controller
+        // to hand over. A busy worker can defer the first activation request.
+        for (const delay of [750, 2500, 6000]) setTimeout(() => {
+          if (worker.state === "installed") worker.postMessage("bunla:activate");
+        }, delay);
+      };
+      activate();
       worker.addEventListener("statechange", () => {
+        activate();
         if (worker.state === "activated") {
           result = "current";
           verify();

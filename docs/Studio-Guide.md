@@ -10,11 +10,11 @@ This guide covers Web Studio and the 3.2 development build for Mac, iPad and iPh
 
 On the [Bunla home page](https://bunla-studio.app/?lang=en), choose **Open Web Studio** beside the Mac download, or **Web Studio** in the navigation bar. The editor opens in your browser. You can play the example without an account or a microphone.
 
-1. Select **Project → Canon in D**. If you already have a piece open, export it as **Web JSON** before switching.
+1. A fresh editor opens **Twin Echoes**, the 17-track rock arrangement. Returning players resume their drafts. **Three Violins** is the classical version. For this exercise, save your work and choose **Project → Jiangyue**.
 2. Press **Space** to play. Select **S** on the guzheng track to hear it alone. Select **S** again and listen for the piano between its notes.
 3. Press **Space** to stop. Open **Export → Stereo WAV**. Play the downloaded file and check that both instruments are audible.
 
-![The five tracks of Canon in D appear above the keyboard.](images/Web-Studio-en.png)
+![Twin Echoes opens with 17 tracks. Scroll down to reach the guitars and drums.](images/Web-Studio-en.png)
 
 > **Tip**  A WAV file contains the sound you heard. Export **Web JSON** as well if you want to edit individual notes later.
 
@@ -30,9 +30,9 @@ Use **Add track** to search 40 sampled and synthesized sounds in English or Chin
 
 ### Play on Stage
 
-Open [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) beside **Keys**. The link opens the guzheng in the Canon on a first visit and preserves existing drafts. Choose **Expand instrument** and switch parts in the track menu. Sweep the guzheng strings, hold a guitar fret while strumming on a touch screen, or try **Two rows** on piano. Look below the instrument for a hint.
+Open [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) beside **Keys**. The link opens the guzheng in Jiangyue on a first visit and preserves existing drafts. Choose **Expand instrument** and switch parts in the track menu. Sweep the guzheng strings, hold a guitar fret while strumming on a touch screen, or try **Two rows** on piano. Look below the instrument for a hint.
 
-Press **Record**, play a phrase and press **Stop**. The score keeps pitch, length and velocity on a sixteenth-note grid. Continuous bow and breath changes are lost. In a compatible browser, choose **MIDI** and allow access to record from a controller. Leaving Stage disconnects it.
+Press **Record**, play a phrase and press **Stop**. The score keeps pitch, length and velocity on a sixteenth-note grid. Continuous bow and breath changes are lost. For a MIDI keyboard, open the HTTPS site in Chrome or Edge. Choose **Stage → MIDI** and grant access. Velocity and sustain work until you leave Stage.
 
 ### Compare two versions
 
@@ -59,7 +59,7 @@ Open **Mixer** and turn down **A** on the guitar. Compare the decay after its la
 2. If you need a portable copy, download the HTML file or the local server ZIP. The [offline guide](https://github.com/budlion/bunla-studio/blob/main/website/studio/Offline.md) explains both options.
 3. Reconnect and select **Cloud → Check for updates**. Save your edits and choose **Update now**. Other tabs can stay open. Reloading clears Undo. Export a backup first if a tab reports a conflict.
 
-> **Important**  Web Studio accepts 1–24 tracks, up to 64 bars in 4/4 and a single tempo of 40–220 BPM. Keep the native original. Recordings, plug-ins and tempo changes can be lost in conversion.
+> **Important**  Allow 1–24 tracks and up to 64 bars of 4/4. Changing the opening BPM scales tempo changes and ramps within 40–220 BPM. Keep the native file for recordings and plug-ins.
 
 ## Choose a workspace
 
@@ -136,7 +136,7 @@ Start with [the full recording](https://bunla-studio.app/?lang=en&side=C&take=fu
 
 The [listening notes](Canon-Sessions.md) identify the source edition and explain the differences between the three arrangements.
 
-> **Tip**  For a five-part exercise in the browser, choose **Project → Canon in D**.
+> **Tip**  All three full scores are in **Project**. For the five-part study, choose **Canon · Eight bars**.
 
 ## Practice without changing a project
 

@@ -29,6 +29,11 @@ async function listen(root, port = 0) {
     const key = new URL(request.url, "http://localhost").pathname;
     const name = key === prefix ? "index.html" : key.slice(prefix.length);
     const filename = path.join(root, "studio", name);
+    const launcher = key.split("/").at(-1);
+    if (["studio.html","studio-link.js"].includes(launcher) && key === "/bunla-studio/"+launcher) {
+      response.writeHead(200,{"Content-Type":mime[path.extname(launcher)],"Cache-Control":"no-store"});
+      return fs.createReadStream(path.join(source,"public",launcher)).pipe(response);
+    }
     if (key === prefix + "index.html") return response.writeHead(308,{Location:prefix}).end();
     if (key === "/unrelated") return response.end("other site");
     if (request.method !== "GET") return response.writeHead(405).end();
@@ -224,14 +229,23 @@ self.addEventListener("fetch", e=>e.respondWith((async()=>{
     const offered=p=>p.waitForSelector('[data-act=offline][data-state=update]');
     await page.goto(addr);
     await page.waitForFunction(()=>navigator.serviceWorker.controller);
-    fs.writeFileSync(worker,updater);
+    // Leave the replacement installed but waiting, as observed on the previous
+    // live build. The launcher outside /studio/ must complete the handover.
+    const deferred=updater.replace("await self.skipWaiting();","/* deferred */");
+    assert.notEqual(deferred,updater);
+    fs.writeFileSync(worker,deferred);
     publish(1);
-    assert.equal(await update(page,"activated"),"activated");
+    const recovery=await context.newPage();
+    await recovery.goto(new URL("../studio.html?lang=en&update=1",addr).href);
+    await recovery.waitForFunction(()=>window.rev===1);
+    await studioReady(recovery);
+    await recovery.close();
     await version(0);
     assert.match(await page.evaluate(()=>fetch("./app.js").then(r=>r.text())),/window.rev=0/);
     await page.reload();
     await version(1);
     await studioReady(page);
+    fs.writeFileSync(worker,updater);
     publish(2);
     await page.reload();
     await version(2);
@@ -333,6 +347,11 @@ async function studioReady(page, portable=false) {
 async function exercise(page) {
   const click = action => page.locator('[data-act="'+action+'"]').click();
   const tempo = async () => Number(await page.inputValue("#bpm"));
+  assert.equal(await page.textContent("#title"),"Twin Echoes • Canon in D");
+  assert.equal(await page.locator(".lane").count(),17);
+  await click("projects");
+  for (const id of ["twin","jiangyue","classical"]) assert.equal(await page.locator('[data-act="lesson:'+id+'"]').count(),1);
+  await page.locator("#modal header button").click();
   const initial = await tempo();
   await click("faster");
   const after = await tempo();

@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "92fb027f0b4cfe5f5b63c8af4d9f3a8940517a5231838bcf209412368e3a103f",
+    "app.js": "e6886541ae1169993900f72380a1b8808ae92012d3d6496470c3a31ac7b69855",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "canon-data.js": "3e1f0c578d8b94e513dcd23757e6343d82b149af5853e67ff13d8459a10eecec",
@@ -31,7 +31,7 @@ const build = {
     "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
     "mixer.css": "ccbe1b2da7740e257860ca31a65f54db1ab610104f6c945c479de88d8fd4d80c",
     "mixer.js": "fa2a1b2bade9237df8cfe3c5c14cfa016f68213923bad1798c989c291083ca4b",
-    "offline.js": "9303d8ffbf55e143bb4d395436b2f9548e6ebb6fa56df56f5a8d847e98446d35",
+    "offline.js": "c01785913351fcbbd05712298608f8f78b6f106624f57a4dc68d27adde74832a",
     "pattern.js": "0560b5c7f2ba751430645c92c5c82c57adf31e4b3e36e049d33a84d2e1ca10d5",
     "presets.js": "f9a7083cc12bdefb05f1fca7f80e0c5baf3a2212e406fb96556672d521acef03",
     "rabbit.png": "a4d2145a33c6a9622a4f26f60c44c903408770804fd1156486a71374152b088a",
@@ -43,11 +43,11 @@ const build = {
     "stage-strings.js": "f4e862acdb9d5e23134c01fe275270c1e6c831a5d1fd8225cc613412b8f4adf5",
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "675be137911820711234621569a6a43253bdb07268348ca7f1d19082441ae0c7",
-    "style.css": "c24f3e6813e1d05fe016f98cf7503b35e6e065601170ee76417d11d97009c9b9",
+    "style.css": "8622743b8b32ee7681951cd2cf51a90f4a7c52970f74fe10311299bbe63adccb",
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
     "views.js": "cb218ac2facb8de2569ced7ce9eb4ceeb722626189171aa9718984ebe903e0f2"
   },
-  "version": "7043e04dcf10d4ac4c329ba4"
+  "version": "d18e13e35cd0e3ef0f609ff5"
 };
 // END GENERATED
 
@@ -151,6 +151,12 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("message", event => {
+  // A verified worker can remain installed when an older controller has
+  // outstanding fetches. The editor and external launcher retry activation.
+  if (event.data === "bunla:activate") {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
   const port = event.ports[0];
   if (event.data !== "bunla:check" || !port) return;
   event.waitUntil((async () => {

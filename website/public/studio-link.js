@@ -40,8 +40,16 @@ async function refreshStudio() {
   const next = reg.installing || reg.waiting || reg.active;
   if (!next || next === before) return;
   await new Promise((resolve,reject) => {
+    // A controller with in-flight requests can defer activation past the
+    // install event. Recheck the registration after that event has settled.
+    let attempts=0;
+    const retry=setInterval(()=>{
+      if (++attempts===20) clearInterval(retry);
+      if (reg.waiting?.state === 'installed') reg.waiting.postMessage('bunla:activate');
+    },750);
     const watch = () => {
       if (!['activated','redundant'].includes(next.state)) return;
+      clearInterval(retry);
       next.removeEventListener('statechange',watch);
       if (next.state === 'activated') resolve();
       else reject(new Error('Update failed'));

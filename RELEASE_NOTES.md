@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Open Web Studio on a fresh browser to play the rock version of **Twin Echoes**. All 7,927 notes across the three full arrangements are editable offline. **Project** also contains **Jiangyue**, **Three Violins** and the original short studies. Saved drafts take priority.
+- The browser follows bar tempos, ramps and note timing through playback and WAV export. Use **Stage → MIDI** in Chrome or Edge over HTTPS to record keyboard velocity and sustain.
+
 - Web Studio checks for updates when you reconnect. Keep playing in open tabs and choose **Update now** from the cloud menu after saving. A failed download leaves the previous offline editor available.
 
 - Open **Parallel Canon in D** in Web Studio to try the effects blueprint. Route 13 pedal types, compare A and B, change a cable's level or mute one branch.

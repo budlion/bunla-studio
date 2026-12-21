@@ -4,6 +4,8 @@
 
 Start with the **full recording** to hear how each player enters. The thirty-second excerpts begin later in the piece. Select a title below to open the corresponding native score. If you prefer to play in a browser, open [Web Studio](https://bunla-studio.app/studio.html?lang=en) and choose **Project → Canon in D** for a shorter, five-part exercise.
 
+Use **Edit** under any recording to open its full Web Studio score. A new editor starts with **Twin Echoes**. The **Project** menu holds all three scores offline. Four native sounds use related web instruments. [File formats](../website/studio/Formats.md) explains how to carry those parts back to the native app.
+
 ## Choose a recording
 
 The first two sessions are new arrangements of Pachelbel’s Canon in D. The eight bass notes fit into four bars. The cello plays them nine times before the final chord. Both scores use a two-beat harmonic rhythm, staggered entries and a small lift in tempo on the way out of bar 24.

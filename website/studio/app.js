@@ -89,7 +89,16 @@ const explain=e=>describe(e,lang);
 const status=s=>({ready:t('On device','本机工程'),saving:t('Saving…','保存中…'),done:t('Saved locally','已存于本机'),
   conflict:t('Changed in another tab · Export','其他页面已改动 · 请导出'),failed:t('Not saved · Export','未保存 · 请导出')})[s]||'';
 const number=n=>String(n).padStart(2,'0');
+function consumeInvitation(){
+  try{
+    const url=new URL(location.href);
+    if(!url.searchParams.has('canon'))return;
+    url.searchParams.delete('canon');
+    window.history.replaceState(null,'',url);
+  }catch{}
+}
 function save(){
+  consumeInvitation();
   const serial=++saveNo;
   state.save='saving';drawStatus();
   lib.write(state.score).then(()=>{if(saveNo===serial){state.save='done';drawStatus();}})
@@ -926,8 +935,9 @@ async function boot(){
   const requested=library.some(item=>item.id===pick)?pick:pick==='study'?'canon':null;
   if(requested){
     if(state.save==='ready')state.score=demo(requested);
-    // Consume the invitation only once. An update or reload must restore edits.
-    try{const url=new URL(location.href);url.searchParams.delete('canon');window.history.replaceState(null,'',url);}catch{}
+    // Preserve an untouched score on reload. Existing drafts still require
+    // confirmation, and subsequent reloads should never repeat that prompt.
+    else consumeInvitation();
   }
   if(params.get('mix')==='1'||params.get('fx')==='1'||scenes){
     if(!requested&&(scenes||params.get('fx')==='1')&&state.save==='ready')state.score=demo(scenes?'scenes':'parallel');
