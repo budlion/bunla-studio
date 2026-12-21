@@ -6,7 +6,7 @@ Run the checks on an Apple silicon Mac with a logged-in desktop, full Xcode sele
 
 ## First piece and practice copies
 
-Integration review on 21 December 2026 against `5bb99a7`, Apple silicon macOS. The focused course run (`bash Tests/ideas3.sh --lessons`) returned 364 passing checks, including renders. The isolated editor suite returned 655. Chromium on site revision `4b98639` downloaded five scores covering edits, rests, Chinese, guzheng and guitar. The public 3.2 Preview 1 executable rendered all five to WAV. These checks cover score transfer and playback state. They do not establish audibility on a particular output or learning outcomes. Retain the exact merge candidate and logs in the independent gate report.
+Integration review on 21 December 2026 against `5bb99a7`, Apple silicon macOS. The focused course run (`bash Tests/ideas3.sh --lessons`) returned 366 passing checks, including renders and directory-boundary checks. The isolated editor suite returned 655. Chromium on site revision `4b98639` downloaded five scores covering edits, rests, Chinese, guzheng and guitar. The public 3.2 Preview 1 executable rendered all five to WAV. These checks cover score transfer and playback state. They do not establish audibility on a particular output or learning outcomes. Retain the exact merge candidate and logs in the independent gate report.
 
 | Case | Action and acceptance |
 | --- | --- |
@@ -24,7 +24,7 @@ Run the [family activities](Family-Music.md) separately. Record whether partners
 
 The first local run of `60a844b` stopped at the Stage callback check. Sampling found the offline engine waiting for a system audio lock while a layout fixture was discovering the default output. An independent 44.1 kHz offline engine started with both normal and isolated preferences. The callback test now finishes both offline renders before constructing the Stage contact fixture. A 180-second timeout fails the callback run on a stalled host. Look for two `AVAudioEngine manual render OK` lines followed by `PLAY-01`. No production audio path changes.
 
-The follow-up gate on `20cdc36` completed those callbacks, then failed the Xcode 27.2 soft-deprecation check on the practice directory comparison. The updated test uses a library folder containing spaces, Unicode and a literal percent sign. Run `bash Tests/current-api.sh --with-ios` on both SDKs before packaging.
+The follow-up gate on `20cdc36` completed those callbacks, then failed the Xcode 27.2 soft-deprecation check on the practice directory comparison. The updated test uses a library folder containing spaces, Unicode and a literal percent sign. On `ad4630e` type checking passed but the new fixture failed to reopen its copy. Directory hints could change the trailing slash on a decoded URL path. Compare directory components, test both hints and reject a sibling with the same name prefix. The revised fixture and `bash Tests/current-api.sh --with-ios` passed on Mac and iOS Simulator SDK 27.2 before packaging.
 
 ## Bunla Studio checks
 

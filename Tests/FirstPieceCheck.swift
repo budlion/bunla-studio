@@ -72,6 +72,12 @@ extension IdeasCheck {
     let copy = try library.read(file)
     try check(copy.id != duet.id && copy.parts == duet.parts && copy.bars == duet.bars,
       "saved copy reopens with a fresh project identity and intact music")
+    let other = PracticeLibrary3(vault: Vault3(root.appending(path: "Piano practice · 100% backup")))
+    try rejects("a sibling library cannot claim this copy") { _ = try other.read(file) }
+    let hinted = PracticeLibrary3(vault: Vault3(root.appending(path: "Piano practice · 100%",
+      directoryHint: .isDirectory)))
+    let sameCopy = try hinted.read(file)
+    try check(sameCopy.parts == copy.parts, "directory hints do not change the practice folder")
     let small = PracticeLibrary3(vault: Vault3(folder, byteLimit: 12))
     try rejects("failed save is visible") { try small.keep(duet, title: "Any title") }
     let recovered = try library.read(file)

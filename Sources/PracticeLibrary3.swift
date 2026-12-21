@@ -15,9 +15,12 @@ struct PracticeLibrary3 {
   }
 
   func read(_ file: URL) throws -> Opus {
-    guard file.deletingLastPathComponent().standardizedFileURL.path(percentEncoded: false)
-        == vault.folder.standardizedFileURL.path(percentEncoded: false),
-      file.pathExtension == "json" else { throw Failure.invalid }
+    guard file.isFileURL, file.pathExtension == "json" else { throw Failure.invalid }
+    // Directory hints can add a trailing slash. Compare complete path components
+    // after resolving aliases, so a file outside this library cannot be opened.
+    let parent = file.resolvingSymlinksInPath().deletingLastPathComponent()
+    guard parent.standardizedFileURL.pathComponents ==
+      vault.folder.resolvingSymlinksInPath().standardizedFileURL.pathComponents else { throw Failure.invalid }
     var copy = try Opus.read(Files3.read(file))
     copy.id = UUID()
     return copy

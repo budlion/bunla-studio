@@ -52,7 +52,7 @@ Choose **Start**, **For this tool** when offered, or any lesson. **Next practice
 
 **Keep original** and **Keep variation** both count after that audition. Keeping the original leaves the notes and history alone. Try **Show hint**, compare **Original** with **Play**, and try the Studio shortcut after closing Learn. Listening checks require working audio output. They check playback, never your hearing. **Restart** starts fresh. **Next lesson** finds the first unfinished exercise.
 
-**Save a copy** keeps a separate local score in **Learn → My pieces**. Edited exercises prompt before leaving, restarting or advancing. A checkmark by itself never stores your music. Each confirmed opening creates a new project identity and preserves a version of the current project. Undo once to return. If a save fails, stay in the exercise and try again. Other users of the same device can see these copies. Spaces and percent signs in the local library path are supported.
+**Save a copy** keeps a separate local score in **Learn → My pieces**. Edited exercises prompt before leaving, restarting or advancing. A checkmark by itself never stores your music. Each confirmed opening creates a new project identity and preserves a version of the current project. Undo once to return. If a save fails, stay in the exercise and try again. Other users of the same device can see these copies. Spaces, Unicode and percent signs in the library path are supported. My pieces reads only its own folder.
 
 ### Echo a piano phrase
 
