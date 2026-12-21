@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- On the home page, a gold note leads from the Web Studio shortcut to the main button. In Web Studio and the Apple app, a note lifts from Play when music starts. Reduce Motion keeps the controls still.
+- The two Web Studio buttons on the home page take turns lifting a gold note. In Web Studio and the Apple app, the note floats beside Play for the entire song, including loops. It disappears when playback stops. Reduce Motion keeps the controls still.
 
 - Returning players can open Web Studio while it checks for updates. The launch button stays centered on phones and wide screens. A slow connection keeps you on the site where you saved your work.
 
