@@ -70,7 +70,20 @@ button.gold{background:linear-gradient(#ffe09a,#ffca65)}
 #new-build{padding-bottom:14px;border-bottom:1px solid var(--rule)}
 .transport{background:linear-gradient(#413c6d,#393562);gap:15px;font-variant-numeric:tabular-nums}
 .controls{gap:6px}.controls button{width:38px;height:38px;border-radius:50%;padding:0;box-shadow:inset 0 0 0 1px #a69de267;background-color:#514b80}
-.controls .play{width:42px;height:42px;box-shadow:inset 0 0 0 1.5px #c9fff2,0 2px 4px #19133170}
+.controls .play{position:relative;width:42px;height:42px;box-shadow:inset 0 0 0 1.5px #c9fff2,0 2px 4px #19133170}
+.controls .play-cue{position:absolute;pointer-events:none;opacity:0;top:-10px;right:-4px;width:20px;height:20px}
+@media(prefers-reduced-motion:no-preference){
+  .play-cue{animation:play-note .48s cubic-bezier(.3,.12,.31,1)}
+}
+@keyframes play-note{
+  0%{opacity:0;transform:translate(-4px,7px) scale(.65) rotate(-10deg)}
+  34%{opacity:1;transform:translate(-1px,1px) scale(1.04)}
+  59%{opacity:1;transform:none}
+  100%{opacity:0;transform:translate(2px,var(--rise,-5px)) scale(.82) rotate(10deg)}
+}
+@media(max-width:740px),(max-height:680px){
+  .controls .play-cue{top:-4px;right:-2px;width:15px;height:15px;--rise:-2px}
+}
 .record,.arm svg{color:#ff8797}
 .controls [aria-pressed=true],.micro[aria-pressed=true],button.micro[aria-pressed=true]:hover{background-color:var(--gold);color:var(--deep)}
 .record[aria-pressed=true],.arm[aria-pressed=true]{background-color:#ff90a2!important;color:#241e44}
@@ -17906,7 +17919,7 @@ var lastPosition = 0;
 var surface = null;
 var surfaceKey = "";
 var highlights = /* @__PURE__ */ new Set();
-var desk = mixDesk({ audio, state, history: history2, change, step, seek, select: selected2, render, release: releaseLive, stop, play: () => state.playing ? stop() : start(), failure, analyze });
+var desk = mixDesk({ audio, state, history: history2, change, step, seek, select: selected2, render, release: releaseLive, stop, play: togglePlayback, failure, analyze });
 var midi = midiInput({
   down: (id, pitch, velocity2) => keyDown(id, pitch, 1, velocity2),
   up: keyUp,
@@ -18037,7 +18050,11 @@ function drawStatus() {
     $$('[data-act="' + a + '"]').forEach((b) => b.setAttribute("aria-pressed", String(on)));
   }
   const play2 = $('[data-act="play"]');
-  play2.innerHTML = icon(state.playing ? "stop" : "play", 22);
+  const symbol = state.playing ? "stop" : "play";
+  if (play2.dataset.symbol !== symbol) {
+    play2.dataset.symbol = symbol;
+    play2.innerHTML = icon(symbol, 22);
+  }
   play2.title = (state.playing ? t("Stop", "停止") : t("Play", "播放")) + " · Space";
   play2.setAttribute("aria-label", play2.title);
   $("body").classList.toggle("playing", state.playing);
@@ -18271,7 +18288,20 @@ function stop(natural2 = false) {
     if (state.tab === "notes") renderEditor(true);
   }
 }
-async function start(record = false, small = null, barStart = null) {
+function togglePlayback() {
+  return state.playing ? stop() : start({ cue: true });
+}
+function playCue() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const play2 = $('[data-act="play"]');
+  play2.insertAdjacentHTML("beforeend", `<svg class="play-cue" focusable="false" viewBox="0 0 26 26" aria-hidden="true">
+  <path d="M11.3 16.7V4.3c0-1.4 1.35-2.35 2.63-1.73 2.05 1.27 4.9 3.05 5.46 6.38.22 1.44-.88 2.11-1.8 1.35L14.6 8v10.4c0 4.28-7.74 6.65-9.73 3.46-1.99-3.25 2.15-6.43 6.43-5.16Z" transform="rotate(12 13 13)" fill="#ffda78" stroke="#2c254c" stroke-width="2.9" stroke-linejoin="round" paint-order="stroke fill"/>
+  <path fill="#ffadc4" d="M4 4Q4.2 7.35 7.35 7.5Q4.2 7.8 4 11 3.73 7.9.5 7.5Q3.7 7.1 4 4Z"/>
+ </svg>`);
+  const note = play2.lastElementChild;
+  note.onanimationend = note.onanimationcancel = () => note.remove();
+}
+async function start({ record = false, small = null, barStart = null, cue = false } = {}) {
   if (state.playing) stop();
   if (audioProblem) prepareAudio();
   if (record) {
@@ -18299,6 +18329,10 @@ async function start(record = false, small = null, barStart = null) {
   try {
     await audio.play(project, point, state.loop && !record && !small, (beat) => {
       if (turn !== token) return;
+      if (cue) {
+        cue = false;
+        playCue();
+      }
       state.beat = clamp(beat, 0, state.score.bars * 4);
       if (record && state.beat >= project.bars * 4) {
         stop(true);
@@ -18642,7 +18676,7 @@ function pattern(previewOnly) {
 function previewTrack(track, barStart = null) {
   const notes = barStart == null ? track.notes : track.notes.filter((n) => n.start >= barStart && n.start < barStart + 4);
   const isolated = { ...track, mute: false, solo: false, sidechain: void 0, notes };
-  return start(false, { ...state.score, tracks: [isolated] }, barStart);
+  return start({ small: { ...state.score, tracks: [isolated] }, barStart });
 }
 function barNotes() {
   const head = state.bar * 4;
@@ -18827,9 +18861,9 @@ async function action(act) {
       seek(0);
       break;
     case "play":
-      return state.playing ? stop() : start();
+      return togglePlayback();
     case "record":
-      return state.recording ? stop() : start(true);
+      return state.recording ? stop() : start({ record: true });
     case "loop":
       state.loop = !state.loop;
       audio.loop(state.loop && !preview && !state.recording);
