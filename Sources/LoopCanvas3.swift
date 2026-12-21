@@ -490,15 +490,23 @@
         }
     }
 
+    private func monitorSwitch(_ bus: LoopBus3, port: AudioPort3, title: String) -> some View {
+      let enabled = Binding<Bool>(
+        get: { bus.monitor },
+        set: { on in session.setMonitor(bus.id, output: on ? port.id : nil) })
+      let hint = tr("共享监听输出", "Shared monitor output")
+      let description = [bus.displayName, title, port.name].joined(separator: " · ")
+      return Toggle(title, isOn: enabled)
+        .toggleStyle(.switch).controlSize(.small)
+        .help(Text("\(hint) · \(port.name)"))
+        .accessibilityLabel(Text(verbatim: description))
+    }
+
     @ViewBuilder private func sharedMonitor(_ bus: LoopBus3) -> some View {
       let devices = session.monitorOutputs
       let monitorTitle = tr("监听", "Monitor")
       if let port = devices.first(where: { $0.id == graph.output }) {
-        Toggle(isOn: Binding(get: { bus.monitor }, set: { session.setMonitor(bus.id, output: $0 ? port.id : nil) })) {
-          Text(monitorTitle)
-        }.toggleStyle(.switch).controlSize(.small)
-          .help(tr("共享监听输出", "Shared monitor output") + " · " + port.name)
-          .accessibilityLabel(bus.displayName + " · " + monitorTitle + " · " + port.name)
+        monitorSwitch(bus, port: port, title: monitorTitle)
       } else {
         Menu {
           if bus.monitor {
