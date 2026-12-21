@@ -57,7 +57,7 @@ Open **Mixer** and turn down **A** on the guitar. Compare the decay after its la
 
 1. Open the editor while connected. Select the cloud and wait for **Offline ready**. Disconnect, reopen the same address and play a bar.
 2. If you need a portable copy, download the HTML file or the local server ZIP. The [offline guide](https://github.com/budlion/bunla-studio/blob/main/website/studio/Offline.md) explains both options.
-3. Export a backup before updating, changing browsers or clearing site data. If another tab has changed the piece, export the older tab’s copy before reloading it.
+3. Reconnect and select **Cloud → Check for updates**. Save your edits and choose **Update now**. Other tabs can stay open. Reloading clears Undo. Export a backup first if a tab reports a conflict.
 
 > **Important**  Web Studio accepts 1–24 tracks, up to 64 bars in 4/4 and a single tempo of 40–220 BPM. Keep the native original. Recordings, plug-ins and tempo changes can be lost in conversion.
 

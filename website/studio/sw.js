@@ -4,19 +4,21 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "46172f961552e455da8505fb0ff1d7624846a842b573aab821ddc543fac58cae",
+    "app.js": "92fb027f0b4cfe5f5b63c8af4d9f3a8940517a5231838bcf209412368e3a103f",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
+    "canon-data.js": "3e1f0c578d8b94e513dcd23757e6343d82b149af5853e67ff13d8459a10eecec",
     "engine/FluidR3-License.txt": "95ff4aa7d41c7596413b4ae9c110639d0bd2836baa75af3df01718b3260faac4",
     "engine/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "engine/NOTICE.txt": "f1596b0a1030734d711dc9d9440c460c1c85d82db0480ec2c535f0f2f40c3af2",
     "engine/bank.bin": "7694aeb8b9ff54619e567dc2dfab5fcd4460194a6d489e9d835f1734937770ce",
-    "engine/core.js": "6cb80b57b328ea62aaf0afef75157291f725ceb5dc292087dd941591d7a01c96",
-    "engine/engine.js": "d67084dd5ac692025b1f3a0ea418327155fdc37f29a3f5bfaf2e2550ae8242c4",
-    "engine/engine.wasm": "c50615d7b196aca0bedd9ad55889a1591e1341eabb80f37dc93d07e7506dc11b",
+    "engine/core.js": "89e9c9b7a3f34a5b439f55305d747a957ef6c5d4bb7b28d873947ae22128ca49",
+    "engine/engine.js": "edae0ab10f221b36f195da455bd1b2ea536c695d07046cca3b2a020eab85eec6",
+    "engine/engine.wasm": "23f2775909efe646d9eec10a713c3f6ef5e3239ca7dfec51c4e3db5ed6beb4b5",
     "engine/export.js": "93e7db3dda596e61d010e9f8d6f478d2fbdd27e500e3155ed222a62dadfe89bb",
     "engine/instruments.js": "6deb0570824c1124d7ccf3be04ff7d78fcc93637a245ec6173213e8eed11d7c0",
     "engine/processor.js": "e521ae3245f0e496aa43bf2bc824ad7bc8cfb8645deabb4834e088ccd003c117",
+    "engine/tempo.js": "d1d0075890216f1e34b40813ca23499ea5c24ffbc07277f0164a640adb143dc1",
     "fx-graph.css": "efa1a6710801ecd84457952274b3868db49e71e9cfaf61a4a68cda6b4cb1089f",
     "fx-graph.js": "8fbe5ad9e732143d26b1542e46099025f602c14a90719a6e17467b1ce6800456",
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
@@ -29,23 +31,23 @@ const build = {
     "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
     "mixer.css": "ccbe1b2da7740e257860ca31a65f54db1ab610104f6c945c479de88d8fd4d80c",
     "mixer.js": "fa2a1b2bade9237df8cfe3c5c14cfa016f68213923bad1798c989c291083ca4b",
-    "offline.js": "94a89574c44f6aa5d5636d1f83f29abfb4b22590de26d14d4b38f01c6cdf0fdd",
+    "offline.js": "9303d8ffbf55e143bb4d395436b2f9548e6ebb6fa56df56f5a8d847e98446d35",
     "pattern.js": "0560b5c7f2ba751430645c92c5c82c57adf31e4b3e36e049d33a84d2e1ca10d5",
-    "presets.js": "38eaf6d03a73e6d6aa17be1eda8a7af532643707fe9c884e591dd55930fb84ab",
+    "presets.js": "f9a7083cc12bdefb05f1fca7f80e0c5baf3a2212e406fb96556672d521acef03",
     "rabbit.png": "a4d2145a33c6a9622a4f26f60c44c903408770804fd1156486a71374152b088a",
     "scenes.js": "428492ccd7bc046533a407a115038303f0eeef93dd9c13c4df8d5c96b76ba70f",
-    "score.js": "75b4001581ca02fc9526d71ee4e94cfb204722316f5d56cca29cda8ec3838b13",
+    "score.js": "587e6f8b6e19a9eab3cd20c7909b114195348705b11eab0d4520e2e3dfc6b841",
     "stage-drums.js": "97807e1cd71ddbd2170d1993f144f994415ae378ae00798e91b83f713be1e9d4",
     "stage-keys.js": "7544efa2dda20f5f64d0d26f81db74ea396df3dad431dee094e18ef74991b4b2",
     "stage-midi.js": "53f06ed0f3f70a3c41564b430ba119d7d55a00a6f1b1dca24799d25cf153906c",
     "stage-strings.js": "f4e862acdb9d5e23134c01fe275270c1e6c831a5d1fd8225cc613412b8f4adf5",
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "675be137911820711234621569a6a43253bdb07268348ca7f1d19082441ae0c7",
-    "style.css": "18fa23351c1beda296c02db817ed60ba4b5a3aa596e074f141fd674fa1713539",
+    "style.css": "c24f3e6813e1d05fe016f98cf7503b35e6e065601170ee76417d11d97009c9b9",
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
-    "views.js": "5df5dcdce9bbb6852a60f6f5f7f3cc8211b15a96da84aafc0cbca9e2076d2ca8"
+    "views.js": "cb218ac2facb8de2569ced7ce9eb4ceeb722626189171aa9718984ebe903e0f2"
   },
-  "version": "7f440b93bbe2ea7855492068"
+  "version": "7043e04dcf10d4ac4c329ba4"
 };
 // END GENERATED
 
@@ -56,20 +58,20 @@ const assets = new Map(Object.entries(build.files).map(([file, digest]) =>
   [new URL(file, base).href, digest]));
 const loading = new Map();
 
-async function matches(response, url) {
+async function matches(response, digestForFile) {
   if (response?.status !== 200) return false;
   const bytes = await response.clone().arrayBuffer();
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   const actual = Array.from(digest, n => n.toString(16).padStart(2, "0")).join("");
-  return assets.get(url) === actual;
+  return digestForFile === actual;
 }
 
 async function getVerified(cache, url) {
   const entry = await cache.match(url);
-  if (await matches(entry, url)) return entry;
+  if (await matches(entry, assets.get(url))) return entry;
   // Never combine part of a new deployment with a previous cached release.
   let response = await fetch(url, {cache: "reload", redirect: "follow", mode: "same-origin"});
-  if (!await matches(response, url)) throw new Error("Studio file mismatch");
+  if (!await matches(response, assets.get(url))) throw new Error("Studio file mismatch");
   // Some static hosts redirect index.html to the directory. Navigations
   // reject cached responses marked as redirected. Preserve the decoded body.
   if (response.redirected) {
@@ -98,31 +100,100 @@ async function prepare() {
   }
 }
 
-// New versions wait for all Studio tabs to close. There is no forced reload.
+// skipWaiting replaces the controller even without clients.claim(). Keep
+// existing clients on their own files, including requests made after the
+// browser has stopped and restarted this worker. Navigations use the new set.
+const sessionsURL = new URL(".sessions", base).href;
+const sessionsCache = "bunla-sessions:" + encodeURIComponent(base);
+let sessions, verification;
+async function readSessions() {
+  const entry = await caches.match(sessionsURL, {cacheName: sessionsCache});
+  return entry ? entry.json() : {clients: {}, files: {}};
+}
+
 self.addEventListener("install", event => {
-  event.waitUntil(prepare().catch(async error => {
-    await caches.delete(name);
-    throw error;
-  }));
+  event.waitUntil((async () => {
+    const existing = await caches.has(name);
+    try {
+      await prepare();
+      await self.skipWaiting();
+    } catch (error) {
+      // A rollback may reuse a complete build still in use by an old tab.
+      if (!existing) await caches.delete(name);
+      throw error;
+    }
+  })());
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) {
-      if (key.startsWith(prefix) && key !== name) await caches.delete(key);
+    const older = (await caches.keys()).filter(key => key.startsWith(prefix) && key !== name);
+    const prior = await readSessions();
+    // Pre-updater builds created their active cache before any waiting one.
+    const previous = prior.version || older[0]?.slice(prefix.length);
+    const clients = {}, files = {[build.version]: build.files};
+    if (previous) {
+      for (const client of await self.clients.matchAll({type: "all"})) {
+        const version = prior.clients[client.id] || previous;
+        if (version === build.version) continue;
+        clients[client.id] = version;
+        files[version] = prior.files[version] || null;
+      }
     }
-    await self.clients.claim();
+    const cache = await caches.open(sessionsCache);
+    sessions = {version: build.version, clients, files};
+    await cache.put(sessionsURL, new Response(JSON.stringify(sessions)));
+    if (!previous) await self.clients.claim();
+    for (const key of older) {
+      if (!(key.slice(prefix.length) in files)) await caches.delete(key);
+    }
   })());
 });
 
 self.addEventListener("message", event => {
   const port = event.ports[0];
   if (event.data !== "bunla:check" || !port) return;
-  event.waitUntil(prepare().then(
-    () => port.postMessage({ready: true, version: build.version}),
-    () => port.postMessage({ready: false})
-  ));
+  event.waitUntil((async () => {
+    try {
+      // Tabs often check at the same time after a reconnect.
+      await (verification ??= prepare().finally(() => { verification = null; }));
+      sessions ??= await readSessions();
+      const windows = await self.clients.matchAll({type: "window", includeUncontrolled: true});
+      const tabs = windows.filter(client => client.url.startsWith(base));
+      port.postMessage({ready: true, version: build.version,
+        pageVersion: sessions.clients[event.source.id] || build.version,
+        sole: tabs.length === 1 && tabs[0].id === event.source.id});
+    } catch {
+      port.postMessage({ready: false});
+    }
+  })());
 });
+
+async function respond(event, key) {
+  try {
+    sessions ??= await readSessions();
+    const version = event.request.mode !== "navigate" && sessions.clients[event.clientId];
+    if (version) {
+      // Dedicated workers inherit the requesting document's modules.
+      if (event.resultingClientId) sessions.clients[event.resultingClientId] = version;
+      const files = sessions.files[version];
+      if (!assets.has(key) && !files?.[key.slice(base.length)]) return fetch(event.request);
+      const entry = await caches.match(key, {cacheName: prefix + version});
+      // Legacy workers verified their cache but did not persist the hashes.
+      // A missing old file must never fall through to today's network copy.
+      if (!entry || (files && !await matches(entry, files[key.slice(base.length)]))) {
+        throw new Error("Studio file unavailable");
+      }
+      return entry;
+    }
+    if (!assets.has(key)) return fetch(event.request);
+    return (await load(await caches.open(name), key)).clone();
+  } catch {
+    return new Response("Studio files unavailable. Reconnect and reopen Studio.", {
+      status: 503, headers: {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}
+    });
+  }
+}
 
 self.addEventListener("fetch", event => {
   const req = event.request;
@@ -131,14 +202,5 @@ self.addEventListener("fetch", event => {
   url.search = "";
   url.hash = "";
   const key = url.href === base ? new URL("index.html", base).href : url.href;
-  if (!assets.has(key)) return;
-  event.respondWith((async () => {
-    try {
-      return (await load(await caches.open(name), key)).clone();
-    } catch {
-      return new Response("Studio files unavailable. Reconnect and reopen Studio.", {
-        status: 503, headers: {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}
-      });
-    }
-  })());
+  if (key.startsWith(base)) event.respondWith(respond(event, key));
 });
