@@ -199,7 +199,11 @@ async function versions(browser) {
   const app = path.join(studio,"app.js"), worker = path.join(studio,"sw.js");
   const code = fs.readFileSync(app,"utf8"), updater = fs.readFileSync(worker,"utf8");
   function publish(n) {
-    fs.writeFileSync(app,code+"\nwindow.rev="+n+";\n");
+    const gate=n===1?`if (sessionStorage.getItem("delay-start")) {
+      sessionStorage.removeItem("delay-start");
+      await new Promise(resolve => window.completeStartup = resolve);
+    }\n`:"";
+    fs.writeFileSync(app,gate+code+"\nwindow.rev="+n+";\n");
     run(dir,"scripts/offline.py","build");
   }
   // Simulate a previously installed cache-first worker with neither the new
@@ -247,7 +251,15 @@ self.addEventListener("fetch", e=>e.respondWith((async()=>{
     await studioReady(page);
     fs.writeFileSync(worker,updater);
     publish(2);
-    await page.reload();
+    // Force a navigation update in the middle of boot. Replacing a controller
+    // before its page has loaded all imports can abort the module graph.
+    await page.evaluate(()=>sessionStorage.setItem("delay-start","1"));
+    await page.reload({waitUntil:"commit"});
+    await page.waitForFunction(()=>typeof window.completeStartup==="function");
+    await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update();});
+    await page.waitForFunction(async()=>(await navigator.serviceWorker.ready).waiting?.state==="installed");
+    assert.equal(await page.evaluate(()=>window.rev),undefined);
+    await page.evaluate(()=>window.completeStartup());
     await version(2);
     await studioReady(page);
     assert.equal(page.url(),addr);

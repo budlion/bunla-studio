@@ -47,7 +47,7 @@ const build = {
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
     "views.js": "cb218ac2facb8de2569ced7ce9eb4ceeb722626189171aa9718984ebe903e0f2"
   },
-  "version": "ea4bcabb733f71ef10f16b2d"
+  "version": "d96712c641cb3991cdcde1b0"
 };
 // END GENERATED
 
@@ -58,30 +58,29 @@ const assets = new Map(Object.entries(build.files).map(([file, digest]) =>
   [new URL(file, base).href, digest]));
 const loading = new Map();
 
-async function matches(response, digestForFile) {
-  if (response?.status !== 200) return false;
-  const bytes = await response.clone().arrayBuffer();
+async function verifiedBytes(response, expected) {
+  if (response?.status !== 200) return null;
+  const bytes = await response.arrayBuffer();
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   const actual = Array.from(digest, n => n.toString(16).padStart(2, "0")).join("");
-  return digestForFile === actual;
+  if (expected !== actual) return null;
+  // Never tee a module stream across an activation. Make each consumer an
+  // independent response from the exact bytes checked above. This also drops
+  // redirect flags when a static host maps index.html to its directory.
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Encoding");
+  headers.delete("Content-Length");
+  return () => new Response(bytes, {headers});
 }
 
 async function getVerified(cache, url) {
-  const entry = await cache.match(url);
-  if (await matches(entry, assets.get(url))) return entry;
-  // Never combine part of a new deployment with a previous cached release.
-  let response = await fetch(url, {cache: "reload", redirect: "follow", mode: "same-origin"});
-  if (!await matches(response, assets.get(url))) throw new Error("Studio file mismatch");
-  // Some static hosts redirect index.html to the directory. Navigations
-  // reject cached responses marked as redirected. Preserve the decoded body.
-  if (response.redirected) {
-    const headers = new Headers(response.headers);
-    headers.delete("Content-Encoding");
-    headers.delete("Content-Length");
-    response = new Response(response.body, {headers});
-  }
-  await cache.put(url, response.clone());
-  return response;
+  const hit = await verifiedBytes(await cache.match(url), assets.get(url));
+  if (hit) return hit;
+  const response = await fetch(url, {cache: "reload", redirect: "follow", mode: "same-origin"});
+  const verified = await verifiedBytes(response, assets.get(url));
+  if (!verified) throw new Error("Studio file mismatch");
+  await cache.put(url, verified());
+  return verified;
 }
 
 function load(cache, url) {
@@ -116,6 +115,13 @@ self.addEventListener("install", event => {
     const existing = await caches.has(name);
     try {
       await prepare();
+      // A browser may start an update between loading the HTML and its last
+      // import. Let a fully loaded editor (or the external launcher) request
+      // activation. With no open clients the browser activates automatically.
+      if ((await readSessions()).version) return;
+      // Only the pre-updater editor lacks that handshake. Give a bookmarked
+      // legacy page time to finish loading the cached module graph.
+      if (self.registration.active) await new Promise(resolve => setTimeout(resolve, 1200));
       await self.skipWaiting();
       // Older bookmarked pages have no activation command. If Chrome still
       // has a fetch in progress, retry once the install task has settled.
@@ -193,13 +199,15 @@ async function respond(event, key) {
       const entry = await caches.match(key, {cacheName: prefix + version});
       // Legacy workers verified their cache but did not persist the hashes.
       // A missing old file must never fall through to today's network copy.
-      if (!entry || (files && !await matches(entry, files[key.slice(base.length)]))) {
-        throw new Error("Studio file unavailable");
-      }
-      return entry;
+      if (!entry) throw new Error("Studio file unavailable");
+      if (!files) return entry;
+      const verified = await verifiedBytes(entry, files[key.slice(base.length)]);
+      if (!verified) throw new Error("Studio file unavailable");
+      return verified();
     }
     if (!assets.has(key)) return fetch(event.request);
-    return (await load(await caches.open(name), key)).clone();
+    const verified = await load(await caches.open(name), key);
+    return verified();
   } catch {
     return new Response("Studio files unavailable. Reconnect and reopen Studio.", {
       status: 503, headers: {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}
