@@ -108,10 +108,15 @@ import SwiftUI
       }
       return
     }
-    checkPlaySurface()
-    if CommandLine.arguments.contains("--play-layout") { try checkStageFrames(); return }
+    // The contact fixture constructs Studio, which prewarms the default Mac output.
+    // Keep that hardware discovery out of the first offline Core Audio graph.
+    let manual = CommandLine.arguments.contains("--callback") || CommandLine.arguments.contains("--preview")
+    let layoutOnly = CommandLine.arguments.contains("--play-layout")
+    let auditionOnly = CommandLine.arguments.contains("--strudel-audition")
+    if !manual || layoutOnly || auditionOnly { checkPlaySurface() }
+    if layoutOnly { try checkStageFrames(); return }
     try checkStrudelMix()
-    if CommandLine.arguments.contains("--strudel-audition") { return }
+    if auditionOnly { return }
     let a = Song.demo(true)
     let score = try String(contentsOfFile: "Stars.csv", encoding: .utf8)
     let rows = score.split(whereSeparator: \.isNewline).map(String.init)
@@ -273,7 +278,7 @@ import SwiftUI
       precondition((try? ScoreScript.run(bad, on: hallSong, abc: false)) == nil)
     }
     print("Stereo, master bypass, room transition boundary, splice and validation passed")
-    if CommandLine.arguments.contains("--callback") || CommandLine.arguments.contains("--preview") {
+    if manual {
       // Exercise the production node and mixer through the system audio graph without using a speaker.
       for score in [Song.canon(), jade] {
         let engine = AVAudioEngine()
@@ -322,6 +327,7 @@ import SwiftUI
         precondition(score.stereo ? sidePeak > 0.01 : sidePeak < 0.0001)
         print("AVAudioEngine manual render OK", mix.now, callbacks, active, peak, sidePeak)
       }
+      checkPlaySurface()
     }
     if CommandLine.arguments.contains("--preview") {
       _ = NSApplication.shared
