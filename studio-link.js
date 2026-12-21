@@ -19,45 +19,48 @@ if (zh) {
 }
 const target = new URL('./studio/' + query, location.href);
 const official = location.hostname === 'bunla-studio.app';
-link.href = official ? mirror + 'studio/' + query : target.href;
-async function supported() {
+link.href = target.href;
+const scope = new URL('./studio/', location.href);
+
+// Never move someone's work to another origin because a network probe was slow.
+// Only a positive indication of an older hosting policy calls for the mirror.
+async function needsMirror() {
+  if (!official) return false;
   try {
-    const r = await fetch(new URL('index.html', target), {method:'HEAD', cache:'no-store', signal:AbortSignal.timeout(3800)});
-    const csp = r.headers.get('content-security-policy');
-    return r.ok && !!csp?.includes("'wasm-unsafe-eval'");
+    const r = await fetch(new URL('index.html', target), {method:'HEAD', cache:'no-store', signal:AbortSignal.timeout(1200)});
+    const policy = r.headers.get('content-security-policy');
+    return r.status === 404 || r.status === 410 || (r.ok && !!policy && !policy.includes("'wasm-unsafe-eval'"));
   } catch { return false; }
 }
-// This launcher sits outside the offline editor's scope, so even a pre-updater
-// tab can ask for a verified replacement without clearing its projects.
-async function refreshStudio() {
-  if (!('serviceWorker' in navigator)) return;
-  const scope = new URL('./studio/', location.href);
-  const reg = await navigator.serviceWorker.getRegistration(scope.href);
-  if (reg?.scope !== scope.href || !reg.active) return;
-  const before = reg.active;
-  message.textContent = zh ? '正在检查网页版更新…' : 'Checking for Web Studio updates…';
-  await reg.update();
-  const next = reg.installing || reg.waiting || reg.active;
-  if (!next || next === before) return;
-  await new Promise((resolve,reject) => {
-    // A controller with in-flight requests can defer activation past the
-    // install event. Recheck the registration after that event has settled.
-    let attempts=0;
-    const retry=setInterval(()=>{
-      if (++attempts===20) clearInterval(retry);
-      if (reg.waiting?.state === 'installed') reg.waiting.postMessage('bunla:activate');
-    },750);
-    const watch = () => {
-      if (!['activated','redundant'].includes(next.state)) return;
+
+// Only the original cache-first editor needs outside help. Its successor
+// starts its own update after opening, even if the cloud check takes minutes.
+async function prepare() {
+  const reg = await navigator.serviceWorker?.getRegistration(scope.href).catch(() => null);
+  if (!reg?.active || reg.scope !== scope.href) return needsMirror();
+  if (await caches.has('bunla-sessions:' + encodeURIComponent(scope.href))) return false;
+  if (!reg.installing && !reg.waiting) await reg.update();
+  const worker = reg.waiting || reg.installing;
+  if (!worker) return false;
+  message.textContent = zh ? '正在准备新版。你可以先进入当前版本。' :
+    'Preparing an update. You can open your current version now.';
+  return new Promise(resolve => {
+    // Activation can be deferred until an old tab finishes its fetches.
+    const check = () => {
+      if (!['activated', 'redundant'].includes(worker.state)) return;
       clearInterval(retry);
-      next.removeEventListener('statechange',watch);
-      if (next.state === 'activated') resolve();
-      else reject(new Error('Update failed'));
+      worker.removeEventListener('statechange', check);
+      resolve(false);
     };
-    next.addEventListener('statechange',watch);
-    watch();
+    const retry = setInterval(() => {
+      if (reg.waiting?.state === 'installed') reg.waiting.postMessage('bunla:activate');
+      check();
+    }, 350);
+    worker.addEventListener('statechange', check);
+    check();
   });
 }
+
 async function enter() {
   // Only the two-bar exercise is transferred. The fragment is never sent to
   // the web server, and the editor validates it before offering a copy.
@@ -69,27 +72,22 @@ async function enter() {
       if (data.version !== 3 || data.bars?.length !== 2 || data.parts?.length !== 2) text = undefined;
     } catch { text = undefined; }
   }
-  if (official) {
-    const path = text ? 'studio.html' + query + fragment : 'studio/' + query;
-    link.href = mirror + path;
-    if (!await supported()) {
-      location.replace(link.href);
-      return;
-    }
-    link.href = target.href;
-  }
-  // A legacy editor cannot message a waiting worker. Perform the check from
-  // every home-page entry, including the first visit after an upgrade.
-  const recovery = modes.get('update') === '1' || canon;
-  try {
-    await Promise.race([refreshStudio(),new Promise((_,reject)=>setTimeout(reject,recovery?30000:9000))]);
-  } catch {
-    if (recovery && !text) {
-      message.textContent = zh ? '更新尚未完成。可重新连接后重试，或打开当前版本。' :
-        'The update did not finish. Reconnect and try again, or open the current editor.';
-      return;
-    }
-    // A network failure must not block a normal launch of the verified copy.
+  // The same short deadline covers storage lookup, first-visit routing and
+  // the one-time legacy handover, including explicit updates and Canon links.
+  let proceed;
+  const local = new Promise(resolve => {
+    proceed = event => {
+      event?.preventDefault();
+      resolve(false);
+    };
+    setTimeout(proceed, 2800);
+    link.addEventListener('click', proceed);
+  });
+  const fallback = await Promise.race([prepare().catch(() => false), local]);
+  link.removeEventListener('click', proceed);
+  if (fallback) {
+    location.replace(mirror + (text ? 'studio.html' + query + fragment : 'studio/' + query));
+    return;
   }
   if (text) {
     try { sessionStorage.setItem('bunla.web.handoff', text); }
