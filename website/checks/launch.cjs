@@ -27,11 +27,15 @@ const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.woff
         if(here)headers['Content-Security-Policy']="script-src 'self'"+(local&&tail.startsWith('studio/')?" 'wasm-unsafe-eval'":"");
         return route.fulfill({status:200,headers,body:fs.readFileSync(file)});
       });
-      await p.goto(site+'?lang='+lang);
-      if(lang==='zh')await p.tap('.studio-badge');
-      else await p.locator('.web-invite').press('Enter');
-      await p.waitForURL(root+'studio/?lang='+lang);
-      await p.waitForSelector('body[data-audio=wasm]');assert.equal(await p.textContent('#title'),'Canon in D');
+      for (const entry of ['.web-link', '.studio-badge', '.web-invite', ...(lang==='zh'?['.studio-menu']:[])]) {
+        await p.goto(site+'?lang='+lang);
+        if(entry==='.studio-menu') await p.tap('#nav-toggle');
+        if(entry==='.web-invite') await p.locator(entry).press('Enter');
+        else await p.tap(entry);
+        await p.waitForURL(root+'studio/?lang='+lang);
+        await p.waitForSelector('body[data-audio=wasm]');
+        assert.equal(await p.textContent('#title'),'Canon in D');
+      }
       await p.goto(site+'duet.html?lang='+lang);
       for(const selector of ["#silent","#pick5","#keep","#picknull","#keep","#open-studio"])await p.tap(selector);
       await p.waitForURL(root+'studio/?lang='+lang);
