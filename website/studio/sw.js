@@ -47,7 +47,7 @@ const build = {
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
     "views.js": "cb218ac2facb8de2569ced7ce9eb4ceeb722626189171aa9718984ebe903e0f2"
   },
-  "version": "d18e13e35cd0e3ef0f609ff5"
+  "version": "ea4bcabb733f71ef10f16b2d"
 };
 // END GENERATED
 
@@ -117,6 +117,12 @@ self.addEventListener("install", event => {
     try {
       await prepare();
       await self.skipWaiting();
+      // Older bookmarked pages have no activation command. If Chrome still
+      // has a fetch in progress, retry once the install task has settled.
+      // This is best effort. The launcher and current editor also retry.
+      for (const delay of [750, 2500]) setTimeout(() => {
+        if (self.registration.waiting) self.skipWaiting();
+      }, delay);
     } catch (error) {
       // A rollback may reuse a complete build still in use by an old tab.
       if (!existing) await caches.delete(name);

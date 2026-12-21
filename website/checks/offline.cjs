@@ -231,12 +231,12 @@ self.addEventListener("fetch", e=>e.respondWith((async()=>{
     await page.waitForFunction(()=>navigator.serviceWorker.controller);
     // Leave the replacement installed but waiting, as observed on the previous
     // live build. The launcher outside /studio/ must complete the handover.
-    const deferred=updater.replace("await self.skipWaiting();","/* deferred */");
+    const deferred=updater.replaceAll("self.skipWaiting();","Promise.resolve();");
     assert.notEqual(deferred,updater);
     fs.writeFileSync(worker,deferred);
     publish(1);
     const recovery=await context.newPage();
-    await recovery.goto(new URL("../studio.html?lang=en&update=1",addr).href);
+    await recovery.goto(new URL("../studio.html?lang=en",addr).href);
     await recovery.waitForFunction(()=>window.rev===1);
     await studioReady(recovery);
     await recovery.close();

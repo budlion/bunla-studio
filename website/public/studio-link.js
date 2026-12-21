@@ -78,14 +78,18 @@ async function enter() {
     }
     link.href = target.href;
   }
-  if (modes.get('update') === '1' || canon) {
-    try {
-      await Promise.race([refreshStudio(),new Promise((_,reject)=>setTimeout(reject,30000))]);
-    } catch {
+  // A legacy editor cannot message a waiting worker. Perform the check from
+  // every home-page entry, including the first visit after an upgrade.
+  const recovery = modes.get('update') === '1' || canon;
+  try {
+    await Promise.race([refreshStudio(),new Promise((_,reject)=>setTimeout(reject,recovery?30000:9000))]);
+  } catch {
+    if (recovery && !text) {
       message.textContent = zh ? '更新尚未完成。可重新连接后重试，或打开当前版本。' :
         'The update did not finish. Reconnect and try again, or open the current editor.';
-      if (!text) return;
+      return;
     }
+    // A network failure must not block a normal launch of the verified copy.
   }
   if (text) {
     try { sessionStorage.setItem('bunla.web.handoff', text); }

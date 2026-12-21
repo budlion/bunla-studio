@@ -1,6 +1,6 @@
 # Web Studio scores and offline upgrades
 
-21 December 2026 · Web build `d18e13e35cd0e3ef0f609ff5` · Apple silicon macOS, Node 26, Chrome 159 and WKWebView. The web build ID covers the runtime assets. The pull request and merge gate record the Git revision. Commands below run from `website/` after `npm ci --ignore-scripts` and `python3 sync.py --fixture`.
+21 December 2026 · Web build `ea4bcabb733f71ef10f16b2d` · Apple silicon macOS, Node 26, Chrome 159 and WKWebView. The web build ID covers the runtime assets. The pull request and merge gate record the Git revision. Commands below run from `website/` after `npm ci --ignore-scripts` and `python3 sync.py --fixture`.
 
 ## Score checks
 
@@ -16,11 +16,11 @@ A fresh regular session previously opened a five-part, eight-bar exercise. The i
 | --- | --- |
 | LIB-01 | `node scripts/canon-library.mjs --check` and `node --test checks/*.test.mjs checks/score.mjs` passed. Native and web copies retain notes, sections, mix, original instrument identities, scenes and ramps. Editing a copy leaves the next copy unchanged. |
 | LIB-02 | `node checks/tempo-engine.mjs` passed. All attacks match the native timing at 8, 44.1, 48 and 192 kHz. Stereo renders include the effect tails. The time display uses the score clock. |
-| LIB-03 | `node checks/studio.cjs` includes `checks/canons.cjs`. With networking off, open each score, seek to its penultimate bar, play, export, change tempo, extend and trim the arrangement, undo, redo and reload. An offline reload timed out once in the combined suite. The focused case passed three consecutive reruns. |
+| LIB-03 | `node checks/studio.cjs` includes `checks/canons.cjs`. With networking off, open each score, seek to its penultimate bar, play, export, change tempo, extend and trim the arrangement, undo, redo and reload. An offline reload timed out once in the combined suite. The focused case passed three consecutive reruns, followed by complete local and mirror suite passes. |
 | LIB-04 | `node checks/launch.cjs` and the site layout checks passed. Each record opens its own score in both languages. Declining a replacement leaves a saved draft intact. The English phone layout initially wrapped the help button. Condensing the mobile actions restored the help popover at 320 and 390 px. |
 | MIDI-01 | `checks/stage.cjs` passed with simulated note-on, velocity, release, CC64, disconnection, recording and undo. No physical keyboard was attached for these tests. |
 | CACHE-01 | `node checks/offline.cjs --html out/downloads/Bunla-Studio-Web.html` covers cold failures, corruption, offline restarts, a waiting worker, manual refresh, a second tab, playback, recording, a failed save and the portable files. |
-| CACHE-02 | Load the previous website on a test origin. Save a 5-track, 89 BPM project, leave the tab open, serve the new site and open `studio.html?lang=en&update=1` in another tab. The first migration stalled after all 43 files were installed. Retrying activation after installation resolved it. Repeated with a 208-note draft carried through the earlier seven-sound build, Stage, mixer and scene releases. Both paths preserved the score, gain and pan after an offline reload. |
+| CACHE-02 | Load the previous website on a test origin. Save a 5-track, 89 BPM project, leave the tab open, serve the new site and open `studio.html?lang=en&update=1` in another tab. The first migration stalled after all 43 files were installed. Retrying activation after installation resolved it. Repeated with a 208-note draft carried through the earlier seven-sound build, Stage, mixer and scene releases. A separate normal launch could still stall. The standard launcher now repeats the check and the worker retries after its install task settles. The default homepage, bookmarked editor and update link all passed with an old tab open. The score, gain and pan survived an offline reload. |
 | WEB-01 | `python3 checks/webkit-mixer.py out` passed on the staged site for the graph, mixer, automation, Stage and stereo WAV. The isolated Chromium engine test initially omitted tempo.js from its server. Adding that module restored the worklet test. |
 
 ## Limits
