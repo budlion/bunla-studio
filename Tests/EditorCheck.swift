@@ -313,6 +313,8 @@ import SwiftUI
     updateDefaults.set("preview", forKey: "studio.updates.channel")
     updateDefaults.set(true, forKey: "studio.updates.check")
     let updates = MacUpdates3(defaults: updateDefaults, query: { _ in
+      // Exercise a response slower than the old pair of screenshot layout passes.
+      try await Task.sleep(for: .milliseconds(650))
       let name = "Bunla-Studio-3.2.0-preview.3-macOS-arm64-unsigned.zip"
       let asset = MacRelease3.Asset(name: name, sha256: String(repeating: "a", count: 64),
         url: "https://download.bunla-studio.app/v3.2.0-preview.3/" + name, bytes: 98_214_370)
@@ -320,6 +322,13 @@ import SwiftUI
         downloads: [asset]), asset)
     })
     updates.check()
+    // The query and detached cache verification run asynchronously. Wait for
+    // their result before capturing either language, independent of UI timing.
+    let deadline = ProcessInfo.processInfo.systemUptime + 10
+    while updates.phase.busy && ProcessInfo.processInfo.systemUptime < deadline {
+      RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+    }
+    try check(!updates.phase.busy, "Update query and cache check finish before rendering the offer")
     for english in [false, true] {
       StudioLanguage.shared.english = english
       try render(MacUpdatePanel3(updates: updates), english ? "EditorUpdates-en" : "EditorUpdates-zh",
