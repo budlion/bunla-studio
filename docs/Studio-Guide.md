@@ -81,7 +81,7 @@ Choose **Project → Demos** and load a piece. Click the ruler to set the playhe
 
 Before making changes, choose **Export → Project JSON** to keep an editable original. A saved version is useful for comparing edits on the same device.
 
-> **Important**  The public Mac preview is unsigned and has not been notarized. macOS may prevent it from opening. You can use Web Studio without installing the preview.
+> **Important**  If macOS says the original 3.2.0 app is damaged, use Web Studio or build from trusted source. Local signing protects the app files. It does not provide Developer ID or Apple notarization.
 
 ## Find a tool
 
@@ -255,8 +255,9 @@ History follows the active editor. Finish recording first. Each performance styl
 
 1. On Mac, choose **Master → Audio output** on the production desk. Select the interface or keep the system default. This changes the app's stereo output without rewriting the system default. On iPhone and iPad, audio output follows the system route.
 2. For a guitar or line input, open **Record → Audio**. Select the device, then **Separate mono** for individual tracks or **Stereo pair** for one linked track. On a MOTU M4, try IN 1 for guitar or IN 3–4 for a stereo line source. Extra channels labeled **Loopback** can carry sound from the computer. Check the driver's channel names before recording. Software monitoring sums to mono. The recorded stereo file keeps both channels.
-3. For live keys, open **Play instruments → MIDI** on an instrument track. Select the keyboard's musical port and **All** or a channel, then **Connect**. For a five-pin cable, connect keyboard MIDI OUT to the interface MIDI IN and select the interface's MIDI source. A DAW control surface port may send different messages. Use **All notes off** to clear held voices. Reconnect explicitly after unplugging.
-4. To edit a performance as notes, use **Record → MIDI** on the production desk. Choose an instrument track, source and channel, then connect, record, stop and select **Add to project**. The recorder supports velocity, CC64 sustain, CC11 expression and pitch bend. Each track has one sustain curve. Use separate passes for independent pedal parts.
+3. On iPad or iPhone, open **Play instruments** and play. Bunla connects to the first available hardware input for notes, skipping DAW, ALV, MCU/HUI and DINTHRU ports. Leaving the stage or switching apps releases held notes and closes the connection. Return to the stage, even after restarting Bunla, to reconnect to the last working port and channel. If the keyboard is missing, Bunla waits for it.
+4. On Mac or after tapping **Disconnect**, open **Play instruments → MIDI**. Select the note port (e.g. **KL Essential mk3 MIDI**) and **All** or a channel, then tap **Connect**. This resumes automatic connection on iPad and iPhone. With a five-pin cable, route keyboard MIDI OUT to interface MIDI IN and select the interface. Use **All notes off** to release stuck notes.
+5. In **Record → MIDI**, select the instrument track, input and channel manually. Connect, record, stop and select **Add to project**. The recorder supports velocity, CC64 sustain, CC11 expression and pitch bend. Each track has one sustain curve. Use separate passes for independent pedal parts.
 
 On Mac, run `"$BR" studio --devices` for a read-only inventory of channel names, sample rates and MIDI sources. See [MOTU's M Series manual](https://cdn-data.motu.com/manuals/usb-c-audio/M_Series_User_Guide.pdf) and [Apple MIDI Studio](https://support.apple.com/guide/audio-midi-setup/ams1001/mac) for cabling and device discovery. Connection tests cover enumeration and port setup. See [preview limitations](../RELEASE_NOTES.md#compatibility-and-limits) for hardware checks still pending.
 
@@ -466,7 +467,7 @@ Check the address and the browser profile you used. The web app, a downloaded HT
 
 ### A recorded part is silent
 
-Stop recording and check which source and channel were selected. Confirm that the input meter responds. Clear Solo on other tracks. After reconnecting a MIDI keyboard, select its musical port and connect it again.
+Stop recording and check the source and channel. Confirm that the input meter responds. Clear Solo on other tracks. If you unplugged a keyboard, reconnect its note port in **Record → MIDI**.
 
 > **Important**  If a save fails, keep the editor open and export a copy before reloading. Clearing site data may remove the only remaining copy.
 
@@ -495,7 +496,7 @@ Run these commands from the repository root on macOS. Each export requires a new
 ```sh
 xcodebuild -quiet -project Bunla.xcodeproj -scheme Bunla \
   -configuration Release -destination 'platform=macOS' \
-  -derivedDataPath "$PWD/build" CODE_SIGNING_ALLOWED=NO build
+  -derivedDataPath "$PWD/build" CODE_SIGN_IDENTITY=- build
 
 export BUNLA_BIN="$PWD/build/Build/Products/Release/Bunla.app/Contents/MacOS/Bunla"
 BR="$PWD/bunla-studio/scripts/bunla"

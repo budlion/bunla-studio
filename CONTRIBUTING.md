@@ -14,6 +14,8 @@ Read [the test cases](docs/Verification.md). From a clean candidate branch run `
 
 ## Build and test
 
+Use `./scripts/build-local.sh mac` for a locally signed Mac build. For packaging changes, run the [Mac bundle checks](docs/RELEASING.md#mac-bundle-integrity) on the extracted archive. Keep Developer ID material out of the checkout.
+
 Use an Apple silicon Mac, a native arm64 terminal, full Xcode selected for command-line builds and Python 3. Run `bash Tests/native-mac.sh` to check your environment. Keep Swift warnings clean on both targets. Run `Tests/current-api.sh --with-ios` to check for deprecated APIs against the installed SDKs. Regenerate the checked-in Xcode project after changing `project.yml` and include `Config/MacInfo.plist` when staging a build. Open [Bunla.xcodeproj](Bunla.xcodeproj) and choose **Bunla** for macOS 14+ or **BunlaMobile** for iOS 17+. Both targets share [Sources](Sources) and [Art](Art).
 
 Run the macOS checks from the repository root. If you change the family activities, update the printable page and run `bash Tests/offline-kit.sh` to compare both files against the staged kit.

@@ -65,9 +65,11 @@ Download a score and choose **All tools → Open project**. [Session notes](docs
 
 [Mac download and offline kit](https://bunla-studio.app/?lang=en#download) · [All releases](https://github.com/budlion/bunla-studio/releases) · [Verify a download](docs/RELEASING.md#verify-a-preview)
 
-Install Preview 2 once to get **Check for Updates** in the Bunla Studio menu. The app can download and verify the next preview for you. You choose when to replace the unsigned app. [How updates work](docs/RELEASING.md#updating-the-mac-preview)
+**New in 3.2.1** · On iPad and iPhone, open **Play instruments** to play a connected MIDI keyboard. Bunla remembers the last working port and channel when you return. [Connect a keyboard](docs/Studio-Guide.md#connect-an-audio-interface-or-midi-keyboard)
 
-The unsigned Mac app requires Apple silicon and macOS 14 or later. The iOS archive runs in the arm64 Simulator. For device builds, use Xcode. Features on main may be newer than the current download.
+The 3.2.1 Mac ZIP fixes a missing resource signature in 3.2.0. If macOS reports a damaged app, stop and use [Web Studio](https://bunla-studio.app/studio/?lang=en) or build from trusted source below. [Mac distribution checks](docs/RELEASING.md#mac-bundle-integrity)
+
+The Mac app requires Apple silicon and macOS 14 or later. Local builds use Xcode’s **Sign to Run Locally**. macOS can still block a downloaded build without Developer ID signing and Apple notarization. The iOS archive runs in the arm64 Simulator.
 
 ```sh
 git clone https://github.com/budlion/bunla-studio.git

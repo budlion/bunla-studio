@@ -69,6 +69,7 @@ struct PhrasePanel3: View {
       if !ports.contains(where: { $0.id == port }) { port = 0 }
     }
     .onChange(of: phase) { _, value in
+      if value == .active { keyboard.scan() }
       if value == .background {
         session.stop()
         keyboard.disconnect()
@@ -101,7 +102,9 @@ struct PhrasePanel3: View {
           Text(tr("屏幕琴键", "On-screen keys")).tag(UInt32(0))
           ForEach(keyboard.ports) { item in Text(item.name).tag(item.id) }
         }.frame(minHeight: 44)
-        if port != 0 {
+        if let error = keyboard.scanIssue {
+          Text(displayStatus(error)).font(.caption)
+        } else if port != 0 {
           Text(displayStatus(keyboard.label)).font(.caption)
           Text(tr("同时可用屏幕琴键。MIDI 录入力度与踏板延音。",
             "Screen keys stay available. MIDI captures velocity and pedal length."))

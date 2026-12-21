@@ -6,7 +6,9 @@ set -euo pipefail
   exit 1
 }
 if [[ $# == 0 ]]; then exit 0; fi
-[[ $# == 1 ]] || { echo "Usage: $0 [Bunla.app | Bunla Audio.app]" >&2; exit 2; }
+seal=false
+if [[ $1 == --sealed ]]; then seal=true; shift; fi
+[[ $# == 1 ]] || { echo "Usage: $0 [--sealed] [Bunla.app | Bunla Audio.app]" >&2; exit 2; }
 contents=$1/Contents
 plist="$contents/Info.plist"
 identifier=$(plutil -extract CFBundleIdentifier raw -expect string "$plist")
@@ -40,4 +42,13 @@ architectures=$(xcrun lipo -archs "$contents/MacOS/Bunla")
   echo 'Missing native execution requirement' >&2
   exit 1
 }
+if [[ $seal == true ]]; then
+  # The arm64 linker signs the binary even when the bundle has no resource seal.
+  # This verifies bundle integrity only. It does not establish publisher trust.
+  [[ -s "$contents/_CodeSignature/CodeResources" ]] || {
+    echo "Missing Mac app resource seal: $1" >&2
+    exit 1
+  }
+  codesign --verify --strict --deep --verbose=2 "$1"
+fi
 echo "$name verified (arm64 only, native execution required)."

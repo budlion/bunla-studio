@@ -1,6 +1,12 @@
 # Bunla Studio release notes
 
-## Unreleased
+## 3.2.1
+
+- On iPad and iPhone, **Play instruments** connects to the first available hardware MIDI input for notes. Returning to the stage restores the last working port and channel, even after a restart. Tap **Disconnect** to pause automatic connection until you connect manually.
+- The MIDI panel refreshes as USB ports appear and reports scan errors. Bunla skips controller ports such as MCU/HUI when choosing a keyboard. The recording desk still lets you choose the input for each take.
+- The Mac ZIP fixes the missing resource signature in 3.2.0. Packaging now checks the entire app before archiving and after extraction. The Apple silicon build uses a local signature. It has no Developer ID or Apple notarization, so macOS may still block the download.
+
+## 3.2.0
 
 - The two Web Studio buttons on the home page take turns lifting a gold note. In Web Studio and the Apple app, the note floats beside Play for the entire song, including loops. It disappears when playback stops. Reduce Motion keeps the controls still.
 

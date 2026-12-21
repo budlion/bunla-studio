@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash Tests/native-mac.sh
+source scripts/xcode-product.sh
 case "${1:-mac}" in
   mac|sim|both) target=${1:-mac} ;;
   *) echo "Usage: $0 [mac|sim|both]" >&2; exit 2 ;;
@@ -15,15 +16,14 @@ mkdir -p "$cache"
 build() {
   local scheme=$1 destination=$2 product=$3
   local start=$SECONDS
-  xcodebuild -quiet -project Bunla.xcodeproj -scheme "$scheme" -configuration Debug \
-    -destination "$destination" -derivedDataPath "$cache" \
-    CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO build
+  bunla_xcode_product "$scheme" -configuration Debug \
+    -destination "$destination" -derivedDataPath "$cache" ONLY_ACTIVE_ARCH=YES
   test -d "$cache/Build/Products/$product"
   printf '%s built in %ss\n%s\n' "$scheme" "$((SECONDS-start))" "$cache/Build/Products/$product"
 }
 if [[ $target != sim ]]; then
   build Bunla "platform=macOS,arch=arm64" Debug/Bunla.app
-  bash Tests/native-mac.sh "$cache/Build/Products/Debug/Bunla.app"
+  bash Tests/native-mac.sh --sealed "$cache/Build/Products/Debug/Bunla.app"
 fi
 if [[ $target != mac ]]; then
   build BunlaMobile "generic/platform=iOS Simulator" Debug-iphonesimulator/BunlaMobile.app
