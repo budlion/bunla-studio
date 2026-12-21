@@ -1,8 +1,9 @@
-import {btn,icon,escape as esc,t,lang,setLanguage,$,$$,clamp,color,label} from './ui.js';
+import {btn,icon,escape as esc,t,lang,setLanguage,$,$$,clamp,color,label,groups} from './ui.js';
 import {appFrame,offlineText,arrangement,editor,tabs,trackName,keyShortcut,highlight} from './views.js';
-import {validate,fromJSON,fromMidi,toNative,toMidi,describe,VOICES,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
+import {validate,fromJSON,fromMidi,toNative,toMidi,describe,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
 import {PATTERNS,parsePattern,patternVoice,fromPattern,toPattern} from './pattern.js';
 import {demo} from './presets.js';
+import {instruments} from './engine/instruments.js';
 import {Engine} from './engine/engine.js';
 import {History,Library} from './library.js';
 import {startOffline,installOffline} from './offline.js';
@@ -14,7 +15,7 @@ const state={score:demo('canon'),sel:0,bar:0,beat:0,tab:'keys',octave:4,
   code:PATTERNS.melody,save:'ready',offline:'checking'};
 let recordRoom=0,overflow=false,draftUnsaved=false,mixFrame=0;
 const tr=()=>state.score.tracks[state.sel];
-const focused=()=>({score:state.score,sel:state.sel,bar:state.bar});
+const focused=()=>({score:state.score,sel:state.sel,bar:state.bar,octave:state.octave});
 let timer,saveNo=0,turn=0,activeKeys=new Map(),recorded=[],preview=false,exporting=false,stopOffline=()=>{};
 let rollDrag=null, audioProblem=false, lastPosition=0;
 function toast(message){
@@ -140,6 +141,7 @@ function install(s){
   cancelAnimationFrame(mixFrame);
   const {score}=s;
   state.score=score;
+  state.octave=s.octave;
   state.sel=clamp(s.sel,0,score.tracks.length-1);
   state.bar=clamp(s.bar,0,score.bars-1);
   state.note=-1;
@@ -168,9 +170,13 @@ function tab(id){
   if(id==='notes' && state.playing){state.bar=clamp(Math.floor(state.beat/4),0,state.score.bars-1);renderTracks();}
   renderEditor(true);updateClock();
 }
+function octaveFor(voice){
+  const [,lo,hi]=instruments[voice];
+  return hi<=67?3:lo>=55?5:4;
+}
 function selected(index){
   if(state.recording||preview)stop();
-  state.sel=index;state.note=-1;state.octave=tr().voice==='bass'?3:4;
+  state.sel=index;state.note=-1;state.octave=octaveFor(tr().voice);
   render(false,true);
 }
 function failure(){
@@ -267,7 +273,7 @@ function dialog(title,body){
   modal.innerHTML='<header><h2 id="modal-title">'+esc(title)+'</h2>'+btn('close','close','',t('Close','关闭'))+'</header>'+body;
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
-  const focus=$('input',modal);
+  const focus=$('input:not([type=search])',modal);
   if(focus){focus.focus();focus.select();}
 }
 const row=(...buttons)=>'<div class="choices">'+buttons.join('')+'</div>';
@@ -285,8 +291,8 @@ function loadScore({score,warnings=[],source},section='keys'){
     (isExample()?'checked':'')+'>'+t('Replace my separate Pattern draft with this file','用此文件覆盖独立的脚本草稿')+'</label>':'';
   yes(score.title,para(detail)+warningsHTML(warnings)+hint()+replace,t('Open a copy','打开副本'),()=>{
     if(hasSource&&$('#take-source')?.checked)setCode(source);
-    state.tab=section;state.octave=4;state.clipboard=null;
-    if(!change(score,{sel:0,bar:0,rewind:true,center:true}))return;
+    state.tab=section;state.clipboard=null;
+    if(!change(score,{sel:0,bar:0,rewind:true,center:true,octave:octaveFor(score.tracks[0].voice)}))return;
     state.sel=state.bar=state.beat=0;state.note=-1;render(false,true);
   });
 }
@@ -315,7 +321,38 @@ function projects(){
 }
 function addTrack(){
   if(state.score.tracks.length>=MAX_TRACKS)return toast(explain('tracks'));
-  dialog(t('Choose an instrument','选择乐器'),row(...VOICES.map(v=>btn('new:'+v,v,label(v),label(v),'','style="--tone:'+color[v]+'"'))));
+  const search=t('Find an instrument','搜索乐器');
+  const library=groups().map(group=>
+    '<section><h3>'+group.label+'</h3><div class="family-grid">'+group.keys.map(v=>
+      '<div class="voice-card" data-instrument="'+v+'" style="--tone:'+color[v]+'">'+
+      btn('new:'+v,v,label(v),t('Add ','添加')+label(v))+
+      btn('sample:'+v,'play','',t('Hear ','试听')+label(v))+'</div>').join('')+'</div></section>').join('');
+  dialog(t('Choose an instrument','选择乐器'),
+    '<input id="find-voice" type="search" placeholder="'+search+'" aria-label="'+search+'" autocomplete="off">'+
+    '<div class="instrument-list">'+library+'<p hidden role="status">'+t('No matching instruments','没有符合条件的乐器')+'</p></div>');
+  const input=$('#find-voice');
+  if(matchMedia('(pointer:fine)').matches)input.focus();
+  input.onkeydown=event=>{
+    if(event.key!=='Enter' || event.isComposing)return;
+    const matches=$$('.voice-card:not([hidden])',modal);
+    if(matches.length===1){
+      event.preventDefault();event.stopPropagation();
+      $('button',matches[0]).click();
+    }
+  };
+  input.oninput=event=>{
+    const query=event.target.value.trim().toLowerCase(),list=$('.instrument-list');
+    for(const group of $$('section',list)){
+      const name=$('h3',group).textContent;
+      for(const card of $$('.voice-card',group)){
+        const v=card.dataset.instrument;
+        card.hidden=![v,name,...instruments[v].slice(4,6)].some(s=>s.toLowerCase().includes(query));
+      }
+      group.hidden=!$('.voice-card:not([hidden])',group);
+    }
+    $('p',list).hidden=!!$('section:not([hidden])',list);
+    list.scrollTop=0;
+  };
 }
 const nameField=(title,text)=>'<label class="field">'+title+'<input id="name" maxlength="128" value="'+esc(text)+'"></label>';
 function trackSettings(i){
@@ -470,9 +507,13 @@ async function action(act){
     case 'resize':return resizeBars(Number($('#size').value));
     case 'track':trackSettings(i);break;
     case 'add':addTrack();break;
+    case 'sample':{
+      const [,lo,hi]=instruments[arg];
+      return audio.audition(arg,arg==='drums'?38:clamp(62,lo,hi),94,{volume:.65,reverb:.13}).catch(failure);
+    }
     case 'new':
-      modal.close();state.tab='keys';state.octave=arg==='bass'?3:4;
-      edit((_,s)=>s.tracks.push(makeTrack(arg)),{sel:state.score.tracks.length,center:true});break;
+      modal.close();state.tab='keys';
+      edit((_,s)=>s.tracks.push(makeTrack(arg)),{sel:state.score.tracks.length,center:true,octave:octaveFor(arg)});break;
     case 'duplicate':
       if(state.score.tracks.length>=MAX_TRACKS)return toast(explain('tracks'));
       modal.close();edit((_,s)=>s.tracks.splice(i+1,0,structuredClone(s.tracks[i])),{sel:i+1,center:true});break;
@@ -619,7 +660,7 @@ document.addEventListener('change',({target:el})=>{
   }
   switch(el.id){
     case 'file':readFile(el.files[0]);el.value='';break;
-    case 'voice':edit(track=>changeVoice(track,el.value));break;
+    case 'voice':edit(track=>changeVoice(track,el.value),{octave:octaveFor(el.value)});break;
     case 'bpm':if(el.value)edit((_,s)=>s.bpm=clamp(Math.round(el.valueAsNumber),40,220));el.value=state.score.bpm;break;
     case 'velocity':state.velocity=el.valueAsNumber;noteEdit(n=>n.velocity=state.velocity);break;
     case 'duration':state.length=+el.value;noteEdit(n=>n.duration=state.length);break;
