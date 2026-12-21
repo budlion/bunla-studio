@@ -670,7 +670,7 @@ function translate() {
   for (const [image, zh, en] of translatedArt) image.alt = t(zh, en);
   for (const link of all("[data-studio]")) link.href = "./studio.html?lang=" + t("zh", "en") + (link.matches(".web-invite") ? "&stage=1" : "");
   for (const link of all("[data-desk]")) link.href = "./studio.html?lang=" + t("zh", "en") + "&" + link.dataset.desk + "=1";
-  label(one(".studio-badge"), t("在线试玩网页版编曲", "Try Web Studio"));
+  label(one(".studio-badge"), t("打开网页编曲", "Open Web Studio"));
   for (const link of all(".guide")) {
     link.href = t("Bunla-Studio-Guide-zh-CN.pdf", "Bunla-Studio-Guide-en.pdf");
   }

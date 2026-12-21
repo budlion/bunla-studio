@@ -221,7 +221,10 @@ function instructions() {
     "在课堂上，分两组轮流唱，一组提问，一组回答。只换第二句的乐器，请大家听听哪些音还一样。");
   $("example").textContent = t("Listen for three replies on harp, guzheng and guqin →","听竖琴、古筝和古琴轮流接句 →");
   $("example").href = room + "#string-film";
-  $("worksheet").textContent = t("Print the four games (one-page PDF)", "打印四个音乐游戏（英文单页 PDF）");
+  const sheet = t("Family-Music.pdf", "Family-Music-zh-CN.pdf");
+  $("worksheet").href = "assets/" + sheet;
+  $("worksheet").download = "Bunla-" + sheet;
+  $("worksheet").textContent = t("Print the four games (one-page PDF)", "打印四个音乐游戏（中文单页 PDF）");
   $("privacy").textContent = t(
     "No account or microphone needed. The address may include the opening four beats. This page remembers your language. Opening Web Studio passes the duet to the editor in this tab. The editor may open on GitHub Pages.",
     "无需账号或麦克风。网址可能包含最初的四拍。此页会记住你的语言。选择网页版编曲时，二重奏会在当前标签页中传给编辑器。编辑器可能在 GitHub Pages 上打开。");

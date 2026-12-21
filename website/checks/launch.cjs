@@ -27,12 +27,17 @@ const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.woff
         if(here)headers['Content-Security-Policy']="script-src 'self'"+(local&&tail.startsWith('studio/')?" 'wasm-unsafe-eval'":"");
         return route.fulfill({status:200,headers,body:fs.readFileSync(file)});
       });
-      await p.goto(site+'?lang='+lang);
-      if(lang==='zh')await p.tap('.studio-badge');
-      else await p.locator('.web-invite').press('Enter');
-      await p.waitForURL(root+'studio/?lang='+lang+(lang==='en'?'&stage=1':''));
-      if(lang==='en')await p.waitForSelector('#instrument-host[data-voice=guzheng] canvas');
-      await p.waitForSelector('body[data-audio=wasm]');assert.equal(await p.textContent('#title'),'Canon in D');
+      for (const entry of ['.web-link', '.studio-badge', '.web-invite', ...(lang==='zh'?['.studio-menu']:[])]) {
+        await p.goto(site+'?lang='+lang);
+        if(entry==='.studio-menu') await p.tap('#nav-toggle');
+        if(entry==='.web-invite') await p.locator(entry).press('Enter');
+        else await p.tap(entry);
+        const stage=entry==='.web-invite';
+        await p.waitForURL(root+'studio/?lang='+lang+(stage?'&stage=1':''));
+        if(stage)await p.waitForSelector('#instrument-host[data-voice=guzheng] canvas');
+        await p.waitForSelector('body[data-audio=wasm]');
+        assert.equal(await p.textContent('#title'),'Canon in D');
+      }
       for(const [mode,selector] of [['mix','[data-pane=mix]'],['fx','#fx-layer[open] [data-fx=back]']]){
         await p.goto(site+'?lang='+lang);
         await p.tap('[data-desk='+mode+']');

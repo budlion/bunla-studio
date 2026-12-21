@@ -2,11 +2,21 @@
 
 [简体中文](#简体中文) · [English guide](Studio-Guide.md) · [Canon example](../Examples/Canon.strudel)
 
+This guide covers the **native Strudel workspace** in the 3.2 development build. For the single-track browser editor, see the [Web Studio pattern reference](https://github.com/budlion/bunla-studio/blob/main/website/studio/Formats.md#strudel).
+
+> **Before you begin**  Save the current project and export a copy of any draft you plan to revise. A preview does not change the arrangement. Adding tracks or updating linked tracks writes the passage as one edit.
+
 ## Workspace and arrangement
+
+### Switch editors
 
 The Strudel workspace fills the Studio window. Small Mac windows expand on entry and return to their previous size unless you resize or move them. On iPad, tap the four squares and search for Strudel. Use the side buttons to show the track list, local drafts or inspector. On Mac, use **Studio → Advanced → Strudel workspace**. After the first visit, **Strudel** and **Arrange** switch views in the same project (⇧⌘J). Returning stops the preview and leaves your music untouched.
 
+### Manage drafts and find a passage
+
 Use the document button by the tabs to create, rename, import or export a draft. Each project can have eight local drafts. The editor remembers the active tab, selection, scroll position, bar and cycles on this device. Find text with ⌘F, step through matches with ⌘G or ⇧⌘G, jump to a line with ⌘L and preview with ⌘Return. On touch screens, use the magnifying glass and line number. Export a draft before moving to another device.
+
+### Choose the destination tracks
 
 Older and imported drafts default to **New tracks** until you explicitly choose **Update linked** and preview. The editor remembers the last committed source, ordered track IDs, placement and cycles locally. Restoring an earlier project version can change these links even when the text looks identical.
 
@@ -94,13 +104,25 @@ The [live runtime assessment](Strudel-Live-Decision.md) explains why file import
 
 ## 简体中文
 
-旧草稿和从文件导入的草稿默认写入新轨。若要更新旧轨，请在片段设置中选「更新关联轨」并重新预览。编辑器在本机核对上次提交的原文、轨道顺序、位置和周期。还原旧工程后，即使文本一致，关联的音轨也可能已变。
+本节适用于 3.2 开发版中的 **Strudel 工作区**。网页编曲的脚本面板一次编辑一轨，两者支持的语法和导入范围有所不同。网页文件的具体要求请参阅[格式说明](https://github.com/budlion/bunla-studio/blob/main/website/studio/Formats.md#strudel)。
+
+> **操作前请先保存**　准备修改已有草稿时，请先导出一份副本。预览不会改动编曲。写入新轨或更新关联轨后，撤销一次即可还原本次修改。
+
+### 切换工作区
 
 Strudel 工作区占满制作台窗口。Mac 的小窗口会自动放大。若未手动移动或调整窗口，返回编曲时恢复原尺寸。iPad 上点四格图标搜索 Strudel，左右侧栏按钮可以展开草稿与音轨、片段设置。Mac 上也可从系统菜单「制作台 → 进阶工具 → Strudel 工作区」进入。首次打开后，用「Strudel」和「编曲」或 ⇧⌘J 在同一工程内切换。返回编曲会停止试听，保留原来的音乐。
 
-标签旁的文档按钮可以新建、改名、导入或导出。每个工程最多有 8 份本机草稿，记住当前标签、选区、滚动位置、小节与周期。可用 ⌘F 查找、⌘G 或 ⇧⌘G 切换匹配项、⌘L 跳行、⌘Return 预览。触屏可点放大镜和行号。换设备前请先导出草稿。
+### 管理草稿与查找乐句
+
+点击标签旁的文档按钮，可以新建、重命名、导入或导出草稿。每个工程最多有 8 份本机草稿，记住当前标签、选区、滚动位置、小节与周期。可用 ⌘F 查找、⌘G 或 ⇧⌘G 切换匹配项、⌘L 跳行、⌘Return 预览。触屏可点放大镜和行号。换设备前请先导出草稿。
+
+### 选择写入位置
+
+旧草稿和从文件导入的草稿默认写入新轨。若要更新旧轨，请在片段设置中选「更新关联轨」并重新预览。编辑器在本机核对上次提交的原文、轨道顺序、位置和周期。还原旧工程后，即使文本一致，关联的音轨也可能已变。
 
 「更新关联轨」可以改写最近一次关联的声部。起点、周期、层数和音色需要保持一致。若已在谱面手改这段音符，可选「新轨」保留两个版本，关联会移到新写入的轨道组。一次撤销能恢复原音符、原文和关联。想从现有编曲出发时，用「从当前音符生成副本」生成独立草稿。录音、自动化、效果器与混音请用完整工程保存。
+
+### 试听乐句并写入新轨
 
 进入 **制作台 → 工程 → 进阶工具 → Strudel 工作区**。输入 `no` 选择 `note` 补全，或粘贴上面的钢琴和鼓示例。选择两个周期，从至少还剩八个四分拍的小节开始。点「预览」校验乐句并渲染新增声部，最长 90 秒。选好模式后点「试听」。切换模式会停止播放，再点「试听」从同一段开头听起。
 
@@ -118,7 +140,9 @@ Strudel 工作区占满制作台窗口。Mac 的小窗口会自动放大。若�
 
 编辑器按上下文提示函数、音色、鼓件和参数，输入法组词期间暂停补全。超过 32,768 个 UTF-16 单元时暂停全文着色，超出的区域也暂停实时提示。工作区的**打开文件**会创建新标签。若本机保存暂停，离开前请用**导出**保存。可以导出草稿、上次导入原文、当前工程的音符或片段试听 WAV。即使刚听过「合奏」，「片段试听 WAV」也只包含新增声部。原文可能含私密注释，工程会保存这份原文，修改音符不会改写它。
 
-独立导入默认四个周期、4/4 拍、120 BPM。`setcpm(24)` 对应 96 BPM。一个周期固定为四个四分拍，在其他拍号下可能跨小节。插入现有工程时沿用工程速度。如果遇到速度冲突，请移除 `setcpm` 或单独打开。界面小节从 1 开始，命令行 `--start-bar` 从 0 开始。`--cycles` 优先于文件中的周期标记。
+### 核对速度与周期
+
+独立导入时，默认设置为四个周期、4/4 拍和 120 BPM。`setcpm(24)` 对应 96 BPM。一个周期固定为四个四分拍，在其他拍号下可能跨小节。插入现有工程时沿用工程速度。如果遇到速度冲突，请移除 `setcpm` 或单独打开。界面小节从 1 开始，命令行 `--start-bar` 从 0 开始。`--cycles` 优先于文件中的周期标记。
 
 第二段示例中，双簧管两条声部每周期前进四步，三步一轮的声部从第二周期的 E 音继续。省略 `%4` 时按第一条声部的总步数前进，每周期限 1–64 步。`[d4 e4 f4]` 把一个时值分成三份。`d4 _ _ e4` 让 D 持续三步，`d4!3 e4` 则连奏三次 D。下划线前要有空格，`d4_` 会被拒绝。多次重复的片段要先加方括号再延长。`<d4 _ e4>` 以三个周期为一轮。整组 `stack(...).fast(2)` 和 `.slow(2)` 可与声部变速组合，每层累计速度限原速的 1/64 至 64 倍。
 
