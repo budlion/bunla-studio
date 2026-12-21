@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 670" preserveAspectRatio="none">
+  <defs>
+    <path id="spark" d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10"/>
+    <path id="staff" d="M79 501C221 669 560 650 727 357"/>
+  </defs>
+  <g fill="none" stroke="#b0a5f7" stroke-opacity=".2">
+    <use href="#staff"/><use href="#staff" y="11"/><use href="#staff" y="22"/>
+    <use href="#staff" y="33"/><use href="#staff" y="44"/>
+  </g>
+  <g fill="#e0cdff">
+    <use href="#spark" x="74" y="159"/><use href="#spark" x="653" y="86"/>
+    <use href="#spark" x="595" y="551"/><use href="#spark" x="680" y="483"/>
+    <circle cx="88" cy="114" r="2"/><circle cx="94" cy="518" r="2"/>
+    <circle cx="178" cy="592" r="2"/><circle cx="672" cy="178" r="2"/>
+  </g>
+  <g fill="#ffdd80">
+    <use href="#spark" x="705" y="276"/><use href="#spark" x="106" y="479"/>
+    <use href="#spark" x="291" y="33"/><circle cx="200" cy="57" r="2"/>
+  </g>
+  <g fill="#8af1d5"><use href="#spark" x="500" y="607"/><use href="#spark" x="617" y="129"/></g>
+</svg>

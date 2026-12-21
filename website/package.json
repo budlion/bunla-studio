@@ -1,0 +1,11 @@
+{
+  "name": "bunla-website",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "playwright": "1.57.0"
+  }
+}

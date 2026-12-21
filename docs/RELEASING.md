@@ -1,4 +1,4 @@
-# Builds and release drafts
+# Builds, releases and website delivery
 
 Build Bunla.app and BunlaMobile.app from Bunla.xcodeproj. Preserve the existing bundle IDs so updates keep local projects and preferences. The offline kit includes bunla-studio/scripts/bunla. Old PDF filenames refer to dated editions.
 
@@ -8,7 +8,7 @@ Build Bunla.app and BunlaMobile.app from Bunla.xcodeproj. Preserve the existing 
 | --- | --- | --- |
 | Pull request to `main` or merge queue | Repository, documentation diff, builds, tests, packaging and download integrity | Unsigned candidate and test artifacts |
 | Push to `main` or manual run | Same checks and packaging | Downloadable preview for seven days |
-| Push a version tag such as `v3.2.0-rc.1` | Same checks plus main-branch ancestry | Verified assets attached to an unpublished release draft |
+| Push a version tag such as `v3.2.0-rc.1` | Same checks plus main-branch ancestry | Publish verified GitHub archives and trigger a website sync |
 
 ## Verify a preview
 
@@ -42,11 +42,13 @@ python3 -I scripts/check-repository.py
 
 The packaging script checks the CPU slices, bundled resources, ZIP integrity and launcher permissions. It renders the demo with the unpacked app. The delivery job downloads those assets and verifies all three ZIPs again.
 
-## Stage a version
+## Publish a version
 
 After reviewing the target commit on `main`, push a new tag in the form `vMAJOR.MINOR.PATCH`, optionally followed by a prerelease identifier such as `-rc.1`. Use a new version for each candidate. The packaging script validates the version before writing any files.
 
-Only the tag-push job has repository write access. It uses the built-in workflow token to stage a draft and leaves existing releases in place. The draft job never runs on a pull request, branch push or manual run. Review the notes, platform labels, credits and checksums, then publish from Releases when ready. If a transfer failed midway, inspect the existing draft before retrying.
+A version tag is the release decision. The tag job creates a draft, downloads its assets again and verifies all three ZIPs before publishing. Prerelease tags stay out of Latest. On a rerun a published version is preserved and the site sync is retried. An existing draft stops the job for inspection. Pull requests, branch pushes and manual app builds never publish a version.
+
+The [website workflow](https://github.com/budlion/bunla-studio/actions/workflows/site.yml) tests both languages, resolves the newest supported GitHub release per channel, and uploads the verified website and two public ZIPs using a short-lived GitHub identity. The iOS Simulator build stays on GitHub. Inspect the [live revision](https://bunla-studio.app/build.json) and check the Mac and offline links against the release checksums. Retry from main after correcting a failure. Stable takes precedence over preview on the download page. No client updater is installed.
 
 The workflow does not publish to TestFlight or the App Store. Keep signing identities and profiles out of the repository. The [contribution guide](../CONTRIBUTING.md) lists the component checks.
 

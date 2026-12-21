@@ -1,0 +1,31 @@
+{
+  "name": "bunla-studio-web",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "bunla-studio.app",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": true
+  },
+  "services": [
+    {
+      "binding": "RELEASES",
+      "service": "bunla-studio-distribution"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "CONTENT",
+      "id": "a2f679c81a52454b89b1547b92663b13"
+    }
+  ]
+}
