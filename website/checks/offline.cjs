@@ -66,6 +66,29 @@ function fixture() {
   for (const name of ["sw.js", "manifest.webmanifest", "offline.js", "icons"]) {
     fs.cpSync(path.join(source,"studio",name),path.join(studio,name),{recursive:true});
   }
+  // Simulate a slow verification. Pause one scan after it reads the last
+  // asset so the next request arrives after eviction but before that reply.
+  fs.appendFileSync(path.join(studio,"sw.js"),`
+const scan = prepare;
+let pause, releaseScan;
+self.addEventListener("message",event=>{
+  if(event.data==="hold-scan") pause=event.ports[0];
+  if(event.data==="bunla:check" && releaseScan) {
+    releaseScan();
+    releaseScan=null;
+  }
+});
+prepare=async function(){
+  await scan();
+  if(!pause)return;
+  const port=pause;
+  pause=null;
+  await new Promise(resolve=>{
+    releaseScan=resolve;
+    port.postMessage("scanned");
+  });
+};
+`);
   fs.writeFileSync(path.join(studio,"index.html"),'<meta charset="utf-8"><script type="module" src="./app.js"></script><textarea>Untitled</textarea>');
   fs.writeFileSync(path.join(studio,"app.js"),'import {startOffline} from "./offline.js";window.rev=1;window.events=[];startOffline(s=>{window.state=s;window.events.push(s)});');
   for (const file of ["rabbit.png", "score.js", "presets.js", "canon-data.js", "engine/tempo.js", "ui.js", "views.js", "pattern.js",
@@ -131,6 +154,12 @@ async function lifecycle(browser) {
     await ready(page);
     assert.equal(await page.evaluate(async()=>WebAssembly.validate(await (await fetch("./engine/engine.wasm")).arrayBuffer())),true);
     await page.evaluate(async () => {
+      const worker=(await navigator.serviceWorker.ready).active;
+      const gate=new MessageChannel(), first=new MessageChannel();
+      const done=new Promise(resolve=>gate.port1.onmessage=resolve);
+      worker.postMessage("hold-scan",[gate.port2]);
+      worker.postMessage("bunla:check",[first.port2]);
+      await Promise.race([done,new Promise((_,reject)=>setTimeout(()=>reject(Error("Cache scan did not reach the test barrier")),10000))]);
       const key = (await caches.keys()).find(k=>k.startsWith("bunla-web:")&&!k.includes("another-studio"));
       if (!await (await caches.open(key)).delete("./engine/engine.wasm")) throw Error("Missing cached engine");
       window.dispatchEvent(new Event("offline"));

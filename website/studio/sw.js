@@ -47,7 +47,7 @@ const build = {
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
     "views.js": "cb218ac2facb8de2569ced7ce9eb4ceeb722626189171aa9718984ebe903e0f2"
   },
-  "version": "d96712c641cb3991cdcde1b0"
+  "version": "4b3222420e21a9bda09f757a"
 };
 // END GENERATED
 
@@ -104,7 +104,22 @@ async function prepare() {
 // browser has stopped and restarted this worker. Navigations use the new set.
 const sessionsURL = new URL(".sessions", base).href;
 const sessionsCache = "bunla-sessions:" + encodeURIComponent(base);
-let sessions, verification;
+let sessions;
+let previousScan = Promise.resolve(), queuedScan;
+function verifyLatest() {
+  // A request made after an eviction must not reuse a scan that already read
+  // that file. Coalesce requests waiting for the next scan, never the one
+  // currently reading the cache. A failed scan cannot block a later repair.
+  if (!queuedScan) {
+    queuedScan = previousScan.then(() => {
+      queuedScan = null;
+      return prepare();
+    });
+    previousScan = queuedScan.catch(() => {});
+  }
+  return queuedScan;
+}
+
 async function readSessions() {
   const entry = await caches.match(sessionsURL, {cacheName: sessionsCache});
   return entry ? entry.json() : {clients: {}, files: {}};
@@ -173,8 +188,7 @@ self.addEventListener("message", event => {
   if (event.data !== "bunla:check" || !port) return;
   event.waitUntil((async () => {
     try {
-      // Tabs often check at the same time after a reconnect.
-      await (verification ??= prepare().finally(() => { verification = null; }));
+      await verifyLatest();
       sessions ??= await readSessions();
       const windows = await self.clients.matchAll({type: "window", includeUncontrolled: true});
       const tabs = windows.filter(client => client.url.startsWith(base));
