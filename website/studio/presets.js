@@ -1,3 +1,4 @@
+import {packed} from './canon-data.js';
 import {rigPreset} from "./fx-rig.js";
 import {makeTrack, validate, defaultHalls, defaultMaster} from "./score.js";
 
@@ -143,7 +144,17 @@ function sceneCanon(){
   return validate(score);
 }
 
+export const library=Object.keys(packed).map(id=>{
+  const {tracks,bars,title}=packed[id];
+  return {id,title,bars,count:tracks.length};
+});
 export function demo(id = "canon") {
+  if (Object.hasOwn(packed,id)) {
+    const {tracks,...score}=packed[id];
+    return validate({...score,tracks:tracks.map(({notes,...part})=>({...part,
+      notes:notes.map(([pitch,start,duration,velocity,detail])=>({pitch,start,duration,velocity,...detail}))
+    }))});
+  }
   if (id === "scenes") return sceneCanon();
   if (id === "parallel") return parallelCanon();
   if (id === "duet") return validate(duet());

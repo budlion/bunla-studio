@@ -63,7 +63,7 @@ function fixture() {
   }
   fs.writeFileSync(path.join(studio,"index.html"),'<meta charset="utf-8"><script type="module" src="./app.js"></script><textarea>Untitled</textarea>');
   fs.writeFileSync(path.join(studio,"app.js"),'import {startOffline} from "./offline.js";window.rev=1;window.events=[];startOffline(s=>{window.state=s;window.events.push(s)});');
-  for (const file of ["rabbit.png", "score.js", "presets.js", "ui.js", "views.js", "pattern.js",
+  for (const file of ["rabbit.png", "score.js", "presets.js", "canon-data.js", "engine/tempo.js", "ui.js", "views.js", "pattern.js",
                        "library.js", "engine/engine.js", "engine/core.js", "engine/processor.js",
                        "engine/export.js", "engine/bank.bin", "engine/instruments.js", "stage.js", "stage-midi.js", "stage-keys.js", "stage-strings.js", "stage-winds.js", "stage-drums.js",
             "automation.js", "automation.css", "analysis.js", "meter.js", "mix-desk.js", "scenes.js", "mixer.js", "mixer.css", "fx-graph.js", "fx-graph.css", "fx-rig.js", "engine/LICENSE", "engine/NOTICE.txt",

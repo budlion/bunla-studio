@@ -4,7 +4,8 @@ import {analyzeMix} from './analysis.js';
 import {mixDesk} from './mix-desk.js';
 import {trimScenes,trimCurves,removeTrack,duplicateTrack,validate,fromJSON,fromMidi,toNative,toMidi,describe,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
 import {PATTERNS,parsePattern,patternVoice,fromPattern,toPattern} from './pattern.js';
-import {demo} from './presets.js';
+import {secondsAtBeat} from './engine/tempo.js';
+import {demo,library} from './presets.js';
 import {instruments} from './engine/instruments.js';
 import {Engine} from './engine/engine.js';
 import {History,Library} from './library.js';
@@ -15,7 +16,7 @@ import {midiInput} from './stage-midi.js';
 
 const audio=new Engine(), lib=new Library(), history=new History();
 const modal=$('#modal'),workspace=$('#workspace');
-const state={score:demo('canon'),sel:0,bar:0,beat:0,tab:'keys',octave:4,wide:false,strength:92,midi:null,
+const state={score:demo('twin'),sel:0,bar:0,beat:0,tab:'keys',octave:4,wide:false,strength:92,midi:null,
   length:.5,velocity:92,note:-1,clipboard:null,loop:false,metro:false,playing:false,recording:false,
   code:PATTERNS.melody,save:'ready',offline:'checking'};
 let recordRoom=0,overflow=false,draftUnsaved=false,mixFrame=0;
@@ -104,6 +105,7 @@ function drawStatus(){
   $('[data-act="undo"]').disabled=!history.undo.length||state.recording;
   $('[data-act="redo"]').disabled=!history.redo.length||state.recording;
   $('#track-count').textContent=state.score.tracks.length+t(' tracks',' 轨');
+  $('#bpm').title=state.score.tempoMap?t('Opening BPM · Scales all tempo changes','起始速度 · 按比例缩放全曲变速'):t('Beats per minute','每分钟拍数');
   if(document.activeElement!==$('#bpm'))$('#bpm').value=state.score.bpm;
   const offline=$('[data-act="offline"]');
   offline.innerHTML=icon('cloud')+'<span>'+offlineText(state.offline)+'</span>';
@@ -176,7 +178,7 @@ function revealBeat(){
 }
 function updateClock(){
   desk.update();
-  const {beat,score,bar}=state,sec=Math.floor(beat*60/score.bpm);
+  const {beat,score,bar}=state,sec=Math.floor(secondsAtBeat(score,beat));
   const ticks=Math.min(score.bars*16-1,Math.floor(beat*4+1e-5));
   $('#clock').textContent=number(1+Math.floor(ticks/16))+'.'+(1+Math.floor(ticks%16/4))+'.'+(1+ticks%4);
   $('#elapsed').textContent=number(Math.floor(sec/60))+':'+number(sec%60);
@@ -396,6 +398,20 @@ async function readFile(file){
     }else loadScore(fromJSON(await file.text()));
   }catch(e){dialog(t('Could not open this file','无法打开文件'),para(explain(e))+para(t('Your project is unchanged.','当前工程未更改。')));}
 }
+function canonShelf(){
+  const editions={
+    twin:['guitar',t('Twin Echoes','双弦回声'),t('Rock','摇滚')],
+    jiangyue:['guzheng',t('Jiangyue','江月'),t('Chinese orchestra','国风交响')],
+    classical:['violin',t('Three Violins','三把小提琴'),t('Classical','古典')]
+  };
+  return '<h3>'+t('Canon in D · Full scores','D 大调卡农 · 完整工程')+'</h3><div class="canon-shelf">'+
+    library.map(({id,bars,count})=>{
+      const [voice,title,genre]=editions[id];
+      return '<button data-act="lesson:'+id+'" style="--tone:'+color[voice]+'">'+icon(voice,24)+
+        '<span><strong>'+title+'</strong><small>'+genre+'</small></span><span>'+count+t(' tracks',' 轨')+
+        '<small>'+bars+t(' bars',' 小节')+'</small></span></button>';
+    }).join('')+'</div>';
+}
 function projects(){
   dialog(t('Projects','工程'),row(
     btn('import','folder',t('Open file','打开文件'),undefined,'mint'),
@@ -403,9 +419,9 @@ function projects(){
     btn('keep','save',t('Save a version','保存版本')),
     btn('versions','copy',t('My versions','我的版本')))+
     para(t('Open Web or Bunla v3 JSON, MIDI and supported .strudel files. Up to 8 MB.','支持网页版和 Bunla v3 JSON、MIDI 和部分 .strudel 文件，最大 8 MB。'))+
-    '<h3>'+t('Try a piece','试试这些曲子')+'</h3>'+row(
+    canonShelf()+'<h3>'+t('Short studies','小练习')+'</h3>'+row(
       btn('lesson:duet','piano',t('Your turn','轮到你了')),
-      btn('lesson:canon','guzheng',t('Canon in D','D 大调卡农')),
+      btn('lesson:canon','guzheng',t('Canon · Eight bars','卡农 · 八小节')),
       btn('lesson:parallel','blueprint',t('Parallel Canon in D','D 大调卡农 · 并联效果')),
       btn('lesson:scenes','guitar',t('Canon in D · Four guitar sounds','D 大调卡农 · 四种吉他音色')),
       btn('lesson:rock','guitar',t('After school','放学后')))+
@@ -453,10 +469,23 @@ function trackSettings(i){
     row(btn('automate:'+i,'mixer',t('Automation','自动化')),btn('fx:'+i,'blueprint',t('Effects blueprint','效果器蓝图')),btn('rename:'+i,'check',t('Rename','重命名'),undefined,'mint'),btn('duplicate:'+i,'copy',t('Duplicate','复制音轨')),
       btn('clear:'+i,'grid',t('Clear notes','清空音符')),btn('remove:'+i,'trash',t('Delete track','删除音轨'),undefined,'danger',state.score.tracks.length===1?'disabled':'')));
 }
+function setTempo(score,value){
+  const bpm=clamp(Math.round(value),40,220);
+  if(score.bpm===bpm)return;
+  for(const field of ['tempoMap','tempoEnds']){
+    if(score[field])score[field]=score[field].map(x=>clamp(x*bpm/score.bpm,40,220));
+  }
+  score.bpm=bpm;
+  if(score.tempoMap)score.tempoMap[0]=bpm;
+}
 function resizeBars(bars){
   if(!Number.isInteger(bars)||bars<1||bars>64)return toast(explain('bars'));
   modal.close();
   const resize=()=>edit((track,next)=>{
+    const lastTempo=next.tempoEnds?.at(-1)??next.tempoMap?.at(-1);
+    for(const field of ['tempoMap','tempoEnds']){
+      if(next[field])next[field]=Array.from({length:bars},(_,i)=>next[field][i]??lastTempo);
+    }
     next.bars=bars;
     trimScenes(next,bars*4);
     for(const tr of next.tracks){
@@ -585,7 +614,7 @@ async function action(act){
     case 'fx':modal.close();desk.fx(arg===undefined?state.sel:i);break;
     case 'stage-zoom':zoomStage();break;
     case 'midi':
-      if(!navigator.requestMIDIAccess)return toast(t('Web MIDI is unavailable in this browser. Use the touch controls or computer keys.','此浏览器不支持网页 MIDI，可用触控或电脑键盘演奏。'));
+      if(!navigator.requestMIDIAccess)return toast(t('Web MIDI unavailable. Open the HTTPS site in Chrome or Edge.','无法使用网页 MIDI，请用 Chrome 或 Edge 打开 HTTPS 官网。'));
       try{await midi.toggle();if(state.midi===null)toast(t('MIDI disconnected','MIDI 已断开'));}
       catch{toast(t('MIDI access was not granted. Check browser permissions.','没有 MIDI 访问权限，请检查浏览器设置。'));}
       break;
@@ -653,6 +682,7 @@ async function action(act){
     }
     case 'help':dialog(t('At the keyboard','键盘操作'),para(t('Space starts or stops playback. Home returns to the beginning. A S D F play white keys. W E play the black keys above.','空格开始或停止，Home 回到开头。A S D F 弹白键，W E 弹上方黑键。'))+
       para(t('Open Stage to play the instrument. Expand it for more room. Connect MIDI only when needed. Record captures gestures, MIDI and keys on a sixteenth-note grid. Press Stop to finish, then open Notes to edit.','打开乐器页，通过右侧按钮放大演奏区。需要时连接 MIDI。触控、MIDI 或电脑键盘演奏可按十六分音符录制，点停止完成，在音符页编辑。'))+
+      para(t('MIDI keyboard · In Chrome or Edge on the HTTPS site, choose Stage → MIDI and allow access. Play with velocity and the sustain pedal. Leaving Stage disconnects MIDI.','MIDI 键盘 · 用 Chrome 或 Edge 打开 HTTPS 官网，在「乐器 → MIDI」允许访问。支持力度和延音踏板，离开乐器页会断开。'))+
       para(t('M mutes a track. S plays it solo. Use ⌘/Ctrl Z to undo and Shift ⌘/Ctrl Z to redo.','M 静音，S 独奏。⌘/Ctrl Z 撤销，Shift ⌘/Ctrl Z 重做。'))+row(btn('offline','cloud',t('Offline use','离线使用'))));break;
     case 'code-help':dialog(t('Strudel patterns','Strudel 节奏脚本'),para(t('One cycle fills a bar. ~ rests, [a4 b4] shares a beat, [c4,e4,g4] makes a chord.','每个周期占一小节。~ 表示休止，[a4 b4] 平分一拍，[c4,e4,g4] 为和弦。'))+
       '<pre>'+esc(PATTERNS.melody+'\n'+PATTERNS.drums)+'</pre>'+para(t('Preview uses the current track sound or drums. Apply replaces its notes. To open a multi-part score, use Project → Open file. Only the supported pattern subset runs.','试听使用当前音色或鼓组。替换会改写本轨音符。多声部请使用工程 → 打开文件。仅支持部分语法。')));break;
@@ -662,7 +692,7 @@ async function action(act){
     case 'record':return state.recording?stop():start(true);
     case 'loop':state.loop=!state.loop;audio.loop(state.loop&&!preview&&!state.recording);drawStatus();break;
     case 'metro':state.metro=!state.metro;audio.metronome(state.metro&&!preview);drawStatus();break;
-    case 'slower':case 'faster':if(!state.recording)edit((_,s)=>s.bpm=clamp(Math.round(s.bpm)+(id==='slower'?-1:1),40,220));break;
+    case 'slower':case 'faster':if(!state.recording)edit((_,s)=>setTempo(s,s.bpm+(id==='slower'?-1:1)));break;
     case 'select':selected(i);break;
     case 'bar':seek(i*4);break;
     case 'mute':case 'solo':edit((_,s)=>s.tracks[i][id]=!s.tracks[i][id]);break;
@@ -789,7 +819,7 @@ document.addEventListener('change',({target:el})=>{
     case 'file':readFile(el.files[0]);el.value='';break;
     case 'stage-track':selected(Number(el.value));break;
     case 'voice':edit(track=>changeVoice(track,el.value),{octave:octaveFor(el.value)});break;
-    case 'bpm':if(el.value)edit((_,s)=>s.bpm=clamp(Math.round(el.valueAsNumber),40,220));el.value=state.score.bpm;break;
+    case 'bpm':if(el.value)edit((_,s)=>setTempo(s,el.valueAsNumber));el.value=state.score.bpm;break;
     case 'velocity':state.velocity=el.valueAsNumber;noteEdit(n=>n.velocity=state.velocity);break;
     case 'duration':state.length=+el.value;noteEdit(n=>n.duration=state.length);break;
     case 'preset':if(el.value){
@@ -845,12 +875,20 @@ async function boot(){
   }catch{state.save='failed';}
   const params=new URLSearchParams(location.search);
   const scenes=params.get('scenes')==='1';
+  const pick=params.get('canon');
+  const requested=library.some(item=>item.id===pick)?pick:pick==='study'?'canon':null;
+  if(requested){
+    if(state.save==='ready')state.score=demo(requested);
+    // Consume the invitation only once. An update or reload must restore edits.
+    try{const url=new URL(location.href);url.searchParams.delete('canon');window.history.replaceState(null,'',url);}catch{}
+  }
   if(params.get('mix')==='1'||params.get('fx')==='1'||scenes){
-    if((scenes||params.get('fx')==='1')&&state.save==='ready')state.score=demo(scenes?'scenes':'parallel');
+    if(!requested&&(scenes||params.get('fx')==='1')&&state.save==='ready')state.score=demo(scenes?'scenes':'parallel');
     state.tab='mix';
     state.sel=Math.max(0,state.score.tracks.findIndex(track=>track.voice==='guitar'));
     state.octave=octaveFor(tr().voice);
   }else if(params.get('stage')==='1'){
+    if(!requested&&state.save==='ready')state.score=demo('jiangyue');
     state.tab='stage';state.wide=shortScreen.matches;
     state.sel=Math.max(0,state.score.tracks.findIndex(track=>track.voice==='guzheng'));
     state.octave=octaveFor(tr().voice);
@@ -859,6 +897,7 @@ async function boot(){
   try{
     const duet=sessionStorage.getItem('bunla.web.handoff');
     if(duet){loadScore(fromJSON(duet));sessionStorage.removeItem('bunla.web.handoff');}
+    else if(requested&&state.save!=='ready')loadScore({score:demo(requested)},state.tab);
     else if(params.get('fx')==='1')desk.fx(state.sel);
   }catch{}
 }

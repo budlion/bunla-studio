@@ -84,6 +84,8 @@ button.gold{background:linear-gradient(#ffe09a,#ffca65)}
 .bar-size{height:27px;font-size:12px;color:#e0dbff}
 .bar-numbers{display:flex;flex:1}
 .bar-numbers button{flex:1 1 0;height:100%;border-radius:0;justify-content:start;font-size:12px;letter-spacing:.035em;border-right:1px solid #ffffff17}
+.bar-numbers button[data-cue]{min-width:0;overflow:hidden;padding-inline:6px;gap:4px}
+.bar-numbers button[data-cue]::after{content:attr(data-cue);color:var(--mint);font-size:10px;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
 .bar-numbers [aria-pressed=true]{background:#ffda7b1f;color:var(--gold)}
 .lane{height:var(--lane);height:clamp(57px,calc((100cqh - var(--ruler))/var(--tracks)),116px);border-bottom:1px solid #ffffff13}
 .lane.active{background:#9386cd16}
@@ -199,6 +201,12 @@ dialog h3{font-size:14px;color:var(--gold);margin-bottom:8px}
 dialog p,dialog ul{font-size:14px;line-height:1.65;color:#e0def2;overflow-wrap:anywhere;margin:12px 0}
 dialog ul{padding-left:19px;color:#ffe199}dialog p:last-child{margin-bottom:0}
 dialog pre{padding:14px;color:var(--mint);background:var(--deep);white-space:pre-wrap;overflow-wrap:anywhere;border-radius:9px}
+.canon-shelf{display:grid;gap:7px;margin-bottom:17px}
+.canon-shelf button{background:var(--deep);height:auto;min-height:58px;text-align:left;padding:8px 14px;gap:12px;white-space:normal}
+.canon-shelf svg{color:var(--tone)}
+.canon-shelf button:hover{background:var(--raised)}
+.canon-shelf small{display:block;color:var(--dim);font-weight:520;font-size:12px}
+.canon-shelf button span:last-child{margin-left:auto;text-align:right;color:var(--tone);white-space:nowrap;font-variant-numeric:tabular-nums}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .choices button{min-width:0;white-space:normal;height:auto;min-height:45px;padding:8px 11px}
 .choices button span{overflow-wrap:anywhere}

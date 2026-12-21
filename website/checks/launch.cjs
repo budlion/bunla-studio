@@ -36,7 +36,15 @@ const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.woff
         await p.waitForURL(root+'studio/?lang='+lang+(stage?'&stage=1':''));
         if(stage)await p.waitForSelector('#instrument-host[data-voice=guzheng] canvas');
         await p.waitForSelector('body[data-audio=wasm]');
-        assert.equal(await p.textContent('#title'),'Canon in D');
+        assert.equal(await p.textContent('#title'),(stage?'Jiangyue':'Twin Echoes')+' • Canon in D');
+      }
+      for(const [side,id,title] of [[0,'jiangyue','Jiangyue'],[1,'twin','Twin Echoes'],[2,'classical','Three Violins']]){
+        await p.goto(site+'?lang='+lang);
+        await p.click('[data-track="'+side+'"]');
+        assert.equal(await p.getAttribute('#edit-score','href'),'./studio.html?lang='+lang+'&canon='+id);
+        await p.tap('#edit-score');
+        await p.waitForSelector('body[data-audio=wasm] #title');
+        assert.equal(await p.textContent('#title'),title+' • Canon in D');
       }
       for(const [mode,selector] of [['mix','[data-pane=mix]'],['fx','#fx-layer[open] [data-fx=back]']]){
         await p.goto(site+'?lang='+lang);
@@ -52,7 +60,7 @@ const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.woff
       assert.equal(await p.textContent('#title'),lang==='en'?'A little duet':'小小二重奏');
       assert.equal(await p.locator('.lane').count(),2);
       await p.click('[data-act=undo]');
-      assert.equal(await p.textContent('#title'),'Canon in D');
+      assert.equal(await p.textContent('#title'),'Twin Echoes • Canon in D');
       assert.deepEqual(errors,[]);
       console.log('PASS',lang,local?'new Worker':'previous Worker', 'site, duet, undo');
       await qa.close();
