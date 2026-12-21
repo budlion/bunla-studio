@@ -256,9 +256,40 @@ import SwiftUI
     try render(AudioQuickMenu3(session: fixture), "EditorAudioMenuIdle", CGSize(width: 388, height: 104))
     fixture.addInput(device: "m4", channel: 1, to: mix)
     fixture.addInput(device: "usb", channel: 0, to: mix)
+    try check(fixture.graph.inputDevices == ["m4", "usb"] && fixture.graph.cables.map(\.source) ==
+              [.input(1), .interface("usb", 0)], "A second device leaves the first interface wired")
+    let both = fixture.edits.patch
     fixture.history(false)
     try check(fixture.graph.device == "m4" && fixture.graph.cables.map(\.source) == [.input(1)],
-      "Replacing an interface and its channel is a single reversible command")
+      "Adding an interface and its channel is a single reversible command")
+    fixture.history(true)
+    try check(fixture.edits.patch == both, "Redo restores both device identities")
+    let cue = LoopBus3(name: "Cue")
+    fixture.edit { $0.graph.buses.append(cue) }
+    let beforeChannels = fixture.edits.patch
+    try fixture.configureInputs("m4", [mix: [0: -1, 1: 1], cue.id: [1: 0, 3: 0]])
+    let mapped = fixture.edits.patch
+    try check(fixture.inputMap("m4") == [mix: [0: -1, 1: 1], cue.id: [1: 0, 3: 0]]
+      && fixture.inputMap("usb") == [mix: [0: 0]] && mapped.graph.cables[0].id == both.graph.cables[0].id,
+      "Per-bus channel map keeps other cards and existing cable identities")
+    try render(AudioInputs3(session: fixture, port: m4, bus: mix) {}, "EditorChannels", CGSize(width: 414, height: 350))
+    // Dismantling a window releases that session. Keep the history fixture alive.
+    let display = LoopSession3(testPresetURL: URL(filePath: "TwoInterfaces.json"))
+    display.previewDevices([port], inputs: [m4, other])
+    display.edit { $0 = mapped }
+    try render(LoopWorkspace3(session: display, done: {}), "EditorDualInterface", CGSize(width: 990, height: 640))
+    let restoredRouting = try JSONDecoder().decode(LoopPatch3.self, from: JSONEncoder().encode(mapped))
+    try restoredRouting.validate()
+    try check(restoredRouting == mapped, "Multi-interface sends and stereo pairs round-trip")
+    try check((try? fixture.configureInputs("m4", [mix: [4: 1]])) == nil && fixture.edits.patch == mapped,
+      "Reject the whole card when a channel is missing")
+    fixture.history(false)
+    try check(fixture.edits.patch == beforeChannels, "One undo restores all bus selections on a card")
+    fixture.history(true)
+    try check(fixture.edits.patch == mapped, "One redo restores all sends")
+    fixture.history(false)
+    fixture.history(false)
+    fixture.history(false)
     fixture.add([.application("test.music", 0), .application("test.music", 1)], to: mix)
     fixture.addInput(device: "m4", channel: 0, to: mix)
     fixture.editSource(.application("test.music", 0)) { $0.gainDB = -12 }

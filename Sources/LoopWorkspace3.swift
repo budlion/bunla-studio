@@ -62,7 +62,7 @@ struct LoopWorkspace3: View {
       } else {
         Spacer()
         Label(session.message, systemImage: "waveform.badge.exclamationmark")
-        Button(tr("重试", "Retry")) { session.open() }.buttonStyle(AudioAction3(color: skin.audioTint)).padding()
+        Button(tr("重试", "Retry")) { openWorkspace() }.buttonStyle(AudioAction3(color: skin.audioTint)).padding()
         Spacer()
       }
     }
@@ -84,9 +84,11 @@ struct LoopWorkspace3: View {
         } else {
           ToolbarItem(placement: .navigation) { workspaceTitle }
         }
-        ToolbarItemGroup(placement: .primaryAction) {
-          primary
-          more
+        if #available(macOS 26, *) {
+          ToolbarItem(placement: .primaryAction) { windowActions }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+          ToolbarItem(placement: .primaryAction) { windowActions }
         }
       }
     }
@@ -94,17 +96,16 @@ struct LoopWorkspace3: View {
       AudioSources3(session: session, destination: $busID)
     }
     .focusedSceneValue(\.graphEdits3, command)
-    .onAppear {
-      if !session.ownsWorkspace { session.open() }
-      if session.pane == .playback && session.ownsWorkspace && session.playback.apps.isEmpty { session.playback.scan() }
-    }
+    .onAppear(perform: openWorkspace)
     .onChange(of: session.pane) { _, mode in
       session.drag(false)
       session.playback.selected?.drag(false)
       if mode == .playback && session.ownsWorkspace { session.playback.scan() }
     }
-    .onDisappear { session.close() }
-    .interactiveDismissDisabled(session.protectsTake)
+    .onDisappear {
+      if windowToolbar { session.closeWindow() } else { session.close() }
+    }
+    .interactiveDismissDisabled(!windowToolbar && session.protectsTake)
     .alert(tr("保存接线", "Save patch"), isPresented: $save) {
       TextField(tr("预设名称", "Preset name"), text: $name)
       Button(tr("取消", "Cancel"), role: .cancel) {}
@@ -118,6 +119,12 @@ struct LoopWorkspace3: View {
       titleVisibility: .visible) {
         Button(tr("清除录音", "Clear takes"), role: .destructive) { session.discard() }
       }
+  }
+
+  private func openWorkspace() {
+    if windowToolbar { session.showWindow() }
+    else if !session.ownsWorkspace { session.open() }
+    if session.pane == .playback && session.ownsWorkspace && session.playback.apps.isEmpty { session.playback.scan() }
   }
 
   private var routing: Bool { session.pane == .canvas }
@@ -179,10 +186,17 @@ struct LoopWorkspace3: View {
     }
   }
 
-  private func toolbarSymbol(_ symbol: String) -> some View {
-    Image(systemName: symbol).font(.system(size: 16, weight: .medium))
-      .frame(width: windowToolbar ? 28 : 38, height: windowToolbar ? 28 : 34)
-      .contentShape(Rectangle())
+  private var windowActions: some View {
+    HStack(spacing: 7) { primary; more }.buttonStyle(.plain).fixedSize()
+  }
+
+  @ViewBuilder private func toolbarSymbol(_ symbol: String) -> some View {
+    if windowToolbar {
+      AudioCircle3(symbol: symbol, size: 30)
+    } else {
+      Image(systemName: symbol).font(.system(size: 16, weight: .medium))
+        .frame(width: 38, height: 34).contentShape(Rectangle())
+    }
   }
 
   private var more: some View {
@@ -499,7 +513,7 @@ struct AudioSources3: View {
   @ObservedObject var session: LoopSession3
   @Binding var destination: UUID?
   @State private var query = ""
-  @State private var replacement: (device: String, channel: Int)?
+  @State private var interface: AudioPort3?
   @Environment(\.dismiss) private var dismiss
   @Environment(\.studioSkin) private var skin
   private var bus: UUID {
@@ -508,10 +522,6 @@ struct AudioSources3: View {
   private func add(_ sources: [LoopSource3]) {
     session.add(sources, to: bus)
     session.selected = nil
-    dismiss()
-  }
-  private func takeInput(_ device: String, _ channel: Int) {
-    session.addInput(device: device, channel: channel, to: bus)
     dismiss()
   }
   private func matches(_ title: String) -> Bool { query.isEmpty || title.localizedCaseInsensitiveContains(query) }
@@ -531,18 +541,14 @@ struct AudioSources3: View {
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 8) {
           ForEach(session.inputs.filter { matches($0.name) }) { port in
-            Menu {
-              ForEach(0..<min(port.channels, 96), id: \.self) { i in
-                let label = port.labels.indices.contains(i) ? port.labels[i] : ""
-                Button("IN \(i + 1)" + (label.isEmpty ? "" : " · " + label)) {
-                  if session.graph.device != port.id && session.edits.patch.sources.contains(where: { $0.inputIndex != nil }) {
-                    replacement = (port.id, i)
-                  } else { takeInput(port.id, i) }
-                }
-              }
-            } label: {
-              Label(port.description, systemImage: "mic.fill").frame(maxWidth: .infinity, alignment: .leading)
-            }.menuStyle(.button).buttonStyle(.borderless).padding(.vertical, 5)
+            Button { interface = port } label: {
+              HStack {
+                AudioGlyph3(symbol: "hifispeaker.2", color: skin.audioTint, size: 24)
+                Text(port.description).lineLimit(1)
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(skin.audioHint)
+              }.contentShape(Rectangle()).padding(.vertical, 3)
+            }.disabled(port.channels == 0)
           }
           if matches(tr("系统声音", "System audio")) {
             Button { add([.system(0), .system(1)]) } label: {
@@ -571,12 +577,112 @@ struct AudioSources3: View {
       }
     }.padding(18).frame(width: 390, height: 385)
       .foregroundStyle(skin.text).background(skin.audioSurface).preferredColorScheme(skin.scheme)
-      .confirmationDialog(tr("更换声卡并移除原声卡的接线？", "Switch interface and remove the previous input cables?"),
-        isPresented: Binding(get: { replacement != nil }, set: { if !$0 { replacement = nil } }),
-        titleVisibility: .visible, presenting: replacement) { option in
-          Button(tr("更换声卡", "Switch interface"), role: .destructive) { takeInput(option.device, option.channel) }
-          Button(tr("取消", "Cancel"), role: .cancel) {}
+      .sheet(item: $interface) { port in
+        AudioInputs3(session: session, port: port, bus: bus) {
+          interface = nil
+          dismiss()
         }
+      }
+  }
+}
+
+/// Each bus retains its own selections until Apply commits all changes together.
+struct AudioInputs3: View {
+  @ObservedObject var session: LoopSession3
+  let port: AudioPort3
+  let apply: () -> Void
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.studioSkin) private var skin
+  @State private var bus: UUID
+  @State private var draft: LoopSession3.InputMap
+  @State private var error = ""
+
+  init(session: LoopSession3, port: AudioPort3, bus: UUID?, apply: @escaping () -> Void) {
+    self.session = session
+    self.port = port
+    self.apply = apply
+    _bus = State(initialValue: bus ?? session.graph.buses[0].id)
+    _draft = State(initialValue: session.inputMap(port.id))
+  }
+  private var count: Int { min(96, port.channels) }
+  private func row(_ channel: Int) -> some View {
+    let label = port.labels.indices.contains(channel) ? port.labels[channel] : ""
+    let pan = draft[bus]?[channel]
+    return Toggle(isOn: Binding(get: { draft[bus]?[channel] != nil }, set: { enabled in
+      draft[bus, default: [:]][channel] = enabled ? 0 : nil
+    })) {
+      HStack {
+        Text("IN \(channel + 1)").font(.body.monospacedDigit().weight(.medium)).frame(width: 52, alignment: .leading)
+        Text(label).lineLimit(1).foregroundStyle(skin.audioHint)
+        Spacer()
+        if let pan, abs(pan) == 1 { Text(pan < 0 ? "L" : "R").bold().foregroundStyle(skin.audioTint) }
+      }.contentShape(Rectangle())
+    }.toggleStyle(ChannelToggle()).padding(.vertical, 2)
+  }
+  private struct ChannelToggle: ToggleStyle {
+    @Environment(\.studioSkin) private var skin
+    func makeBody(configuration: Configuration) -> some View {
+      Button { configuration.isOn.toggle() } label: {
+        HStack(spacing: 9) {
+          Image(systemName: configuration.isOn ? "checkmark.circle.fill" : "circle")
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(configuration.isOn ? skin.audioTint : skin.audioHint)
+            .accessibilityHidden(true)
+          configuration.label
+        }.frame(minHeight: 25).contentShape(Rectangle())
+      }.buttonStyle(.plain).motion3(configuration.isOn, .selection)
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
+    }
+  }
+  private func pair(_ i: Int) -> some View {
+    let stereo = draft[bus]?[i] == -1 && draft[bus]?[i+1] == 1
+    return HStack(spacing: 12) {
+      VStack {
+        row(i)
+        if i+1 < count { row(i+1) }
+      }
+      if i+1 < count {
+        Button {
+          draft[bus, default: [:]][i] = stereo ? 0 : -1
+          draft[bus, default: [:]][i+1] = stereo ? 0 : 1
+        } label: {
+          Label(tr("立体声", "Stereo"), systemImage: stereo ? "link" : "link.badge.plus")
+            .foregroundStyle(stereo ? skin.audioTint : skin.audioHint)
+        }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+        .accessibilityValue(stereo ? tr("已配对", "Paired") : tr("独立", "Independent"))
+        .help(stereo ? tr("将这两路恢复为居中", "Center both channels") : tr("分别接到左、右声道", "Pan the pair left and right"))
+      }
+    }.padding(.horizontal, 12).padding(.vertical, 6)
+      .background(skin.text.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+  }
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Text(port.name).font(.title3.bold()).lineLimit(1)
+      HStack {
+        Text(tr("输入通道", "Input channels")).foregroundStyle(skin.audioHint)
+        Spacer()
+        Picker(tr("接到", "To"), selection: $bus) {
+          ForEach(session.graph.buses) { Text($0.displayName).tag($0.id) }
+        }.fixedSize().labelsHidden().accessibilityLabel(tr("目标总线", "Destination bus"))
+      }
+      ScrollView {
+        LazyVStack(spacing: 8) {
+          ForEach(Array(stride(from: 0, to: count, by: 2)), id: \.self) { pair($0) }
+        }.padding(.trailing, 5)
+      }
+      if !error.isEmpty { Text(error).foregroundStyle(skin.accent).fixedSize(horizontal: false, vertical: true) }
+      HStack {
+        Text(tr("已选 \(draft[bus]?.count ?? 0) 路", "\(draft[bus]?.count ?? 0) selected")).foregroundStyle(skin.audioHint)
+        Spacer()
+        Button(tr("取消", "Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+        Button(tr("应用", "Apply")) {
+          do { try session.configureInputs(port.id, draft); apply() } catch { self.error = error.localizedDescription }
+        }.keyboardShortcut(.defaultAction)
+          .disabled(!session.readyToEdit || draft.filter { !$0.value.isEmpty } == session.inputMap(port.id))
+      }
+    }
+    .padding(18).frame(width: 414, height: min(430, 186 + 82 * CGFloat((count+1)/2)))
+    .foregroundStyle(skin.text).background(skin.audioSurface).tint(skin.audioTint).preferredColorScheme(skin.scheme)
   }
 }
 
@@ -816,7 +922,8 @@ private struct AudioNote3: View {
 
   var body: some View {
     let current: Signal = reduced ? .stopped : signal
-    Color.clear
+    // Lock the overlay to the upper edge. No layout work on animation frames.
+    Color.clear.frame(width: 14, height: 14)
       .playbackNote3(feedback, playing: current != .stopped, compact: true)
       .allowsHitTesting(false).accessibilityHidden(true)
       .task(id: current) {
@@ -874,12 +981,16 @@ struct AudioGlyph3: View {
       }
     }
     .frame(width: size, height: size).shadow(color: .black.opacity(0.14), radius: 3, y: 2)
-    .overlay {
+    .overlay(alignment: .topTrailing) {
       if standalone && playing { AudioNote3(signal: hasLevel ? .sounding : .gap) }
     }
     .accessibilityHidden(true)
     .onChange(of: app, initial: true) { _, id in
-      icon = id.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.icon }
+      icon = id.flatMap { bundle in
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first?.icon
+          ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle)
+            .map { NSWorkspace.shared.icon(forFile: $0.path(percentEncoded: false)) }
+      }
     }
   }
 }

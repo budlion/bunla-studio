@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="tileBg" gradientUnits="userSpaceOnUse" x1="220" y1="98" x2="804" y2="926">
+      <stop offset="0%" stop-color="#7D4BF7"/>
+      <stop offset="48%" stop-color="#5826C7"/>
+      <stop offset="100%" stop-color="#311076"/>
+    </linearGradient>
+    <linearGradient id="tileSheen" gradientUnits="userSpaceOnUse" x1="512" y1="98" x2="512" y2="580">
+      <stop offset="0%" stop-color="#D2B5FF" stop-opacity="0.24"/>
+      <stop offset="45%" stop-color="#9A6DFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#5826C7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="tileShade" gradientUnits="userSpaceOnUse" x1="512" y1="640" x2="512" y2="926">
+      <stop offset="0%" stop-color="#1A0544" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#140336" stop-opacity="0.34"/>
+    </linearGradient>
+    <linearGradient id="tileRim" gradientUnits="userSpaceOnUse" x1="512" y1="102" x2="512" y2="922">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.36"/>
+      <stop offset="35%" stop-color="#E4D1FF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#BE96FF" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="earWhite" gradientUnits="userSpaceOnUse" x1="512" y1="184" x2="512" y2="386">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="58%" stop-color="#F7EFE7"/>
+      <stop offset="86%" stop-color="#EAE0D8"/>
+      <stop offset="100%" stop-color="#D7C8C2"/>
+    </linearGradient>
+    <linearGradient id="earHighlight" gradientUnits="userSpaceOnUse" x1="512" y1="194" x2="512" y2="310">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="earPink" gradientUnits="userSpaceOnUse" x1="512" y1="224" x2="512" y2="378">
+      <stop offset="0%" stop-color="#FFA2C6"/>
+      <stop offset="55%" stop-color="#F56FA2"/>
+      <stop offset="100%" stop-color="#D44880"/>
+    </linearGradient>
+    <linearGradient id="archMint" gradientUnits="userSpaceOnUse" x1="512" y1="334" x2="512" y2="592">
+      <stop offset="0%" stop-color="#A6FDE5"/>
+      <stop offset="36%" stop-color="#60E2BF"/>
+      <stop offset="78%" stop-color="#35BC9A"/>
+      <stop offset="100%" stop-color="#25997E"/>
+    </linearGradient>
+    <linearGradient id="archSheen" gradientUnits="userSpaceOnUse" x1="512" y1="342" x2="512" y2="412">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.56"/>
+      <stop offset="60%" stop-color="#D8FFF4" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#60E2BF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="archInnerRim" gradientUnits="userSpaceOnUse" x1="512" y1="406" x2="512" y2="570">
+      <stop offset="0%" stop-color="#196E5E" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#196E5E" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="cushionPad" gradientUnits="userSpaceOnUse" x1="512" y1="406" x2="512" y2="454">
+      <stop offset="0%" stop-color="#2FA68B"/>
+      <stop offset="55%" stop-color="#1F7E6B"/>
+      <stop offset="100%" stop-color="#15594E"/>
+    </linearGradient>
+    <linearGradient id="collarGrad" gradientUnits="userSpaceOnUse" x1="512" y1="490" x2="512" y2="522">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="55%" stop-color="#E7F6F1"/>
+      <stop offset="100%" stop-color="#B9DED3"/>
+    </linearGradient>
+    <linearGradient id="cupMint" gradientUnits="userSpaceOnUse" x1="512" y1="504" x2="512" y2="796">
+      <stop offset="0%" stop-color="#9DFCE3"/>
+      <stop offset="38%" stop-color="#53DCB8"/>
+      <stop offset="78%" stop-color="#2BB594"/>
+      <stop offset="100%" stop-color="#1E8B72"/>
+    </linearGradient>
+    <linearGradient id="cupSpec" gradientUnits="userSpaceOnUse" x1="512" y1="540" x2="512" y2="704">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="65%" stop-color="#E0FFF7" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#53DCB8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cupTrim" gradientUnits="userSpaceOnUse" x1="512" y1="514" x2="512" y2="786">
+      <stop offset="0%" stop-color="#E4FFF7" stop-opacity="0.68"/>
+      <stop offset="50%" stop-color="#87ECCF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#176B59" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="earPadGrad" gradientUnits="userSpaceOnUse" x1="512" y1="524" x2="512" y2="776">
+      <stop offset="0%" stop-color="#39BA9C"/>
+      <stop offset="48%" stop-color="#218A74"/>
+      <stop offset="100%" stop-color="#14584D"/>
+    </linearGradient>
+    <linearGradient id="earPadGloss" gradientUnits="userSpaceOnUse" x1="512" y1="548" x2="512" y2="706">
+      <stop offset="0%" stop-color="#A8FFE8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#39BA9C" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="barLav" gradientUnits="userSpaceOnUse" x1="512" y1="594" x2="512" y2="698">
+      <stop offset="0%" stop-color="#F1E5FF"/>
+      <stop offset="48%" stop-color="#CCA6FF"/>
+      <stop offset="100%" stop-color="#9E6CFA"/>
+    </linearGradient>
+    <linearGradient id="barPink" gradientUnits="userSpaceOnUse" x1="512" y1="550" x2="512" y2="742">
+      <stop offset="0%" stop-color="#FFBCD9"/>
+      <stop offset="48%" stop-color="#FF70AA"/>
+      <stop offset="100%" stop-color="#E84287"/>
+    </linearGradient>
+    <linearGradient id="barGold" gradientUnits="userSpaceOnUse" x1="512" y1="514" x2="512" y2="778">
+      <stop offset="0%" stop-color="#FFF2A3"/>
+      <stop offset="45%" stop-color="#FFCA47"/>
+      <stop offset="100%" stop-color="#EE9216"/>
+    </linearGradient>
+    <linearGradient id="barGloss" gradientUnits="userSpaceOnUse" x1="512" y1="522" x2="512" y2="680">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="98" y="98" width="828" height="828" rx="188" ry="188" fill="url(#tileBg)"/>
+  <rect x="98" y="98" width="828" height="828" rx="188" ry="188" fill="url(#tileSheen)"/>
+  <rect x="98" y="98" width="828" height="828" rx="188" ry="188" fill="url(#tileShade)"/>
+  <rect x="102" y="102" width="820" height="820" rx="184" ry="184" fill="none" stroke="url(#tileRim)" stroke-width="5"/>
+
+  <path d="M 456 382 C 464 308, 434 190, 378 200 C 326 210, 338 322, 374 398 Z" fill="#190542" fill-opacity="0.22"/>
+  <path d="M 568 382 C 560 308, 590 190, 646 200 C 698 210, 686 322, 650 398 Z" fill="#190542" fill-opacity="0.22"/>
+  <path d="M 224 614 C 224 471, 353 356, 512 356 C 671 356, 800 471, 800 614 L 742 614 C 742 513, 639 432, 512 432 C 385 432, 282 513, 282 614 Z" fill="#190542" fill-opacity="0.26"/>
+  <path d="M 288 528 L 256 528 C 206 528, 180 570, 180 628 L 180 720 C 180 778, 206 820, 256 820 L 288 820 C 296 820, 302 812, 302 802 L 302 546 C 302 536, 296 528, 288 528 Z" fill="#190542" fill-opacity="0.3"/>
+  <path d="M 736 528 L 768 528 C 818 528, 844 570, 844 628 L 844 720 C 844 778, 818 820, 768 820 L 736 820 C 728 820, 722 812, 722 802 L 722 546 C 722 536, 728 528, 736 528 Z" fill="#190542" fill-opacity="0.3"/>
+  <rect x="294" y="546" width="48" height="252" rx="24" ry="24" fill="#190542" fill-opacity="0.26"/>
+  <rect x="682" y="546" width="48" height="252" rx="24" ry="24" fill="#190542" fill-opacity="0.26"/>
+
+  <path d="M 456 368 C 464 294, 434 176, 378 186 C 326 196, 338 308, 374 384 Z" fill="url(#earWhite)"/>
+  <path d="M 568 368 C 560 294, 590 176, 646 186 C 698 196, 686 308, 650 384 Z" fill="url(#earWhite)"/>
+
+  <path d="M 380 194 C 344 202, 344 274, 362 332 C 350 274, 358 214, 388 206 C 414 200, 432 240, 440 296 C 438 232, 418 186, 380 194 Z" fill="url(#earHighlight)"/>
+  <path d="M 644 194 C 680 202, 680 274, 662 332 C 674 274, 666 214, 636 206 C 610 200, 592 240, 584 296 C 586 232, 606 186, 644 194 Z" fill="url(#earHighlight)"/>
+
+  <path d="M 434 368 C 436 312, 418 222, 386 228 C 354 234, 364 320, 392 378 Z" fill="url(#earPink)"/>
+  <path d="M 590 368 C 588 312, 606 222, 638 228 C 670 234, 660 320, 632 378 Z" fill="url(#earPink)"/>
+
+  <path d="M 454 352 C 424 358, 394 366, 368 378 L 374 386 L 456 370 Z" fill="#2A115C" fill-opacity="0.16"/>
+  <path d="M 570 352 C 600 358, 630 366, 656 378 L 650 386 L 568 370 Z" fill="#2A115C" fill-opacity="0.16"/>
+
+  <path d="M 402 433 C 434 414, 472 406, 512 406 C 552 406, 590 414, 622 433 C 626 446, 610 456, 590 452 C 564 446, 538 443, 512 443 C 486 443, 460 446, 434 452 C 414 456, 398 446, 402 433 Z" fill="url(#cushionPad)"/>
+  <path d="M 426 436 C 454 430, 483 428, 512 428 C 541 428, 570 430, 598 436 C 570 438, 541 439, 512 439 C 483 439, 454 438, 426 436 Z" fill="#7BF5D5" fill-opacity="0.22"/>
+
+  <path d="M 224 592 C 224 449, 353 334, 512 334 C 671 334, 800 449, 800 592 L 742 592 C 742 491, 639 410, 512 410 C 385 410, 282 491, 282 592 Z" fill="url(#archMint)"/>
+  <path d="M 244 540 C 260 434, 372 346, 512 346 C 652 346, 764 434, 780 540 C 756 444, 648 368, 512 368 C 376 368, 268 444, 244 540 Z" fill="url(#archSheen)"/>
+  <path d="M 282 592 C 282 491, 385 410, 512 410 C 639 410, 742 491, 742 592 L 732 592 C 732 498, 634 420, 512 420 C 390 420, 292 498, 292 592 Z" fill="url(#archInnerRim)"/>
+
+  <rect x="219" y="490" width="68" height="30" rx="15" ry="15" fill="url(#collarGrad)"/>
+  <rect x="737" y="490" width="68" height="30" rx="15" ry="15" fill="url(#collarGrad)"/>
+  <circle cx="253" cy="505" r="5" fill="#46C7A5"/>
+  <circle cx="771" cy="505" r="5" fill="#46C7A5"/>
+
+  <rect x="294" y="524" width="48" height="252" rx="24" ry="24" fill="url(#earPadGrad)"/>
+  <rect x="682" y="524" width="48" height="252" rx="24" ry="24" fill="url(#earPadGrad)"/>
+  <rect x="318" y="550" width="12" height="156" rx="6" ry="6" fill="url(#earPadGloss)"/>
+  <rect x="694" y="550" width="12" height="156" rx="6" ry="6" fill="url(#earPadGloss)"/>
+
+  <path d="M 288 504 L 256 504 C 206 504, 180 546, 180 604 L 180 696 C 180 754, 206 796, 256 796 L 288 796 C 296 796, 302 788, 302 778 L 302 522 C 302 512, 296 504, 288 504 Z" fill="url(#cupMint)"/>
+  <path d="M 736 504 L 768 504 C 818 504, 844 546, 844 604 L 844 696 C 844 754, 818 796, 768 796 L 736 796 C 728 796, 722 788, 722 778 L 722 522 C 722 512, 728 504, 736 504 Z" fill="url(#cupMint)"/>
+
+  <rect x="198" y="542" width="22" height="156" rx="11" ry="11" fill="url(#cupSpec)"/>
+  <rect x="804" y="542" width="22" height="156" rx="11" ry="11" fill="url(#cupSpec)"/>
+  <rect x="282" y="514" width="12" height="272" rx="6" ry="6" fill="url(#cupTrim)"/>
+  <rect x="730" y="514" width="12" height="272" rx="6" ry="6" fill="url(#cupTrim)"/>
+
+  <rect x="373" y="606" width="38" height="104" rx="19" ry="19" fill="#1A0544" fill-opacity="0.34"/>
+  <rect x="433" y="562" width="38" height="192" rx="19" ry="19" fill="#1A0544" fill-opacity="0.34"/>
+  <rect x="493" y="526" width="38" height="264" rx="19" ry="19" fill="#1A0544" fill-opacity="0.34"/>
+  <rect x="553" y="562" width="38" height="192" rx="19" ry="19" fill="#1A0544" fill-opacity="0.34"/>
+  <rect x="613" y="606" width="38" height="104" rx="19" ry="19" fill="#1A0544" fill-opacity="0.34"/>
+
+  <rect x="373" y="594" width="38" height="104" rx="19" ry="19" fill="url(#barLav)"/>
+  <rect x="433" y="550" width="38" height="192" rx="19" ry="19" fill="url(#barPink)"/>
+  <rect x="493" y="514" width="38" height="264" rx="19" ry="19" fill="url(#barGold)"/>
+  <rect x="553" y="550" width="38" height="192" rx="19" ry="19" fill="url(#barPink)"/>
+  <rect x="613" y="594" width="38" height="104" rx="19" ry="19" fill="url(#barLav)"/>
+
+  <rect x="382" y="604" width="10" height="46" rx="5" ry="5" fill="url(#barGloss)"/>
+  <rect x="442" y="560" width="10" height="86" rx="5" ry="5" fill="url(#barGloss)"/>
+  <rect x="502" y="524" width="10" height="118" rx="5" ry="5" fill="url(#barGloss)"/>
+  <rect x="562" y="560" width="10" height="86" rx="5" ry="5" fill="url(#barGloss)"/>
+  <rect x="622" y="604" width="10" height="46" rx="5" ry="5" fill="url(#barGloss)"/>
+</svg>

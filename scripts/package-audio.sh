@@ -35,6 +35,8 @@ bash Tests/native-mac.sh --sealed "$app"
 [[ $(plutil -extract BunlaReleaseVersion raw "$app/Contents/Info.plist") == "$version" ]]
 [[ $(plutil -extract BunlaAudioOnly raw "$app/Contents/Info.plist") == true ]]
 [[ -n $(plutil -extract NSAudioCaptureUsageDescription raw "$app/Contents/Info.plist") ]]
+[[ $(plutil -extract CFBundleIconFile raw "$app/Contents/Info.plist") == BunlaAudio.icns ]]
+[[ -s "$app/Contents/Resources/BunlaAudio.icns" && ! -e "$app/Contents/Resources/Assets.car" ]]
 mkdir "$out"
 cp "$scratch/$name.zip" "$out/"
 (cd "$out"; shasum -a 256 ./*.zip > SHA256SUMS; shasum -a 256 -c SHA256SUMS)

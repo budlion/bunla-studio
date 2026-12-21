@@ -132,6 +132,8 @@
     @State private var hoveredCable: UUID?
     @State private var hoveredPort: LoopSource3?
     @State private var cancelDrag = false
+    @State private var channelDevice: AudioPort3?
+    @State private var channelBus: UUID?
     @FocusState private var patchFocus: Bool
     @Namespace private var space
     @State private var armed: LoopPin3?
@@ -181,6 +183,9 @@
         .onChange(of: layout.left) { armed = nil }
         .onChange(of: layout.right) { armed = nil }
         .onChange(of: locked) { armed = nil }
+        .sheet(item: $channelDevice) { port in
+          AudioInputs3(session: session, port: port, bus: channelBus) { channelDevice = nil }
+        }
       }
       .background {
         Canvas { c, size in
@@ -349,11 +354,11 @@
 
     private func sourceCard(_ group: [LoopSource3], _ source: LoopSource3, _ layout: LoopLayout3) -> some View {
       let color = wire(source, layout)
-      let device = session.inputs.first(where: { $0.id == graph.device })
+      let device = session.inputs.first(where: { $0.id == source.inputDevice(in: graph) })
       let channel = source.inputIndex
       let name: String = {
         guard standalone, let channel, let labels = device?.labels,
-          labels.indices.contains(channel), !labels[channel].isEmpty else { return session.sourceTitle(source) }
+          labels.indices.contains(channel), !labels[channel].isEmpty else { return session.label(source) }
         return labels[channel]
       }()
       let mix = graph.mix(for: source)
@@ -361,7 +366,7 @@
       let subtitle: String = {
         guard let channel else { return group.count == 2 ? tr("立体声", "Stereo") : tr("单声道", "Mono") }
         let hardware = device?.name ?? tr("设备离线", "Device offline")
-        return standalone && name != session.sourceTitle(source) ? "\(hardware) · IN \(channel + 1)" : hardware
+        return standalone && name != session.label(source) ? "\(hardware) · IN \(channel + 1)" : hardware
       }()
       let instrument = name.localizedCaseInsensitiveContains("guitar") || name.contains("吉他")
       let symbol = source.inputIndex != nil ? (instrument ? "guitars.fill" : "mic.fill")
@@ -381,6 +386,12 @@
           }
           Spacer(minLength: 3)
           Menu {
+            if let device {
+              Button(tr("输入通道…", "Input channels…"), systemImage: "slider.horizontal.3") {
+                channelBus = links.first?.bus
+                channelDevice = device
+              }.disabled(locked)
+            }
             if standalone { sends(group) }
             ForEach(links) { link in
               Button(label(link.source) + " → " + title(.bus(link.bus))) { selected = link.id }
@@ -452,7 +463,7 @@
             meter(i)
           }
           if graph.buses.count > 1 {
-            AudioTool3(icon: "minus.circle", title: tr("移除总线", "Remove bus")) {
+            AudioTool3(icon: standalone ? "minus" : "minus.circle", title: tr("移除总线", "Remove bus")) {
               session.edit { $0.removeBus(b.id) }
             }.disabled(locked)
           }
@@ -538,6 +549,7 @@
       if standalone {
         switch source {
         case .input(let channel): return skin.audioColor3(for: "input-\(channel)")
+        case .interface(let uid, let channel): return skin.audioColor3(for: "\(uid)-\(channel)")
         case .application(let id, _): return skin.audioColor3(for: id)
         case .system: return skin.audioColor3(for: "system")
         }

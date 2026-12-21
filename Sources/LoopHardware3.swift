@@ -2,29 +2,32 @@
 import AVFoundation
 import CoreAudio
 
-/// Called on the routing queue. Separate engines prevent a headphone output UID
-/// from replacing the chosen HAL input. App-only graphs never access inputNode.
+/// Called on the routing queue. One input engine per UID, one separate
+/// monitor engine. Nothing changes the system default or installs an aggregate.
+/// App-only graphs never access inputNode.
 final class LoopHardware3: @unchecked Sendable {
   private var engines = [AVAudioEngine]()
   private var observations = [NSObjectProtocol]()
-  private var inputStream: LoopInputStream3?
+  private var inputStreams = [LoopInputStream3]()
   private var fault: LoopFault3?
 
   func start(
     _ graph: LoopGraph3, mixer: LoopMixer3, failed: @escaping @Sendable (String) -> Void
   ) throws {
     stop()
-    let channels = Set(graph.cables.compactMap(\.source.inputIndex)).sorted()
+    let inputs = graph.hardwareInputs
     let monitor = graph.buses.contains(where: \.monitor)
-    guard !channels.isEmpty || monitor else { return }
+    guard !inputs.isEmpty || monitor else { return }
+    guard !monitor || (!graph.output.isEmpty && inputs[graph.output] == nil) else { throw Self.unavailable }
 
     // Dispatch a single interruption off the audio thread. Never re-open a
     // different interface or switch to speakers automatically after a change.
     let signal = LoopFault3(failed)
     fault = signal
     do {
-      if !channels.isEmpty {
-        try startInput(graph.device, channels: channels, mixer: mixer, signal: signal)
+      for (uid, sources) in inputs {
+        guard !signal.cancelled else { throw Self.unavailable }
+        try startInput(uid, sources: sources, mixer: mixer, signal: signal)
       }
       if monitor { try startMonitor(graph.output, mixer: mixer, signal: signal) }
       for engine in engines {
@@ -43,8 +46,10 @@ final class LoopHardware3: @unchecked Sendable {
     observations.removeAll()
     for engine in engines { engine.stop() }
     engines.removeAll()
-    inputStream?.finish()
-    inputStream = nil
+    // Stop every producer before draining any converter. All inputs share
+    // one take deadline and the same failure signal, including partial starts.
+    for stream in inputStreams { stream.finish() }
+    inputStreams.removeAll()
   }
 
   deinit { stop() }
@@ -55,13 +60,12 @@ final class LoopHardware3: @unchecked Sendable {
   }
 
   private func startInput(
-    _ uid: String, channels: [Int], mixer: LoopMixer3, signal: LoopFault3
+    _ uid: String, sources: [LoopSource3], mixer: LoopMixer3, signal: LoopFault3
   ) throws {
+    let expected = try AudioPort3.resolve(uid, outputs: false)
     let engine = AVAudioEngine()
     engines.append(engine)
     let node = engine.inputNode
-    let requested = try uid.isEmpty ? nil : AudioPort3.resolve(uid, outputs: false)
-    let expected = requested ?? AudioEngineAPI3.withUnit(node) { $0.deviceID }
     guard expected != kAudioObjectUnknown else { throw Self.unavailable }
     try AudioEngineAPI3.withUnit(node) { unit in
       if unit.deviceID != expected { try unit.setDeviceID(expected) }
@@ -72,14 +76,14 @@ final class LoopHardware3: @unchecked Sendable {
     guard !format.isInterleaved, format.commonFormat == .pcmFormatFloat32,
       format.sampleRate == physical.sampleRate, format.channelCount == physical.channelCount,
       (8000...384000).contains(format.sampleRate),
-      AudioPort3.supports(channels, stereo: false, available: Int(format.channelCount))
+      AudioPort3.supports(sources.compactMap(\.inputIndex), stereo: false, available: Int(format.channelCount))
     else { throw Self.unavailable }
 
     // A sink must match the hardware format. Convert only the requested planes.
     let stream = try LoopInputStream3(
-      channels: channels, nativeCount: Int(format.channelCount),
+      sources: sources, nativeCount: Int(format.channelCount),
       rate: format.sampleRate, mixer: mixer, signal: signal)
-    inputStream = stream
+    inputStreams.append(stream)
     let sink = AVAudioSinkNode { timestamp, frames, buffers in
       stream.receive(timestamp.pointee, frames: Int(frames), buffers: buffers)
     }
@@ -144,7 +148,7 @@ final class LoopHardware3: @unchecked Sendable {
   }
 }
 
-/// A device unplug can interrupt both engines and several pending callbacks.
+/// A device unplug can interrupt multiple engines and pending callbacks.
 /// Trigger one recovery on a dispatch queue, never directly on an IO thread.
 final class LoopFault3: @unchecked Sendable {
   private let event = DispatchSource.makeUserDataAddSource(queue: .global(qos: .userInitiated))
@@ -174,6 +178,7 @@ final class LoopInputStream3: @unchecked Sendable {
   private let available = DispatchSemaphore(value: depth)
   private let pending = DispatchSemaphore(value: 0)
   private let channels: [Int]
+  private let sources: [LoopSource3]
   private let nativeCount: Int
   private let rate: Double
   private let mixer: LoopMixer3
@@ -196,15 +201,24 @@ final class LoopInputStream3: @unchecked Sendable {
   private var finished = false
   private var lastHost: UInt64 = 0
 
-  init(
+  convenience init(
     channels: [Int], nativeCount: Int, rate: Double, mixer: LoopMixer3, signal: LoopFault3
   ) throws {
+    try self.init(sources: channels.map(LoopSource3.input), nativeCount: nativeCount,
+      rate: rate, mixer: mixer, signal: signal)
+  }
+
+  init(
+    sources: [LoopSource3], nativeCount: Int, rate: Double, mixer: LoopMixer3, signal: LoopFault3
+  ) throws {
+    let channels = sources.compactMap(\.inputIndex)
+    self.sources = sources
     self.channels = channels
     self.nativeCount = nativeCount
     self.rate = rate
     self.mixer = mixer
     self.signal = signal
-    guard (8000...384000).contains(rate),
+    guard channels.count == sources.count, (8000...384000).contains(rate),
       AudioPort3.supports(channels, stereo: false, available: nativeCount),
       let layout = AVAudioChannelLayout(
         layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | UInt32(channels.count))
@@ -347,7 +361,7 @@ final class LoopInputStream3: @unchecked Sendable {
     }
     lastHost = host
     for plane in channels.indices {
-      mixer.push(.input(channels[plane]), host: host,
+      mixer.push(sources[plane], host: host,
         samples: UnsafeBufferPointer(start: buffer.floatChannelData![plane], count: count))
     }
     outputFrames += Int64(count)

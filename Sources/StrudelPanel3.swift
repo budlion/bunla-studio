@@ -219,6 +219,10 @@ struct StrudelPanel3: View {
   private var message: String {
     if !status.isEmpty { return status }
     guard let take else {
+      if ide {
+        return tr("点试听直接播放，或点预览只检查并渲染。确认后再写入工程。",
+          "Listen to play the draft, or preview silently. You can then write it to the project.")
+      }
       if update { return tr("预览关联区间，确认后再更新。", "Preview the linked region before updating it.") }
       return tr("先预览新轨，再选原稿或合奏试听。写入后可一次撤销。",
         "Preview new tracks first, then compare the original and mix. Undo the import in one step.")
@@ -331,6 +335,7 @@ struct StrudelPanel3: View {
     .onChange(of: phase) { _, state in
       if state != .active {
         stop()
+        if busy { cancelRender() }
         if ide { drafts.flush() }
       }
     }
@@ -412,16 +417,18 @@ struct StrudelPanel3: View {
     }
   }
 
-  private func preview() {
+  private func preview(andListen: Bool = false) {
     invalidate()
     let source = code, score = d.score, rev = d.revision, first = bar, n = cycles
-    let replace = update
+    let replace = update, draft = drafts.selected
     showOutput = true
     prepare(tr("正在检查并渲染…", "Checking and rendering…")) {
       try StrudelTake3.build(source, in: score, revision: rev, bar: first, cycles: n, replacing: replace)
     } ready: { result in
-      guard result.matches(code, revision: d.revision, bar: bar, cycles: cycles) else { return }
+      guard draft == drafts.selected, replace == update,
+        result.matches(code, revision: d.revision, bar: bar, cycles: cycles) else { return }
       take = result
+      if andListen { play(result.audio, seconds: result.duration, level: 0.7) }
     }
   }
 
@@ -523,11 +530,13 @@ extension StrudelPanel3 {
               .transaction { $0.animation = nil }
               .reveal3(x: browser ? -18 : 18, y: 0)
           }
-        }
+        }.allowsHitTesting(browser || inspector).accessibilityHidden(!browser && !inspector)
       }
     }
     #if os(macOS)
-    .background { StrudelWindow3() }
+    .background {
+      StrudelWindow3().frame(width: 1, height: 1).allowsHitTesting(false).accessibilityHidden(true)
+    }
     #endif
     .focusedSceneValue(\.draftEdits3, draftCommands)
     .focusedSceneValue(\.returnToArrangement3,
@@ -562,6 +571,7 @@ extension StrudelPanel3 {
         Spacer()
         if browser { draftMenu }
         Button(tr("完成", "Done")) { visible.wrappedValue = false }.keyboardShortcut(.cancelAction)
+          .accessibilityIdentifier("strudel.drawer.done")
       }.frame(minHeight: 44)
       content()
     }.padding(12).foregroundStyle(skin.text).background(skin.base)
@@ -592,6 +602,11 @@ extension StrudelPanel3 {
 
   private func commandBar(_ layout: StrudelLayout3) -> some View {
     let back = tr("编曲", "Arrange")
+    let controls = StrudelToolbar3(
+      preview: current.map { $0.project == d.score ? .unchanged : .changed } ?? .missing,
+      busy: busy, playing: player != nil, blocked: comparison?.clip(mode)?.blocked != nil)
+    let listenLabel = player == nil ? tr("试听", "Listen") : tr("停止", "Stop")
+    let applyLabel = update ? tr("更新关联轨", "Update linked tracks") : tr("写入新轨", "Add tracks")
     let tiny = layout.size.width < 470
     return HStack(spacing: tiny ? 1 : 6) {
       Button(action: returnToArrangement) {
@@ -614,23 +629,40 @@ extension StrudelPanel3 {
           busy ? "xmark" : "waveform", false, 34)
       }.buttonStyle(StudioPress3()).keyboardShortcut(.return, modifiers: .command)
         .accessibilityLabel(busy ? tr("取消", "Cancel") : tr("预览", "Preview"))
-        .accessibilityIdentifier("strudel.preview").help(tr("预览 ⌘↩", "Preview ⌘↩"))
-      Button { listen() } label: {
-        face(layout.compact ? "" : (player == nil ? tr("试听", "Listen") : tr("停止", "Stop")),
-          player == nil ? "play.fill" : "stop.fill", true, 34)
-      }.buttonStyle(StudioPress3()).disabled(busy || current == nil || comparison?.clip(mode)?.blocked != nil)
-        .accessibilityLabel(player == nil ? tr("试听", "Listen") : tr("停止", "Stop"))
+        .accessibilityIdentifier("strudel.preview")
+        .help(busy ? tr("取消 ⌘↩", "Cancel ⌘↩") : tr("静默预览 ⌘↩", "Preview silently ⌘↩"))
+      Button {
+        switch controls.listen {
+        case .renderAndPlay: preview(andListen: true)
+        case .play: listen()
+        case .stop: stop()
+        case .unavailable: break
+        }
+      } label: {
+        face(layout.compact ? "" : listenLabel, player == nil ? "play.fill" : "stop.fill", true, 34)
+      }.buttonStyle(StudioPress3()).disabled(controls.listen == .unavailable)
+        .opacity(controls.listen == .unavailable ? 0.5 : 1)
+        .accessibilityLabel(listenLabel).help(listenLabel)
         .accessibilityIdentifier("strudel.listen")
       Button { commitPattern() } label: {
-        face(tiny ? "" : (update ? tr("更新关联轨", "Update linked") : tr("写入新轨", "Add tracks")), "checkmark", true, 34)
-      }.buttonStyle(StudioPress3()).disabled(busy || current == nil || current?.project == d.score)
-        .accessibilityLabel(update ? tr("更新关联轨", "Update linked tracks") : tr("写入新轨", "Add tracks"))
+        face(tiny ? "" : (update ? tr("更新关联轨", "Update linked") : applyLabel), "checkmark", controls.canApply, 34)
+      }.buttonStyle(StudioPress3()).disabled(!controls.canApply).opacity(controls.canApply ? 1 : 0.55)
+        .accessibilityLabel(applyLabel).help(applyHelp(controls, label: applyLabel))
         .accessibilityIdentifier("strudel.apply")
       icon("sidebar.right", tr("片段设置与导出", "Pattern settings and export")) {
         if layout.inspector { collapseRight.toggle() } else { inspector = true }
       }.accessibilityIdentifier("strudel.inspector")
     }.padding(.horizontal, 5).frame(minHeight: 44)
       .background(skin.panel, in: RoundedRectangle(cornerRadius: 10))
+  }
+
+  private func applyHelp(_ controls: StrudelToolbar3, label: String) -> String {
+    if controls.busy { return tr("正在渲染…", "Rendering…") }
+    switch controls.preview {
+    case .missing: return tr("先试听或预览，再写入工程。", "Listen or preview before writing to the project.")
+    case .unchanged: return tr("关联轨已是最新。", "Linked tracks are up to date.")
+    case .changed: return label
+    }
   }
 
   private func commitPattern() {
@@ -696,9 +728,9 @@ extension StrudelPanel3 {
       }
       // These actions target the draft shelf. Keep ⌘Z and ⇧⌘Z with native text editing.
       icon("arrow.uturn.backward", drafts.undoLabel) { drafts.undo() }
-        .disabled(!drafts.canUndo).accessibilityIdentifier("strudel.drafts.undo")
+        .disabled(!drafts.canUndo).opacity(drafts.canUndo ? 1 : 0.45).accessibilityIdentifier("strudel.drafts.undo")
       icon("arrow.uturn.forward", drafts.redoLabel) { drafts.redo() }
-        .disabled(!drafts.canRedo).accessibilityIdentifier("strudel.drafts.redo")
+        .disabled(!drafts.canRedo).opacity(drafts.canRedo ? 1 : 0.45).accessibilityIdentifier("strudel.drafts.redo")
       draftMenu
     }.fixedSize(horizontal: false, vertical: true)
   }

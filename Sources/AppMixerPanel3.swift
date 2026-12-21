@@ -1,5 +1,6 @@
 #if os(macOS)
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct AppMixerPanel3: View {
   @ObservedObject var session: LoopSession3
@@ -7,6 +8,25 @@ struct AppMixerPanel3: View {
   @Environment(\.audioWindow3) private var standalone
   @Environment(\.accessibilityReduceMotion) private var reduced
   private var desk: PlaybackDesk3 { session.playback }
+
+  @State private var choosingApp = false
+
+  private var addFavorite: some View {
+    let title = tr("添加收藏", "Add favorite")
+    return Button { choosingApp = true } label: {
+      if standalone {
+        HStack(spacing: 8) {
+          AudioCircle3(symbol: "plus", tint: skin.audioTint)
+          Text(title).font(.callout.weight(.semibold)).foregroundStyle(skin.audioTint)
+        }.contentShape(Rectangle())
+      } else {
+        Label(title, systemImage: "plus")
+          .font(.callout.weight(.semibold)).foregroundStyle(skin.audioTint)
+          .frame(height: 28).contentShape(Rectangle())
+      }
+    }.buttonStyle(.plain).fixedSize().accessibilityIdentifier("audio.playback.addFavorite")
+      .accessibilityLabel(title)
+  }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -21,9 +41,12 @@ struct AppMixerPanel3: View {
         AudioWelcome3(listening: true) {
           if desk.scanning { ProgressView().controlSize(.small) }
           else {
-            Button { session.refresh(); desk.scan() } label: {
-              Label(tr("刷新", "Refresh"), systemImage: "arrow.clockwise")
-            }.buttonStyle(AudioAction3(color: skin.audioTint))
+            HStack(spacing: 16) {
+              addFavorite
+              Button { session.refresh(); desk.scan() } label: {
+                Label(tr("刷新", "Refresh"), systemImage: "arrow.clockwise")
+              }.buttonStyle(AudioAction3(color: skin.audioTint))
+            }
           }
         }
       } else {
@@ -33,7 +56,7 @@ struct AppMixerPanel3: View {
             ScrollView {
               VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12) {
-                  Text(standalone ? tr("应用", "Application") : tr("正在播放", "Playing apps")).frame(width: metrics.name, alignment: .leading)
+                  Text(tr("应用", "Application")).frame(width: metrics.name, alignment: .leading)
                   Text(tr("音量", "Volume")).padding(.leading, 36).frame(maxWidth: .infinity, alignment: .leading)
                   Text(tr("输出设备", "Output device")).frame(width: metrics.output + 12 + metrics.action, alignment: .leading)
                   Text(tr("效果", "FX")).frame(width: 42)
@@ -43,7 +66,7 @@ struct AppMixerPanel3: View {
                   ForEach(Array(desk.apps.enumerated()), id: \.element.id) { i, app in
                     if let rack = desk.rack(app.id) {
                       if i > 0 {
-                        Divider().padding(.leading, standalone ? 67 : 16).padding(.trailing, 16)
+                        Divider().padding(.leading, standalone ? 98 : 16).padding(.trailing, 16)
                       }
                       let row = AppMixRow3(session: session, rack: rack, index: i, metrics: metrics)
                       if standalone { row.id("player.\(app.id)") }
@@ -64,16 +87,19 @@ struct AppMixerPanel3: View {
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .shadow(color: .black.opacity(0.09), radius: 10, y: 5)
-                if desk.states.isEmpty {
-                  Text(standalone
-                    ? tr("设置会自动保存。选择输出后点「接管」才会改变应用声音。", "Settings are saved. Choose an output and click Route to hear them.")
-                    : tr("选择输出后点「接管」生效。只改变播放声音。", "Choose an output and click Route to change what you hear."))
-                    .font(.callout).foregroundStyle(skin.audioHint).padding(.top, 14).padding(.leading, 5)
-                } else {
-                  Label(tr("切换设备前先还原输出。拔掉耳机可能恢复外放。",
-                    "Restore before switching devices. Unplugging can resume playback on speakers."), systemImage: "headphones")
-                    .font(.callout).foregroundStyle(skin.accent).padding(.top, 14).padding(.leading, 5)
-                }
+                HStack(spacing: 16) {
+                  addFavorite
+                  Spacer(minLength: 0)
+                  if desk.states.isEmpty {
+                    Text(tr("先设好音量和效果。应用播放后，选择输出并点「接管」。",
+                      "Set volume and effects now. Start playback, choose an output and click Route."))
+                      .foregroundStyle(skin.audioHint)
+                  } else {
+                    Label(tr("切换设备前先还原输出。拔掉耳机可能恢复外放。",
+                      "Restore before switching devices. Unplugging can resume playback on speakers."), systemImage: "headphones")
+                      .foregroundStyle(skin.accent)
+                  }
+                }.font(.callout).padding(.horizontal, 5).padding(.top, 8)
               }.padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 16)
             }
             .audioScroll3(standalone: standalone)
@@ -102,15 +128,30 @@ struct AppMixerPanel3: View {
         }.padding(14)
       }
     }.motion3(desk.effectsID, .selection)
+      .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle]) { result in
+        guard session.ownsWorkspace else { return }
+        switch result {
+        case .success(let url): desk.addFavorite(url)
+        case .failure(let error): desk.notice = error.localizedDescription
+        }
+      }
+      .fileDialogDefaultDirectory(URL(filePath: "/Applications", directoryHint: .isDirectory))
+      .task {
+        guard AppPlayback3.supported else { return }
+        while !Task.isCancelled {
+          do { try await Task.sleep(for: .seconds(3)) } catch { return }
+          if session.ownsWorkspace && !desk.scanning { await desk.refreshPlayers() }
+        }
+      }
   }
 }
 
 private struct AppMixColumns3 {
   let name, output, action: CGFloat
   init(_ width: CGFloat, standalone: Bool) {
-    name = min(256, width * 0.217)
-    output = min(246, width * (standalone ? 0.24 : 0.208))
-    action = standalone ? 70 : 60
+    name = min(256, width * 0.217 + (standalone ? 8 : 0))
+    output = min(246, width * 0.208)
+    action = standalone ? 84 : 60
   }
 }
 
@@ -196,6 +237,7 @@ private struct AppMixRow3: View {
       if rack.profile.muted { return ("speaker.slash.fill", tr("已接管 · 静音", "Active · Muted"), skin.accent) }
       return ("waveform", tr("已接管", "Active"), skin.audioTint)
     case nil:
+      if !desk.canRoute(id) { return ("pause.circle", tr("等待播放", "Idle"), skin.audioHint) }
       if rack.profile.outputUID.isEmpty { return ("circle", tr("未接管", "Not routed"), skin.audioHint) }
       if destination == nil { return ("exclamationmark.triangle", tr("输出离线", "Offline"), skin.accent) }
       if rack.profile.muted { return ("speaker.slash", tr("预设静音", "Muted preset"), skin.audioHint) }
@@ -203,12 +245,28 @@ private struct AppMixRow3: View {
     }
   }
 
+  private var favorite: some View {
+    let pinned = desk.isFavorite(id)
+    let label = pinned ? tr("取消收藏", "Remove favorite") : tr("添加收藏", "Add favorite")
+    return Button { desk.toggleFavorite(id) } label: {
+      if standalone {
+        AudioCircle3(symbol: pinned ? "star.fill" : "star", tint: pinned ? skin.audioTint : skin.audioHint)
+      } else {
+        Image(systemName: pinned ? "star.fill" : "star")
+          .font(.system(size: 13, weight: .medium))
+          .foregroundStyle(pinned ? skin.audioTint : skin.audioHint)
+          .frame(width: 22, height: 32).contentShape(Rectangle())
+      }
+    }.buttonStyle(.plain).help(label).accessibilityLabel(name + " · " + label)
+      .accessibilityIdentifier("audio.playback.favorite.\(id)")
+  }
+
   private var player: some View {
     Button { desk.select(id) } label: {
-      HStack(spacing: 11) {
+      HStack(spacing: 8) {
         AudioGlyph3(symbol: ["music.note", "play.fill", "headphones", "waveform"][index % 4],
           color: color, size: standalone ? 40 : 36, app: id,
-          playing: desk.states[id] == .playing && !rack.profile.muted && rack.profile.gain > 0)
+          playing: desk.canRoute(id) && desk.states[id] == .playing && !rack.profile.muted && rack.profile.gain > 0)
         if standalone {
           let info = status
           VStack(alignment: .leading, spacing: 3) {
@@ -222,7 +280,7 @@ private struct AppMixRow3: View {
           Text(name).font(.system(size: 14, weight: .semibold, design: .rounded))
             .lineLimit(1).truncationMode(.middle)
         }
-      }.frame(width: metrics.name, alignment: .leading).contentShape(Rectangle())
+      }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
     }.buttonStyle(.plain).help(name)
       .accessibilityAddTraits(desk.selected === rack ? .isSelected : [])
   }
@@ -236,12 +294,17 @@ private struct AppMixRow3: View {
   }
   var body: some View {
     let state = desk.states[id]
-    let available = destination != nil
-    let title = state == nil ? tr("接管", "Route") : tr("还原", "Restore")
+    let idle = state == nil && !desk.canRoute(id)
+    let available = destination != nil && !idle
+    let title = idle && !standalone ? tr("等待播放", "Idle") : state == nil ? tr("接管", "Route") : tr("还原", "Restore")
+    let action = state == .starting ? tr("取消", "Cancel") : state == .stopping ? tr("正在还原", "Restoring") : title
     let effects = tr("效果器", "Effects")
     VStack(spacing: 0) {
       HStack(spacing: 12) {
-        player
+        HStack(spacing: 4) {
+          favorite
+          player
+        }.frame(width: metrics.name, alignment: .leading)
         PlaybackFader3(rack: rack, title: name, tint: color, select: { desk.select(id) })
           .disabled(rack.transitioning)
         output.frame(width: metrics.output)
@@ -249,15 +312,26 @@ private struct AppMixRow3: View {
           desk.select(id)
           if state == nil { session.redirect(rack) } else { desk.stop(id) }
         } label: {
-          Text(rack.transitioning ? (state == .starting ? tr("取消", "Cancel") : "…") : title)
-            .font(.system(size: 12, weight: .semibold)).lineLimit(1)
-            .foregroundStyle(state == nil ? skin.audioTint : skin.onAccent)
-            .frame(width: metrics.action, height: standalone ? 28 : 30)
-            .background(state == nil ? skin.audioTint.opacity(0.13) : skin.audioTint,
-              in: RoundedRectangle(cornerRadius: standalone ? 14 : 9))
+          if standalone {
+            HStack(spacing: 6) {
+              AudioCircle3(symbol: state == .starting ? "xmark" : state == nil ? "arrow.up.right" : "arrow.uturn.backward",
+                selected: state == .playing, tint: skin.audioTint)
+              Text(state == .stopping ? "…" : action)
+                .font(.system(size: 12, weight: .semibold)).foregroundStyle(skin.audioTint).lineLimit(1)
+            }.frame(width: metrics.action, alignment: .leading).contentShape(Rectangle())
+          } else {
+            Text(state == .stopping ? "…" : action)
+              .font(.system(size: 12, weight: .semibold)).lineLimit(1)
+              .foregroundStyle(state == nil ? skin.audioTint : skin.onAccent)
+              .frame(width: metrics.action, height: 30)
+              .background(state == nil ? skin.audioTint.opacity(0.13) : skin.audioTint,
+                in: RoundedRectangle(cornerRadius: 9))
+          }
         }.buttonStyle(.plain).disabled(state == .stopping || (state == nil && !available))
           .opacity(state == nil && !available ? 0.56 : 1)
-          .help(state == nil ? tr("接管此应用的播放，停止后可能恢复外放。",
+          .accessibilityLabel(name + " · " + action)
+          .help(rack.transitioning ? action : idle ? tr("请先在此应用中播放声音。", "Start playback in this app first.") :
+            state == nil ? tr("接管此应用的播放，停止后可能恢复外放。",
             "Route this app. Stopping may restore the speakers.") : tr("还原输出", "Restore output"))
           .accessibilityIdentifier("audio.playback.route.\(id)")
         Button(action: toggleFX) {

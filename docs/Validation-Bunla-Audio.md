@@ -6,6 +6,23 @@ The [routing discussion](https://github.com/budlion/bunla-studio/issues/20#issue
 
 **Decision** — Keep this in developer preview. Two independent tasks need human listening tests. One is changing what the performer hears in an application. The other is checking what a remote listener receives. An amplitude check in an isolated process cannot establish either outcome on a particular Mac.
 
+## Native window and inputs · 3.2.2-dev.6
+
+22 December 2026. Local regression run on the changes following `b37b356`. No live sources, driver installation or changes to system audio.
+
+![App mixer at 720 points with one simulated route and one idle favorite](images/Bunla-Audio-Mixer-Compact.png)
+
+| Case | Expected result and local evidence |
+| --- | --- |
+| AW-01 · Window | `Tests/audio-window.sh` launched the standalone scene. The center pixels match across the toolbar edge in both appearances, including the 720-point mixer. The red close control worked with a pending WAV. The reopened session held the same ID and bytes. |
+| AW-02 · Feedback | The simulated player shows Restore and one floating note. Its idle neighbor shows neither. The idle capture has no notes. Enable Reduce Motion to suppress motion. Check the compact window and its 1050-point counterpart. |
+| AW-03 · Identity | `Tests/audio-companion.sh` extracted the dedicated icon set. Finder and Dock scale checks used 16, 32 and 256 pixels. The source app retains its own resources. |
+| IN-01 · Card | The routing fixture assigns a stereo pair and multiple sends. Editing one device preserves the other and the existing gains. Undo and redo restore the entire change. |
+| IN-02 · Clock | The hardware fixtures cover two device IDs at distinct rates and offsets. A stalled monitor must neither replay old frames nor outrun the clock when delivery resumes. The receiver cursor stays independent. |
+| ST-01 · Switch | `Tests/workspace-switch.sh` exercised native clicks on both panels, narrow drawer dismissal and Arrange → Strudel round trips after editing. The 850- and 1300-point runs retained the draft without changing the arrangement. |
+
+A live two-interface session is still required for sustained clock drift and hot unplug. Start with headphones on a separate output. Route two independent signals and record a common transient at the start and end. Compare exported offsets, disconnect one interface and check that no input is silently substituted. Check physical playback, receiver isolation and monitor latency separately.
+
 ## Standalone desks · 3.2.2-dev.5
 
 22 December 2026 · [Tested code](https://github.com/budlion/bunla-studio/commit/81fcc5c67695fc6909a6e74607235a8e5d6348aa) · [Baseline](https://github.com/budlion/bunla-studio/commit/9656cfda65861dc8ad61736586aa1d6bab9c187a) · [Design review](https://github.com/budlion/bunla-studio/issues/20#issuecomment-7917759983) · [Platform review](https://github.com/budlion/bunla-studio/issues/12#issuecomment-7917761142)

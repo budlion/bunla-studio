@@ -6,12 +6,78 @@ import Foundation
   static func run() throws {
     try audio()
     try settings()
+    try favorites()
+    try feedback()
     if ProcessInfo.processInfo.environment["BUNLA_RACK_BENCHMARK"] == "1" { benchmark() }
   }
 
   private static func check(_ ok: Bool, _ label: String) throws {
     guard ok else { throw OpusError("Playback rack · " + label) }
     print("PASS Playback rack", label)
+  }
+
+  private static func favorites() throws {
+    let suite = "test.mixer." + UUID().uuidString
+    guard let preferences = UserDefaults(suiteName: suite) else { throw Failure.invalid }
+    defer { preferences.removePersistentDomain(forName: suite) }
+    let desk = PlaybackDesk3(preferences: preferences)
+    let music = (id: "test.offline.music", name: "Music")
+    let video = (id: "test.offline.video", name: "Video")
+    let browser = (id: "test.online.browser", name: "Browser")
+    desk.populate([], favorites: [music, video, music, ("studio.rebuilt.bandroom3", "Studio")])
+    try check(desk.apps.map(\.id) == [music.id, video.id] && !desk.active && !desk.canRoute(music.id),
+      "PLAY-03 · favorites stay visible without players, duplicates or the host")
+    guard let rack = desk.selected, rack.bundleID == music.id else { throw Failure.invalid }
+    var released = false
+    desk.onIdle = { released = true }
+    desk.start(rack)
+    try check(released && !desk.active && !rack.outputLocked, "PLAY-03 · an idle app cannot start a route")
+    desk.toggleEffects(music.id)
+    desk.populate([browser, music, browser], favorites: [music, video])
+    try check(desk.apps.map(\.id) == [music.id, video.id, browser.id] && desk.canRoute(music.id)
+      && !desk.canRoute(video.id) && desk.selected === rack && !desk.active,
+      "PLAY-03 · a matching player becomes available without auto-routing or replacing the rack")
+    desk.toggleFavorite(browser.id)
+    desk.toggleFavorite(video.id)
+    try check(desk.savedFavorites == [music.id, browser.id]
+      && PlaybackDesk3(preferences: preferences).savedFavorites == [music.id, browser.id],
+      "PLAY-03 · persist ordered favorites across launches")
+    desk.populate([], favorites: [music, browser])
+    try check(desk.apps.map(\.id) == [music.id, browser.id] && !desk.canRoute(music.id)
+      && desk.selected === rack && desk.effectsID == music.id, "PLAY-03 · retain controls across idle transitions")
+    desk.previewPlaying(music.id)
+    desk.toggleFavorite(music.id)
+    try check(desk.rack(music.id) === rack && desk.active, "PLAY-03 · removing a favorite preserves Restore")
+    desk.previewPlaying(nil)
+    desk.clear()
+    try check(desk.apps.isEmpty && desk.selected == nil && desk.savedFavorites == [browser.id],
+      "PLAY-03 · closing clears only transient rows")
+  }
+
+  private static func feedback() throws {
+    guard AppPlayback3.supported else { return }
+    var patch = LoopPatch3()
+    let bus = patch.graph.buses[0].id
+    patch.graph.device = "first"
+    patch.connect(.input(0), to: bus)
+    patch.connect(.interface("second", 0), to: bus)
+    let desk = PlaybackDesk3()
+    let key = "test.mixer.feedback"
+    desk.populate([(key, "Fixture")])
+    guard let rack = desk.selected else { throw Failure.invalid }
+    let output = AudioPort3(id: "second", name: "Second interface", channels: 2)
+    try check((try? PlaybackDesk3.check(id: key, output: output.id, outputs: [output], capturing: patch)) == nil,
+      "PLAY-04 · a secondary capture interface cannot become the playback destination")
+    let original = rack.profile
+    rack.drag(true)
+    defer { rack.edit { $0 = original }; rack.drag(false) }
+    rack.edit { $0.outputUID = output.id }
+    desk.previewPlaying(key)
+    try check((try? desk.checkCapture(patch)) == nil, "PLAY-04 · capture refuses an existing secondary feedback path")
+    patch.remove(.interface("second", 0))
+    try desk.checkCapture(patch)
+    try PlaybackDesk3.check(id: key, output: output.id, outputs: [output], capturing: patch)
+    try check(rack.profile.outputUID == output.id, "PLAY-04 · an unrelated stereo playback destination stays available")
   }
 
   private static func render(_ dsp: PlaybackRackDSP3, _ input: [Float]) -> [Float] {

@@ -14,7 +14,7 @@ The Strudel workspace fills the Studio window. Small Mac windows expand on entry
 
 ### Manage drafts and find a passage
 
-Use the document button by the tabs to create, rename, import or export a draft. Each project can have eight local drafts. The editor remembers the active tab, selection, scroll position, bar and cycles on this device. Find text with ⌘F, step through matches with ⌘G or ⇧⌘G, jump to a line with ⌘L and preview with ⌘Return. On touch screens, use the magnifying glass and line number. Export a draft before moving to another device.
+Use the document button by the tabs to create, rename, import or export a draft. Each project can have eight local drafts. The editor remembers the active tab, selection, scroll position, bar and cycles on this device. Find text with ⌘F, step through matches with ⌘G or ⇧⌘G, jump to a line with ⌘L and preview silently with ⌘Return. **Listen** renders and plays the current draft. On touch screens, use the magnifying glass and line number. Export a draft before moving to another device.
 
 ### Choose the destination tracks
 
@@ -114,7 +114,7 @@ Strudel 工作区占满制作台窗口。Mac 的小窗口会自动放大。若�
 
 ### 管理草稿与查找乐句
 
-点击标签旁的文档按钮，可以新建、重命名、导入或导出草稿。每个工程最多有 8 份本机草稿，记住当前标签、选区、滚动位置、小节与周期。可用 ⌘F 查找、⌘G 或 ⇧⌘G 切换匹配项、⌘L 跳行、⌘Return 预览。触屏可点放大镜和行号。换设备前请先导出草稿。
+点击标签旁的文档按钮，可以新建、重命名、导入或导出草稿。每个工程最多有 8 份本机草稿，记住当前标签、选区、滚动位置、小节与周期。可用 ⌘F 查找、⌘G 或 ⇧⌘G 切换匹配项、⌘L 跳行、⌘Return 静默预览。点「试听」可直接渲染并播放当前草稿。触屏可点放大镜和行号。换设备前请先导出草稿。
 
 ### 选择写入位置
 

@@ -267,9 +267,14 @@ final class LoopMixer3: @unchecked Sendable {
     let target = frame(clock(), from: origin) - Self.delay
     guard target >= 0, target < capacity else { return }
     let cursor = sharing ? publishCue : cue
-    let start = max(cursor ?? target, target - max(left.count, 480))
-    guard start < capacity else { return }
-    let stop = min(capacity, start + left.count)
+    // Tolerate one callback of jitter (at least 10 ms) on either side.
+    // Cap the end instead of rewinding the cursor. Excess pulls stay silent
+    // until the host catches up, without replaying audio or consuming future frames.
+    let slack = max(left.count, 480)
+    let start = max(cursor ?? target, target - slack)
+    let horizon = target + min(Self.delay, slack + left.count)
+    let stop = min(capacity, start + left.count, horizon)
+    guard start < stop else { return }
     for j in start..<stop {
       if sharing && j < discardPublishedBefore { continue }
       var sample = Stereo.zero

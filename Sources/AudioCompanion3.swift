@@ -16,6 +16,10 @@ private struct PlaybackHistoryButtons3: View {
 
 /// Standalone startup allocates no arranger, project store or Stage engine.
 struct AudioCompanion3: App {
+  #if BANDROOM_TESTING
+    static weak var testSession: LoopSession3?
+    static var testReopen: (() -> Void)?
+  #endif
   @StateObject private var session = LoopSession3()
   @NSApplicationDelegateAdaptor(AudioTermination3.self) private var termination
   @AppStorage(StudioSkin.key) private var skin: StudioSkin = .initial
@@ -23,9 +27,10 @@ struct AudioCompanion3: App {
   var body: some Scene {
     Window("Bunla Audio", id: "bandroom.audio") {
       LoopWorkspace3(session: session, windowToolbar: true)
+        // The scene can restore its own material after the AppKit host sets the window color.
+        .toolbarBackground(Color.clear, for: .windowToolbar)
         .environment(\.studioSkin, skin)
-        .background { LoopCloseGuard3(blocked: session.protectsTake) }
-        .onAppear { termination.attach(session, embedded: false) }
+        .modifier(AudioWindowLifetime3(session: session, termination: termination))
     }
     .windowToolbarStyle(.unifiedCompact(showsTitle: false))
     .defaultSize(width: 880, height: 436)
@@ -64,6 +69,7 @@ struct AudioCompanion3: App {
 @MainActor final class AudioTermination3: NSObject, NSApplicationDelegate {
   private weak var session: LoopSession3?
   private var embedded = false
+  var reopen: (() -> Void)?
 
   func attach(_ session: LoopSession3, embedded: Bool) {
     guard self.session?.protectsTake != true || self.session === session else { return }
@@ -91,9 +97,33 @@ struct AudioCompanion3: App {
   }
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    let reply = requestQuit()
-    if reply == .terminateCancel { sender.activate() }
-    return reply
+    guard let session, session.protectsTake, !embedded else { return requestQuit() }
+    sender.activate()
+    if session.busy || session.checkingExports {
+      session.pane = session.locked || session.checkingExports ? .canvas : .playback
+      reopen?()
+      return requestQuit()
+    }
+    // A closed window may still own unexported takes. Never infer discard from Quit.
+    let alert = NSAlert()
+    alert.messageText = tr("退出前要保留录音吗？", "Keep your recordings before quitting?")
+    alert.informativeText = tr("查看录音可导出 WAV。放弃会删除临时录音，已导出的文件不受影响。",
+      "Review the takes to export WAV files. Discard removes temporary takes only. Exported files are kept.")
+    alert.addButton(withTitle: tr("查看录音", "Review takes"))
+    alert.addButton(withTitle: tr("取消", "Cancel")).keyEquivalent = "\u{1b}"
+    alert.addButton(withTitle: tr("放弃录音并退出", "Discard takes and quit")).hasDestructiveAction = true
+    let pending = session.takes.map(\.id)
+    switch alert.runModal() {
+    case .alertFirstButtonReturn:
+      session.pane = .canvas
+      reopen?()
+    case .alertThirdButtonReturn:
+      guard !session.busy, !session.checkingExports, pending == session.takes.map(\.id) else { return .terminateCancel }
+      session.discard()
+      return .terminateNow
+    default: break
+    }
+    return .terminateCancel
   }
 }
 
@@ -108,12 +138,19 @@ extension EnvironmentValues {
   }
 }
 
-private struct LoopCloseGuard3: NSViewRepresentable {
-  let blocked: Bool
-  func makeNSView(context: Context) -> NSView { NSView() }
-  func updateNSView(_ view: NSView, context: Context) {
-    DispatchQueue.main.async { [weak view] in
-      view?.window?.standardWindowButton(.closeButton)?.isEnabled = !blocked
+/// Window lifetime and process lifetime differ for a menu-bar app.
+private struct AudioWindowLifetime3: ViewModifier {
+  let session: LoopSession3
+  let termination: AudioTermination3
+  @Environment(\.openWindow) private var openWindow
+  func body(content: Content) -> some View {
+    content.onAppear {
+      termination.attach(session, embedded: false)
+      termination.reopen = { [openWindow] in openWindow(id: "bandroom.audio") }
+      #if BANDROOM_TESTING
+        AudioCompanion3.testSession = session
+        AudioCompanion3.testReopen = termination.reopen
+      #endif
     }
   }
 }
@@ -149,7 +186,11 @@ struct AudioQuickMenu3: View {
 
   private var actions: some View {
     HStack(spacing: 10) {
-      menuLink(.canvas, tr("音频路由", "Routing"), "point.3.connected.trianglepath.dotted")
+      if session.takes.isEmpty {
+        menuLink(.canvas, tr("音频路由", "Routing"), "point.3.connected.trianglepath.dotted")
+      } else {
+        menuLink(.canvas, tr("查看录音", "Review takes"), "waveform")
+      }
       menuLink(.playback, tr("应用混音", "App mixer"), "slider.horizontal.3")
     }
   }

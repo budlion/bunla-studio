@@ -21,9 +21,13 @@ final class AppPlayback3: @unchecked Sendable {
     !uid.isEmpty && !uid.hasPrefix(prefix) && uid != "app.bunla-studio.virtualbus.v1"
   }
 
+  static func eligibleApp(_ id: String) -> Bool {
+    PlaybackProfile3.validID(id) && id != Bundle.main.bundleIdentifier &&
+      id != "studio.rebuilt.bandroom3" && id != "studio.rebuilt.bandroom3.audio"
+  }
+
   static func eligible(_ id: String, pid: pid_t) -> Bool {
-    pid > 1 && pid != getpid() && PlaybackProfile3.validID(id) && id != Bundle.main.bundleIdentifier &&
-    id != "studio.rebuilt.bandroom3" && id != "studio.rebuilt.bandroom3.audio"
+    pid > 1 && pid != getpid() && eligibleApp(id)
   }
 
   @available(macOS 14.2, *)

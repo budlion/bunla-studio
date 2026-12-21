@@ -704,6 +704,7 @@ struct StrudelEditor3: View {
         TextField(byLine ? tr("行号", "Line") : tr("查找", "Find"), text: $query)
           .textFieldStyle(.plain).focused($inputFocus)
           .autocorrectionDisabled().accessibilityIdentifier("strudel.query")
+          .onAppear { inputFocus = true }
           .onChange(of: query) { _, _ in failed = false }
           .onSubmit { locate() }
         if failed {
@@ -765,7 +766,10 @@ struct StrudelEditor3: View {
         }
       }.background(skin.base)
         .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(skin.outline.opacity(0.55)) }
+        .overlay {
+          RoundedRectangle(cornerRadius: 10).strokeBorder(skin.outline.opacity(0.55))
+            .allowsHitTesting(false).accessibilityHidden(true)
+        }
     }
     .onAppear {
       control.active = true
@@ -792,6 +796,7 @@ struct StrudelEditor3: View {
                     .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                   #endif
               }.buttonStyle(StudioPress3()).help(option.insert)
+                .accessibilityIdentifier("strudel.completion.\(option.label)")
             }
           }
         }.scrollIndicators(.hidden, axes: .horizontal).fixedSize(horizontal: false, vertical: true).reveal3(y: 3)

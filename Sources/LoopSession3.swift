@@ -106,6 +106,7 @@ extension Desk3 {
   private var streams = [AppAudioCapture3]()
   private var starting, polling: Task<Void, Never>?
   private var closing = false
+  private var windowHidden = false
   private var selection: PhraseSelection3?
   private var scan = UUID()
   var graph: LoopGraph3 { edits.patch.graph }
@@ -153,7 +154,7 @@ extension Desk3 {
   private func releaseAudio() {
     guard !busy else { return }
     lease = nil
-    if closing { close() }
+    if closing || windowHidden { close() }
   }
 
   func stopAll() {
@@ -162,6 +163,9 @@ extension Desk3 {
   }
   #if BANDROOM_TESTING
     private var overrideURL: URL?
+    func previewPendingTake() {
+      takes = [LoopTake3(name: "Practice", wav: Data([1, 2, 3]), duration: 1)]
+    }
     func previewMeters(_ peaks: [Float]) {
       guard overrideURL != nil, mixer == nil else { return }
       levels = peaks
@@ -234,8 +238,8 @@ extension Desk3 {
     } catch { message = error.localizedDescription }
   }
   func open() {
-    guard !locked else { return }
     closing = false
+    guard !locked else { return }
     do {
       if workspace == nil { workspace = try CaptureLease3(workspace: true, english: StudioLanguage.shared.english) }
       ownsWorkspace = true
@@ -261,8 +265,8 @@ extension Desk3 {
   }
   func label(_ source: LoopSource3) -> String {
     switch source {
-    case .input(let c):
-      let labels = inputs.first(where: { $0.id == graph.device })?.labels ?? []
+    case .input(let c), .interface(_, let c):
+      let labels = inputs.first(where: { $0.id == source.inputDevice(in: graph) })?.labels ?? []
       return "IN \(c+1)" + (labels.indices.contains(c) && !labels[c].isEmpty ? " · " + labels[c] : "")
     case .system(let c): return tr("系统声音", "System audio") + (c == 0 ? " · L" : " · R")
     case .application(let id, let c):
@@ -271,14 +275,17 @@ extension Desk3 {
   }
   func sourceTitle(_ source: LoopSource3) -> String {
     switch source {
-    case .input: return label(source)
+    case .input, .interface:
+      guard graph.inputDevices.count > 1,
+        let device = inputs.first(where: { $0.id == source.inputDevice(in: graph) }) else { return label(source) }
+      return device.name + " · " + label(source)
     case .system: return tr("系统声音", "System audio")
     case .application(let id, _): return apps.first(where: { $0.id == id })?.name ?? id
     }
   }
   var monitorOutputs: [AudioPort3] {
-    let input = edits.patch.needsInput ? graph.device : ""
-    return outputs.filter { $0.channels >= 2 && !$0.id.isEmpty && $0.id != input }
+    let inputs = graph.inputDevices
+    return outputs.filter { $0.channels >= 2 && !$0.id.isEmpty && !inputs.contains($0.id) }
   }
 
   /// The device belongs to the patch. Switching it and enabling a bus undo together.
@@ -320,18 +327,57 @@ extension Desk3 {
     guard canMix else { return }
     do { try edits.step(forward, live: live); changed() } catch { message = error.localizedDescription }
   }
-  /// Device selection and channel patching must undo together.
-  func addInput(device: String, channel: Int, to bus: UUID) {
-    guard readyToEdit, graph.buses.contains(where: { $0.id == bus }),
-      let port = inputs.first(where: { $0.id == device }), (0..<port.channels).contains(channel) else { return }
-    edit { patch in
-      if patch.graph.device != device {
-        for source in patch.sources where source.inputIndex != nil { patch.remove(source) }
-        patch.graph.device = device
-      }
-      patch.connect(.input(channel), to: bus)
+  /// A card changes only the sends for one interface. Preserve other UIDs, app
+  /// cables and the identity, gain and mute of each retained send.
+  typealias InputMap = [UUID: [Int: Double]]
+  func inputMap(_ device: String) -> InputMap {
+    var map = InputMap()
+    for wire in graph.cables where wire.source.inputDevice(in: graph) == device {
+      if let channel = wire.source.inputIndex { map[wire.bus, default: [:]][channel] = wire.pan }
     }
-    selected = nil
+    return map
+  }
+  func configureInputs(_ device: String, _ sends: InputMap) throws {
+    guard readyToEdit, !device.isEmpty, let port = inputs.first(where: { $0.id == device }),
+      sends.allSatisfy({ bus, routes in
+        graph.buses.contains { $0.id == bus } && routes.allSatisfy {
+          (0..<min(port.channels, 96)).contains($0.key) && (-1...1).contains($0.value)
+        }
+      }) else { throw OpusError(tr("声卡或通道不可用。", "Interface or channel unavailable.")) }
+    let old = inputMap(device)
+    let next = sends.filter { !$0.value.isEmpty }
+    guard old != next else { return }
+    if !next.isEmpty && edits.patch.monitored && graph.output == device {
+      throw OpusError(tr("请先更换监听输出以避免回授。", "Choose a different monitor output first to prevent feedback."))
+    }
+    var patch = edits.patch
+    if !patch.sources.contains(where: { $0.inputIndex != nil }) { patch.graph.device = device }
+    let topology = patch.graph
+    patch.graph.cables.removeAll { wire in
+      guard wire.source.inputDevice(in: topology) == device, let channel = wire.source.inputIndex else { return false }
+      return next[wire.bus]?[channel] == nil
+    }
+    for bus in graph.buses {
+      guard let entries = next[bus.id] else { continue }
+      for (channel, pan) in entries.sorted(by: { $0.key < $1.key }) {
+        let source = topology.inputSource(device: device, channel: channel)
+        patch.connect(source, to: bus.id)
+        if let i = patch.graph.cables.firstIndex(where: { $0.bus == bus.id && $0.source == source }) {
+          patch.graph.cables[i].pan = pan
+        }
+      }
+    }
+    for source in topology.connectedSources where source.inputDevice(in: topology) == device {
+      if !patch.graph.cables.contains(where: { $0.source == source }) { patch.remove(source) }
+    }
+    try edits.edit(patch, live: false)
+    changed()
+  }
+  func addInput(device: String, channel: Int, to bus: UUID) {
+    var map = inputMap(device)
+    guard map[bus]?[channel] == nil else { return }
+    map[bus, default: [:]][channel] = 0
+    do { try configureInputs(device, map) } catch { message = error.localizedDescription }
   }
   func add(_ sources: [LoopSource3], to bus: UUID) {
     edit { patch in for source in sources { patch.connect(source, to: bus) } }
@@ -477,6 +523,22 @@ extension Desk3 {
       phase = .idle
       releaseAudio()
     }
+  }
+  /// The menu bar keeps the session alive. Do not interrupt redirected players
+  /// or drop takes. Stop capture so it never continues unseen.
+  func closeWindow() {
+    windowHidden = true
+    if busy {
+      if playback.active { playback.onIdle = { [weak self] in self?.releaseAudio() } }
+      stop()
+      return
+    }
+    close()
+  }
+  func showWindow() {
+    windowHidden = false
+    closing = false
+    if !ownsWorkspace { open() }
   }
   func close() {
     closing = true

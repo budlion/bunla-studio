@@ -1,7 +1,10 @@
 import Foundation
 
 enum LoopSource3: Hashable, Codable {
+  // Preserve the original preset representation for channels on graph.device.
+  // Additional interfaces use their stable Core Audio UID, never a scan index.
   case input(Int)
+  case interface(String, Int)
   case application(String, Int)
   case system(Int)
 }
@@ -36,6 +39,21 @@ struct LoopGraph3: Codable, Equatable {
   var cables: [LoopCable3] = []
   // Optional so older presets keep their original sound. Store overrides only.
   private(set) var sourceMix: [LoopSource3: LoopSourceMix3]?
+
+  func inputSource(device uid: String, channel: Int) -> LoopSource3 {
+    uid == device ? .input(channel) : .interface(uid, channel)
+  }
+
+  /// A source feeding several buses needs one stream plane. Unpatched sources
+  /// open no devices, even if the original interface is no longer connected.
+  var hardwareInputs: [String: [LoopSource3]] {
+    var result = [String: [LoopSource3]]()
+    for source in connectedSources {
+      if let uid = source.inputDevice(in: self) { result[uid, default: []].append(source) }
+    }
+    return result
+  }
+  var inputDevices: Set<String> { Set(hardwareInputs.keys) }
 
   var connectedSources: [LoopSource3] {
     var seen = Set<LoopSource3>()
@@ -73,7 +91,7 @@ extension LoopSource3 {
     switch self {
     case .application(let id, _): return .application(id, 0)
     case .system: return .system(0)
-    case .input: return self
+    case .input, .interface: return self
     }
   }
   var app: String? {
@@ -85,12 +103,21 @@ extension LoopSource3 {
     return false
   }
   var inputIndex: Int? {
-    if case .input(let c) = self { return c }
-    return nil
+    switch self {
+    case .input(let c), .interface(_, let c): return c
+    case .application, .system: return nil
+    }
+  }
+  func inputDevice(in graph: LoopGraph3) -> String? {
+    switch self {
+    case .input: return graph.device
+    case .interface(let uid, _): return uid
+    case .application, .system: return nil
+    }
   }
   var defaultPan: Double {
     switch self {
-    case .input: return 0
+    case .input, .interface: return 0
     case .system(let c), .application(_, let c): return c == 0 ? -1 : 1
     }
   }
@@ -131,6 +158,9 @@ struct LoopPatch3: Codable, Equatable {
     for source in sources {
       switch source {
       case .input(let c): guard (0..<96).contains(c) else { throw invalid }
+      case .interface(let uid, let c):
+        guard !uid.isEmpty, uid.utf8.count <= 1024, uid != graph.device, (0..<96).contains(c)
+        else { throw invalid }
       case .system(let c): guard (0...1).contains(c) else { throw invalid }
       case .application(let id, let c):
         guard (0...1).contains(c), !id.isEmpty, id.utf8.count <= 512 else { throw invalid }
@@ -227,7 +257,7 @@ struct LoopPublish3: Equatable {
     guard graph.buses.contains(where: { $0.id == bus }), !cables.isEmpty else {
       throw OpusError(tr("请先为要共享的总线接线。", "Connect a source to the bus before sharing."))
     }
-    guard !excluding.isEmpty, !patch.wholeSystem, graph.device != VirtualBus3.uid,
+    guard !excluding.isEmpty, !patch.wholeSystem, !graph.inputDevices.contains(VirtualBus3.uid),
       graph.output != VirtualBus3.uid,
       !cables.contains(where: { $0.source.app == excluding }) else {
       throw OpusError(tr("请从共享总线移除接收应用，断开系统声音或虚拟回送。",
@@ -235,7 +265,8 @@ struct LoopPublish3: Equatable {
     }
     for cable in cables {
       guard let i = cable.source.inputIndex else { continue }
-      guard let port = inputs.first(where: { $0.id == graph.device }), (0..<port.channels).contains(i)
+      guard let uid = cable.source.inputDevice(in: graph),
+        let port = inputs.first(where: { $0.id == uid }), (0..<port.channels).contains(i)
         else { throw Failure.invalid }
       let label = port.labels.indices.contains(i) ? port.labels[i] : ""
       let name = (port.name + label).lowercased().filter { !$0.isWhitespace && $0 != "-" }
@@ -271,13 +302,13 @@ extension LoopPatch3 {
     guard apps.isSubset(of: available) else {
       throw OpusError(tr("请打开所选应用或移除其连线。", "Launch the selected apps or disconnect their cables."))
     }
-    if needsInput {
-      guard !graph.device.isEmpty, let input = inputs.first(where: { $0.id == graph.device }),
-        feeds.compactMap(\.inputIndex).allSatisfy({ $0 < input.channels })
+    for (uid, sources) in graph.hardwareInputs {
+      guard AppPlayback3.allowsOutput(uid), let input = inputs.first(where: { $0.id == uid }),
+        AudioPort3.supports(sources.compactMap(\.inputIndex), stereo: false, available: input.channels)
       else { throw OpusError(tr("输入设备或通道不可用，请刷新。", "Input or channel unavailable. Refresh devices.")) }
       // Driver labels can be empty or localized. Reject a shared device rather
       // than infer whether the driver returns its own mix on a selected channel.
-      if monitored && graph.device == graph.output {
+      if monitored && uid == graph.output {
         throw OpusError(tr("为防止回授，请改用另一台设备监听。", "To prevent feedback, monitor on a different device."))
       }
     }

@@ -158,9 +158,41 @@ struct LoopRoutingCheck3 {
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: folder) }
+    try multiDeviceEdits(folder: folder, check)
     try sourceMix(patch, folder: folder, check)
     try presets(patch, folder: folder, check)
     try insert(folder: folder, check)
+  }
+
+  @MainActor private static func multiDeviceEdits(folder: URL, _ check: (Bool, String) throws -> Void) throws {
+    let session = LoopSession3(testPresetURL: folder.appending(path: "Cards.json"))
+    let main = session.graph.buses[0].id
+    let m4 = AudioPort3(id: "test.m4", name: "M4", channels: 4)
+    let usb = AudioPort3(id: "test.usb", name: "USB", channels: 4)
+    session.previewDevices([m4, usb], inputs: [m4, usb])
+    let solo: LoopSession3.InputMap = [main: [0: 0]]
+    let pair: LoopSession3.InputMap = [main: [0: -1, 1: 1]]
+    let trimmed: LoopSession3.InputMap = [main: [0: 0.25]]
+    try session.configureInputs(m4.id, solo)
+    try session.configureInputs(usb.id, pair)
+    try check(session.inputMap(m4.id) == solo && session.inputMap(usb.id) == pair,
+      "Both cards keep IN 1 and the second card keeps its stereo pair")
+    try check(session.monitorOutputs.isEmpty, "Exclude every input interface from monitor choices")
+    let paired = session.edits.patch
+    try session.configureInputs(usb.id, trimmed)
+    try check(session.inputMap(usb.id) == trimmed && session.inputMap(m4.id) == solo,
+      "Changing one card drops its stereo partner without modifying the other card")
+    let reconfigured = session.edits.patch
+    let invalid: [LoopSession3.InputMap] = [[main: [0: 0.75, 1: .nan]], [main: [0: 0.75, 99: 1]],
+      [main: [0: 0.75], UUID(): [1: 1]]]
+    for bad in invalid {
+      try check((try? session.configureInputs(usb.id, bad)) == nil && session.edits.patch == reconfigured,
+        "A bad channel, pan or unknown bus cannot partially change a card")
+    }
+    session.history(false)
+    try check(session.edits.patch == paired, "Undo skips rejected edits and restores the stereo pair")
+    session.history(true)
+    try check(session.edits.patch == reconfigured, "Redo restores the USB configuration only")
   }
 
   @MainActor private static func sourceMix(
@@ -291,6 +323,27 @@ struct LoopRoutingCheck3 {
       session.discard()
       try check(gate.requestQuit() == .terminateNow && session.takes.isEmpty, "Clear releases Quit protection")
     }
+    let hiddenPlayer = LoopSession3(testPresetURL: file)
+    hiddenPlayer.playback.previewPlaying("test.lesson")
+    hiddenPlayer.closeWindow()
+    try check(hiddenPlayer.ownsWorkspace && hiddenPlayer.busy, "A closed window keeps the menu player active")
+    hiddenPlayer.showWindow()
+    hiddenPlayer.playback.previewPlaying(nil)
+    hiddenPlayer.playback.onIdle?()
+    try check(hiddenPlayer.ownsWorkspace, "Reopening before the player drains retains the workspace")
+    hiddenPlayer.playback.previewPlaying("test.lesson")
+    hiddenPlayer.closeWindow()
+    hiddenPlayer.playback.previewPlaying(nil)
+    hiddenPlayer.playback.onIdle?()
+    try check(!hiddenPlayer.ownsWorkspace, "Restoring the final hidden player releases the workspace")
+    let hidden = LoopSession3(testPresetURL: file, takes: takes)
+    let background = AudioTermination3()
+    background.attach(hidden, embedded: false)
+    hidden.pane = .playback
+    hidden.closeWindow()
+    try check(!hidden.ownsWorkspace && hidden.takes.map(\.id) == takes.map(\.id)
+      && hidden.takes.map(\.wav) == takes.map(\.wav) && background.requestQuit() == .terminateCancel,
+      "Window close from App mixer preserves WAVs and Quit protection")
     let review = LoopSession3(testPresetURL: file, takes: takes)
     let gate = AudioTermination3()
     gate.attach(review, embedded: false)
