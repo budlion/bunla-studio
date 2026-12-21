@@ -6,11 +6,32 @@ The [routing discussion](https://github.com/budlion/bunla-studio/issues/20#issue
 
 **Decision** — Keep this in developer preview. Two independent tasks need human listening tests. One is changing what the performer hears in an application. The other is checking what a remote listener receives. An amplitude check in an isolated process cannot establish either outcome on a particular Mac.
 
+## A single top row · 3.2.2-dev.3
+
+The [code under test](https://github.com/budlion/bunla-studio/commit/658f978eafbab60bcc01e0f087e8d04eedd72f66) follows the [previous layout](https://github.com/budlion/bunla-studio/tree/d3f080960d99c86ceee914a2616d68fcb4d263b8/docs/images). A musician adding a second source used to pass a 56 pt mode row and a 42 pt source and bus row. The embedded sheet now fits both jobs in 44 pt, freeing 54 pt above the canvas. The standalone window uses the system [compact window toolbar](https://developer.apple.com/documentation/swiftui/windowtoolbarstyle/unifiedcompact(showstitle:)) with the window controls, following [Apple's toolbar guidance](https://developer.apple.com/design/human-interface-guidelines/toolbars). The app mixer has 10 pt of space above the column labels, down from 22 pt.
+
+| Case | Procedure and result |
+| --- | --- |
+| UI-05 · Window frame | Open the standalone fixture with an empty patch, then add two simulated inputs and a stereo app. The 880 × 468 pt test window reported a 428 pt content height. All seven controls and the flexible spacer remained visible after resizing to 720 pt in English and switching to Chinese. The toolbar, including window controls, used 40 pt on the test Mac. The test window stayed inactive during capture. macOS dims its controls in that state. Editing remained enabled in the fixture. Foreground contrast needs a visual check. |
+| UI-06 · Short sheet | At 720 × 428 pt all three inputs and faders fit above the transport. The compact gaps preserve the height of every card and the size of each target. More rows scroll inside the canvas. Check the cable controls, the two-bus version and the empty state separately. |
+| UI-07 · Tall sheet | Compare the socket coordinates before and after increasing height from 480 to 960 pt at fixed width. They stay identical. A single input follows the first bus near the top. The cable hint follows their centerline. |
+| UI-08 · Mixer | Open the four-player fixture, then disclose one effects chain. The first row stays aligned with the column labels and the output menu. The toolbar contains no source or bus actions in this view. |
+
+`bash Tests/editor.sh` produced 764 PASS lines, including the new geometry tests and the synthetic virtual bus cases. Swift type checking passed with warnings treated as errors for arm64 and a macOS 14 deployment target. Reviewed native fixtures at 720 × 428 and 764 × 480 pt in Chinese, 880 × 480 and 1050 × 630 pt in English and a light skin at 764 × 480. Both 36-page manuals passed validation. The images use simulated devices. This is a layout self-review. Hardware listening, older OS runtime checks and independent acceptance remain open.
+
+![Native standalone toolbar at 880 × 468](images/Bunla-Audio-Toolbar.png)
+
+![Studio routing at 880 × 480](images/Audio-Routing-Preview.png)
+
+![Four application rows at 880 × 480](images/App-Mixer-Preview.png)
+
+![Effects on one player at 880 × 480](images/App-Mixer-Effects.png)
+
 ## Compact Mac interface · 3.2.2-dev.2
 
 The interface pass starts at [`8dd55e1`](https://github.com/budlion/bunla-studio/commit/8dd55e11063df446edac9912c4018654bb071503) and was tested at [`37cb91f`](https://github.com/budlion/bunla-studio/commit/37cb91f33517307867f5e63f8c1b9f5dda7a7a62). Both Mac hosts now have two views. An extra mixer page required the musician to switch context to adjust a level that already had a location on the canvas. Keeping the trim beside each signal and a single expandable row per player makes the distinction between a captured source and its original playback explicit. The audio engine, leases, project format and driver are unchanged.
 
-The references were the [Loopback source wiring](https://rogueamoeba.com/loopback/) and [SoundSource application rows](https://rogueamoeba.com/soundsource/). All views below are Bunla SwiftUI renders with simulated inputs. The layout harness used 720 × 428 and 764 × 536 points in Chinese, 880 × 536 and 1050 × 630 in English, and a second light palette at 764 × 536.
+The references were the [Loopback source wiring](https://rogueamoeba.com/loopback/) and [SoundSource application rows](https://rogueamoeba.com/soundsource/). The previous captures were Bunla SwiftUI renders with simulated inputs. The layout harness used 720 × 428 and 764 × 536 points in Chinese, 880 × 536 and 1050 × 630 in English, and a second light palette at 764 × 536.
 
 | Case | Observation |
 | --- | --- |
@@ -21,11 +42,7 @@ The references were the [Loopback source wiring](https://rogueamoeba.com/loopbac
 
 `bash Tests/editor.sh` passed with 761 PASS lines, including the staged virtual bus test. The first layout test reused a closed host. A new session per render restored isolation. A later build caught a missing skin binding on the menu fader. The final run passed after the correction. Both 36-page guides and the offline kit were regenerated and checked. These are visual fixtures and a self-review. Real listening, accessibility with assistive technology and independent usability review remain open.
 
-![Routing with three sources and a single mix at 880 × 536](images/Audio-Routing-Preview.png)
-
-![Four application rows at 880 × 536](images/App-Mixer-Preview.png)
-
-![Effects expanded on one player at 880 × 536](images/App-Mixer-Effects.png)
+[View the earlier 880 × 536 pt screenshots.](https://github.com/budlion/bunla-studio/tree/d3f080960d99c86ceee914a2616d68fcb4d263b8/docs/images)
 
 ## Earlier audio checks · 3.2.2-dev.1
 

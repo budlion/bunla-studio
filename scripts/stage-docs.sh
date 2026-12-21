@@ -25,7 +25,7 @@ cp docs/images/{Listening-Room.svg,Concert-Harp.webp,Guitar.webp} "$docs/docs/im
 cp docs/images/{Bunla-Studio.png,Session.png,Jiangyue.webp,Twin.webp,Classical.webp} "$docs/docs/images/"
 cp docs/pdf/Bandroom-Studio-{Architecture-zh-CN,Guide-en,Guide-zh-CN}.pdf "$docs/docs/pdf/"
 cp docs/images/{Automation,BlueprintEN,Mixer,Stage,PianoHints,CandyPurple,CandyPink,CandyBlue,CandyGreen,Celadon,Mint,Rose,Sky}.png "$docs/docs/images/"
-cp docs/images/{Audio-Routing-Preview,App-Mixer-Preview,App-Mixer-Effects}.png "$docs/docs/images/"
+cp docs/images/{Audio-Routing-Preview,App-Mixer-Preview,App-Mixer-Effects,Bunla-Audio-Toolbar}.png "$docs/docs/images/"
 cp docs/images/Web-Studio-{en,zh}.png "$docs/docs/images/"
 cp docs/images/{Arrange,LargeKeys,GraphWorkspace}.png "$docs/docs/images/"
 cp docs/audio/{Jiangyue,Twin,Classical}.mp3 "$docs/docs/audio/"
