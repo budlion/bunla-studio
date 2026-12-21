@@ -10,7 +10,7 @@ Bunla Studio uses the Candy Purple palette from the app. The player, keyboard an
 
 Solo the guzheng in the eight-bar Canon, record a new answer on the keys and bring the strings back in. You can also carry a two-bar duet from the listening room into the editor. The browser handles all sound and editing on your device.
 
-The web edition combines seven instruments, a piano roll, a mixer, three listening exercises and a bounded Strudel editor. Save an editable web score, move a part to native Bunla or MIDI, or mix down a 48 kHz stereo WAV. See [file limits and differences](studio/Formats.md) before importing a large arrangement.
+The web edition combines 40 instruments, a piano roll, a mixer, three listening exercises and a bounded Strudel editor. Save an editable web score, move a part to native Bunla or MIDI, or mix down a 48 kHz stereo WAV. Choose **Add track** to search in English or Chinese and preview a sound before adding it. See [file limits and differences](studio/Formats.md) before importing a large arrangement.
 
 Wait for **Offline ready** once, then reopen the same address without a connection. For a computer that will start offline, use the **Portable HTML** download in the cloud menu or the [local server package](https://budlion.github.io/bunla-studio/downloads/Bunla-Studio-Web.zip). Keep a Web JSON backup when switching devices.
 

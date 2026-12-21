@@ -1,9 +1,10 @@
-import {t,lang,escape as esc,icon,btn,color,label,noteName,clamp} from './ui.js';
-import {VOICES,DRUMS} from './score.js';
+import {t,lang,escape as esc,icon,btn,color,label,groups,noteName,clamp} from './ui.js';
+import {instruments} from './engine/instruments.js';
+import {DRUMS} from './score.js';
 
 export function trackName(track){
   const n=track.name;
-  return n.toLowerCase()===({piano:"piano",epiano:"electric piano",guzheng:"guzheng",guitar:"guitar",bass:"bass",drums:"drums",strings:"strings"})[track.voice] ? label(track.voice) : n;
+  return n.toLowerCase()===instruments[track.voice][4].toLowerCase() ? label(track.voice) : n;
 }
 export function offlineText(s) {
   if(location.protocol==='file:') return t('Portable','便携版');
@@ -87,7 +88,7 @@ export function arrangement({score,sel,bar,beat}){
   </div>`;
 }
 export function voiceSelect(tr){
-  return `<label class="voice-select" style="--tone:${color[tr.voice]}">${icon(tr.voice)}<select id="voice" aria-label="${t('Instrument','乐器')}">${VOICES.map(v=>'<option value="'+v+'" '+(v===tr.voice?'selected':'')+'>'+label(v)+'</option>').join('')}</select>${icon('down',15)}</label>`;
+  return `<label class="voice-select" style="--tone:${color[tr.voice]}">${icon(tr.voice)}<select id="voice" aria-label="${t('Instrument','乐器')}">${groups().map(g=>'<optgroup label="'+g.label+'">'+g.keys.map(v=>'<option value="'+v+'" '+(v===tr.voice?'selected':'')+'>'+label(v)+'</option>').join('')+'</optgroup>').join('')}</select>${icon('down',15)}</label>`;
 }
 const shortcuts='awsedftgyhujkolp;'.split('');
 const black=n=>[1,3,6,8,10].includes(n%12);

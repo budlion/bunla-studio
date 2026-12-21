@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: Apache-2.0
+// Stable voice keys are used in projects. The bank builder reads this order
+// to place the matching native regions and envelopes in the WebAssembly bank.
+// Native part, low/high keys, GM program, English and Chinese names, family, icon.
+export const instruments = Object.freeze({
+  piano:     [0, 21,108,  0,"Piano",          "钢琴",       "keys",      "piano"],
+  epiano:    [0, 21,108,  4,"Electric piano", "电钢琴",     "keys",      "epiano"],
+  guzheng:   [7, 38, 86,107,"Guzheng",        "古筝",       "chinese",   "guzheng"],
+  guitar:    [1, 40, 88, 27,"Guitar",         "吉他",       "guitars",   "guitar"],
+  bass:      [2, 28, 67, 33,"Bass",           "贝斯",       "guitars",   "bass"],
+  strings:   [32,36, 96, 48,"Strings",        "弦乐",       "strings",   "strings"],
+  drums:     [3,  0, 10,  0,"Drums",          "鼓组",       "percussion","drums"],
+  organ:     [5, 24,108, 19,"Pipe organ",     "管风琴",     "keys",      "organ"],
+  harp:      [6, 24,103, 46,"Harp",           "竖琴",       "strings",   "harp"],
+  erhu:      [8, 62, 93,110,"Erhu",           "二胡",       "chinese",   "erhu"],
+  violin:    [9, 55,103, 40,"Violin",         "小提琴",     "strings",   "strings"],
+  viola:     [10,48, 93, 41,"Viola",          "中提琴",     "strings",   "strings"],
+  cello:     [11,36, 84, 42,"Cello",          "大提琴",     "strings",   "strings"],
+  contrabass:[12,28, 67, 43,"Double bass",    "低音提琴",   "strings",   "strings"],
+  flute:     [13,60, 96, 73,"Flute",          "长笛",       "woodwinds", "flute"],
+  oboe:      [14,58, 91, 68,"Oboe",           "双簧管",     "woodwinds", "reed"],
+  clarinet:  [15,50, 94, 71,"Clarinet",       "单簧管",     "woodwinds", "reed"],
+  bassoon:   [16,34, 76, 70,"Bassoon",        "巴松",       "woodwinds", "reed"],
+  horn:      [17,35, 77, 60,"French horn",    "圆号",       "brass",     "horn"],
+  trumpet:   [18,52, 82, 56,"Trumpet",        "小号",       "brass",     "trumpet"],
+  trombone:  [19,40, 72, 57,"Trombone",       "长号",       "brass",     "trumpet"],
+  tuba:      [20,28, 58, 58,"Tuba",           "大号",       "brass",     "horn"],
+  timpani:   [21,38, 57, 47,"Timpani",        "定音鼓",     "percussion","drums"],
+  accordion: [22,41, 93, 21,"Accordion",      "手风琴",     "keys",      "accordion"],
+  harmonica: [23,55, 91, 22,"Harmonica",      "口琴",       "woodwinds", "harmonica"],
+  harpsichord:[26,29,89,  6,"Harpsichord",    "羽管键琴",   "keys",      "piano"],
+  celesta:   [28,48, 96,  8,"Celesta",        "钢片琴",     "keys",      "epiano"],
+  nylon:     [37,40, 88, 24,"Nylon guitar",   "古典吉他",   "guitars",   "guitar"],
+  overdrive: [40,40, 88, 29,"Overdrive guitar","过载吉他",  "guitars",   "guitar"],
+  distortion:[41,40, 88, 30,"Distorted guitar","失真吉他",  "guitars",   "guitar"],
+  sax:       [51,49, 80, 65,"Alto sax",       "中音萨克斯", "woodwinds", "sax"],
+  vibraphone:[63,53, 89, 11,"Vibraphone",     "颤音琴",     "percussion","mallet"],
+  marimba:   [64,36, 96, 12,"Marimba",        "马林巴",     "percussion","mallet"],
+  kalimba:   [76,48, 86,108,"Kalimba",        "拇指琴",     "percussion","mallet"],
+  guqin:     [79,36, 79, 25,"Guqin",          "古琴",       "chinese",   "guzheng"],
+  pipa:      [80,45, 93,107,"Pipa",           "琵琶",       "chinese",   "pipa"],
+  yangqin:   [85,40, 96, 15,"Yangqin",        "扬琴",       "chinese",   "mallet"],
+  xiao:      [95,50, 84, 77,"Xiao",           "洞箫",       "chinese",   "flute"],
+  sheng:     [98,48, 88, 20,"Sheng",          "笙",         "chinese",   "organ"],
+  suona:     [99,55, 92,111,"Suona",          "唢呐",       "chinese",   "reed"]
+});
+export const VOICES = Object.freeze(Object.keys(instruments));

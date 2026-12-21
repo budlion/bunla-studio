@@ -65,7 +65,7 @@ function fixture() {
   fs.writeFileSync(path.join(studio,"app.js"),'import {startOffline} from "./offline.js";window.rev=1;window.events=[];startOffline(s=>{window.state=s;window.events.push(s)});');
   for (const file of ["rabbit.png", "score.js", "presets.js", "ui.js", "views.js", "pattern.js",
                        "library.js", "engine/engine.js", "engine/core.js", "engine/processor.js",
-                       "engine/export.js", "engine/bank.bin", "engine/LICENSE", "engine/NOTICE.txt",
+                       "engine/export.js", "engine/bank.bin", "engine/instruments.js", "engine/LICENSE", "engine/NOTICE.txt",
                        "engine/FluidR3-License.txt"]) {
     fs.writeFileSync(path.join(studio,file),"fixture");
   }
@@ -230,6 +230,9 @@ async function localServer() {
   }
   for (const note of ["README.md","LICENSE","NOTICE","THIRD_PARTY_NOTICES.md","studio/engine/NOTICE.txt"]) {
     assert(fs.statSync(path.join(cwd,note)).size>0,note);
+  }
+  for (const file of ["LICENSE","NOTICE","THIRD_PARTY_NOTICES.md","Art/FluidR3-License.txt"]) {
+    assert.deepEqual(fs.readFileSync(path.join(cwd,file)),fs.readFileSync(path.join(source,file)));
   }
   const child = spawn(python,["run.py","--port","0","--no-open"],{cwd,stdio:["ignore","pipe","inherit"]});
   const exit = once(child,"exit");

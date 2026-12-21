@@ -8,9 +8,15 @@ Start **Canon in D** and press **S** beside Guzheng. Release Solo and listen for
 
 For a first lesson, open **Learn → Find the missing beat**. Start playback, clap the missing beat at the end of bar two, then play it. Select the guzheng track and bar two. In **Notes**, tap a cell on beat four. Press **Hear bar** and compare it with the original using Undo.
 
+## Choose a sound
+
+Choose **Add track** and type a name in English or Chinese. Press the triangle to hear a single note without changing the score. Press the instrument name to add it. With one search result, press Enter to add it from the keyboard. To keep a melody and change its sound, choose the track, open **Play** and use the instrument menu above the keys. Try the same line on erhu, flute and harmonica. Undo returns to the previous sound.
+
+The [instrument list](Formats.md#bunla-projects) gives the native range for each of the 40 sounds. All seven families travel with the offline editor. **Chinese instruments** includes recorded guzheng and erhu and modeled guqin, pipa, yangqin, xiao, sheng and suona.
+
 ## Play and edit
 
-- **Project** opens a file, a new four-bar piece, one of three arrangements or a saved version. You can also continue a [duet](https://budlion.github.io/bunla-studio/duet.html?lang=en) from the listening room. Review the copy before opening it.
+- **Project** opens a file, a new four-bar piece, one of three arrangements or a saved version. You can also continue a [duet](https://bunla-studio.app/duet.html?lang=en) from the listening room. Review the copy before opening it.
 - **Play** uses the virtual keys, drum pads or computer keyboard. Try A S D F for white keys and W E for black keys. Hold more than one key to play a chord. Change octave beside the instrument name.
 - **Record** captures virtual and computer keys on the selected track. Timing snaps to sixteenths. Press Stop to commit a take. One undo removes that take. A single pass stops at the end of the piece.
 - **Notes** edits one bar at a time. Tap a cell to add a note, drag it to move, select a length or set velocity. Delete removes the selection. Copy and Paste replace notes starting in the destination bar. Change the number of bars in the timeline header.
@@ -22,7 +28,7 @@ For a first lesson, open **Learn → Find the missing beat**. Start playback, cl
 
 ## What fits in the browser
 
-Work with 1–24 tracks, up to 64 bars in 4/4, 40–220 BPM and up to 16,384 notes. Seven instruments share an 80-voice engine. The worklet plays live audio while a separate worker renders a 48 kHz stereo PCM16 WAV. Mute and Solo affect the WAV. The metronome stays out of the export.
+Work with 1–24 tracks, up to 64 bars in 4/4, 40–220 BPM and up to 16,384 notes. Forty instruments share an 80-voice engine. The worklet plays live audio while a separate worker renders a 48 kHz stereo PCM16 WAV. Mute and Solo affect the WAV. The metronome stays out of the export.
 
 Live playback requires a working Web Audio output and a user gesture. If output stays suspended, **Render & listen** generates a copy that can be opened in the browser's audio player. WAV export remains available without starting a live output device.
 

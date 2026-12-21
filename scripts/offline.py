@@ -16,7 +16,7 @@ REQUIRED = {"index.html", "manifest.webmanifest", "offline.js", "app.js", "style
             "icons/192.png", "icons/512.png", "rabbit.png", "score.js", "presets.js",
             "ui.js", "views.js", "pattern.js", "library.js", "engine/engine.wasm",
             "engine/engine.js", "engine/core.js", "engine/processor.js", "engine/export.js",
-            "engine/bank.bin", "engine/LICENSE", "engine/NOTICE.txt", "engine/FluidR3-License.txt"}
+            "engine/bank.bin", "engine/instruments.js", "engine/LICENSE", "engine/NOTICE.txt", "engine/FluidR3-License.txt"}
 MARKER = re.compile(r"(?s)// BEGIN GENERATED\n.*?// END GENERATED")
 
 

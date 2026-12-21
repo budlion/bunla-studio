@@ -10,12 +10,15 @@ const qa=process.env.QA_DIR;
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost');
   const file=path.join(root,url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname);
-  const type=({'.js':'text/javascript','.wasm':'application/wasm','.html':'text/html','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'})[path.extname(file)];
+  const type=({'.js':'text/javascript','.wasm':'application/wasm','.html':'text/html','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json','.zip':'application/zip','.json':'application/json','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.mp3':'audio/mpeg'})[path.extname(file)];
   if(!file.startsWith(root+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile())return res.writeHead(404).end();
   res.setHeader('Content-Type',type||'application/octet-stream');
   fs.createReadStream(file).pipe(res);
 });
 (async()=>{
+  for(const name of ['index.html','duet.html','studio/sw.js','downloads/Bunla-Studio-Web.html','downloads/Bunla-Studio-Web.zip']){
+    assert.ok(fs.existsSync(path.join(root,name)), 'Missing '+name+'. Rebuild downloads from the static site root.');
+  }
   if(!process.env.BASE){server.listen(0,'127.0.0.1');await once(server,'listening');}
   const base=process.env.BASE||'http://127.0.0.1:'+server.address().port+'/studio/';
   const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH,args:['--mute-audio','--disable-audio-output']});
@@ -45,7 +48,7 @@ const server=http.createServer((req,res)=>{
     const button=(a,p=page)=>p.locator('[data-act="'+a+'"]').first();
     const click=(a,p=page)=>button(a,p).click();
     const ready=p=>p.waitForSelector('body[data-audio=wasm] [data-state=ready]',{timeout:45000});
-    const save=(name,p=page)=>qa?p.screenshot({path:path.join(qa,name+'.png')}):Promise.resolve();
+    const save=(name,p=page)=>qa?p.screenshot({path:path.join(qa,name+'.png'),animations:'disabled'}):Promise.resolve();
     await page.goto(base+'?lang=en');await ready(page);
     assert.equal(await page.locator('.lane').count(),5);
     for(const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844],[320,667],[844,390],[1280,800]]){
@@ -148,6 +151,33 @@ const server=http.createServer((req,res)=>{
     assert.deepEqual(await score(),JSON.parse(web));
     console.log('PASS track management, mixer, safe patterns, local snapshots and restore');
     await saved();
+    // Auditions never add a track. Search works with either name in both languages.
+    await click('add');
+    assert.equal(await page.locator('.voice-card').count(),40);
+    assert.equal(await page.locator('.instrument-list section').count(),7);
+    await save('en-instruments');
+    await page.fill('#find-voice','not-an-instrument');
+    await page.locator('.instrument-list p:visible').waitFor();
+    await page.fill('#find-voice','二胡');
+    assert.equal(await page.locator('.voice-card:visible').count(),1);
+    await click('sample:erhu');await click('close');
+    assert.deepEqual(await score(),JSON.parse(web));
+    await click('language');await page.setViewportSize({width:320,height:667});
+    await click('add');await save('zh-instruments-320');
+    assert.equal(await page.locator('#modal').evaluate(el=>el.scrollWidth-el.clientWidth),0);
+    await page.fill('#find-voice','HarmoNiCa');await click('new:harmonica');
+    assert.equal(await page.inputValue('#voice'),'harmonica');
+    assert.equal(await page.locator('#voice option:checked').textContent(),'口琴');
+    assert.equal(await page.locator('#voice option').count(),40);
+    await page.selectOption('#voice','accordion');
+    assert.equal(await page.inputValue('#voice'),'accordion');
+    await click('undo');assert.equal(await page.inputValue('#voice'),'harmonica');
+    assert.equal(await page.locator('.keys [data-key]').first().getAttribute('data-key'),'60');
+    await click('redo');assert.equal(await page.inputValue('#voice'),'accordion');
+    await click('undo');
+    await click('undo');assert.equal(await page.locator('.lane').count(),5);
+    await page.setViewportSize({width:1280,height:800});await click('language');
+    console.log('PASS 40 instruments, bilingual search, preview without edits, switch and undo');
     const full=JSON.parse(web);
     const template=full.tracks[0].notes[0];
     full.tracks=full.tracks.slice(0,1);
@@ -159,12 +189,21 @@ const server=http.createServer((req,res)=>{
     await click('undo');await saved();
     await click('offline');await page.locator('#modal[open]').waitFor();
     assert.equal(await text('#modal-title'),'Offline ready');
-    if(base.startsWith('https://')){
-      for(const ext of ['html','zip']){
+    for(const ext of ['html','zip']){
+      const name='Bunla-Studio-Web.'+ext;
+      const expected=fs.readFileSync(path.join(root,'downloads',name));
+      if(base.startsWith('https://')){
         const waiting=page.waitForEvent('download',{timeout:45000});
-        await page.click('#modal a[download][href$=".'+ext+'"]');
+        await page.click('#modal a[download][href="../downloads/'+name+'"]');
         const file=await waiting;
-        assert.deepEqual(fs.readFileSync(await file.path()),fs.readFileSync(path.join(root,'downloads',file.suggestedFilename())));
+        assert.equal(file.suggestedFilename(),name);
+        assert.deepEqual(fs.readFileSync(await file.path()),expected);
+      }else{
+        // The local server also serves the downloads. The install dialog links
+        // are deliberately only shown on a published HTTPS site.
+        const response=await ctx.request.get(new URL('../downloads/'+name,base).href);
+        assert.equal(response.status(),200);
+        assert.deepEqual(await response.body(),expected);
       }
     }
     await click('close');
@@ -174,6 +213,10 @@ const server=http.createServer((req,res)=>{
     assert.equal(await text('#title'),'Canon in D');await click('play');
     await page.waitForFunction(()=>document.querySelector('#clock').textContent!=='01.1.1');await click('play');
     assert.deepEqual(await download('wav'),mix);
+    await click('add');await click('new:erhu');
+    assert.equal(await page.inputValue('#voice'),'erhu');
+    await page.locator('[data-key="62"]').click();
+    await click('undo');await saved();
     await click('title');await page.fill('#name','My offline canon');await click('rename');await saved();
     const page2=await ctx.newPage();await page2.goto(base+'?lang=en');await ready(page2);
     assert.equal(await page2.locator('#title').textContent(),'My offline canon');

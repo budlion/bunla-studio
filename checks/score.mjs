@@ -7,6 +7,7 @@ import {
   fromMidi, makeTrack, toMidi, toNative, validate
 } from "../studio/score.js";
 import { PATTERNS, fromPattern, parsePattern, patternVoice, toPattern } from "../studio/pattern.js";
+import { instruments } from "../studio/engine/instruments.js";
 import { demo } from "../studio/presets.js";
 
 function rejects(code, action) {
@@ -69,7 +70,10 @@ for (const [title,bars,parts] of [["Classical",57,5],["Jiangyue",37,17],["Twin",
   test("Native site score • "+title,() => {
     const data = readFileSync(new URL("../examples/Canon-"+title+".json",import.meta.url),"utf8");
     const {score,warnings} = fromJSON(data);
-    assert.ok(warnings.includes("substitute"));
+    assert.equal(warnings.includes("substitute"),title==="Jiangyue" || title==="Twin");
+    if (title==="Classical") assert.deepEqual(score.tracks.map(t=>t.voice),
+      ["violin","violin","violin","cello","harpsichord"]);
+    if (title==="Pipa") assert.deepEqual(score.tracks.map(t=>t.voice),["piano","cello","pipa"]);
     if (bars > 8) assert.ok(warnings.includes("timing") && warnings.includes("effects"));
     assert.equal(score.bars,bars);
     assert.equal(score.tracks.length,parts);
@@ -107,7 +111,7 @@ test("Bounds for titles, voices, time, pitch and the mixer",() => {
 
 test("Native import warns about audio, tempo changes, effects and non-kit sounds",() => {
   const native = toNative(demo("rock"));
-  native.parts[0].instrument = 41;
+  native.parts[0].instrument = 39; // Jazz guitar still uses the basic guitar.
   native.parts[1].sample = "recording";
   native.parts[2].curves = {expression:[]};
   native.bars[1].endBPM = 90;
@@ -227,4 +231,29 @@ test("Strudel is a bounded data reader, including hostile text",() => {
   rejects("tempo",() => fromPattern('setcpm(65); note(60)'));
   const code = 'note("d4")\n.bad(4)';
   assert.throws(() => parsePattern(code,1), error => describe(error,"zh").includes("第 2 行"));
+});
+
+test("All 40 catalog voices retain identity in web, native and MIDI projects", () => {
+  assert.equal(VOICES.length,40);
+  for (const voice of VOICES) {
+    const [id,lo,hi,program] = instruments[voice];
+    const score = single(voice==="drums"?[note(38)]:[note(lo),note(hi,1)],voice);
+    score.tracks[0].name = "Theme";
+    assert.deepEqual(decoded(score),{score,warnings:[]});
+    const warnings = [];
+    const native = toNative(score,warnings);
+    assert.equal(native.parts[0].instrument,id);
+    assert.deepEqual(warnings,[]);
+    assert.deepEqual(decoded(native),{score,warnings:[]});
+    const midi = fromMidi(toMidi(score));
+    assert.equal(midi.score.tracks[0].voice,voice,voice+" · GM "+program);
+    assert.equal(midi.score.tracks[0].name,"Theme");
+    assert.deepEqual(midi.warnings,[]);
+    const pattern = fromPattern(toPattern(score,warnings));
+    compareMusic(score,pattern.score,1e-7);
+    if (!warnings.includes("substitute")) assert.equal(pattern.score.tracks[0].voice,voice);
+  }
+  assert.equal(patternVoice('note("d4 f4").s("erhu")',2),"erhu");
+  assert.equal(patternVoice('note("d4 f4").s("gm_accordion")',2),"accordion");
+  assert.equal(patternVoice('note("d4 f4")',2),null);
 });

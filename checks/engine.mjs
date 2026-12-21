@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { Core, BLOCK, MAX_NOTES, MAX_TRACKS } from "../studio/engine/core.js";
 import { pack } from "../studio/engine/engine.js";
 import { demo } from "../studio/presets.js";
+import { instruments } from "../studio/engine/instruments.js";
 import { VOICES, DRUMS, makeTrack } from "../studio/score.js";
 
 const file = name => readFileSync(new URL("../studio/engine/" + name, import.meta.url));
@@ -12,6 +13,12 @@ const assets = { wasm: new WebAssembly.Module(file("engine.wasm")), bank: file("
 assert.deepEqual(WebAssembly.Module.imports(assets.wasm), []);
 assert.throws(() => new Core({ ...assets, bank: assets.bank.subarray(0, 128) }, 48000));
 assert.throws(() => new Core(assets, 7999));
+
+const invalidAttack = Buffer.from(assets.bank);
+invalidAttack.writeFloatLE(NaN, 20);
+assert.throws(() => new Core({ ...assets, bank: invalidAttack }, 48000));
+assert.equal(assets.bank.readUInt32LE(12),398);
+assert.ok(assets.bank.byteLength < 8 * 1024 * 1024);
 
 const rate = 48000;
 const core = new Core(assets, rate);
@@ -49,6 +56,18 @@ for (const voice of VOICES) {
   }
 }
 assert.equal(identities.size, VOICES.length - 1 + DRUMS.length);
+for (const voice of VOICES) {
+  if (voice === "drums") continue;
+  const [,lo,hi] = instruments[voice];
+  for (const pitch of [lo,Math.round((lo+hi)/2),hi]) {
+    play(track(voice,pitch));
+    const [left] = sample(48000);
+    assert.ok(peak(left)<.96 && power(left)/left.length>.00001,voice+"/"+pitch);
+  }
+}
+play(track("erhu",67,{notes:[{...note(67),duration:4}]}));
+const bowed = sample(96000)[0];
+assert.ok(peak(bowed.subarray(85000))>.01,"erhu holds the bow");
 
 // Mute takes precedence over solo. Other lanes do not leak into the dry pan.
 const guitar = track("guitar", 60, { pan: -1, solo: true });
@@ -155,4 +174,4 @@ assert.throws(() => pack({ ...full, bars: 65 }, rate));
 assert.throws(() => pack(score(track("piano", 128)), rate));
 assert.throws(() => pack(score(track("piano", 60, { pan: NaN })), rate));
 assert.throws(() => pack(score(track("unknown")), rate));
-console.log("PASS WASM bank, seven voices, eleven drums, mix, effects, transport, sample rates, block parity and bounds");
+console.log("PASS WASM bank, 40 voices, eleven drums, mix, effects, transport, sample rates, block parity and bounds");

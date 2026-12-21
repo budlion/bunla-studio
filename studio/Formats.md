@@ -5,7 +5,7 @@ Keep a web score while you edit. Use MIDI to hand a part to another musician, a 
 | File | What travels with it | What changes |
 | --- | --- | --- |
 | Web score JSON | Title, tempo, all notes and tracks, instruments, volumes, pan, drive, reverb, mute and solo | This is the full editable web score. Editor selection, undo history and text drafts sit outside the score. |
-| Bunla Studio v3 JSON | Tracks, notes, volumes, pan, mute, solo, reverb sends and basic guitar overdrive | Native instruments map to the seven web voices. The browser uses a single tempo and 4/4. |
+| Bunla Studio v3 JSON | Tracks, notes, volumes, pan, mute, solo, reverb sends and basic guitar overdrive | Native instruments map to the 40 web voices. The browser uses a single tempo and 4/4. |
 | Standard MIDI | Tempo, track names, notes, velocities, initial program, volume, pan and reverb send | Playback depends on the receiving instrument. Editing a MIDI file does not preserve arbitrary controller data. |
 | Strudel | Note events, instrument assignments, tempo and cycles in Bunla's supported notation | Generated code contains the rendered events. Save a separate copy of your source to keep comments and musical structure. |
 
@@ -30,6 +30,39 @@ Export creates a new version 3 project with a fresh identifier for each project,
 | bass | Bass | 28–67 | 33 |
 | strings | Strings | 36–96 | 48 |
 | drums | Eleven-piece kit | See below | Channel 10 |
+| organ | Pipe organ | 24–108 | 19 |
+| harp | Harp | 24–103 | 46 |
+| erhu | Erhu | 62–93 | 110 |
+| violin | Violin | 55–103 | 40 |
+| viola | Viola | 48–93 | 41 |
+| cello | Cello | 36–84 | 42 |
+| contrabass | Double bass | 28–67 | 43 |
+| flute | Flute | 60–96 | 73 |
+| oboe | Oboe | 58–91 | 68 |
+| clarinet | Clarinet | 50–94 | 71 |
+| bassoon | Bassoon | 34–76 | 70 |
+| horn | French horn | 35–77 | 60 |
+| trumpet | Trumpet | 52–82 | 56 |
+| trombone | Trombone | 40–72 | 57 |
+| tuba | Tuba | 28–58 | 58 |
+| timpani | Timpani | 38–57 | 47 |
+| accordion | Accordion | 41–93 | 21 |
+| harmonica | Harmonica | 55–91 | 22 |
+| harpsichord | Harpsichord | 29–89 | 6 |
+| celesta | Celesta | 48–96 | 8 |
+| nylon | Nylon guitar | 40–88 | 24 |
+| overdrive | Overdrive guitar | 40–88 | 29 |
+| distortion | Distorted guitar | 40–88 | 30 |
+| sax | Alto sax | 49–80 | 65 |
+| vibraphone | Vibraphone | 53–89 | 11 |
+| marimba | Marimba | 36–96 | 12 |
+| kalimba | Kalimba | 48–86 | 108 |
+| guqin | Guqin | 36–79 | 25 |
+| pipa | Pipa | 45–93 | 107 |
+| yangqin | Yangqin | 40–96 | 15 |
+| xiao | Xiao | 50–84 | 77 |
+| sheng | Sheng | 48–88 | 20 |
+| suona | Suona | 55–92 | 111 |
 
 If any melodic note exceeds the native instrument's register, the entire part switches to piano to keep its pitches. A pitch outside 21–108 requires a web score or MIDI. Native kit slots 0–10 correspond to MIDI keys 36, 38, 42, 47, 49, 46, 50, 41, 51, 37 and 44. Other drum keys use a nearby kit sound on native export.
 
@@ -40,6 +73,8 @@ On import the studio uses the first bar's tempo, limited to 40–220 BPM. Musica
 The reader opens beat-based Standard MIDI files of type 0 or 1. Each track and channel combination forms its own web part. A type 0 chord or drum rhythm can therefore become multiple tracks. Up to 128 input chunks and 500,000 MIDI events can be read before applying the web score limits. MIDI time code and type 2 sequences are unsupported.
 
 The writer creates a type 1 file at 3,840 ticks per quarter note. A conductor track holds the title, tempo and meter. Every part is written, including muted parts. The last event preserves any silence at the end. Playback controls such as solo, mute and drive stay in the web score. Additional ports separate more than 15 melodic parts or multiple kits. Some players ignore port assignments.
+
+The writer includes each instrument’s name as MIDI meta event 04. General MIDI has no dedicated pipa, so pipa and guzheng share program 107. A track marked Pipa returns to that voice on import. An unlabelled track with program 107 plays guzheng. Other MIDI players may use different sounds for Chinese instruments.
 
 The reader pairs repeated attacks of the same key and channel with releases in arrival order. A short note nested inside a longer note of the same pitch can therefore change their durations. Preserve the web score for exact timing. Missing releases end at the track boundary. Only the initial tempo, program, volume, pan and reverb are used. Continuous controllers, sustain, pressure, pitch bends and system messages do not carry over.
 
@@ -59,7 +94,7 @@ stack(
 
 Use `~` for a rest, square brackets for subdivisions, commas for simultaneous notes and angle brackets to alternate over cycles. A standalone `_` extends a preceding slice. The reader accepts `note`, `s`, `sound`, `stack`, `velocity`, `slow`, `fast`, `late` and `clip`. Kit names in native slot order are `bd sd hh mt cr oh ht lt ride rim phh`.
 
-The reader parses text locally and never runs it as JavaScript. It accepts up to 256 KiB of source, 24 parts and 8,192 expanded notes, with limits on nesting and expansion work. The exporter supports up to 2,048 notes, every track needs at least one note, and drum keys must match the kit. Electric piano maps to piano. Strings use a violin, viola or cello within range. Generated code is read back to check pitch, velocity and timing before export.
+The reader parses text locally and never runs it as JavaScript. It accepts up to 256 KiB of source, 24 parts and 8,192 expanded notes, with limits on nesting and expansion work. The exporter supports up to 2,048 notes, every track needs at least one note, and drum keys must match the kit. An explicit sound such as `.s("erhu")` or `.s("gm_accordion")` changes the selected track on Apply. Unassigned melodies keep its current sound. Export uses the native pattern vocabulary. Strings use a violin, viola or cello within range. Electric piano, alto sax, vibraphone, marimba, kalimba, yangqin, xiao, sheng and suona map to piano with a warning. Web JSON, MIDI and in-range native projects preserve these choices. Generated code is read back to check pitch, velocity and timing before export.
 
 ## Regression checks
 

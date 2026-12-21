@@ -1,6 +1,6 @@
 # Bunla Studio Web audio
 
-A single WebAssembly renderer drives the interactive keyboard, arrangement playback and WAV export. The browser downloads a 3.7 MB instrument bank with the app. The engine does not contact a sound service or require a MIDI device.
+A single WebAssembly renderer drives the interactive keyboard, arrangement playback and WAV export. The browser downloads a 8.3 MB instrument bank with the app. The engine does not contact a sound service or require a MIDI device.
 
 ## Use
 
@@ -41,13 +41,16 @@ See [Working with files](../Formats.md) for score fields, supported ranges and d
 
 The page converts quarter beats to absolute frame boundaries, sorts the events and sends a compact sequence to the worklet. The worklet performs no fetches. Rendering in `engine.c` uses fixed buffers, linear sample interpolation, per-note filtering and envelopes, per-track overdrive, equal-power pan and sends to an eight-line stereo feedback delay network. A soft limiter bounds the master output. The device determines the playback rate between 8 and 192 kHz.
 
-The 93 recordings cover piano, tine electric piano, guzheng, electric guitar, bass, strings and an eleven-piece kit. Neighboring pitches can share a source. Pitch shifting at the extreme ends of MIDI is less natural than playing near an instrument's usual register. Simultaneous previews and score playback share 80 voices. When full, the engine reuses a releasing voice first, then the oldest. Seeking resumes sustained notes at their sample positions with a fresh room.
+The bank has 398 source regions covering 40 playable instruments including an eleven-piece kit. Guzheng uses 16 plucks. Erhu uses nine bow attacks with crossfaded sustain loops. Guqin, pipa, yangqin, xiao, sheng and suona use the native library’s modeled sounds. The remaining voices use FluidR3 regions. The strings part uses the ensemble bank, with the solo harp available separately.
 
-A dedicated worker renders WAV in 2,048-frame blocks. Export includes 1.5 seconds for releases and reverb. A 64-bar piece at 40 BPM occupies 74,016,044 bytes as stereo PCM. Each WebAssembly instance uses about 19 MiB plus the final export buffer in the worker. Playback and export run independently.
+The BUN2 bank stores each instrument’s gain, attack, release, decay time and brightness alongside its pitch map. The core instruments keep their 44.1 kHz recordings. The ensemble and additional instruments use low-pass filtered 22.05 kHz samples. Odd-length sustain loops repeat twice before resampling to preserve pitch. The bank builder reads the same [catalog](instruments.js) as the editor, file reader and engine.
+Neighboring pitches can share a source. Pitch shifting at the extreme ends of MIDI is less natural than playing near an instrument's usual register. Simultaneous previews and score playback share 80 voices. When full, the engine reuses a releasing voice first, then the oldest. Seeking resumes sustained notes at their sample positions with a fresh room.
+
+A dedicated worker renders WAV in 2,048-frame blocks. Export includes 1.5 seconds for releases and reverb. A 64-bar piece at 40 BPM occupies 74,016,044 bytes as stereo PCM. Each WebAssembly instance uses about 43 MiB plus the final export buffer in the worker. Playback and export run independently.
 
 ## Rebuild and test
 
-A checkout already includes the runtime binary and bank. To rebuild from the repository root, install a Clang with the wasm32 target and either `wasm-ld` or a stable Rust toolchain with `rust-lld`. Set `CC` or `WASM_LD` to choose a specific compiler or standalone WebAssembly linker. Regenerating the bank also requires Python 3 and the native app's `Art` directory.
+A checkout already includes the runtime binary and bank. To rebuild from the repository root, install a Clang with the wasm32 target and either `wasm-ld` or a stable Rust toolchain with `rust-lld`. Set `CC` or `WASM_LD` to choose a specific compiler or standalone WebAssembly linker. Regenerating the bank also requires Node.js 22.12+, Python 3 and the native app's `Art` directory.
 
 ```sh
 studio/engine/build.sh             # Recompile only the renderer
