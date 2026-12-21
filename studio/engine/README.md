@@ -41,6 +41,26 @@ The engine releases held keys on window blur, page hide and audio context interr
 
 See [Working with files](../Formats.md) for score fields, supported ranges and drum keys. Use a score accepted by the project validator. The audio API does not mutate the score.
 
+## Tempo and performance
+
+The timeline uses zero-based quarter-note beats in 4/4. A plain `bpm` sets a constant tempo. To change it by bar, supply `tempoMap` with one opening BPM per bar and set `bpm` to the first value. The optional `tempoEnds` has one final BPM per bar. All values must be between 40 and 220. The next bar can begin at a different tempo.
+
+```js
+import { secondsAtBeat, beatAtSeconds } from "./tempo.js";
+
+const piece = {
+  ...score, bars: 3, bpm: 120,
+  tempoMap: [120, 60, 90],
+  tempoEnds: [120, 90, 90]
+};
+const time = secondsAtBeat(piece, 6);  // Halfway through bar 2, at 75 BPM
+const beat = beatAtSeconds(piece, time); // 6
+```
+
+The conversion helpers clamp to the piece. A ramp varies BPM linearly with the beat, as in the native player. For a bar starting at `b` BPM with slope `k` BPM per beat, the elapsed seconds at offset `q` are `60 * log1p(q * k / b) / k`, or `60 * q / b` at constant speed. The engine accumulates unrounded bar times and rounds each absolute event once. Seeks, loops, metronome clicks, bar previews, rig and room changes, playback and WAV export use those boundaries. The worklet evaluates continuous automation in beats through each change. Constant scores skip the tempo tables.
+
+Notes accept an optional `lag` of 0 to 0.3 seconds. It delays both ends of the key press. Sustain release follows the pedal timeline. Legato lengthens a gate, while staccato and pizzicato shorten the gate and release. The renderer applies slide, vibrato and bend to individual voices, so another note or a live key on that track can sound independently. The optional `bend` is in semitones, from −24 to 24. Seeking estimates each note’s pitch movement separately from the channel pitch curve. Combining both on one held note can give a different sample phase after a seek. Pizzicato uses the selected patch. Native roll and tremolo note styles do not generate repeated attacks in this player.
+
 ## Rendering and limits
 
 The page converts quarter beats to absolute frame boundaries, sorts the events and sends a compact sequence to the worklet. The worklet performs no fetches. Rendering in `engine.c` and `effects.h` uses fixed buffers, linear sample interpolation, per-note filtering and envelopes. The device determines the playback rate between 8 and 192 kHz.
@@ -118,6 +138,7 @@ studio/engine/build.sh ../Art      # Repack the native regions as well
 node checks/engine.mjs             # Node 22.7 or later
 node checks/fx-engine.mjs          # Graph, mixer, monitor and WAV parity
 node checks/scene-engine.mjs       # Cue boundaries, cursor, loops, seek and bar previews
+node checks/tempo-engine.mjs       # Canon timing, ramps, articulation, monitor and WAV parity
 node checks/engine-browser.cjs     # Playwright and Chromium
 python3 scripts/offline.py build   # Refresh the offline asset manifest
 ```

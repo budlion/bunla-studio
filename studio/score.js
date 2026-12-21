@@ -27,7 +27,7 @@ const messages = new Map(Object.entries({
   percussion:["Some percussion keys use the closest available drum.", "部分打击乐音高已改用相近的鼓声。"],
   effects:["The mix uses simplified effects, articulation and automation.", "混音采用简化的效果、奏法和自动化。"],
   audio:["Recordings, custom samples and plug-ins stay in the source file.", "录音、自定义采样和插件保留在原文件中。"],
-  timing:["The web score uses a single tempo in 4/4.", "网页版乐谱采用恒速和 4/4 拍。"],
+  timing:["Some timing changes were adjusted to fit 4/4 at 40–220 BPM.", "部分节拍或速度变化已调整为 4/4 拍和 40 至 220 BPM。"],
   midi:["Choose a valid type 0 or 1 MIDI file with beat-based timing.", "请选择有效的 0 或 1 型 MIDI 文件，使用按拍计时。"],
   midiControls:["Program changes and performance controls are simplified.", "音色切换和演奏控制已简化。"],
   release:["Notes without a release end at the track boundary.", "缺少松键信息的音符在音轨结尾停止。"],
@@ -205,11 +205,21 @@ export function trimScenes(score,end) {
     if (!owner[key].length) delete owner[key];
   }
   trim(score,"rooms");
+  if (score.barMarks) {
+    score.barMarks=score.barMarks.filter(mark=>mark.bar*4<end);
+    if (!score.barMarks.length) delete score.barMarks;
+  }
   for (const track of score.tracks) trim(track,"rigCues");
 }
 
 function strip(track,index,count) {
   const out={};
+  if (track.nativeInstrument!==undefined) {
+    const fallback=alternateVoices.get(track.nativeInstrument);
+    if (!fallback) bad("voice");
+    // Choosing another web voice explicitly replaces the imported part.
+    if (track.voice===fallback[0]) out.nativeInstrument=track.nativeInstrument;
+  }
   for (const field of [...eqBands,"sendB","ducking"]) {
     if (track[field]===undefined) continue;
     const range=eqBands.includes(field)?[-18,18]:[0,1];
@@ -242,11 +252,57 @@ export function removeTrack(score,index) {
 export function validate(score) {
   return normalizeScore(score);
 }
+
+function tempoFields({bars,bpm,tempoMap,tempoEnds}) {
+  const out={};
+  for (const [key,list] of Object.entries({tempoMap,tempoEnds})) {
+    if (list===undefined) continue;
+    if (!Array.isArray(list)||list.length!==bars) bad("tempo");
+    out[key]=Array.from(list,value=>{
+      if (!between(value,40,220)) bad("tempo");
+      return value;
+    });
+  }
+  if ((out.tempoMap && out.tempoMap[0]!==bpm) || (out.tempoEnds && !out.tempoMap)) bad("tempo");
+  return out;
+}
+
+function marks(list,bars) {
+  if (list===undefined) return {};
+  if (!Array.isArray(list)||list.length>bars) bad("format");
+  if (!list.length) return {};
+  let last=-1;
+  const barMarks=Array.from(list,mark=>{
+    if (!isObject(mark)||!integer(mark.bar,last+1,bars-1)||typeof mark.label!=="string"||
+        textEncoder.encode(mark.label).length>1024) bad("format");
+    last=mark.bar;
+    const out={bar:mark.bar,label:mark.label};
+    if (mark.keySignature!==undefined) {
+      const key=mark.keySignature;
+      if (!isObject(key)||!integer(key.fifths,-7,7)||!["major","minor"].includes(key.mode)) bad("format");
+      out.keySignature={fifths:key.fifths,mode:key.mode};
+    }
+    return out;
+  });
+  return {barMarks};
+}
+
+const styles = ["normal","legato","staccato","pizzicato","tremolo","roll","slide","vibrato","bend"];
+function noteExpression({style="normal",bend=0,lag=0}) {
+  if (!styles.includes(style)||!between(bend,-24,24)||!between(lag,0,.3)) bad("note");
+  const out={};
+  if (style!=="normal") out.style=style;
+  if (bend) out.bend=bend;
+  if (lag) out.lag=lag;
+  return out;
+}
+
 function normalizeScore(score,nativeBeats) {
   if (!isObject(score)) bad("format");
   const { title, bars, bpm, tracks } = score;
   if (!integer(bars,1,64)) bad("bars");
   if (!between(bpm,40,220)) bad("tempo");
+  const timing=tempoFields(score);
   if (!Array.isArray(tracks) || !integer(tracks.length,1,MAX_TRACKS)) bad("tracks");
   let count = 0;
   const budget={count:0,sceneBytes:0};
@@ -263,22 +319,32 @@ function normalizeScore(score,nativeBeats) {
       const { pitch, start, duration, velocity } = n;
       if (!integer(pitch,0,127) || !integer(velocity,1,127) || !between(start,0,bars*4)
         || !between(duration,1/3840,bars*4 + 1e-6) || start + duration > bars*4 + 1e-6) bad("note");
-      return {pitch, start, duration, velocity};
+      return {pitch, start, duration, velocity, ...noteExpression(n)};
     }).sort(sortNotes);
     return {name:label(name), voice, volume, pan, reverb, drive, mute, solo, notes, ...strip(track,index,tracks.length),
       ...automation(track.curves,bars*4,budget),...scenes(track.rigCues,end,"rig",validRig,budget)};
   });
-  const result={title:label(title), bpm, bars, tracks:normalized, ...masterBus(score),
+  const result={title:label(title), bpm, bars, ...timing, ...marks(score.barMarks,bars), tracks:normalized, ...masterBus(score),
     ...scenes(score.rooms,end,"hall",validHall,budget)};
   if((budget.count>30000||budget.sceneBytes)&&textEncoder.encode(JSON.stringify(result)).length>MAX_BYTES)bad('size');
   return result;
 }
+
+// Native catalog entries with a related web sound. Retain the original
+// register, GM program and instrument name for exchange, even after edits.
+const alternateVoices=new Map([
+  [33, ["strings",36,96,49,"Slow Strings"]],
+  [44, ["bass",28,62,34,"Pick Bass"]],
+  [93, ["flute",55,90,73,"Qudi"]],
+  [105,["vibraphone",36,86,14,"Bianzhong"]]
+]);
 
 export function nativeVoice(id, piano) {
   if (id === 0) return piano === "harpsichord" ? "harpsichord" :
     piano === "tines" || piano === "fm" ? "epiano" : "piano";
   const match = VOICES.find(key => voices[key][0] === id);
   if (match) return match;
+  if (alternateVoices.has(id)) return alternateVoices.get(id)[0];
   if ([1,37,38,39,40,41,42].includes(id)) return "guitar";
   if ([2,12,20,43,44,45,46].includes(id)) return "bass";
   if ([6,7,34,47,73,74,75,76].includes(id) || between(id,79,86)) return "guzheng";
@@ -292,21 +358,45 @@ function importedLabel(raw, fallback) {
   return value.replace(/[\ud800-\udbff]$/, "") || fallback;
 }
 
+// Keep constant-tempo scores compact and leave legacy scores unchanged.
+function barTempos(starts,ends) {
+  const bpm=starts[0];
+  const ramps=ends.some((v,i)=>v!==starts[i]);
+  if (ramps) return {bpm,tempoMap:starts,tempoEnds:ends};
+  return starts.some(v=>v!==bpm) ? {bpm,tempoMap:starts} : {bpm};
+}
+
+function nativeBars(bars,warnings) {
+  let length=0;
+  const starts=[],ends=[],barMarks=[];
+  for (const b of bars) {
+    if (!isObject(b) || !integer(b.n,1,32) || ![1,2,4,8,16].includes(b.d)
+      || !between(b.bpm,20,320) || !between(b.endBPM,20,320)) bad("format");
+    const bpm=clamp(b.bpm,40,220), end=clamp(b.endBPM,40,220);
+    const beats=b.n*4/b.d;
+    if (b.n!==4||b.d!==4||bpm!==b.bpm||end!==b.endBPM) warnings.add("timing");
+    const aligned=length%4===0;
+    if (aligned&&(b.label||b.keySignature)) {
+      barMarks.push({bar:length/4,label:b.label??"",keySignature:b.keySignature});
+    }
+    length+=beats;
+    if (length>256) bad("bars");
+    // Other meters retain their beat positions. Sample the tempo at the
+    // start of each web bar and keep ramps only for aligned four-beat bars.
+    while (starts.length*4<length) {
+      starts.push(bpm);
+      ends.push(aligned&&beats===4 ? end : bpm);
+    }
+  }
+  return {length,bars:starts.length,barMarks,...barTempos(starts,ends)};
+}
+
 function importNative(input) {
   const warnings = new Set();
   const { bars, parts } = input;
   if (!Array.isArray(bars) || !integer(bars.length,1,512) || !Array.isArray(parts)) bad("format");
   if (!integer(parts.length,1,MAX_TRACKS)) bad("tracks");
-  let length = 0;
-  for (const b of bars) {
-    if (!isObject(b) || !integer(b.n,1,32) || ![1,2,4,8,16].includes(b.d)
-      || !between(b.bpm,20,320) || !between(b.endBPM,20,320)) bad("format");
-    if (b.n !== 4 || b.d !== 4 || b.bpm !== bars[0].bpm || b.endBPM !== bars[0].bpm) warnings.add("timing");
-    length += b.n * 4 / b.d;
-  }
-  const bpm = clamp(bars[0].bpm,40,220);
-  if (bpm !== bars[0].bpm) warnings.add("timing");
-  if (length > 256) bad("bars");
+  const {length,...timing}=nativeBars(bars,warnings);
   if (input.impulses !== undefined && !Array.isArray(input.impulses)) bad("format");
   if (input.impulses?.some(Boolean)) warnings.add("effects");
   let count = 0;
@@ -331,6 +421,7 @@ function importNative(input) {
     const pedals = p.rig?.pedals ?? [];
     if (!Array.isArray(pedals) || pedals.length > 12) bad("format");
     const mix={curves:p.curves,rigCues:p.rigCues,lowDB:p.lowDB,midDB:p.midDB,highDB:p.highDB,sendB:p.sendB,ducking:p.ducking};
+    if (alternateVoices.has(p.instrument)) mix.nativeInstrument=p.instrument;
     if (p.sidechain!=null) {
       if (typeof p.sidechain!=="string") bad("mixer");
       const slot=ids.get(p.sidechain.toUpperCase());
@@ -350,9 +441,9 @@ function importNative(input) {
     }
     const notes = p.notes.map(n => {
       if (!isObject(n) || (voice === "drums" && !integer(n.pitch,0,10))) bad("note");
-      if (n.style !== "normal" || n.bend || n.lag) warnings.add("effects");
+      if ((n.style && n.style !== "normal") || n.bend || n.lag) warnings.add("effects");
       return {pitch:voice === "drums" ? DRUMS[n.pitch] : n.pitch,
-        start:n.start, duration:n.duration, velocity:n.velocity};
+        start:n.start, duration:n.duration, velocity:n.velocity,style:n.style,bend:n.bend,lag:n.lag};
     });
     tracks.push({name:importedLabel(p.name,voices[voice][4]),voice,volume:p.volume,pan:p.pan,
       reverb:p.sendA,drive,mute:p.mute,solo:p.solo,notes,...mix});
@@ -365,8 +456,8 @@ function importNative(input) {
   for(const name of ["master","halls"]) if(input.webDefaults?.[name]===true&&
       JSON.stringify(bus[name])===JSON.stringify(defaults[name]))delete bus[name];
   // Native meters may end partway through the last four-beat web bar.
-  const score=normalizeScore({title:importedLabel(input.title,"Untitled"),bars:Math.ceil(length/4),
-    bpm,tracks,...bus,rooms:input.rooms},length);
+  const score=normalizeScore({title:importedLabel(input.title,"Untitled"),...timing,
+    tracks,...bus,rooms:input.rooms},length);
   return { score, warnings:[...warnings] };
 }
 
@@ -407,15 +498,24 @@ export function nativeInstrument(track, warn) {
 export function toNative(input, warnings = []) {
   const score = validate(input);
   const warn = code => { if (!warnings.includes(code)) warnings.push(code); };
-  const bars = Array.from({length:score.bars}, () => ({
-    bpm:score.bpm, endBPM:score.bpm, n:4, d:4, label:""
-  }));
+  const bars = Array.from({length:score.bars}, (_,i) => {
+    const bpm=score.tempoMap?.[i]??score.bpm;
+    return {bpm,endBPM:score.tempoEnds?.[i]??bpm,n:4,d:4,label:""};
+  });
+  for (const {bar,...mark} of score.barMarks??[]) Object.assign(bars[bar],mark);
   const partIDs=score.tracks.map(()=>uuid());
   const parts = score.tracks.map((t,i) => {
-    const instrument = nativeInstrument(t,warn);
+    let instrument;
+    const source=alternateVoices.get(t.nativeInstrument);
+    if (source && t.notes.every(n=>between(n.pitch,source[1],source[2]))) {
+      instrument=t.nativeInstrument;
+    } else {
+      if (source) warn("substitute");
+      instrument=nativeInstrument(t,warn);
+    }
     const notes = t.notes.map(n => {
       if (instrument === 3 && !DRUMS.includes(n.pitch)) warn("percussion");
-      return {...n, id:uuid(), pitch:instrument === 3 ? drumIndex(n.pitch) : n.pitch, style:"normal", bend:0, lag:0};
+      return {style:"normal",bend:0,lag:0,...n,id:uuid(),pitch:instrument === 3 ? drumIndex(n.pitch) : n.pitch};
     });
     const rig=t.rig??blankRig();
     const quick=t.drive>0&&!t.rig;
@@ -473,17 +573,102 @@ function finishTrack(bytes, delta) {
   return Uint8Array.from(bytes);
 }
 
-// Export all parts, including muted ones. Mute/solo and DSP are session controls.
-export function toMidi(input) {
-  const {title, bpm, bars, tracks} = validate(input);
-  const tempo = Math.round(60000000 / bpm);
-  const length = bars * 4 * PPQN;
+// MIDI tempo events are steps. Place each change midway between adjacent
+// samples of a linear ramp so the first and last samples are both audible.
+const RAMP_STEPS=32;
+const micros = bpm => Math.round(60000000/bpm);
+const rampTick = (step,barTicks) => (step-.5)*barTicks/RAMP_STEPS;
+function tempoTrack({title,bars,bpm,tempoMap,tempoEnds}) {
   const conductor = [];
   writeName(conductor,title);
-  conductor.push(0,0xff,0x51,3,tempo>>>16,...u16(tempo), 0,0xff,0x58,4,4,2,24,8);
+  const barTicks=4*PPQN;
+  let last=0,previous=0;
+  function change(tick,tempo) {
+    writeDelta(conductor,tick-last);
+    conductor.push(0xff,0x51,3,tempo>>>16,...u16(tempo));
+    previous=tempo;
+    last=tick;
+  }
+  for (let i=0;i<bars;i++) {
+    // Interpolate from the representable endpoints. Reimport can then
+    // identify even a steep ramp after proportional tempo edits.
+    const start=midiBpm(micros(tempoMap?.[i]??bpm));
+    const end=tempoEnds ? midiBpm(micros(tempoEnds[i])) : start;
+    if (micros(start)!==previous) change(i*barTicks,micros(start));
+    if (!i) conductor.push(0,0xff,0x58,4,4,2,24,8);
+    if (start!==end) for (let j=1;j<=RAMP_STEPS;j++) {
+      change(i*barTicks+rampTick(j,barTicks),micros(start+(end-start)*j/RAMP_STEPS));
+    }
+  }
+  return finishTrack(conductor,bars*barTicks-last);
+}
+
+function midiBpm(value) {
+  // Recover common decimal tempos when they encode to the same tick rate.
+  const raw=60000000/value;
+  for (const scale of [1,10,100,1000]) {
+    const bpm=Math.round(raw*scale)/scale;
+    if (micros(bpm)===value) return bpm;
+  }
+  return raw;
+}
+
+// Keep at most a bar's start, 32 expected ramp samples and its last event.
+// A MIDI file can contain hundreds of thousands of other tempo messages.
+function recordTempo(events,tick,value,barTicks,warnings) {
+  const bar=Math.floor(tick/barTicks), offset=tick%barTicks;
+  const bucket=events[bar]??={samples:[],lastOffset:-1};
+  if (offset>=bucket.lastOffset) {
+    bucket.lastOffset=offset;
+    bucket.last=value;
+  }
+  const step=offset ? offset*RAMP_STEPS/barTicks+.5 : 0;
+  if (!Number.isInteger(step)) {
+    bucket.other=true;
+    return;
+  }
+  const previous=bucket.samples[step];
+  if (previous!==undefined&&previous!==value) warnings.add("timing");
+  bucket.samples[step]=value;
+}
+
+function readTempos(events,bars,warnings) {
+  const starts=[],ends=[];
+  let current=500000; // Standard MIDI default until the first tempo event.
+  for (let i=0;i<bars;i++) {
+    const bucket=events[i];
+    const start=midiBpm(bucket?.samples[0]??current);
+    let end=start;
+    if (bucket) {
+      current=bucket.last;
+      if (bucket.lastOffset>0) {
+        const final=midiBpm(current);
+        // Recognize our ramp only when every position and value agrees.
+        let ramp=!bucket.other;
+        for (let j=1;ramp && j<=RAMP_STEPS;j++) {
+          const value=bucket.samples[j];
+          const expected=micros(start+(final-start)*j/RAMP_STEPS);
+          ramp=value===expected;
+        }
+        if (ramp) end=final;
+        else warnings.add("timing");
+      }
+    }
+    if (!between(start,40,220)||!between(end,40,220)) warnings.add("timing");
+    starts.push(clamp(start,40,220));
+    ends.push(clamp(end,40,220));
+  }
+  return barTempos(starts,ends);
+}
+
+// Export all parts, including muted ones. Mute/solo and DSP are session controls.
+export function toMidi(input) {
+  const score=validate(input);
+  const {bars,tracks}=score;
+  const length = bars * 4 * PPQN;
   const chunks = [
     Uint8Array.of(77,84,104,100,...u32(6),...u16(1),...u16(tracks.length+1),...u16(PPQN)),
-    finishTrack(conductor,length)
+    tempoTrack(score)
   ];
   let melody = 0, kits = 0;
   for (const track of tracks) {
@@ -494,9 +679,10 @@ export function toMidi(input) {
     const channel = drum || lane < 9 ? lane : lane+1;
     const bytes = [];
     writeName(bytes,track.name);
-    writeName(bytes,voices[track.voice][4],4);
+    const sound=alternateVoices.get(track.nativeInstrument)??voices[track.voice];
+    writeName(bytes,sound[4],4);
     if (port) bytes.push(0,0xff,0x21,1,port);
-    bytes.push(0,0xc0|channel,voices[track.voice][3],
+    bytes.push(0,0xc0|channel,sound[3],
       0,0xb0|channel,7,Math.round(Math.min(1,track.volume)*127),
       0,0xb0|channel,10,Math.round(64+track.pan*(track.pan < 0 ? 64 : 63)),
       0,0xb0|channel,91,Math.round(track.reverb*127));
@@ -559,7 +745,8 @@ export function fromMidi(bytes) {
   if (format > 1 || !ppqn || ppqn >= 32768 || !integer(count,1,128) || (!format && count !== 1)) bad("midi");
   take(header-6);
   const tracks = [], warnings = new Set();
-  let title = "", firstTempo = Infinity, tempo = 500000, length = 0, events = 0, notes = 0;
+  const tempos=[];
+  let title = "", length = 0, events = 0, notes = 0;
 
   for (let index=0; index<count; index++) {
     if (long() !== 0x4d54726b) bad("midi");
@@ -599,8 +786,7 @@ export function fromMidi(bytes) {
           if (n !== 3) bad("midi");
           const value = bytes[p]*65536 + bytes[p+1]*256 + bytes[p+2];
           if (!value) bad("midi");
-          if (firstTempo !== Infinity && value !== tempo || tick && value !== tempo) warnings.add("timing");
-          if (tick < firstTempo) { firstTempo = tick; tempo = value; }
+          recordTempo(tempos,tick,value,4*ppqn,warnings);
         } else if (type === 0x58) {
           if (n !== 4) bad("midi");
           if (bytes[p] !== 4 || bytes[p+1] !== 2) warnings.add("timing");
@@ -650,9 +836,12 @@ export function fromMidi(bytes) {
         for (let i = next; i < queue.length; i++) release(queue[i]);
       }
       const program = ch.program ?? 0;
-      const voice = number === 9 ? "drums" : preferProgram(program,instrumentName);
-      if (voices[voice][3] !== program) warnings.add("substitute");
+      const source = number!==9 && [...alternateVoices].find(([,sound]) =>
+        sound[3]===program && sound[4]===instrumentName);
+      const voice = number===9 ? "drums" : source ? source[1][0] : preferProgram(program,instrumentName);
+      if (!source && voices[voice][3] !== program) warnings.add("substitute");
       const track = makeTrack(voice);
+      if (source) track.nativeInstrument=source[0];
       if (name) track.name = name;
       for (const param of ["volume","pan","reverb"]) if (ch[param] !== undefined) track[param] = ch[param];
       track.notes = ch.notes;
@@ -661,10 +850,7 @@ export function fromMidi(bytes) {
   }
   if (pos !== bytes.length) bad("midi");
   if (!tracks.length) bad("noNotes");
-  // Microseconds per quarter is integral. Recover ordinary whole-BPM songs.
-  const raw = 60000000/tempo;
-  const bpm = clamp(Math.abs(raw-Math.round(raw)) < .001 ? Math.round(raw) : raw,40,220);
-  if (Math.abs(raw-bpm) >= .001) warnings.add("timing");
-  const score = validate({title:title || "MIDI", bars:Math.max(1,Math.ceil((length-1e-6)/4)), bpm, tracks});
+  const bars=Math.max(1,Math.ceil((length-1e-6)/4));
+  const score = validate({title:title || "MIDI",bars,...readTempos(tempos,bars,warnings),tracks});
   return {score,warnings:[...warnings]};
 }

@@ -1,6 +1,6 @@
 # Web Studio user guide
 
-[Open Web Studio](https://budlion.github.io/bunla-studio/studio/?lang=en) · [Offline instructions](Offline.md) · [File formats](Formats.md) · [Audio engine](engine/README.md)
+[Open Web Studio](https://budlion.github.io/bunla-studio/studio.html?lang=en) · [Offline instructions](Offline.md) · [File formats](Formats.md) · [Audio engine](engine/README.md)
 
 [中文版](#网页编曲操作指南) · [Illustrated user guide](https://bunla-studio.app/Bunla-Studio-Guide-en.pdf)
 
@@ -8,7 +8,9 @@
 
 Open **Web Studio** from the navigation bar on the [Bunla website](https://bunla-studio.app/?lang=en). The **Open Web Studio** button beside the Mac download opens the same editor.
 
-1. If you have work in progress, choose **Export → Web JSON** before opening an example. Select **Project → Canon in D**.
+A new editor opens [Twin Echoes](https://budlion.github.io/bunla-studio/studio.html?lang=en&canon=twin) with all 17 tracks and 37 bars. The editor restores a saved draft first. Select **Project** for [Jiangyue](https://budlion.github.io/bunla-studio/studio.html?lang=en&canon=jiangyue) (17 tracks, 37 bars) and [Three Violins](https://budlion.github.io/bunla-studio/studio.html?lang=en&canon=classical) (5 tracks, 57 bars). The **Edit** link beneath each recording opens the same score. The browser plays the parts with its own instruments, so the sound can differ from the recording. Changing the opening BPM scales the whole tempo map within 40–220 BPM.
+
+1. If you have work in progress, choose **Export → Web JSON** before opening a copy. Select **Project → Canon · Eight bars** for this exercise.
 2. Start playback. Press **S** on the guzheng track to hear it in isolation. Press **S** again to hear the piano answer.
 3. Select the guitar and open **Mixer**. Raise **Send A** a little and listen to the decay after the last note.
 4. Clear any unwanted Solo or Mute settings. Choose **Export → Stereo WAV** to save the mix. Export **Web JSON** separately to keep editing.
@@ -30,7 +32,7 @@ The [instrument list](Formats.md#bunla-projects) gives the native range for each
 - **Project** opens a file, a new four-bar piece, one of the included arrangements or a saved version. You can also continue a [duet](https://bunla-studio.app/duet.html?lang=en) from the listening room. Review the copy before opening it.
 - **Keys** uses the virtual keys, drum pads or computer keyboard. Try A S D F for white keys and W E for black keys. Hold more than one key to play a chord. Change octave beside the instrument name.
 - **Stage** opens the instrument itself. Expand it with the corner button. Choose a track from the menu in the expanded view, or return to the arrangement with the same button.
-- **MIDI** connects available inputs on demand in supported browsers. Play notes, use a sustain pedal or unplug the device. Leave Stage or press MIDI again to disconnect. Keyboard and touch controls remain available without permission.
+- **Stage → MIDI** connects a MIDI keyboard on demand. Open the HTTPS site with Chrome or Edge and grant MIDI access. The editor receives notes, velocity and sustain. It never sends MIDI. Safari users can play the on-screen instruments. Play notes, use a sustain pedal or unplug the device. Leave Stage or press MIDI again to disconnect. Keyboard and touch controls remain available without permission.
 - **Record** captures key presses, gestures and incoming MIDI notes on the selected track. Timing snaps to sixteenths. Press Stop to commit a take. One undo removes that take. A single pass stops at the end of the piece.
 - **Notes** edits one bar at a time. Tap a cell to add a note, drag it to move, select a length or set velocity. Delete removes the selection. Copy and Paste replace notes starting in the destination bar. Change the number of bars in the timeline header.
 - **Mixer** has channel strips, sidechains, two room returns, a master strip and an expandable view. M mutes a part and S solos it. The three-dot button renames, duplicates, clears or deletes a track.
@@ -75,11 +77,13 @@ Work with 1–24 tracks, up to 64 bars in 4/4, 40–220 BPM and up to 16,384 not
 
 Live playback requires a working Web Audio output and a user gesture. If output stays suspended, **Render & listen** generates a copy that can be opened in the browser's audio player. WAV export remains available without starting a live output device.
 
-Use the native app for recording microphones or interfaces, advanced MIDI routing, application routing, plug-ins, the full instrument library, variable tempo, convolution reverb and the complete script workspace. An imported score can simplify these parts. Keep the original files.
+Use the native app for recording microphones or interfaces, advanced MIDI routing, application routing, plug-ins, the full instrument library, convolution reverb and the complete script workspace. An imported score can simplify these parts. Keep the original files.
 
 ## 网页编曲操作指南
 
 在[官网](https://bunla-studio.app/?lang=zh)导航栏选择 **网页编曲**，或点击首页的 **打开网页编曲**。如果当前工程已有修改，请先导出 **网页版 JSON**。详细步骤和示例截图请参阅[中文使用手册](https://bunla-studio.app/Bunla-Studio-Guide-zh-CN.pdf)。
+
+首次进入默认打开《双弦回声》，再次进入会优先恢复已有草稿。**工程** 中有三套完整卡农。摇滚版《双弦回声》和国风版《江月》各有 17 轨、37 小节，古典版《三把小提琴》有 5 轨、57 小节。修改起始速度会在 40 至 220 BPM 的范围内按比例缩放全曲速度。网页版用内置音色演奏各声部，音色可能和官网录音不同。
 
 ### 搜索和试听音色
 
@@ -87,7 +91,7 @@ Use the native app for recording microphones or interfaces, advanced MIDI routin
 
 ### 录制第一条旋律
 
-1. 选择 **工程 → D 大调卡农**，点击 **播放**。在古筝轨上点击 **S** 可以单独听古筝，再点一次即可恢复合奏。
+1. 选择 **工程 → 卡农 · 八小节**，点击 **播放**。在古筝轨上点击 **S** 可以单独听古筝，再点一次即可恢复合奏。
 2. 选择 **添加音轨 → 钢琴**，按 **Home** 回到开头。点击 **录制**，用屏幕琴键或电脑键盘弹奏。点击 **停止** 后，本次演奏将写入所选音轨。
 3. 在 **音符** 中选择一个小节，点击空格子可以添加音符。拖动音符可改变位置。点击 **听本小节** 检查节奏。
 4. 选择 **混音台**，调整音量、声像和发送 A。要试试并联效果，先保存当前作品，再选 **工程 → D 大调卡农 · 并联效果**，点吉他轨上的 **FX**。取消不需要的静音和独奏，再选择 **导出 → 立体声 WAV**。
@@ -100,7 +104,7 @@ Use the native app for recording microphones or interfaces, advanced MIDI routin
 
 **工程 → 保存版本** 会在本机浏览器中保存一个版本。如果需要在别的设备继续编曲，请导出 **网页版 JSON**，再从另一台设备上的 **工程 → 打开文件** 载入。脚本草稿需要单独导出。
 
-> 在 **乐器** 中可拨弦、扫弦、击鼓或切换双层键盘。支持 MIDI 的浏览器可在授权后连接键盘。需要录制麦克风或外置声卡时，请使用原生应用。请保留原生工程，网页版会简化部分音色、效果器和变速信息。
+> 在 **乐器** 中可拨弦、扫弦、击鼓或切换双层键盘。用 Chrome 或 Edge 打开 HTTPS 官网，选择 **乐器 → MIDI** 并授权即可接入键盘，支持力度和延音踏板。离开乐器页会断开连接。需要录制麦克风或外置声卡时，请使用原生应用。请保留原生工程，网页版会简化部分音色和效果器。
 
 ## Maintainers
 

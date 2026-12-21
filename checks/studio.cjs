@@ -36,7 +36,7 @@ const server=http.createServer((req,res)=>{
       await p.click('[data-act=ok]');
       assert.equal(await p.locator('#title').textContent(),lang==='en'?'A little duet':'小小二重奏');
       assert.equal(await p.locator('.lane').count(),2);
-      await p.click('[data-act=undo]');assert.equal(await p.locator('#title').textContent(),'Canon in D');
+      await p.click('[data-act=undo]');assert.equal(await p.locator('#title').textContent(),'Twin Echoes • Canon in D');
       await p.waitForFunction(()=>/Saved locally|已存于本机/.test(document.querySelector('#saved')?.textContent));
       await p.close();
     }
@@ -49,7 +49,7 @@ const server=http.createServer((req,res)=>{
     const click=(a,p=page)=>button(a,p).click();
     const ready=p=>p.waitForSelector('body[data-audio=wasm] [data-state=ready]',{timeout:45000});
     const save=(name,p=page)=>qa?p.screenshot({path:path.join(qa,name+'.png'),animations:'disabled'}):Promise.resolve();
-    await page.goto(base+'?lang=en');await ready(page);
+    await page.goto(base+'?lang=en&canon=study');await ready(page);
     assert.equal(await page.locator('.lane').count(),5);
     for(const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844],[320,667],[844,390],[1280,800]]){
       await page.setViewportSize({width,height});await page.waitForTimeout(160);
@@ -228,6 +228,7 @@ const server=http.createServer((req,res)=>{
     console.log('PASS offline reload and playback, byte-identical WAV, two-tab conflict handling');
 
     assert.deepEqual(errors,[]);
+    await require('./canons.cjs')({browser,base,qa});
     await require('./stage.cjs')({browser,base,qa});
     await require('./mixer.cjs')({browser,base,qa});
     await require('./mix-desk.cjs')({browser,base,qa});

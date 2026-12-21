@@ -29,6 +29,11 @@ async function listen(root, port = 0) {
     const key = new URL(request.url, "http://localhost").pathname;
     const name = key === prefix ? "index.html" : key.slice(prefix.length);
     const filename = path.join(root, "studio", name);
+    const launcher = key.split("/").at(-1);
+    if (["studio.html","studio-link.js"].includes(launcher) && key === "/bunla-studio/"+launcher) {
+      response.writeHead(200,{"Content-Type":mime[path.extname(launcher)],"Cache-Control":"no-store"});
+      return fs.createReadStream(path.join(source,launcher)).pipe(response);
+    }
     if (key === prefix + "index.html") return response.writeHead(308,{Location:prefix}).end();
     if (key === "/unrelated") return response.end("other site");
     if (request.method !== "GET") return response.writeHead(405).end();
@@ -61,9 +66,32 @@ function fixture() {
   for (const name of ["sw.js", "manifest.webmanifest", "offline.js", "icons"]) {
     fs.cpSync(path.join(source,"studio",name),path.join(studio,name),{recursive:true});
   }
+  // Simulate a slow verification. Pause one scan after it reads the last
+  // asset so the next request arrives after eviction but before that reply.
+  fs.appendFileSync(path.join(studio,"sw.js"),`
+const scan = prepare;
+let pause, releaseScan;
+self.addEventListener("message",event=>{
+  if(event.data==="hold-scan") pause=event.ports[0];
+  if(event.data==="bunla:check" && releaseScan) {
+    releaseScan();
+    releaseScan=null;
+  }
+});
+prepare=async function(){
+  await scan();
+  if(!pause)return;
+  const port=pause;
+  pause=null;
+  await new Promise(resolve=>{
+    releaseScan=resolve;
+    port.postMessage("scanned");
+  });
+};
+`);
   fs.writeFileSync(path.join(studio,"index.html"),'<meta charset="utf-8"><script type="module" src="./app.js"></script><textarea>Untitled</textarea>');
   fs.writeFileSync(path.join(studio,"app.js"),'import {startOffline} from "./offline.js";window.rev=1;window.events=[];startOffline(s=>{window.state=s;window.events.push(s)});');
-  for (const file of ["rabbit.png", "score.js", "presets.js", "ui.js", "views.js", "pattern.js",
+  for (const file of ["rabbit.png", "score.js", "presets.js", "canon-data.js", "engine/tempo.js", "ui.js", "views.js", "pattern.js",
                        "library.js", "engine/engine.js", "engine/core.js", "engine/processor.js",
                        "engine/export.js", "engine/bank.bin", "engine/instruments.js", "stage.js", "stage-midi.js", "stage-keys.js", "stage-strings.js", "stage-winds.js", "stage-drums.js",
             "automation.js", "automation.css", "analysis.js", "meter.js", "mix-desk.js", "scenes.js", "mixer.js", "mixer.css", "fx-graph.js", "fx-graph.css", "fx-rig.js", "engine/LICENSE", "engine/NOTICE.txt",
@@ -72,6 +100,8 @@ function fixture() {
   }
   fs.writeFileSync(path.join(studio,"engine","engine.wasm"),Buffer.from("0061736d01000000","hex"));
   fs.writeFileSync(path.join(studio,"style.css"),"body {color:white}");
+  fs.writeFileSync(path.join(studio,"engine","core.js"),"export const rev=1");
+  fs.writeFileSync(path.join(studio,"engine","export.js"),'import {rev} from "./core.js";postMessage([1,rev])');
   run(dir,"scripts/offline.py","build");
   return dir;
 }
@@ -124,6 +154,12 @@ async function lifecycle(browser) {
     await ready(page);
     assert.equal(await page.evaluate(async()=>WebAssembly.validate(await (await fetch("./engine/engine.wasm")).arrayBuffer())),true);
     await page.evaluate(async () => {
+      const worker=(await navigator.serviceWorker.ready).active;
+      const gate=new MessageChannel(), first=new MessageChannel();
+      const done=new Promise(resolve=>gate.port1.onmessage=resolve);
+      worker.postMessage("hold-scan",[gate.port2]);
+      worker.postMessage("bunla:check",[first.port2]);
+      await Promise.race([done,new Promise((_,reject)=>setTimeout(()=>reject(Error("Cache scan did not reach the test barrier")),10000))]);
       const key = (await caches.keys()).find(k=>k.startsWith("bunla-web:")&&!k.includes("another-studio"));
       if (!await (await caches.open(key)).delete("./engine/engine.wasm")) throw Error("Missing cached engine");
       window.dispatchEvent(new Event("offline"));
@@ -134,19 +170,39 @@ async function lifecycle(browser) {
     await ready(page);
     await page.fill("textarea","An unsaved score");
     fs.writeFileSync(app,fs.readFileSync(app,"utf8").replace("rev=1","rev=2"));
+    fs.writeFileSync(path.join(dir,"studio","engine","core.js"),"export const rev=2");
+    fs.writeFileSync(path.join(dir,"studio","engine","export.js"),'import {rev} from "./core.js";postMessage([2,rev])');
     assert.throws(()=>run(dir,"scripts/offline.py","check"),/Stale Studio cache manifest/);
     run(dir,"scripts/offline.py","build");
     fs.writeFileSync(css,"bad edge response");
     assert.equal(await update(page,"redundant"),"redundant");
+    assert.match(await page.evaluate(()=>fetch("./app.js").then(r=>r.text())),/rev=1/);
     fs.writeFileSync(css,initial);
-    assert.equal(await update(page,"installed"),"installed");
+    assert.equal(await update(page,"activated"),"activated");
     await ready(page,"update");
     assert.equal(await page.inputValue("textarea"),"An unsaved score");
     assert.equal(await page.evaluate(()=>rev),1);
     const second = await context.newPage();
     await second.goto(addr);
-    await ready(second,"update");
-    assert.equal(await second.evaluate(()=>rev),1);
+    await ready(second);
+    assert.equal(await second.evaluate(()=>rev),2);
+    // Check routing after the browser recycles the worker, with no network
+    // fallback for lazy modules in either document.
+    const cdp=await context.newCDPSession(page);
+    await cdp.send("ServiceWorker.enable");
+    await cdp.send("ServiceWorker.stopAllWorkers");
+    await cdp.detach();
+    await context.setOffline(true);
+    assert.match(await page.evaluate(()=>fetch("./app.js").then(r=>r.text())),/rev=1/);
+    assert.equal(await page.inputValue("textarea"),"An unsaved score");
+    const modules=p=>p.evaluate(()=>new Promise((resolve,reject)=>{
+      const worker=new Worker("./engine/export.js",{type:"module"});
+      worker.onmessage=e=>{worker.terminate();resolve(e.data);};
+      worker.onerror=e=>reject(Error(e.message));
+    }));
+    assert.deepEqual(await modules(page),[1,1]);
+    assert.deepEqual(await modules(second),[2,2]);
+    await context.setOffline(false);
     await second.close();
     await page.close();
     page = await context.newPage();
@@ -154,10 +210,153 @@ async function lifecycle(browser) {
     await ready(page);
     assert.equal(await page.evaluate(()=>rev),2);
     assert.deepEqual(await page.evaluate(async()=>[
-      (await caches.keys()).length,
+      (await caches.keys()).filter(k=>k.startsWith("bunla-web:")&&!k.includes("another-studio")).length,
       await (await (await caches.open("bunla-web:another-studio:1")).match("/unrelated")).text()
     ]),[2,"keep"]);
     console.log("PASS cold failure, repair, offline refresh, locale URLs, missing bytes, stale worker, two-tab update and cache isolation");
+  } finally {
+    await context.close();
+    await close(server);
+  }
+}
+
+async function versions(browser) {
+  const dir = path.join(tmp, "versions"), studio = path.join(dir, "studio");
+  fs.cpSync(path.join(source,"studio"),studio,{recursive:true});
+  fs.mkdirSync(path.join(dir,"scripts"));
+  fs.copyFileSync(path.join(source,"scripts","offline.py"),path.join(dir,"scripts","offline.py"));
+  const app = path.join(studio,"app.js"), worker = path.join(studio,"sw.js");
+  const code = fs.readFileSync(app,"utf8"), updater = fs.readFileSync(worker,"utf8");
+  function publish(n) {
+    const gate=n===1?`if (sessionStorage.getItem("delay-start")) {
+      sessionStorage.removeItem("delay-start");
+      await new Promise(resolve => window.completeStartup = resolve);
+    }\n`:"";
+    fs.writeFileSync(app,gate+code+"\nwindow.rev="+n+";\n");
+    run(dir,"scripts/offline.py","build");
+  }
+  // Simulate a previously installed cache-first worker with neither the new
+  // sessions metadata nor an activation command in its page.
+  fs.writeFileSync(worker,`
+const base=self.registration.scope;
+const name="bunla-web:"+encodeURIComponent(base)+":legacy";
+self.addEventListener("install",e=>e.waitUntil(caches.open(name).then(c=>c.add("./app.js"))));
+self.addEventListener("activate", e=>e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", e=>e.respondWith((async()=>{
+  const url=new URL(e.request.url);
+  url.search="";
+  return await (await caches.open(name)).match(url.href===base?base+"index.html":url.href)||fetch(e.request);
+})()));
+`);
+  fs.writeFileSync(app,'window.rev=0;navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});');
+  const server=await listen(dir);
+  const addr="http://127.0.0.1:"+server.address().port+prefix+"?lang=en";
+  const context=await browser.newContext();
+  const errors=[];
+  context.on("page",page=>page.on("pageerror",e=>errors.push(e.message)));
+  try {
+    const page=await context.newPage();
+    page.setDefaultTimeout(16000);
+    const click=action=>page.locator('[data-act="'+action+'"]').first().click();
+    const version=n=>page.waitForFunction(n=>window.rev===n,n);
+    const offered=p=>p.waitForSelector('[data-act=offline][data-state=update]');
+    await page.goto(addr);
+    await page.waitForFunction(()=>navigator.serviceWorker.controller);
+    // Leave the replacement installed but waiting, as observed on the previous
+    // live build. The launcher outside /studio/ must complete the handover.
+    const deferred=updater.replaceAll("self.skipWaiting();","Promise.resolve();");
+    assert.notEqual(deferred,updater);
+    fs.writeFileSync(worker,deferred);
+    publish(1);
+    const recovery=await context.newPage();
+    await recovery.goto(new URL("../studio.html?lang=en",addr).href);
+    await recovery.waitForFunction(()=>window.rev===1);
+    await studioReady(recovery);
+    await recovery.close();
+    await version(0);
+    assert.match(await page.evaluate(()=>fetch("./app.js").then(r=>r.text())),/window.rev=0/);
+    await page.reload();
+    await version(1);
+    await studioReady(page);
+    fs.writeFileSync(worker,updater);
+    publish(2);
+    // Force a navigation update in the middle of boot. Replacing a controller
+    // before its page has loaded all imports can abort the module graph.
+    await page.evaluate(()=>sessionStorage.setItem("delay-start","1"));
+    await page.reload({waitUntil:"commit"});
+    await page.waitForFunction(()=>typeof window.completeStartup==="function");
+    await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update();});
+    await page.waitForFunction(async()=>(await navigator.serviceWorker.ready).waiting?.state==="installed");
+    assert.equal(await page.evaluate(()=>window.rev),undefined);
+    await page.evaluate(()=>window.completeStartup());
+    await version(2);
+    await studioReady(page);
+    assert.equal(page.url(),addr);
+    console.log("PASS legacy worker migration and unattended single-tab refresh");
+
+    const second=await context.newPage();
+    await second.goto(addr.replace("lang=en","lang=zh"));
+    await studioReady(second);
+    publish(3);
+    await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+    await Promise.all([offered(page),offered(second)]);
+    await version(2);
+    assert.equal(await second.evaluate(()=>rev),2);
+    await second.click('[data-act=offline]');
+    assert.equal(await second.textContent('[data-act=update]'),"立即更新");
+    assert.equal(await second.textContent('[data-act=retry]'),"检查更新");
+    await second.close();
+
+    await click("faster");
+    await page.waitForFunction(()=>document.querySelector("#saved").textContent==="Saved locally");
+    const tempo=await page.inputValue("#bpm");
+    await click("tab:code");
+    await page.fill("#pattern",'note("d4 e4")');
+    await click("play");
+    await page.waitForSelector("body.playing");
+    await click("offline");
+    assert.match(await page.textContent("#build"),/Build [0-9a-f]{8} → [0-9a-f]{8}/);
+    await click("update");
+    await page.waitForSelector(".dialog-warning");
+    await page.waitForSelector("body.playing");
+    await click("close");
+    await click("play");
+    await click("offline");
+    await click("update");
+    await version(3);
+    await studioReady(page);
+    assert.equal(await page.inputValue("#bpm"),tempo);
+    await click("tab:code");
+    assert.equal(await page.inputValue("#pattern"),'note("d4 e4")');
+    console.log("PASS two active tabs, bilingual update actions, playback guard, saved project and Pattern draft");
+
+    await click("record");
+    await page.waitForSelector("body.recording");
+    publish(4);
+    await page.waitForTimeout(1100);
+    await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
+    await offered(page);
+    await page.waitForSelector("body.recording");
+    await version(3);
+    await click("play");
+    await click("tab:code");
+    await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error("full");};});
+    await page.fill("#pattern","unsaved pattern");
+    await click("offline");
+    const prior=await page.textContent("#build");
+    publish(5);
+    await click("retry");
+    await page.waitForFunction(prior=>{
+      const status=document.querySelector("#build").textContent;
+      return status.includes("Update ready")&&status!==prior;
+    },prior);
+    await click("update");
+    await page.waitForSelector(".dialog-warning");
+    assert.equal(await page.inputValue("#pattern"),"unsaved pattern");
+    await version(3);
+    assert.match(await page.evaluate(()=>fetch("./app.js").then(r=>r.text())),/window.rev=3/);
+    assert.deepEqual(errors,[]);
+    console.log("PASS recording guard, focus, manual check, unsaved draft and pinned older build");
   } finally {
     await context.close();
     await close(server);
@@ -189,6 +388,11 @@ async function studioReady(page, portable=false) {
 async function exercise(page) {
   const click = action => page.locator('[data-act="'+action+'"]').click();
   const tempo = async () => Number(await page.inputValue("#bpm"));
+  assert.equal(await page.textContent("#title"),"Twin Echoes • Canon in D");
+  assert.equal(await page.locator(".lane").count(),17);
+  await click("projects");
+  for (const id of ["twin","jiangyue","classical"]) assert.equal(await page.locator('[data-act="lesson:'+id+'"]').count(),1);
+  await page.locator("#modal header button").click();
   const initial = await tempo();
   await click("faster");
   const after = await tempo();
@@ -353,6 +557,7 @@ async function main() {
   const browser = await chromium.launch(chromiumOptions);
   try {
     await lifecycle(browser);
+    await versions(browser);
     if (!process.argv.includes("--fixture")) await integration();
     const index = process.argv.indexOf("--html");
     if (index !== -1) await portable(browser,process.argv[index+1]);

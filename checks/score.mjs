@@ -23,6 +23,8 @@ const decoded = value => fromJSON(JSON.stringify(value));
 function compareMusic(a,b,tolerance) {
   assert.equal(a.bars,b.bars);
   assert.equal(a.bpm,b.bpm);
+  assert.deepEqual(a.tempoMap,b.tempoMap);
+  assert.deepEqual(a.tempoEnds,b.tempoEnds);
   assert.equal(a.tracks.length,b.tracks.length);
   for (const [i,t] of a.tracks.entries()) {
     const notes = b.tracks[i].notes;
@@ -76,7 +78,7 @@ for (const [title,bars,parts] of [["Classical",57,5],["Jiangyue",37,17],["Twin",
     if (title==="Classical") assert.deepEqual(score.tracks.map(t=>t.voice),
       ["violin","violin","violin","cello","harpsichord"]);
     if (title==="Pipa") assert.deepEqual(score.tracks.map(t=>t.voice),["piano","cello","pipa"]);
-    if (bars > 8) assert.ok(warnings.includes("timing") && warnings.includes("effects"));
+    if (bars > 8) assert.ok(!warnings.includes("timing") && warnings.includes("effects"));
     assert.equal(score.bars,bars);
     assert.equal(score.tracks.length,parts);
     assert.equal(total(score),JSON.parse(data).parts.reduce((n,t) => n+t.notes.length,0));
@@ -116,13 +118,14 @@ test("Bounds for titles, voices, time, pitch and the mixer",() => {
   assert.deepEqual(decoded({...base,extra:"ignored"}).score,base);
 });
 
-test("Native import warns about audio, tempo changes, effects and non-kit sounds",() => {
+test("Native import warns about audio, out-of-range tempo, effects and non-kit sounds",() => {
   const native = toNative(demo("rock"));
   native.parts[0].instrument = 39; // Jazz guitar still uses the basic guitar.
   native.parts[1].sample = "recording";
   native.impulses[0] = "AQ=="; // Impulse responses stay native.
-  native.bars[1].endBPM = 90;
+  native.bars[1].endBPM = 235;
   const result = decoded(native);
+  assert.equal(result.score.tempoEnds[1],220);
   assert.deepEqual(result.warnings.sort(),["audio","effects","substitute","timing"]);
   native.parts[2].notes[0].pitch = 11;
   rejects("note",() => decoded(native));

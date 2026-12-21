@@ -10,7 +10,7 @@ export async function installOffline() {
   } catch { return "manual"; }
 }
 
-export function startOffline(onState) {
+export function startOffline(onState, canRefresh = () => false) {
   if (globalThis.BUNLA_ASSETS) {
     // The downloadable HTML can also be opened from an HTTPS link.
     // It must never register a worker at the download site's root.
@@ -24,15 +24,14 @@ export function startOffline(onState) {
   }
 
   const script = new URL("./sw.js", scope);
-  let registration, state, check = 0, stopped = false;
-  const listeners = new AbortController();
-  const options = {signal: listeners.signal};
+  const workers = navigator.serviceWorker;
   const seen = new WeakSet();
+  let registration, generation = 0, inFlight, lastAttempt = 0, reloading = false;
+  let result = "checking", installed = {}, status = "checking";
 
-  function report(value) {
-    if (stopped || state === value) return;
-    state = value;
-    onState(value);
+  function report(state) {
+    status = state;
+    onState(state, {...installed, result});
   }
 
   function verify() {
@@ -41,64 +40,101 @@ export function startOffline(onState) {
       if (!registration?.installing && !registration?.waiting && !active) report("error");
       return;
     }
-    const generation = ++check;
+    const current = ++generation;
     const channel = new MessageChannel();
-    const finish = valid => {
+    const finish = data => {
       clearTimeout(timeout);
       channel.port1.close();
-      if (check !== generation || stopped) return;
-      report(valid ? (registration.waiting ? "update" : "ready") : "error");
+      if (current !== generation || active !== registration.active) return;
+      if (!data?.ready) return report("error");
+      installed = data;
+      const update = data.pageVersion && data.pageVersion !== data.version;
+      report(update ? "update" : "ready");
+      // Only an untouched, sole foreground editor may refresh automatically.
+      if (update && data.sole && !document.hidden && !reloading && canRefresh()) {
+        reloading = true;
+        location.reload();
+      }
     };
-    const timeout = setTimeout(() => finish(false), 20000);
-    channel.port1.onmessage = event => finish(event.data?.ready === true);
+    const timeout = setTimeout(() => finish(null), 20000);
+    channel.port1.onmessage = event => finish(event.data);
     try { active.postMessage("bunla:check", [channel.port2]); }
-    catch { finish(false); }
+    catch { finish(null); }
   }
 
   function watch() {
     for (const worker of [registration.installing, registration.waiting, registration.active]) {
       if (!worker || seen.has(worker)) continue;
       seen.add(worker);
+      const activate = () => {
+        if (worker.state !== "installed") return;
+        // Wait for the install task to settle before asking an older controller
+        // to hand over. A busy worker can defer the first activation request.
+        for (const delay of [750, 2500, 6000]) setTimeout(() => {
+          if (worker.state === "installed") worker.postMessage("bunla:activate");
+        }, delay);
+      };
+      activate();
       worker.addEventListener("statechange", () => {
-        if (worker.state === "redundant" && !registration.active) report("error");
-        else if (worker.state === "installed" || worker.state === "activated") verify();
-      }, options);
+        activate();
+        if (worker.state === "activated") {
+          result = "current";
+          verify();
+        } else if (worker.state === "redundant" && !registration.installing) {
+          result = "failed";
+          verify();
+        }
+      });
     }
-    verify();
   }
-
   function observe(reg) {
-    if (reg?.scope !== scope.href || reg === registration || stopped) return;
+    if (reg?.scope !== scope.href || reg === registration) return;
     registration = reg;
-    reg.addEventListener("updatefound", watch, options);
+    reg.addEventListener("updatefound", watch);
     watch();
   }
 
-  async function register() {
+  async function check() {
+    lastAttempt = Date.now();
+    result = "checking";
     try {
-      // Existing installations keep working while the network is unavailable.
-      observe(await navigator.serviceWorker.getRegistration(scope.href));
-      observe(await navigator.serviceWorker.register(script, {scope: scope.href, updateViaCache: "none"}));
-      verify();
+      if (!registration) observe(await workers.getRegistration(scope.href));
+      if (registration?.active) {
+        if (installed.version) report(status);
+        else verify();
+        await registration.update();
+      } else {
+        observe(await workers.register(script, {scope: scope.href, updateViaCache: "none"}));
+      }
+      watch();
+      if (!registration.installing && !registration.waiting) result = "current";
     } catch {
-      if (registration?.active) verify();
-      else report("error");
+      result = navigator.onLine ? "failed" : "offline";
     }
+    verify();
+  }
+  function request() {
+    return inFlight ??= check().finally(() => { inFlight = null; });
+  }
+  function resume() {
+    if (!document.hidden && Date.now() - lastAttempt > 1000) request();
   }
 
   report("checking");
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
     pendingInstall = event;
-  }, options);
-  window.addEventListener("appinstalled", () => { pendingInstall = null; }, options);
-  window.addEventListener("online", register, options);
-  window.addEventListener("offline", verify, options);
-  window.addEventListener("pageshow", event => { if (event.persisted) verify(); }, options);
-  register();
-  return () => {
-    stopped = true;
-    // The one-shot browser install event remains usable after Check again.
-    listeners.abort();
-  };
+  });
+  window.addEventListener("appinstalled", () => { pendingInstall = null; });
+  window.addEventListener("online", request);
+  window.addEventListener("offline", () => { result = "offline"; verify(); });
+  window.addEventListener("focus", resume);
+  window.addEventListener("pageshow", event => { if (event.persisted) request(); });
+  document.addEventListener("visibilitychange", resume);
+  workers.addEventListener("controllerchange", () => {
+    if (registration) { watch(); verify(); }
+  });
+  setInterval(resume, 15 * 60 * 1000);
+  request();
+  return request;
 }
