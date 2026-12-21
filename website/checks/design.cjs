@@ -15,18 +15,24 @@ module.exports=async function(browser,base,output){
       await page.setViewportSize({width,height});
       await page.evaluate(()=>{document.activeElement.blur();window.scrollTo(0,0)});
       await page.waitForFunction(()=>document.querySelector("#record img").naturalWidth>0);
-      const warnings=await page.evaluate(()=>{
+      const warnings=await page.evaluate(lang=>{
         const bad=[], rect=s=>document.querySelector(s).getBoundingClientRect();
         if (document.documentElement.scrollWidth>innerWidth+1) bad.push("overflow");
         if(Math.abs(rect("#edition").top-rect("#open-score summary").top)>4)bad.push("files wrap");
         if(rect(".mac-action").bottom>innerHeight||rect(".mac-action").height<44)bad.push("main CTA");
+        const trial=rect(".studio-badge"), secondary=rect(".hero-actions a:nth-child(2)[data-studio]");
+        if(trial.width<44||trial.height<44||trial.right>innerWidth||trial.left<rect("#lang").right-1)bad.push("header trial");
+        if(secondary.height<44||Math.abs(secondary.top-rect(".mac-action").top)>2||secondary.bottom>innerHeight)bad.push("web CTA");
+        if(!document.querySelector("main > section:nth-child(2)#web-studio .web-invite[data-studio]"))bad.push("web studio order");
+        const entries=[...document.querySelectorAll("a[data-studio]")];
+        if(entries.length!==3||entries.some(a=>a.href!==new URL("./studio.html?lang="+lang,location.href).href))bad.push("studio links");
         if(rect("#top").right>rect("#lang").left+1)bad.push("mobile tools");
         if(rect("#main-nav").width && (rect("#top").right>rect("#main-nav").left-4 || rect("#main-nav").right>rect("#lang").left-4)) bad.push("nav");
         for(const e of document.querySelectorAll("h1,.mac-action,.kit-action,.gallery-choices button,.sides button")) if(e.scrollWidth>e.clientWidth+2)bad.push(e.className||e.tagName);
         if(document.querySelector(".intro").getBoundingClientRect().bottom>rect(".player").top+1)bad.push("hero");
         if(document.querySelector(".hero-actions a").href!==document.querySelector(".files .mac-action").href)bad.push("download");
         return bad;
-      });
+      },lang);
       if(warnings.length)issues.push([lang,width,warnings]);
       if(output&&[1440,390,320].includes(width)) await page.locator(".player").screenshot({path:path.join(output,"player-"+lang+"-"+width+".png"),animations:"disabled"});
       await page.locator("#open-score summary").click();
@@ -43,7 +49,7 @@ module.exports=async function(browser,base,output){
           await page.screenshot({path:path.join(output,"listening-"+lang+"-"+width+".png"),clip:{x:0,y:0,width,height:bottom},fullPage:true,animations:"disabled"});
           await page.locator("#screens").scrollIntoViewIfNeeded();
           await page.waitForFunction(()=>document.querySelector("[data-shot=keys]").naturalWidth>0);
-          for(const id of ["screens","download","features"]) await page.locator("#"+id).screenshot({path:path.join(output,id+"-"+lang+"-"+width+".png"),animations:'disabled'});
+          for(const id of ["web-studio","screens","download","features"]) await page.locator("#"+id).screenshot({path:path.join(output,id+"-"+lang+"-"+width+".png"),animations:'disabled'});
         }
       }
     }
@@ -92,6 +98,11 @@ module.exports=async function(browser,base,output){
     assert.equal(await page.locator(".sleeve img:not([hidden])").evaluate(i=>getComputedStyle(i).animationName),"reveal-cover");
     await page.emulateMedia({reducedMotion:"reduce"});
     assert.equal(await page.locator(".sleeve img:not([hidden])").evaluate(i=>getComputedStyle(i).animationName),"none");
+    for (const selector of [".studio-badge svg",".web-invite img"]) {
+      assert.equal(await page.locator(selector).evaluate(e=>getComputedStyle(e).transitionProperty),"none");
+    }
+    await page.locator(".web-invite").focus();
+    await page.locator(".web-invite img").evaluate(img=>img.decode());
     await page.close();
   }
   console.log("28 layout and project-help checks, direct downloads, font, gallery, keyboard navigation, focus, reduced motion");

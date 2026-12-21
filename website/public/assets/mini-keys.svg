@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 612 288">
+  <title>Three-octave keyboard with the opening of the Canon</title>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2=".9" y2="1">
+      <stop stop-color="#8677cb"/><stop offset=".38" stop-color="#6555ab"/><stop offset="1" stop-color="#403872"/>
+    </linearGradient>
+    <linearGradient id="ivory" x2="0" y2="1">
+      <stop stop-color="#958eaf"/><stop offset=".1" stop-color="#e2deef"/><stop offset=".78" stop-color="#fffdf4"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="ebony" x2="0" y2="1">
+      <stop stop-color="#14122d"/><stop offset=".73" stop-color="#37334a"/><stop offset="1" stop-color="#4a4568"/>
+    </linearGradient>
+    <linearGradient id="cap" x2=".6" y2="1">
+      <stop stop-color="#b0a1f9"/><stop offset=".4" stop-color="#6c629e"/><stop offset="1" stop-color="#4e437e"/>
+    </linearGradient>
+    <pattern id="grille" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3.7" r="1.8" fill="#d2c0ff" opacity=".52"/>
+      <circle cx="3" cy="3" r="1.8" fill="#221842"/>
+    </pattern>
+    <pattern id="beat" width="12" height="14" patternUnits="userSpaceOnUse">
+      <path d="M.5 0v14M0 .5h12" fill="none" stroke="#454366" opacity=".6"/>
+    </pattern>
+    <pattern id="white" width="24" height="150" patternUnits="userSpaceOnUse">
+      <rect x="1" width="22.5" height="149" rx="4" fill="#b6b0ce"/>
+      <rect x="1" width="22.5" height="143" rx="4" fill="url(#ivory)"/>
+    </pattern>
+    <g id="black">
+      <rect x="-8" width="18" height="94" rx="4" fill="#090521" opacity=".28"/>
+      <rect x="-7" width="15" height="88" rx="3" fill="#100b22"/>
+      <rect x="-6" width="12.5" height="80" rx="2" fill="url(#ebony)"/>
+      <path d="M-5 79h11" stroke="#9c91c9"/>
+    </g>
+    <g id="octave">
+      <use xlink:href="#black" x="23"/><use xlink:href="#black" x="49"/>
+      <use xlink:href="#black" x="95"/><use xlink:href="#black" x="120"/><use xlink:href="#black" x="145"/>
+    </g>
+    <g id="dial">
+      <circle cy="2" r="16" fill="#241b4a"/>
+      <circle r="14" fill="url(#cap)" stroke="#aea3e6"/>
+      <path d="M0-12v7" stroke="#fff9de" stroke-width="2.8" stroke-linecap="round"/>
+    </g>
+    <g id="side">
+      <rect x="25" y="25" width="66" height="60" rx="13" fill="url(#grille)"/>
+      <path d="M23 114v138" stroke="#bcaafe" stroke-width="3" opacity=".55" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect x="3" y="10" width="606" height="275" rx="29" fill="#2c214e" stroke="#191431" stroke-width="3"/>
+  <rect x="3" y="3" width="606" height="271" rx="29" fill="url(#body)" stroke="#a395e3" stroke-width="2"/>
+  <rect x="7" y="7" width="598" height="263" rx="25" fill="none" stroke="#ffffff" opacity=".24"/>
+  <use xlink:href="#side"/><use xlink:href="#side" transform="translate(612) scale(-1 1)"/>
+  <use xlink:href="#dial" transform="translate(122 47) rotate(-42)"/>
+  <use xlink:href="#dial" transform="translate(164 47) rotate(25)"/>
+  <path d="M113 77h16m25 0h18" stroke="#221e3e" stroke-width="9" stroke-linecap="round"/>
+  <path d="M113 76h16m25 0h18" stroke="#fde08b" stroke-width="6" stroke-linecap="round"/>
+  <rect x="194" y="20" width="224" height="72" rx="11" fill="#a99dd6"/>
+  <rect x="194" y="18" width="224" height="72" rx="11" fill="#231d44" stroke="#39315f" stroke-width="2"/>
+  <g transform="translate(210 26)">
+    <rect width="192" height="56" fill="url(#beat)"/>
+    <g fill="none" stroke-linecap="round" stroke-width="3.4">
+      <path stroke="#8df6d6" d="M2 3h8m4 3h8m4 3h8m4 2h8M50 14h8m4 2h8m4-2h8m4-3h8M98 9h8m4 2h8m4 3h8m4 2h8M146 19h8m4 2h8m4-2h8m4 5h8"/>
+      <path stroke="#ffb1cc" d="M7 30h3m4-4h7m10 5h3m4-4h7m10 5h3m4-4h7m10 4h3m4-4h7m10 4h3m4-4h7m10 3h3m4-4h7m10 5h3m4-4h7m10 4h3m4-5h7"/>
+      <path stroke="#ffd976" d="M2 40h20m4 4h20m4-2h20m4 5h20m4-1h20m4-6h20m4 6h20m4-2h20"/>
+    </g>
+    <path d="M96 0v56M93 0h6l-3 4z" stroke="#fff" fill="#fff"/>
+  </g>
+  <g stroke="#2b2344" stroke-width="2">
+    <rect x="435" y="31" width="30" height="23" rx="6" fill="#ffda79"/>
+    <rect x="473" y="31" width="30" height="23" rx="6" fill="#fda4cc"/>
+    <rect x="435" y="61" width="30" height="23" rx="6" fill="#8cf2d8"/>
+    <rect x="473" y="61" width="30" height="23" rx="6" fill="#b5c4ff"/>
+  </g>
+  <path d="M440 35h20m18 0h20M440 65h20m18 0h20" stroke="#fff" opacity=".63" stroke-width="2"/>
+  <rect x="38" y="102" width="536" height="158" rx="8" fill="#211d34" stroke="#a79cdf" stroke-width="2"/>
+  <g transform="translate(42 106)">
+    <rect width="528" height="150" fill="url(#white)"/>
+    <use xlink:href="#octave"/><use xlink:href="#octave" x="168"/><use xlink:href="#octave" x="336"/>
+    <path d="M0 0h528" stroke="#251d42" stroke-width="7" opacity=".65"/>
+    <g fill="#afa8d1"><circle cx="12" cy="124" r="3.5"/><circle cx="180" cy="124" r="3.5"/><circle cx="348" cy="124" r="3.5"/><circle cx="516" cy="124" r="3.5"/></g>
+  </g>
+</svg>

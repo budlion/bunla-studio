@@ -154,6 +154,9 @@ async function run() {
       assert.match(await page.locator('[data-track="2"]').innerText(), lang === "en" ? /Three Violins/ : /三把小提琴/);
       assert.equal(await page.locator('[data-track="2"] small').innerText(), lang === "en" ? "Classical" : "古典");
       assert.equal(await page.locator("#top").getAttribute("aria-label"), "Bunla Studio");
+      assert.equal(await page.locator(".studio-badge").getAttribute("aria-label"), lang === "en" ? "Try Web Studio" : "在线试玩网页版编曲");
+      assert.deepEqual(await page.locator("[data-studio]").evaluateAll(links => links.map(a => a.getAttribute("href"))),
+        Array(3).fill("./studio.html?lang=" + lang), "Changing language updates every Web Studio entry");
       assert.equal(await page.locator("#film-title").innerText(), lang === "en" ? "Three replies" : "三声应答");
       assert.match(await page.locator('[data-cue="5"]').getAttribute("aria-label"), lang === "en" ? /Play from Guzheng/ : /从古筝开始播放/);
       assert.doesNotMatch(await page.locator("body").innerText(), /bandroom/i);
@@ -188,14 +191,14 @@ async function run() {
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         await layout();
         if (width <= 430) {
-          assert.ok(await page.locator(".play-link").evaluate(a => {
+          assert.ok(await page.locator(".studio-badge").evaluate(a => {
             const box = a.getBoundingClientRect();
             return box.height >= 44 && box.width >= 44 && box.bottom <= innerHeight &&
               box.left >= document.querySelector("#lang").getBoundingClientRect().right &&
               box.right <= document.querySelector("#nav-toggle").getBoundingClientRect().left &&
               document.querySelector(".wordmark").getBoundingClientRect().right <=
                 document.querySelector("#lang").getBoundingClientRect().left;
-          }), "Play a bar stays available beside the language button at " + width);
+          }), "Web Studio stays available beside the language button at " + width);
         }
         assert.ok(await page.locator("#start-duet").evaluate(a => {
           const rect = a.getBoundingClientRect();
@@ -492,7 +495,9 @@ async function run() {
     assert.equal(await phone.locator("#nav-toggle").getAttribute("aria-expanded"),"false");
     await phone.waitForURL("**/#features");
     await phone.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
+    await phone.tap("#nav-toggle");
     await phone.tap(".play-link");
+    await phone.waitForURL("**/#playground");
     await phone.locator("#playground").scrollIntoViewIfNeeded();
     await phone.locator("#keys button").nth(5).tap();
     await phone.waitForSelector("#keys .now");
