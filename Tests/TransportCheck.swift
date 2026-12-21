@@ -5,6 +5,14 @@ import Combine
 /// fixed outer size alone can hide a shifting button or truncated caption.
 @MainActor enum TransportCheck {
   static func run() throws {
+    let cue = PlaybackFeedback3()
+    cue.prepare()
+    cue.cancel()
+    cue.confirm()
+    guard cue.starts == 0 else { throw OpusError("Cancelled playback signalled a note") }
+    cue.prepare()
+    for _ in 0..<120 { cue.confirm() }
+    guard cue.starts == 1 else { throw OpusError("Repeated playback note") }
     let studio = Studio(restore: false)
     let original = studio.enMode
     defer { studio.enMode = original }
@@ -58,11 +66,29 @@ import Combine
       }
       let updates = broadcasts
       desk.progress = nil
+      let before = desk.playbackFeedback.starts
       desk.playing = true
+      desk.playbackFeedback.prepare()
+      // Exercise a confirmed start in the same transaction as the Play icon.
+      if !english { measure() }
+      guard desk.playbackFeedback.starts == before else { throw OpusError("Premature note") }
+      desk.playbackFeedback.confirm()
       measure()
+      desk.playbackFeedback.confirm()
+      guard desk.playbackFeedback.starts == before + 1 else { throw OpusError("Unstable playback note") }
       desk.at = 4
       measure()
       guard display == "00:02" else { throw OpusError("Clock did not resume after rendering") }
+      if let directory = ProcessInfo.processInfo.environment["BUNLA_TRANSPORT_SNAPSHOTS"] {
+        let bounds = CGRect(x: 0, y: 0, width: host.bounds.width, height: 148)
+        for name in ["rise", "rest"] {
+          RunLoop.current.run(until: Date().addingTimeInterval(name == "rise" ? 0.09 : 0.46))
+          guard let image = host.bitmapImageRepForCachingDisplay(in: bounds) else { throw OpusError("No transport image") }
+          host.cacheDisplay(in: bounds, to: image)
+          let url = URL(fileURLWithPath: directory).appendingPathComponent("Play-\(width)-\(name).png")
+          try image.representation(using: .png, properties: [:])?.write(to: url)
+        }
+      }
       desk.playing = false
       desk.at = 0
       measure()

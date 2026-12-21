@@ -37,6 +37,7 @@ final class Desk3: ObservableObject {
   }
   var loop: BarLoop3? { session.loop }
   let historyFeedback = HistoryFeedback3()
+  let playbackFeedback = PlaybackFeedback3()
   private let presentation = DeskPresentation3()
   var tab: Int {
     get { presentation.tab }
@@ -293,6 +294,7 @@ final class Desk3: ObservableObject {
     render?.cancel()
     render = nil
     player.stop()
+    playbackFeedback.cancel()
     if playing { playing = false }
     if progress != nil { progress = nil }
   }
@@ -300,13 +302,16 @@ final class Desk3: ObservableObject {
     let token = generation
     let position = at
     playing = true
+    playbackFeedback.prepare()
     hint = "正在连接音频输出"
     player.play(data, from: position, clock: score.clock, device: device, loop: loop) { [weak self] q, e in
       guard let self, token == self.generation else { return }
       if let q {
+        self.playbackFeedback.confirm()
         self.at = q
         if self.hint != "播放中" { self.hint = "播放中" }
       } else {
+        self.playbackFeedback.cancel()
         self.playing = false
         self.playbackFailure = e
         self.hint = e ?? "播放结束"
