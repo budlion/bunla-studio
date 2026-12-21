@@ -28,3 +28,17 @@ class SiteSync(unittest.TestCase):
                 self.assertEqual('下载 Mac 预览版' in html,'-' in version)
                 files[next(iter(files))]=b'bad'
                 with self.assertRaises(ValueError):sync.output_assets(info,{})
+
+    def test_release_client(self):
+        with patch('urllib.request.urlopen') as send:
+            send.return_value.__enter__.return_value.read.return_value=b'{}'
+            self.assertEqual(sync.live(),{})
+            first=send.call_args.args[0]
+            self.assertIn('BunlaStudio-Release/',first.get_header('User-agent'))
+            self.assertFalse(first.has_header('Authorization'))
+            for key,mime in [('manifest','application/json'),('ab'*32,'application/octet-stream')]:
+                sync.request(sync.UPLOAD+'/'+key,b'body','fixture','PUT')
+                req=send.call_args.args[0]
+                self.assertEqual(req.get_header('User-agent'),first.get_header('User-agent'))
+                self.assertEqual(req.get_header('Content-type'),mime)
+                self.assertEqual(req.get_header('Authorization'),'Bearer fixture')

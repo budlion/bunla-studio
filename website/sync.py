@@ -142,7 +142,12 @@ def build(channels,blobs):
     return dict(commit=os.getenv('GITHUB_SHA','local'),files=files,channels=channels)
 
 def request(url,data=None,token=None,method=None):
-    headers={'Authorization':'Bearer '+token} if token else {}
+    # Identify the release job on the public origin, including its initial read.
+    headers={'User-Agent':'BunlaStudio-Release/1.0 (+https://github.com/budlion/bunla-studio)'}
+    if token:
+        headers['Authorization']='Bearer '+token
+    if data is not None:
+        headers['Content-Type']='application/json' if url==UPLOAD+'/manifest' else 'application/octet-stream'
     with urllib.request.urlopen(urllib.request.Request(url,data,headers,method=method),timeout=60) as r:
         return r.read()
 
@@ -167,13 +172,13 @@ def publish(plan,blobs):
                              token=os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']))['value']
     # Never echo the short-lived identity token or its request URL.
     def put(name,data):
-        for attempt in range(5):
+        for attempt in range(8):
             try:
                 return request(UPLOAD+'/'+name,data,token,'PUT')
             except urllib.error.HTTPError as err:
-                if err.code not in (409,429,500,502,503,504) or attempt==4:
+                if err.code not in (409,429,500,502,503,504) or attempt==7:
                     raise RuntimeError('Publish failed: '+str(err.code)+' '+name) from None
-                time.sleep(2**attempt)
+                time.sleep(min(20,2**attempt))
     changed=set(blobs)-known
     print('Uploading',len(changed),'verified objects')
     for key in sorted(changed):
@@ -188,8 +193,17 @@ def publish(plan,blobs):
     else:
         raise RuntimeError('Live revision has not propagated')
     for channel,release in plan['channels'].items():
-        info=json.loads(request('https://update.bunla-studio.app/'+channel+'.json?run='+os.environ['GITHUB_RUN_ID']))
-        check(info['version']==release['version'],'Update metadata not yet live')
+        for attempt in range(18):
+            try:
+                info=json.loads(request('https://update.bunla-studio.app/'+channel+'.json?run='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)))
+                if info['version']==release['version']:
+                    break
+            except urllib.error.HTTPError as err:
+                if err.code not in (404,503):
+                    raise
+            time.sleep(5)
+        else:
+            raise RuntimeError('Update metadata not yet live')
         for path,f in release['files'].items():
             data=request(SITE+'/download'+path)
             check(sha256(data).hexdigest()==f['sha256'],'Download mismatch '+path)
