@@ -16,8 +16,8 @@
   <link rel="icon" href="assets/rabbit-small.png" type="image/png" sizes="32x32">
   <link rel="alternate" hreflang="en" href="https://budlion.github.io/bunla-studio/?lang=en">
   <link rel="alternate" hreflang="zh-CN" href="https://budlion.github.io/bunla-studio/?lang=zh">
-  <link rel="stylesheet" href="room.css?v=8">
-  <script type="module" src="room.js?v=6"></script>
+  <link rel="stylesheet" href="room.css?v=9">
+  <script type="module" src="room.js?v=7"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -155,7 +155,7 @@
     </div>
   </section>
   <section class="wrap studio" id="studio" aria-labelledby="studio-title">
-    <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Inside Bunla Studio 3.2.1">走进 3.2.1</span></p>
+    <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Inside Bunla Studio 3.2.2">走进 3.2.2</span></p>
     <h2 id="studio-title"><span data-en="From a phrase to a full band">从一句旋律到一支乐队</span></h2>
     <p class="lead"><span data-en="Bunla Studio is an open-source music workstation. We used it to render all three arrangements and every note on the keyboard above.">Bunla Studio 是一款开源编曲软件。刚才听到的三版卡农和弹过的琴声，都由它渲染。</span></p>
     <div class="walk">
@@ -210,7 +210,7 @@
     <div class="wrap">
       <div class="index-head">
         <div>
-          <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Bunla Studio · 3.2.1">Bunla Studio · 3.2.1</span></p>
+          <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Bunla Studio · 3.2.2">Bunla Studio · 3.2.2</span></p>
           <h2 id="features-title"><span data-en="Feature index">功能索引</span></h2>
         </div>
         <label class="search">
@@ -239,7 +239,7 @@
           <div class="feature"><h4><span data-en="Guitar pedal graph">吉他效果器蓝图</span></h4><p><span data-en="Patch pedals in series or parallel, adjust path gain, bypass pedals and switch scenes along the timeline.">串联或并联踏板，调节每路增益，旁通节点，在时间线上切换效果场景。</span></p></div>
           <div class="feature"><h4><span data-en="Instruments and plug-ins">音源与插件</span></h4><p><span data-en="Layer samples by pitch and velocity or use compatible Audio Units instruments and effects.">按音高与力度叠加采样，也能接入兼容的 Audio Units 音源和效果器。</span></p></div>
           <div class="feature"><h4><span data-en="Mixer and space">混音台与空间</span></h4><p><span data-en="Adjust pan, volume automation, EQ and two reverb sends. Compare dry sound with a concert hall tail.">调节声像、音量曲线、均衡和两路混响发送，比较近处原声和音乐厅余韵。</span></p></div>
-          <div class="feature" id="routing"><h4><span data-en="Mac routing preview">Mac 路由预览</span></h4><p><span data-en="In Record → Loopback, grant permission to record a selected app alongside interface inputs. Quick mix links the left and right channels of each app across buses. The separate Bunla Audio preview shares the same mixer. Levels change only in the captured mix. For live playing, use direct monitoring on the interface to avoid software delay.">Mac 可选用「录音 → 回环蓝图」。授权后，可同时录下指定应用和音频接口的声音。在「快速混音」里可联动调节某个应用在各条总线的左右声道。独立预览版 Bunla Audio 也能操作同一个混音台。混音仅在 Bunla Studio 内生效。现场演奏建议用接口直接监听，避开软件延迟。</span></p></div>
+          <div class="feature" id="routing" data-terms="Loopback 回环蓝图 Bunla Audio"><h4><span data-en="Mac routing and App mixer">Mac 音频路由与应用混音</span></h4><p><span data-en="In Studio 3.2.2, open Record → Audio → Audio routing. With permission, record an app and an interface on separate buses. For playback, click the title and choose App mixer to adjust a supported app’s output, EQ or volume. Restore the route before unplugging headphones.">在 Studio 3.2.2 打开「录音 → 音频 → 音频路由」，授权后可把应用和声卡输入分别录到不同总线。点标题切换到「应用混音」，选择支持的应用，调节输出、均衡或音量。拔掉耳机前先还原输出。</span></p></div>
           <div class="feature"><h4><span data-en="Mastering">母带</span></h4><p><span data-en="Set threshold, ratio and ceiling, then check loudness and peaks.">调整阈值、压缩比与输出上限，检查响度和峰值。</span></p></div>
         </section>
         <section class="feature-family">
@@ -266,21 +266,36 @@
       </aside>
     </div>
   </section>
+  <section class="audio-desk wrap" id="bunla-audio" aria-labelledby="audio-title">
+    <div class="audio-story">
+      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="On Mac · Studio 3.2.2">Mac 版 · Studio 3.2.2</span></p>
+      <h2 id="audio-title"><span data-en="Your guitar on one track.">吉他一轨，</span> <span data-en="The band on another.">伴奏一轨。</span></h2>
+      <p><span data-en="Open Record → Audio → Audio routing. Send your guitar and a backing app to separate buses. Play a verse, then mute the backing track and listen to your timing.">打开「录音 → 音频 → 音频路由」，把吉他和播放伴奏的应用分别接到两条总线上。录一段主歌，关掉伴奏，听听自己的节拍。</span></p>
+      <p><span data-en="Just practicing? Open Bunla Audio on its own. In App mixer, turn the lesson down in your headphones while you play along.">只想跟着练习？单独打开 Bunla Audio，在「应用混音」里调低耳机中的课程音量，再跟着弹。</span></p>
+      <a class="audio-preview-link" href="https://github.com/budlion/bunla-studio/releases/tag/audio-v3.2.2-dev.5"><span data-en="Bunla Audio · Mac preview">Bunla Audio · Mac 独立预览版</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+      <small><span data-en="Separate download · Apple silicon · App mixer requires macOS 14.2+. No Apple notarization.">单独下载 · 仅支持 Apple 芯片 · 应用混音需 macOS 14.2 或更高版本。未经 Apple 公证。</span></small>
+    </div>
+    <figure>
+      <video width="880" height="468" muted controls playsinline preload="none" aria-labelledby="audio-caption"
+        poster="assets/bunla-audio-routing.png" src="assets/bunla-audio-preview.mp4"></video>
+      <figcaption id="audio-caption"><span data-en="Bunla Audio · Routing and App mixer · 11 s, silent demo with simulated sources">Bunla Audio · 音频路由与应用混音 · 11 秒无声演示，使用模拟音源</span></figcaption>
+    </figure>
+  </section>
   <section class="download" id="download" aria-labelledby="get-title">
     <div class="wrap">
       <div>
         <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Downloads and guides">下载与手册</span></p>
-        <h2 id="get-title">Bunla Studio <small data-en="3.2.1">3.2.1</small></h2>
-        <p><span data-en="Bunla Studio 3.2.1 remembers your MIDI keyboard on iPad and iPhone. The Mac download fixes a packaging issue in 3.2.0.">Bunla Studio 3.2.1 在 iPad 和 iPhone 上会记住你上次使用的 MIDI 键盘。Mac 下载包已修复 3.2.0 的打包问题。</span></p>
+        <h2 id="get-title">Bunla Studio <small data-en="3.2.2">3.2.2</small></h2>
+        <p><span data-en="The Mac app includes Audio routing. The separate Bunla Audio preview is optional.">Mac 版已内置音频路由。需要单独使用时，可另行下载 Bunla Audio 预览版。</span></p>
         <p><a class="guide" href="https://github.com/budlion/bunla-studio/blob/main/docs/Getting-Started.zh-CN.md"><span data-en="User guide">使用手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-          <a href="https://github.com/budlion/bunla-studio/releases/tag/v3.2.1"><span data-en="Release notes and checksums">版本说明与校验值</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></p>
+          <a href="https://github.com/budlion/bunla-studio/releases/tag/v3.2.2"><span data-en="Release notes and checksums">版本说明与校验值</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></p>
       </div>
       <div class="files">
-        <div><a href="https://github.com/budlion/bunla-studio/releases/download/v3.2.1/Bunla-Studio-3.2.1-macOS-arm64-unsigned.zip"><span data-en="Download for Mac · arm64">下载 Mac 版 · arm64</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        <div><a href="https://github.com/budlion/bunla-studio/releases/download/v3.2.2/Bunla-Studio-3.2.2-macOS-arm64-unsigned.zip"><span data-en="Download for Mac · arm64">下载 Mac 版 · arm64</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           <p><span data-en="Apple silicon only, macOS 14+. This build uses a local signature. It has no Developer ID or Apple notarization. macOS may block it.">仅支持 Apple 芯片 Mac，需 macOS 14 或更高版本。此版本仅做了本地签名，没有 Developer ID 签名和 Apple 公证，系统可能阻止打开。</span></p></div>
         <div><a href="https://github.com/budlion/bunla-studio/tree/main#build-and-run"><span data-en="Build for Mac, iPhone or iPad">构建 Mac、iPhone 或 iPad 版</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           <p><span data-en="Open the project in Xcode. The arm64 iOS Simulator ZIP is for testing. Sign a device build for iOS or iPadOS 17+.">用 Xcode 打开工程。包内的 iOS 版本仅适用于 arm64 模拟器。iOS 或 iPadOS 17 以上的真机需要单独签名构建。</span></p></div>
-        <div><a href="https://github.com/budlion/bunla-studio/releases/download/v3.2.1/Bunla-Studio-3.2.1-docs-and-skill.zip"><span data-en="Offline scores and guides">离线工程与手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        <div><a href="https://github.com/budlion/bunla-studio/releases/download/v3.2.2/Bunla-Studio-3.2.2-docs-and-skill.zip"><span data-en="Offline scores and guides">离线工程与手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           <p><span data-en="Open the Examples folder for the three arrangements and their scripts. The kit also includes MP3 excerpts.">在 Examples 文件夹中找到三版卡农和对应脚本，资料包里也有 MP3 试听片段。</span></p></div>
       </div>
     </div>
