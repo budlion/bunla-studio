@@ -2,7 +2,7 @@
 
 Run the checks on an Apple silicon Mac with a logged-in desktop, full Xcode selected, the iOS Simulator platform and Python 3. Install qpdf to include PDF syntax checks. Without qpdf, the repository check only checks PDF headers. Use a clean checkout with the proposed changes committed and the base commit available locally. The documentation comparison reads the committed diff, while Xcode compiles files on disk.
 
-[Web scores and offline upgrades](Validation-Web-Canons.md) · [Studio 3.2 test report](Validation-Studio-3.2.md) · [Motion cases](Interaction-Motion.md) · [Dated integration report](Verification-2026-12-18.md) · [Engineering supplement](pdf/Bandroom-Engineering-Review-2026-12-18.pdf)
+[Bunla Audio preview](Validation-Bunla-Audio.md) · [Web scores and offline upgrades](Validation-Web-Canons.md) · [Studio 3.2 test report](Validation-Studio-3.2.md) · [Motion cases](Interaction-Motion.md) · [Dated integration report](Verification-2026-12-18.md) · [Engineering supplement](pdf/Bandroom-Engineering-Review-2026-12-18.pdf)
 
 ## First piece and practice copies
 
