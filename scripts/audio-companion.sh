@@ -52,7 +52,11 @@ icon = meta.get("CFBundleIconFile")
 if icon and not any(p.name == icon or p.name == f"{icon}.icns" for p in icons):
     sys.exit("The declared app icon is missing")
 meta.update(BunlaAudioOnly=True, CFBundleIdentifier="studio.rebuilt.bandroom3.audio",
-            CFBundleName="Bunla Audio", CFBundleDisplayName="Bunla Audio")
+            CFBundleName="Bunla Audio", CFBundleDisplayName="Bunla Audio",
+            CFBundleIconFile="BunlaAudio.icns")
+# Leaving the Studio asset name here lets Finder select the wrong icon.
+for key in ("CFBundleIconName", "CFBundleIcons", "CFBundleIcons~ipad"):
+    meta.pop(key, None)
 
 # Stage on the destination volume. Reserve the final name exclusively only after
 # all copies and checks succeed, including when another build wins the race.
@@ -62,8 +66,12 @@ with tempfile.TemporaryDirectory(prefix=".bunla-audio-", dir=target.parent) as t
     (staged / "MacOS").mkdir(parents=True)
     (staged / "Resources").mkdir()
     shutil.copy(binary, staged / "MacOS/Bunla")
-    for path in icons:
-        shutil.copy(path, staged / "Resources" / path.name)
+    iconset = Path(tmp) / "BunlaAudio.iconset"
+    iconset.mkdir()
+    subprocess.run(["xcrun", "swift", "-module-cache-path", Path(tmp) / "module-cache",
+                    repo / "scripts/audio-icon.swift", iconset], check=True)
+    subprocess.run(["iconutil", "-c", "icns", "-o",
+                    staged / "Resources/BunlaAudio.icns", iconset], check=True)
     (staged / "Info.plist").write_bytes(plistlib.dumps(meta, fmt=plistlib.FMT_BINARY))
     subprocess.run(["bash", repo / "Tests/native-mac.sh", tmp], check=True)
     target.mkdir()

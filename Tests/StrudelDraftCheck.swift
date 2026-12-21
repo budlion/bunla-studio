@@ -8,6 +8,23 @@ import Foundation
       guard condition else { throw OpusError("Draft test failed: " + label) }
       print("PASS", label)
     }
+    #if os(macOS)
+      let mount = StrudelWindow3.Mount(frame: CGRect(x: 0, y: 0, width: 900, height: 560))
+      try check([CGPoint(x: 36, y: 534), CGPoint(x: 450, y: 260), CGPoint(x: 874, y: 534)]
+        .allSatisfy { mount.hitTest($0) == nil }, "Window sizing never intercepts Arrange, editor or inspector clicks")
+    #endif
+    func toolbar(_ preview: StrudelToolbar3.Preview, busy: Bool = false, playing: Bool = false,
+      blocked: Bool = false) -> StrudelToolbar3 {
+      StrudelToolbar3(preview: preview, busy: busy, playing: playing, blocked: blocked)
+    }
+    try check(toolbar(.missing).listen == .renderAndPlay && !toolbar(.missing).canApply,
+      "Listen renders a fresh draft without permitting unreviewed edits")
+    try check(toolbar(.changed).listen == .play && toolbar(.changed).canApply &&
+      toolbar(.unchanged).listen == .play && !toolbar(.unchanged).canApply,
+      "A valid preview can play again, and only changes can be written")
+    try check(toolbar(.changed, busy: true).listen == .unavailable && !toolbar(.changed, busy: true).canApply &&
+      toolbar(.changed, blocked: true).listen == .unavailable && toolbar(.changed, playing: true).listen == .stop,
+      "Rendering disables duplicate actions, blocked clips stay silent and playback can stop")
     let fresh = Opus()
     let drafts = StrudelDrafts3(directory: root)
     drafts.text = "// lesson"

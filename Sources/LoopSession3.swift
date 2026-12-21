@@ -1,5 +1,6 @@
 #if os(macOS)
 import AVFoundation
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -39,6 +40,13 @@ extension Desk3 {
 /// bounded mixer, never the document, history, preferences or UI.
 @MainActor final class LoopSession3: ObservableObject {
   enum Phase { case idle, starting, running, stopping }
+  enum Pane { case canvas, playback }
+  @Published var pane = Pane.canvas
+  @Published private(set) var sharedBus: UUID?
+  @Published private(set) var busInstalled = false
+  let playback = PlaybackDesk3()
+  private var forwarding: AnyCancellable?
+  private let publisher = VirtualBus3()
   @Published private(set) var phase = Phase.idle
   @Published private(set) var ownsWorkspace = false
   @Published private(set) var inputs = [AudioPort3]()
@@ -48,6 +56,47 @@ extension Desk3 {
   @Published private(set) var levels = [Float]()
   @Published private(set) var elapsed = 0.0
   @Published private(set) var takes = [LoopTake3]()
+  @Published private(set) var savedTakes = [UUID: URL]()
+  @Published private(set) var checkingExports = false
+  var allTakesSaved: Bool { !takes.isEmpty && takes.allSatisfy { savedTakes[$0.id] != nil } }
+
+  /// Compare the actual audio in bounded reads. Size and date alone can
+  /// match a different recording, especially on a removable volume.
+  nonisolated private static func matches(_ url: URL, _ wav: Data) -> Bool {
+    do {
+      guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { return false }
+      let input = try FileHandle(forReadingFrom: url)
+      defer { try? input.close() }
+      var offset = wav.startIndex
+      while offset < wav.endIndex {
+        guard let chunk = try input.read(upToCount: min(262144, wav.endIndex - offset)),
+          !chunk.isEmpty, chunk == wav[offset..<(offset + chunk.count)] else { return false }
+        offset += chunk.count
+      }
+      return try input.read(upToCount: 1)?.isEmpty ?? true
+    } catch { return false }
+  }
+
+  func finishSavedTakes() {
+    guard allTakesSaved, !checkingExports else { return }
+    checkingExports = true
+    let pending = takes, files = savedTakes
+    Task {
+      let verified = await Task.detached(priority: .userInitiated) {
+        files.filter { id, url in
+          guard let take = pending.first(where: { $0.id == id }) else { return false }
+          return Self.matches(url, take.wav)
+        }
+      }.value
+      checkingExports = false
+      guard pending.map(\.id) == takes.map(\.id), files == savedTakes else { return }
+      if verified.count == files.count { discard() }
+      else {
+        savedTakes = verified
+        message = tr("录音文件已移动或更改，请重新导出。", "An exported file moved or changed. Export it again.")
+      }
+    }
+  }
   @Published var message = ""
   @Published var selected: UUID?
   @Published var presetNames = [String]()
@@ -57,14 +106,25 @@ extension Desk3 {
   private var streams = [AppAudioCapture3]()
   private var starting, polling: Task<Void, Never>?
   private var closing = false
+  private var windowHidden = false
   private var selection: PhraseSelection3?
   private var scan = UUID()
   var graph: LoopGraph3 { edits.patch.graph }
   var locked: Bool { phase != .idle }
   var live: Bool { phase == .running }
-  var protectsTake: Bool { locked || !takes.isEmpty }
-  var readyToEdit: Bool { ownsWorkspace && !closing && !protectsTake }
+  var busy: Bool { locked || playback.active }
+  var protectsTake: Bool { busy || !takes.isEmpty }
+  var readyToEdit: Bool { ownsWorkspace && !closing && !locked && takes.isEmpty }
   var canMix: Bool { ownsWorkspace && !closing && (live || readyToEdit) }
+  var focusedTarget: EditTarget3 {
+    let expectedPane = pane
+    let current = expectedPane == .playback ? playback.target : target
+    return EditTarget3(undoTitle: current.undoTitle, redoTitle: current.redoTitle, canUndo: current.canUndo,
+      canRedo: current.canRedo, step: { [weak self] redo in
+        guard let self, ownsWorkspace, pane == expectedPane else { return }
+        current.step(redo)
+      })
+  }
   var target: EditTarget3 {
     EditTarget3(undoTitle: tr("撤销路由调整", "Undo routing edit"),
       redoTitle: tr("重做路由调整", "Redo routing edit"),
@@ -72,10 +132,54 @@ extension Desk3 {
       canRedo: canMix && edits.canStep(true, live: live),
       step: { [weak self] in self?.history($0) })
   }
-  init() {}
+  init() {
+    forwarding = playback.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+  }
+
+  func redirect(_ rack: PlaybackRack3) {
+    guard ownsWorkspace, !closing, rack === playback.selected, !rack.outputLocked else { return }
+    do {
+      try PlaybackDesk3.check(id: rack.bundleID, output: rack.profile.outputUID, outputs: outputs,
+        capturing: locked ? edits.patch : nil)
+      try claimAudio()
+      playback.onIdle = { [weak self] in self?.releaseAudio() }
+      playback.start(rack)
+    } catch { playback.notice = error.localizedDescription }
+  }
+
+  private func claimAudio() throws {
+    if lease == nil { lease = try CaptureLease3(english: StudioLanguage.shared.english) }
+  }
+
+  private func releaseAudio() {
+    guard !busy else { return }
+    lease = nil
+    if closing || windowHidden { close() }
+  }
+
+  func stopAll() {
+    playback.stopAll()
+    stop()
+  }
   #if BANDROOM_TESTING
     private var overrideURL: URL?
-    init(testPresetURL: URL, phase: Phase = .idle, takes: [LoopTake3] = [], selection: PhraseSelection3? = nil) {
+    func previewPendingTake() {
+      takes = [LoopTake3(name: "Practice", wav: Data([1, 2, 3]), duration: 1)]
+    }
+    func previewMeters(_ peaks: [Float]) {
+      guard overrideURL != nil, mixer == nil else { return }
+      levels = peaks
+      phase = peaks.isEmpty ? .idle : .running
+    }
+    func previewDevices(_ ports: [AudioPort3], virtual: Bool = true, inputs devices: [AudioPort3] = [],
+      apps names: [(String, String)] = []) {
+      inputs = devices
+      apps = names
+      outputs = ports
+      busInstalled = virtual
+    }
+    convenience init(testPresetURL: URL, phase: Phase = .idle, takes: [LoopTake3] = [], selection: PhraseSelection3? = nil) {
+      self.init()
       self.phase = phase
       self.takes = takes
       self.selection = selection
@@ -134,8 +238,8 @@ extension Desk3 {
     } catch { message = error.localizedDescription }
   }
   func open() {
-    guard !locked else { return }
     closing = false
+    guard !locked else { return }
     do {
       if workspace == nil { workspace = try CaptureLease3(workspace: true, english: StudioLanguage.shared.english) }
       ownsWorkspace = true
@@ -149,9 +253,9 @@ extension Desk3 {
     let token = UUID()
     scan = token
     Task {
-      let ports = await Task.detached { (AudioPort3.list(), AudioPort3.list(outputs: true)) }.value
+      let ports = await Task.detached { (AudioPort3.inputs(), AudioPort3.outputs(), VirtualBus3.installed) }.value
       guard scan == token && readyToEdit else { return }
-      (inputs, outputs) = ports
+      (inputs, outputs, busInstalled) = ports
     }
   }
   func listApps() {
@@ -161,8 +265,8 @@ extension Desk3 {
   }
   func label(_ source: LoopSource3) -> String {
     switch source {
-    case .input(let c):
-      let labels = inputs.first(where: { $0.id == graph.device })?.labels ?? []
+    case .input(let c), .interface(_, let c):
+      let labels = inputs.first(where: { $0.id == source.inputDevice(in: graph) })?.labels ?? []
       return "IN \(c+1)" + (labels.indices.contains(c) && !labels[c].isEmpty ? " · " + labels[c] : "")
     case .system(let c): return tr("系统声音", "System audio") + (c == 0 ? " · L" : " · R")
     case .application(let id, let c):
@@ -171,11 +275,31 @@ extension Desk3 {
   }
   func sourceTitle(_ source: LoopSource3) -> String {
     switch source {
-    case .input: return label(source)
+    case .input, .interface:
+      guard graph.inputDevices.count > 1,
+        let device = inputs.first(where: { $0.id == source.inputDevice(in: graph) }) else { return label(source) }
+      return device.name + " · " + label(source)
     case .system: return tr("系统声音", "System audio")
     case .application(let id, _): return apps.first(where: { $0.id == id })?.name ?? id
     }
   }
+  var monitorOutputs: [AudioPort3] {
+    let inputs = graph.inputDevices
+    return outputs.filter { $0.channels >= 2 && !$0.id.isEmpty && !inputs.contains($0.id) }
+  }
+
+  /// The device belongs to the patch. Switching it and enabling a bus undo together.
+  func setMonitor(_ bus: UUID, output: String?) {
+    guard readyToEdit else { return }
+    if let output, !monitorOutputs.contains(where: { $0.id == output }) { return }
+    edit { patch in
+      guard let i = patch.graph.buses.firstIndex(where: { $0.id == bus }) else { return }
+      patch.graph.buses[i].monitor = output != nil
+      if let output { patch.graph.output = output }
+      else if !patch.monitored { patch.graph.output = "" }
+    }
+  }
+
   func editSource(_ source: LoopSource3, _ change: (inout LoopSourceMix3) -> Void) {
     guard canMix, graph.cables.contains(where: { $0.source.mixKey == source.mixKey }) else { return }
     edit { patch in
@@ -203,6 +327,58 @@ extension Desk3 {
     guard canMix else { return }
     do { try edits.step(forward, live: live); changed() } catch { message = error.localizedDescription }
   }
+  /// A card changes only the sends for one interface. Preserve other UIDs, app
+  /// cables and the identity, gain and mute of each retained send.
+  typealias InputMap = [UUID: [Int: Double]]
+  func inputMap(_ device: String) -> InputMap {
+    var map = InputMap()
+    for wire in graph.cables where wire.source.inputDevice(in: graph) == device {
+      if let channel = wire.source.inputIndex { map[wire.bus, default: [:]][channel] = wire.pan }
+    }
+    return map
+  }
+  func configureInputs(_ device: String, _ sends: InputMap) throws {
+    guard readyToEdit, !device.isEmpty, let port = inputs.first(where: { $0.id == device }),
+      sends.allSatisfy({ bus, routes in
+        graph.buses.contains { $0.id == bus } && routes.allSatisfy {
+          (0..<min(port.channels, 96)).contains($0.key) && (-1...1).contains($0.value)
+        }
+      }) else { throw OpusError(tr("声卡或通道不可用。", "Interface or channel unavailable.")) }
+    let old = inputMap(device)
+    let next = sends.filter { !$0.value.isEmpty }
+    guard old != next else { return }
+    if !next.isEmpty && edits.patch.monitored && graph.output == device {
+      throw OpusError(tr("请先更换监听输出以避免回授。", "Choose a different monitor output first to prevent feedback."))
+    }
+    var patch = edits.patch
+    if !patch.sources.contains(where: { $0.inputIndex != nil }) { patch.graph.device = device }
+    let topology = patch.graph
+    patch.graph.cables.removeAll { wire in
+      guard wire.source.inputDevice(in: topology) == device, let channel = wire.source.inputIndex else { return false }
+      return next[wire.bus]?[channel] == nil
+    }
+    for bus in graph.buses {
+      guard let entries = next[bus.id] else { continue }
+      for (channel, pan) in entries.sorted(by: { $0.key < $1.key }) {
+        let source = topology.inputSource(device: device, channel: channel)
+        patch.connect(source, to: bus.id)
+        if let i = patch.graph.cables.firstIndex(where: { $0.bus == bus.id && $0.source == source }) {
+          patch.graph.cables[i].pan = pan
+        }
+      }
+    }
+    for source in topology.connectedSources where source.inputDevice(in: topology) == device {
+      if !patch.graph.cables.contains(where: { $0.source == source }) { patch.remove(source) }
+    }
+    try edits.edit(patch, live: false)
+    changed()
+  }
+  func addInput(device: String, channel: Int, to bus: UUID) {
+    var map = inputMap(device)
+    guard map[bus]?[channel] == nil else { return }
+    map[bus, default: [:]][channel] = 0
+    do { try configureInputs(device, map) } catch { message = error.localizedDescription }
+  }
   func add(_ sources: [LoopSource3], to bus: UUID) {
     edit { patch in for source in sources { patch.connect(source, to: bus) } }
     selected = graph.cables.first(where: { $0.source == sources.first && $0.bus == bus })?.id
@@ -228,17 +404,25 @@ extension Desk3 {
     let count = edits.patch.recordings
     return count == 0 ? 900 : min(duration, Double(max(0, budget(desk) / count - 44)) / 192000)
   }
-  func start(_ desk: Desk3?) {
+  func start(_ desk: Desk3?, publication: LoopPublish3? = nil) {
     guard readyToEdit else { return }
     drag(false)
     do {
       let patch = edits.patch
-      if !patch.apps.isEmpty { listApps() }
-      try patch.ready(inputs: inputs, outputs: outputs, available: Set(apps.map(\.id)))
+      if !patch.apps.isEmpty || publication != nil { listApps() }
+      if let publication {
+        guard busInstalled, apps.contains(where: { $0.id == publication.excluding }) else {
+          throw OpusError(tr("请检查虚拟总线和接收应用，然后刷新。",
+            "Check the virtual device and receiving app, then refresh."))
+        }
+      }
+      try playback.checkCapture(patch)
+      try patch.ready(inputs: inputs, outputs: outputs, available: Set(apps.map(\.id)), publication: publication)
       guard (desk?.score.parts.count ?? 0) + patch.recordings <= Opus.trackLimit else {
         throw OpusError(tr("音轨数超限。", "Not enough tracks available."))
       }
-      lease = try CaptureLease3(english: StudioLanguage.shared.english)
+      try claimAudio()
+      sharedBus = publication?.bus
       desk?.stop()
       selection = desk.map(PhraseSelection3.init)
       let duration = seconds(desk)
@@ -257,7 +441,7 @@ extension Desk3 {
           }
           try Task.checkCancellation()
           let mix = try await Task.detached {
-            try LoopMixer3(graph: patch.graph, seconds: duration, bytes: capacity)
+            try LoopMixer3(graph: patch.graph, seconds: duration, bytes: capacity, publishedBus: publication?.bus)
           }.value
           try Task.checkCancellation()
           mixer = mix
@@ -284,6 +468,12 @@ extension Desk3 {
             try hardware.start(patch.graph, mixer: mix, failed: failure)
           }.value
           try Task.checkCancellation()
+          if publication != nil {
+            try await Task.detached { [publisher] in
+              try publisher.start(render: { l, r in mix.publish(left: l, right: r) }, failed: failure)
+            }.value
+            try Task.checkCancellation()
+          }
           mix.begin(at: mach_absolute_time())
           phase = .running
           polling = Task { [weak self] in
@@ -313,6 +503,10 @@ extension Desk3 {
       await starting?.value
       starting = nil
       polling = nil
+      if sharedBus != nil {
+        await Task.detached { [publisher] in publisher.stop() }.value
+        sharedBus = nil
+      }
       for stream in streams { await stream.stop() }
       streams = []
       await Task.detached { [hardware] in hardware.stop() }.value
@@ -326,22 +520,45 @@ extension Desk3 {
       if !reason.isEmpty { message = reason }
       levels = []
       mixer = nil
-      lease = nil
       phase = .idle
-      if closing { close() }
+      releaseAudio()
     }
+  }
+  /// The menu bar keeps the session alive. Do not interrupt redirected players
+  /// or drop takes. Stop capture so it never continues unseen.
+  func closeWindow() {
+    windowHidden = true
+    if busy {
+      if playback.active { playback.onIdle = { [weak self] in self?.releaseAudio() } }
+      stop()
+      return
+    }
+    close()
+  }
+  func showWindow() {
+    windowHidden = false
+    closing = false
+    if !ownsWorkspace { open() }
   }
   func close() {
     closing = true
     scan = UUID()
     drag(false)
-    if locked { stop(); return }
+    if busy {
+      // Keep the lease until the last HAL callback has been drained, including
+      // closure of a host while a permission dialog is still pending.
+      if playback.active { playback.onIdle = { [self] in releaseAudio() } }
+      stopAll()
+      return
+    }
+    playback.onIdle = nil
+    playback.clear()
     workspace = nil
     ownsWorkspace = false
   }
-  func discard() { takes = []; selection = nil; message = "" }
+  func discard() { savedTakes.removeAll(); takes = []; selection = nil; message = "" }
   func insert(_ desk: Desk3) -> Bool {
-    guard let selection else { return false }
+    guard !playback.active, let selection else { return false }
     do { try desk.insertRoutes(takes, selection: selection); discard(); return true }
     catch { message = error.localizedDescription; return false }
   }
@@ -356,6 +573,12 @@ extension Desk3 {
   }
   func export(_ take: LoopTake3, to url: URL) throws {
     try take.wav.write(to: url, options: .atomic)
+    if takes.contains(where: { $0.id == take.id }) {
+      let destination = url.standardizedFileURL
+      // Reusing a file for another take replaced that export.
+      savedTakes = savedTakes.filter { $0.value != destination }
+      savedTakes[take.id] = destination
+    }
     message = url.lastPathComponent
   }
 }

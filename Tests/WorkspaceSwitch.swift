@@ -53,6 +53,14 @@ import QuartzCore
     window.makeMain()
     Task { @MainActor in
       await settle(950)
+      // Launch Services can deliver onAppear before the test window becomes key.
+      for _ in 0..<8 where !window.isKeyWindow {
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        window.makeKey()
+        await settle(150)
+      }
+      require(window.isKeyWindow, "Workspace test window has keyboard focus")
       #if PANEL_MOTION_CHECK
         await PanelMotionCheck.run(studio, window: window)
       #endif
@@ -196,6 +204,35 @@ import QuartzCore
       require(code.string == originalText && desk.revision == revision, "Undo edits only the focused Strudel text")
       await historyKey(true)
       require(code.string == text && desk.revision == revision, "Redo edits only the focused Strudel text")
+      window.setContentSize(CGSize(width: 1300, height: 700))
+      await settle(520)
+      guard let editorScroll = code.enclosingScrollView else { print("Missing code viewport"); exit(19) }
+      let width = editorScroll.frame.width
+      for button in ["strudel.browser", "strudel.inspector"] {
+        await click(button, in: window)
+        require(editorScroll.frame.width > width + 100, "Click hides " + button)
+        await click(button, in: window)
+        require(abs(editorScroll.frame.width - width) < 2, "Click restores " + button)
+      }
+      // A manually narrowed window uses modal drawers for both sidebars.
+      window.setContentSize(CGSize(width: 850, height: 560))
+      await settle(520)
+      for button in ["strudel.browser", "strudel.inspector"] {
+        await click(button, in: window)
+        require(frame(window, "strudel.drawer.done") != nil && frame(window, "strudel.back") == nil,
+          "Click opens the modal drawer for " + button)
+        await click("strudel.drawer.done", in: window)
+        require(frame(window, "strudel.drawer.done") == nil && frame(window, "strudel.back") != nil,
+          "Done dismisses the drawer for " + button)
+      }
+      window.setContentSize(CGSize(width: 1300, height: 700))
+      await settle(520)
+      await click("strudel.back", in: window)
+      require(desk.sheet == nil && desk.tab == 2, "Arrange button returns to the mixer")
+      await click("studio.strudel", in: window)
+      require(desk.sheet == .strudel && editor(view)?.string == text &&
+        desk.focus == focus && desk.score == score && desk.revision == revision,
+        "Strudel button reopens the edited draft without changing the arrangement")
       let probe = FrameProbe3()
       probe.start(view)
       for round in 1...20 {
@@ -272,6 +309,38 @@ import QuartzCore
       exit(0)
     }
   }
+
+  /// Fetch the real SwiftUI control geometry, then dispatch to this app's event
+  /// queue so a view intercepting clicks fails the check.
+  private static func frame(_ node: Any, _ name: String, depth: Int = 0) -> NSRect? {
+    guard depth < 35, let ax = node as? NSObject else { return nil }
+    func attribute(_ key: String) -> Any? {
+      ax.responds(to: NSSelectorFromString(key)) ? ax.value(forKey: key) : nil
+    }
+    if attribute("accessibilityIdentifier") as? String == name {
+      return (attribute("accessibilityFrame") as? NSValue)?.rectValue
+    }
+    for child in attribute("accessibilityChildren") as? [Any] ?? [] {
+      if let rect = frame(child, name, depth: depth+1) { return rect }
+    }
+    return nil
+  }
+
+  private static func click(_ name: String, in window: NSWindow) async {
+    guard let bounds = frame(window, name), !bounds.isEmpty else {
+      print("Missing button", name)
+      exit(18)
+    }
+    let point = window.convertPoint(fromScreen: NSPoint(x: bounds.midX, y: bounds.midY))
+    for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      let event = NSEvent.mouseEvent(with: kind, location: point, modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        context: nil, eventNumber: 1, clickCount: 1, pressure: kind == .leftMouseDown ? 1 : 0)!
+      NSApp.postEvent(event, atStart: false)
+    }
+    await settle(570)
+  }
+
 
   private static func refresh(_ menu: NSMenu) {
     menu.delegate?.menuNeedsUpdate?(menu)

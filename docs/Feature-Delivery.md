@@ -1,6 +1,6 @@
 # What is in Bunla Studio 3.2
 
-21 December 2026 · Development build · [Verification](Verification.md) · [Recording and routing decisions](Audio-Routing-Review.md) · [Listening room](Canon-Sessions.md)
+22 December 2026 · Development build · [Verification](Verification.md) · [Recording and routing decisions](Audio-Routing-Review.md) · [Listening room](Canon-Sessions.md)
 
 The questions below describe what a musician can do today. **Preview** means a working path with platform or device checks still open. **Limited** gives the boundary of the implementation. **Open** identifies a capability that is absent. A passed offline test does not certify a physical audio path.
 
@@ -24,15 +24,16 @@ The questions below describe what a musician can do today. **Preview** means a w
 | Goal | Where to try it | Delivery and next check |
 | --- | --- | --- |
 | Shotgun mic, electric guitar and hardware effects | Record → Audio → Mic, Guitar or Multi-in | Preview. Choose the actual interface channel. A stereo pair keeps left and right. Recording both clean and wet takes needs two distinct signals. Test gain, clipping, unplug, phantom power arrangements and latency with the intended equipment. |
-| Use interface returns as sources | Mac → Record → Audio → Loopback | Preview. Patch the channels reported by the driver. Verify the names and return channels on an actual MOTU M4. |
-| Capture a Mac app | Loopback → Add app or System audio | Preview. ScreenCaptureKit requires authorization. Individual app scope and system scope are exclusive. Only audio is retained. Check permission denial, app exit and route changes live. |
-| Wire a mix visually | Blueprint, source ports, stereo buses and saved patches | Preview. Up to 8 buses, 128 cables and 32 saved patches. Mono inputs, channel pan, mute, output gain, monitor and record destinations. Feedback checks do not cover external connections. |
-| Turn down a whole app | Quick mix → Sources, or Bunla Audio in the menu bar | Preview. Stereo changes affect all its connected buses. Individual cable balances survive. Existing and unrelated inputs stay independent. Verify with two live applications before relying on it. |
-| Use a separate mixer | Bunla Audio or the embedded panel | Both hosts share the engine and an exclusive routing lease for the logged-in user. They also share capture ownership. A second owner must wait. Standalone takes export to WAV. The companion is an optional unsigned build. |
+| Use interface returns as sources | Mac → Record → Audio → Audio routing | Preview. Patch the channels reported by the driver. Verify the names and return channels on an actual MOTU M4. |
+| Capture a Mac app | Routing → Add source | Preview. ScreenCaptureKit requires authorization. Individual app scope and system scope are exclusive. Only audio is retained. Check permission denial, app exit and route changes live. |
+| Wire a mix visually | Routing, source ports, stereo buses and saved patches | Preview. Up to 8 buses, 128 cables and 32 saved patches. Mono inputs, channel pan, mute, output gain, monitor and record destinations. Feedback checks do not cover external connections. |
+| Turn down a captured app | Routing → Sources, or Bunla Audio in the menu bar | Preview. Stereo changes affect all its connected buses. Individual cable balances survive. Existing and unrelated inputs stay independent. Verify with two live applications before relying on it. |
+| Use a separate mixer | Bunla Audio or the embedded panel | Both hosts share the engine and an exclusive routing lease for the logged-in user. They also share capture ownership. A second owner must wait. The standalone window has keyboard shortcuts, a shared monitor selector, per-app route status and a WAV export checklist. The companion is a separate, locally signed developer build without notarization. |
 | Record buses and monitor | Check Record per bus, choose an output and start | Preview. 48 kHz stereo, 96 MiB shared budget or less if project room is tighter. One hardware input device and one monitor output. Optional software monitoring adds an 80 ms alignment buffer. Use direct monitoring for playing. |
 | Edit detected notes | Select a waveform, then Transcribe | Local single-line detection. Review estimated pitch, timing and velocity. Only pitch can be corrected before insertion. The arrows select notes past 30 seconds. Compare from the same point, adjust semitones and reset individual corrections. Commit a new part without changing the WAV. |
 | Recognize chords or separate a mixed recording | No command | Open. No polyphonic transcription, voice separation or general AI score extraction. Distortion, echoes, ornaments and overlapping instruments can produce incorrect notes. |
-| Redirect system playback or expose a virtual microphone | No command | Open. The mixer controls captured copies. No system-wide output override, virtual device, independent multi-device clock synchronization or driver installation. |
+| Redirect a playing app | App mixer → Route | Mac developer preview. Exact app identity and stereo output on macOS 14.2+. EQ, compression, volume, mute and restore. Physical isolation and recovery on real devices pending. |
+| Share one mix | Virtual bus → Start and share | Mac developer preview. Requires a separate optional 48 kHz stereo audio device. Live call and installation checks pending. See [Bunla Audio](Bunla-Audio.md). |
 | Use a phone or tablet | Record → Audio and Transcribe | Limited to the current system route and supported inputs. No app capture from other apps, standalone mixer or Mac menu bar on iOS or iPadOS. |
 
 ## Reversibility and extensions
@@ -40,7 +41,7 @@ The questions below describe what a musician can do today. **Preview** means a w
 | Goal | Scope |
 | --- | --- |
 | Undo or redo | Arrangement, Stage, exercise, text, draft, effect graph, routing and tracked settings use the active history. A continuous drag is one change. Accepted audio, transcriptions and proposals install on the project as a single change. Arrangement, lesson and Stage actions check the revision. Other histories do not all have this guard. |
-| Protect a take | Both Mac hosts guard normal Quit during routing and while Loopback takes are pending. Insert them in Studio or export, verify and clear them. Force Quit can lose pending audio. Undo does not replay hardware, permissions, transport, physical routing, external exports or earlier disk writes. An uncommitted pitch can be reset. A file export is not reversible. |
+| Protect a take | Both Mac hosts guard normal Quit during routing and while routed takes are pending. Insert them in Studio or export each file, verify it and choose Done in Bunla Audio or Clear in Studio. Force Quit can lose pending audio. Undo does not replay hardware, permissions, transport, physical routing, external exports or earlier disk writes. An uncommitted pitch can be reset. A file export is not reversible. |
 | Write Strudel | Full workspace, syntax highlighting, completion, inspection, preview, original-source export and linked updates for the [finite subset](Strudel.md). Arbitrary JavaScript, remote packages and full upstream compatibility are outside this interpreter. |
 | Ask for a variation | Advanced → AI Arrange provides bounded directions, candidate previews and explicit acceptance. Optional system-model availability depends on the device. No guarantee of unrestricted text-to-song generation. |
 | Automate | The [capability map](Agent-Capabilities.md) names CLI, JavaScript, Skill and live coverage for each task. The Skill has no independent permission to start capture, bypass prompts or accept a proposed edit. GUI-only interactions remain. |

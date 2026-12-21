@@ -23,6 +23,7 @@ cat > "$contents/Info.plist" <<'PLIST'
   <key>CFBundleName</key><string>Bunla Studio</string>
   <key>CFBundleDisplayName</key><string>Bunla Studio</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleIconName</key><string>AppIcon</string>
   <key>CFBundleVersion</key><string>123</string>
   <key>LSRequiresNativeExecution</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>Test mic</string>
@@ -37,11 +38,13 @@ bash "$helper" "$src" "$dst"
 out="$dst/Contents"
 cmp "$contents/MacOS/Bunla" "$out/MacOS/Bunla"
 [[ -x "$out/MacOS/Bunla" && ! -e "$out/_CodeSignature" ]]
-for name in AppIcon.icns Assets.car; do
-  cmp "$contents/Resources/$name" "$out/Resources/$name"
-done
-[[ $(find "$out/Resources" -type f | wc -l) -eq 2 ]]
+[[ $(find "$out/Resources" -type f | wc -l) -eq 1 ]]
 plist="$out/Info.plist"
+[[ $(plutil -extract CFBundleIconFile raw "$plist") == "BunlaAudio.icns" ]]
+if plutil -extract CFBundleIconName raw "$plist" >/dev/null 2>&1; then exit 1; fi
+iconutil -c iconset "$out/Resources/BunlaAudio.icns" -o Audio.iconset
+[[ -s Audio.iconset/icon_16x16.png && -s Audio.iconset/icon_512x512@2x.png ]]
+[[ ! -e "$out/Resources/Assets.car" && ! -e "$out/Resources/AppIcon.icns" ]]
 [[ $(plutil -extract BunlaAudioOnly raw -expect bool "$plist") == true ]]
 [[ $(plutil -extract CFBundleIdentifier raw "$plist") == studio.rebuilt.bandroom3.audio ]]
 [[ $(plutil -extract CFBundleExecutable raw "$plist") == Bunla ]]

@@ -34,6 +34,26 @@ struct LoopRoutingCheck3 {
     try check(ready(bad), "Record-only patches do not require a monitor device")
     bad.graph.buses[0].record = false
     try check(!ready(bad), "At least one destination must be active")
+    let send = LoopPublish3(bus: id, excluding: "test.call")
+    try send.validate(patch, inputs: [input])
+    try check((try? send.validate(bad, inputs: [input])) != nil
+      && (try? bad.ready(inputs: [input], outputs: [], available: [], publication: send)) != nil,
+      "Virtual send is an independent explicit destination")
+    var returns = input
+    returns.labels = ["Mic", "Loopback Mix 2"]
+    try check((try? send.validate(patch, inputs: [returns])) == nil,
+      "Hardware mix returns cannot be published")
+    bad.connect(.application("test.call", 0), to: id)
+    try check((try? send.validate(bad, inputs: [input])) == nil,
+      "The receiving application cannot be in its own mix")
+    bad = patch
+    bad.connect(.system(0), to: id)
+    try check((try? send.validate(bad, inputs: [input])) == nil,
+      "Shared audio rejects whole-system returns")
+    bad = patch
+    bad.graph.device = VirtualBus3.uid
+    try check((try? send.validate(bad, inputs: [input])) == nil,
+      "The published input cannot be a source")
     bad = patch
     bad.graph.device = "missing"
     try check(!ready(bad), "A missing input cannot fall back to a default device")
@@ -84,6 +104,23 @@ struct LoopRoutingCheck3 {
       && invalid { $0.sources.append(.application("studio.rebuilt.bandroom3.audio", 1)) },
       "Reject dangling connections, invalid gain, pan, channels and self capture")
 
+    // A serialized patch may have been edited outside macOS. Loading into
+    // history and requesting I/O must each check Mac endpoint policy.
+    var foreign = patch
+    let selfID = "studio.rebuilt.bandroom3.audio"
+    foreign.connect(.application(selfID, 0), to: id)
+    let decoded = try JSONDecoder().decode(LoopPatch3.self, from: JSONEncoder().encode(foreign))
+    var rejected = LoopEdits3()
+    try rejected.edit(patch, live: false)
+    try rejected.step(false, live: false)
+    let before = rejected.patch
+    try check((try? rejected.edit(decoded, live: false)) == nil
+      && rejected.patch == before && rejected.canRedo && !rejected.canUndo
+      && !ready(decoded, available: [app, selfID]),
+      "A decoded self-capture patch cannot bypass endpoint checks or consume redo")
+    try rejected.step(true, live: false)
+    try check(rejected.patch == patch, "A failed patch import retains the previous edit")
+
     var changes = LoopEdits3()
     let empty = changes.patch
     try changes.edit(patch, live: false)
@@ -121,9 +158,41 @@ struct LoopRoutingCheck3 {
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: folder) }
+    try multiDeviceEdits(folder: folder, check)
     try sourceMix(patch, folder: folder, check)
     try presets(patch, folder: folder, check)
     try insert(folder: folder, check)
+  }
+
+  @MainActor private static func multiDeviceEdits(folder: URL, _ check: (Bool, String) throws -> Void) throws {
+    let session = LoopSession3(testPresetURL: folder.appending(path: "Cards.json"))
+    let main = session.graph.buses[0].id
+    let m4 = AudioPort3(id: "test.m4", name: "M4", channels: 4)
+    let usb = AudioPort3(id: "test.usb", name: "USB", channels: 4)
+    session.previewDevices([m4, usb], inputs: [m4, usb])
+    let solo: LoopSession3.InputMap = [main: [0: 0]]
+    let pair: LoopSession3.InputMap = [main: [0: -1, 1: 1]]
+    let trimmed: LoopSession3.InputMap = [main: [0: 0.25]]
+    try session.configureInputs(m4.id, solo)
+    try session.configureInputs(usb.id, pair)
+    try check(session.inputMap(m4.id) == solo && session.inputMap(usb.id) == pair,
+      "Both cards keep IN 1 and the second card keeps its stereo pair")
+    try check(session.monitorOutputs.isEmpty, "Exclude every input interface from monitor choices")
+    let paired = session.edits.patch
+    try session.configureInputs(usb.id, trimmed)
+    try check(session.inputMap(usb.id) == trimmed && session.inputMap(m4.id) == solo,
+      "Changing one card drops its stereo partner without modifying the other card")
+    let reconfigured = session.edits.patch
+    let invalid: [LoopSession3.InputMap] = [[main: [0: 0.75, 1: .nan]], [main: [0: 0.75, 99: 1]],
+      [main: [0: 0.75], UUID(): [1: 1]]]
+    for bad in invalid {
+      try check((try? session.configureInputs(usb.id, bad)) == nil && session.edits.patch == reconfigured,
+        "A bad channel, pan or unknown bus cannot partially change a card")
+    }
+    session.history(false)
+    try check(session.edits.patch == paired, "Undo skips rejected edits and restores the stereo pair")
+    session.history(true)
+    try check(session.edits.patch == reconfigured, "Redo restores the USB configuration only")
   }
 
   @MainActor private static func sourceMix(
@@ -249,11 +318,80 @@ struct LoopRoutingCheck3 {
         let wav = folder.appending(path: take.name + ".wav")
         try session.export(take, to: wav)
         try check((try? Data(contentsOf: wav)) == take.wav && gate.requestQuit() == .terminateCancel
-          && session.takes.count == takes.count, "Export keeps pending takes protected until explicit Clear")
+          && session.takes.count == takes.count, "Export keeps pending takes protected until explicitly finished")
       }
       session.discard()
       try check(gate.requestQuit() == .terminateNow && session.takes.isEmpty, "Clear releases Quit protection")
     }
+    let hiddenPlayer = LoopSession3(testPresetURL: file)
+    hiddenPlayer.playback.previewPlaying("test.lesson")
+    hiddenPlayer.closeWindow()
+    try check(hiddenPlayer.ownsWorkspace && hiddenPlayer.busy, "A closed window keeps the menu player active")
+    hiddenPlayer.showWindow()
+    hiddenPlayer.playback.previewPlaying(nil)
+    hiddenPlayer.playback.onIdle?()
+    try check(hiddenPlayer.ownsWorkspace, "Reopening before the player drains retains the workspace")
+    hiddenPlayer.playback.previewPlaying("test.lesson")
+    hiddenPlayer.closeWindow()
+    hiddenPlayer.playback.previewPlaying(nil)
+    hiddenPlayer.playback.onIdle?()
+    try check(!hiddenPlayer.ownsWorkspace, "Restoring the final hidden player releases the workspace")
+    let hidden = LoopSession3(testPresetURL: file, takes: takes)
+    let background = AudioTermination3()
+    background.attach(hidden, embedded: false)
+    hidden.pane = .playback
+    hidden.closeWindow()
+    try check(!hidden.ownsWorkspace && hidden.takes.map(\.id) == takes.map(\.id)
+      && hidden.takes.map(\.wav) == takes.map(\.wav) && background.requestQuit() == .terminateCancel,
+      "Window close from App mixer preserves WAVs and Quit protection")
+    let review = LoopSession3(testPresetURL: file, takes: takes)
+    let gate = AudioTermination3()
+    gate.attach(review, embedded: false)
+    func finish() -> Bool {
+      review.finishSavedTakes()
+      let deadline = Date().addingTimeInterval(5)
+      while review.checkingExports && Date() < deadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+      }
+      return review.takes.isEmpty
+    }
+    review.playback.previewPlaying("test.audio")
+    StudioLanguage.shared.english = true
+    try check(gate.requestQuit() == .terminateCancel && review.message.contains("App mixer"),
+      "During playback Quit points to the mixer even when takes are pending")
+    review.playback.previewPlaying(nil)
+    let first = folder.appending(path: "first.wav")
+    let second = folder.appending(path: "second.wav")
+    try check((try? review.export(takes[0], to: folder)) == nil && review.savedTakes.isEmpty
+      && !finish(), "Failed WAV writes do not count as exports")
+    try review.export(takes[0], to: first)
+    try check(!finish() && review.takes.count == 2, "Partial export retains all temporary takes")
+    try review.export(takes[1], to: first)
+    try check(!review.allTakesSaved && review.savedTakes[takes[0].id] == nil,
+      "Overwriting another take does not count the same WAV twice")
+    try review.export(takes[0], to: second)
+    try takes[0].wav.write(to: first, options: .atomic)
+    try check(!finish() && review.takes.count == 2 && review.savedTakes.count == 1,
+      "An externally replaced WAV of the same size still needs export")
+    try review.export(takes[1], to: first)
+    let date = try first.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate!
+    let output = try FileHandle(forWritingTo: first)
+    try output.write(contentsOf: takes[0].wav)
+    try output.close()
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: first.path(percentEncoded: false))
+    try check(!finish() && review.savedTakes[takes[1].id] == nil && gate.requestQuit() == .terminateCancel,
+      "Changing WAV bytes in place with the original timestamp keeps Quit protection")
+    try review.export(takes[1], to: first)
+    try FileManager.default.removeItem(at: second)
+    try check(!finish() && review.savedTakes[takes[0].id] == nil,
+      "A missing export cannot silently clear a take")
+    try review.export(takes[0], to: second)
+    StudioLanguage.shared.english = true
+    try check(review.allTakesSaved && gate.requestQuit() == .terminateCancel && review.message.contains("Done"),
+      "The companion explains how to finish after exporting every take")
+    try check(finish() && !review.allTakesSaved && review.savedTakes.isEmpty
+      && gate.requestQuit() == .terminateNow && (try? Data(contentsOf: first)) == takes[1].wav
+      && (try? Data(contentsOf: second)) == takes[0].wav, "Done releases Quit protection and keeps both WAVs")
     weak var released: LoopSession3?
     do {
       let sheet = LoopSession3(testPresetURL: file)

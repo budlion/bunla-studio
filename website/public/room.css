@@ -790,3 +790,22 @@ body:has(dialog[open]) { overflow:hidden }
   #open-score summary { min-width:36px }
   .session-files :is(a,button) { gap:3px }
 }
+
+/* Keep the standalone preview separate from the Studio release downloads. */
+.audio-desk { display:grid; grid-template-columns:minmax(0, .88fr) minmax(0, 1.12fr); gap:clamp(32px,5vw,80px); align-items:center; padding-block:clamp(44px,6vw,90px) 22px; scroll-margin-top:88px }
+.audio-story .kicker { color:var(--mint); margin:0 0 14px }
+.audio-story h2 { font-size:clamp(28px,3.25vw,45px); letter-spacing:-.04em; line-height:1.14; margin:0; text-wrap:balance }
+.audio-story h2 span:last-child { color:var(--title) }
+.audio-story p:not(.kicker) { color:var(--faint); font-size:clamp(15px,1.18vw,17px); line-height:1.72; margin:16px 0 0; max-width:45ch }
+.audio-preview-link { display:inline-flex; align-items:center; min-height:44px; gap:8px; margin-top:12px; font-weight:700; color:var(--accent) }
+.audio-preview-link:hover { text-decoration:underline; text-underline-offset:4px }
+.audio-preview-link .icon { width:15px; height:15px }
+.audio-desk video { display:block; width:100%; height:auto; border-radius:14px; outline:1px solid var(--line); box-shadow:0 20px 50px #100d2d66 }
+.audio-desk figcaption,.audio-story small { display:block; color:var(--faint); font-size:13px; line-height:1.6 }
+.audio-desk figcaption { position:relative; text-align:center; margin-top:16px }
+@media(max-width:840px) {
+  .audio-desk { grid-template-columns:minmax(0,1fr); gap:26px }
+  .audio-story p:not(.kicker) { max-width:60ch }
+  .audio-desk figcaption { font-size:12px; margin-top:11px }
+  .audio-desk video { border-radius:9px }
+}

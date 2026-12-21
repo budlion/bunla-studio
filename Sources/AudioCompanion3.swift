@@ -1,22 +1,47 @@
 #if os(macOS)
 import SwiftUI
+import ServiceManagement
+
+/// Every active row has its own history, even when another app is selected in the window.
+private struct PlaybackHistoryButtons3: View {
+  @ObservedObject var rack: PlaybackRack3
+  let name: String
+  var body: some View {
+    Button { rack.history(false) } label: { Image(systemName: "arrow.uturn.backward") }
+      .disabled(!rack.canUndo).accessibilityLabel(name + " · " + tr("撤销", "Undo"))
+    Button { rack.history(true) } label: { Image(systemName: "arrow.uturn.forward") }
+      .disabled(!rack.canRedo).accessibilityLabel(name + " · " + tr("重做", "Redo"))
+  }
+}
 
 /// Standalone startup allocates no arranger, project store or Stage engine.
 struct AudioCompanion3: App {
+  #if BANDROOM_TESTING
+    static weak var testSession: LoopSession3?
+    static var testReopen: (() -> Void)?
+  #endif
   @StateObject private var session = LoopSession3()
   @NSApplicationDelegateAdaptor(AudioTermination3.self) private var termination
   @AppStorage(StudioSkin.key) private var skin: StudioSkin = .initial
 
   var body: some Scene {
     Window("Bunla Audio", id: "bandroom.audio") {
-      LoopWorkspace3(session: session)
+      LoopWorkspace3(session: session, windowToolbar: true)
+        // The scene can restore its own material after the AppKit host sets the window color.
+        .toolbarBackground(Color.clear, for: .windowToolbar)
         .environment(\.studioSkin, skin)
-        .background { LoopCloseGuard3(blocked: session.protectsTake) }
-        .onAppear { termination.attach(session, embedded: false) }
+        .modifier(AudioWindowLifetime3(session: session, termination: termination))
     }
-    .defaultSize(width: 1050, height: 760)
+    .windowToolbarStyle(.unifiedCompact(showsTitle: false))
+    .defaultSize(width: 880, height: 436)
     .commands {
       EditCommands3()
+      CommandGroup(after: .toolbar) {
+        Button(tr("音频路由", "Audio routing")) { session.pane = .canvas }
+          .keyboardShortcut("1", modifiers: .command).disabled(!session.ownsWorkspace)
+        Button(tr("应用混音", "App mixer")) { session.pane = .playback }
+          .keyboardShortcut("2", modifiers: .command).disabled(!session.ownsWorkspace)
+      }
       CommandMenu(tr("外观", "Appearance")) {
         Button(tr("改用英文", "Switch to Chinese")) { StudioLanguage.shared.english.toggle() }
         Divider()
@@ -33,7 +58,7 @@ struct AudioCompanion3: App {
           .keyboardShortcut("q")
       }
     }
-    MenuBarExtra("Bunla Audio", systemImage: session.live ? "waveform.circle.fill" : "waveform.circle") {
+    MenuBarExtra("Bunla Audio", systemImage: session.busy ? "waveform.circle.fill" : "waveform.circle") {
       AudioQuickMenu3(session: session).environment(\.studioSkin, skin)
     }.menuBarExtraStyle(.window)
   }
@@ -44,6 +69,7 @@ struct AudioCompanion3: App {
 @MainActor final class AudioTermination3: NSObject, NSApplicationDelegate {
   private weak var session: LoopSession3?
   private var embedded = false
+  var reopen: (() -> Void)?
 
   func attach(_ session: LoopSession3, embedded: Bool) {
     guard self.session?.protectsTake != true || self.session === session else { return }
@@ -55,20 +81,49 @@ struct AudioCompanion3: App {
     guard let session, session.protectsTake else { return .terminateNow }
     if session.locked {
       session.message = tr("请先停止音频路由，再处理录音后退出。", "Stop audio routing and review any takes before quitting.")
+    } else if session.playback.active {
+      session.message = tr("请先到「应用混音」还原已接管的应用，再退出。",
+        "Restore active apps in App mixer before quitting.")
     } else if embedded {
       session.message = tr("请先将录音写入工程，或逐个导出 WAV 后点「清除」，再退出。",
         "Before quitting, add the takes to the project or export each WAV and choose Clear.")
     } else {
-      session.message = tr("请先逐个导出 WAV，再点「清除」后退出。",
-        "Before quitting, export each WAV and choose Clear.")
+      session.message = session.allTakesSaved
+        ? tr("请检查导出的录音，点「完成」后再退出。", "Check the exported files and choose Done before quitting.")
+        : tr("请先逐个导出 WAV，再点「完成」。要放弃录音，请点「清除」。",
+          "Export each WAV and choose Done. Choose Clear only to discard takes.")
     }
     return .terminateCancel
   }
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    let reply = requestQuit()
-    if reply == .terminateCancel { sender.activate() }
-    return reply
+    guard let session, session.protectsTake, !embedded else { return requestQuit() }
+    sender.activate()
+    if session.busy || session.checkingExports {
+      session.pane = session.locked || session.checkingExports ? .canvas : .playback
+      reopen?()
+      return requestQuit()
+    }
+    // A closed window may still own unexported takes. Never infer discard from Quit.
+    let alert = NSAlert()
+    alert.messageText = tr("退出前要保留录音吗？", "Keep your recordings before quitting?")
+    alert.informativeText = tr("查看录音可导出 WAV。放弃会删除临时录音，已导出的文件不受影响。",
+      "Review the takes to export WAV files. Discard removes temporary takes only. Exported files are kept.")
+    alert.addButton(withTitle: tr("查看录音", "Review takes"))
+    alert.addButton(withTitle: tr("取消", "Cancel")).keyEquivalent = "\u{1b}"
+    alert.addButton(withTitle: tr("放弃录音并退出", "Discard takes and quit")).hasDestructiveAction = true
+    let pending = session.takes.map(\.id)
+    switch alert.runModal() {
+    case .alertFirstButtonReturn:
+      session.pane = .canvas
+      reopen?()
+    case .alertThirdButtonReturn:
+      guard !session.busy, !session.checkingExports, pending == session.takes.map(\.id) else { return .terminateCancel }
+      session.discard()
+      return .terminateNow
+    default: break
+    }
+    return .terminateCancel
   }
 }
 
@@ -83,71 +138,188 @@ extension EnvironmentValues {
   }
 }
 
-private struct LoopCloseGuard3: NSViewRepresentable {
-  let blocked: Bool
-  func makeNSView(context: Context) -> NSView { NSView() }
-  func updateNSView(_ view: NSView, context: Context) {
-    DispatchQueue.main.async { [weak view] in
-      view?.window?.standardWindowButton(.closeButton)?.isEnabled = !blocked
+/// Window lifetime and process lifetime differ for a menu-bar app.
+private struct AudioWindowLifetime3: ViewModifier {
+  let session: LoopSession3
+  let termination: AudioTermination3
+  @Environment(\.openWindow) private var openWindow
+  func body(content: Content) -> some View {
+    content.onAppear {
+      termination.attach(session, embedded: false)
+      termination.reopen = { [openWindow] in openWindow(id: "bandroom.audio") }
+      #if BANDROOM_TESTING
+        AudioCompanion3.testSession = session
+        AudioCompanion3.testReopen = termination.reopen
+      #endif
     }
   }
 }
 
-private struct AudioQuickMenu3: View {
+struct AudioQuickMenu3: View {
   @ObservedObject var session: LoopSession3
   @Environment(\.studioSkin) private var skin
   @Environment(\.openWindow) private var open
-  var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        Text("Bunla Audio").font(.headline)
-        Spacer()
-        Button { session.history(false) } label: { Image(systemName: "arrow.uturn.backward") }
-          .disabled(!session.target.canUndo).accessibilityLabel(session.target.undoTitle)
-        Button { session.history(true) } label: { Image(systemName: "arrow.uturn.forward") }
-          .disabled(!session.target.canRedo).accessibilityLabel(session.target.redoTitle)
-        if session.locked { pad(tr("停止", "Stop"), "stop.fill", true) { session.stop() } }
+  @State private var login = SMAppService.Status.notRegistered
+  @State private var warning = ""
+  private var standalone: Bool {
+    Bundle.main.bundleIdentifier == "studio.rebuilt.bandroom3.audio"
+      && Bundle.main.object(forInfoDictionaryKey: "BunlaAudioOnly") as? Bool == true
+  }
+  private var studio: URL? {
+    NSWorkspace.shared.urlForApplication(withBundleIdentifier: "studio.rebuilt.bandroom3")
+  }
+  private func show(_ pane: LoopSession3.Pane) {
+    session.pane = pane
+    open(id: "bandroom.audio")
+    NSApp.activate()
+  }
+  private func loginChanged(_ enabled: Bool) {
+    guard standalone else { return }
+    warning = ""
+    do {
+      if enabled { try SMAppService.mainApp.register() }
+      else { try SMAppService.mainApp.unregister() }
+    } catch { warning = error.localizedDescription }
+    login = SMAppService.mainApp.status
+  }
+  private var sources: [LoopSource3] { session.graph.connectedSources }
+
+  private var actions: some View {
+    HStack(spacing: 10) {
+      if session.takes.isEmpty {
+        menuLink(.canvas, tr("音频路由", "Routing"), "point.3.connected.trianglepath.dotted")
+      } else {
+        menuLink(.canvas, tr("查看录音", "Review takes"), "waveform")
       }
-      Text(tr("音源影响所有已接总线。只调整 Bunla 的混音，不改变其他应用播放音量。",
-        "Source levels affect all connected buses in Bunla only. App playback stays the same."))
-        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-      let sources = session.graph.connectedSources
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: 10) {
-          if !sources.isEmpty {
-            Text(tr("音源", "Sources")).font(.headline)
-            ForEach(sources, id: \.self) { source in
-              LoopSourceStrip3(session: session, source: source, compact: true)
+      menuLink(.playback, tr("应用混音", "App mixer"), "slider.horizontal.3")
+    }
+  }
+
+  private func menuLink(_ pane: LoopSession3.Pane, _ title: String, _ symbol: String) -> some View {
+    Button { show(pane) } label: {
+      Label(title, systemImage: symbol).font(.system(size: 13, weight: .semibold, design: .rounded))
+        .foregroundStyle(skin.audioTint).frame(maxWidth: .infinity).frame(height: 34)
+        .background(skin.audioTint.opacity(0.11), in: RoundedRectangle(cornerRadius: 10))
+    }.buttonStyle(.plain)
+  }
+
+  private var preferences: some View {
+    Menu {
+      if standalone {
+        if let studio { Button(tr("打开 Studio", "Open Studio")) { NSWorkspace.shared.open(studio) } }
+        Toggle(tr("登录时打开 Bunla Audio", "Open Bunla Audio at login"), isOn: Binding(
+          get: { login == .enabled || login == .requiresApproval }, set: loginChanged))
+        if login == .requiresApproval {
+          Button(tr("在登录项中允许", "Allow in Login Items")) { SMAppService.openSystemSettingsLoginItems() }
+        }
+        Divider()
+      }
+      Button(tr("退出 Bunla Audio", "Quit Bunla Audio")) { NSApp.terminate(nil) }
+    } label: {
+      Image(systemName: "ellipsis").font(.system(size: 16, weight: .medium))
+        .frame(width: 34, height: 34).contentShape(Rectangle())
+    }
+    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+    .accessibilityLabel(tr("更多选项", "More options")).help(tr("更多选项", "More options"))
+    .onAppear { if standalone { login = SMAppService.mainApp.status } }
+  }
+
+  private var header: some View {
+    HStack(spacing: 9) {
+      Image(systemName: "waveform").font(.system(size: 18, weight: .medium)).foregroundStyle(skin.audioTint)
+      AudioHeading3(title: "Bunla Audio", detail: session.busy ? tr("音频使用中", "Audio active") : session.audioSummary)
+      Spacer(minLength: 0)
+      HStack(spacing: 0) {
+        if session.busy {
+          Button(tr("全部停止", "Stop all")) { session.stopAll() }
+            .buttonStyle(.plain).foregroundStyle(skin.track(1)).padding(.leading, 12)
+        }
+        if !session.presetNames.isEmpty {
+          Menu {
+            ForEach(session.presetNames, id: \.self) { title in
+              Button(title) { session.loadPreset(title); show(.canvas) }
             }
-            Divider()
+          } label: {
+            Image(systemName: "folder").frame(width: 34, height: 34).contentShape(Rectangle())
           }
-          Text(tr("总线", "Buses")).font(.headline)
-          ForEach(Array(session.graph.buses.enumerated()), id: \.element.id) { index, bus in
-            HStack {
-              Text(bus.name).lineLimit(1).frame(width: 72, alignment: .leading).help(bus.name)
-              Slider(value: Binding(get: { bus.gainDB }, set: { value in
-                session.edit { next in
-                  if let i = next.graph.buses.firstIndex(where: { $0.id == bus.id }) { next.graph.buses[i].gainDB = value }
-                }
-              }), in: -60...12, onEditingChanged: session.drag)
-                .accessibilityLabel(bus.name + " · " + tr("总线增益", "Bus gain"))
-              Text(String(format: "%.1f", bus.gainDB)).monospacedDigit().frame(width: 38)
-              Button {
-                session.edit { next in
-                  if let i = next.graph.buses.firstIndex(where: { $0.id == bus.id }) { next.graph.buses[i].muted.toggle() }
-                }
-              } label: { Image(systemName: bus.muted ? "speaker.slash.fill" : "speaker.wave.2") }
-                .accessibilityLabel(bus.name + " · " + (bus.muted ? tr("取消静音", "Unmute") : tr("静音", "Mute")))
-            }.disabled(!session.canMix)
-            if session.levels.indices.contains(index) { ProgressView(value: session.levels[index]).tint(skin.accent) }
-          }
-        }.padding(.trailing, 5)
-      }.frame(height: min(390, 74 + CGFloat(sources.count + session.graph.buses.count) * 51))
-      Button(tr("打开音频路由", "Open audio routing")) {
-        open(id: "bandroom.audio")
-        NSApp.activate()
+          .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+          .disabled(!session.readyToEdit).accessibilityLabel(tr("预设", "Presets")).help(tr("预设", "Presets"))
+        }
+        preferences
+      }.audioGlass3()
+    }.frame(height: 34)
+  }
+
+  private var captured: some View {
+    VStack(spacing: 4) {
+      HStack(spacing: 2) {
+        Text(tr("录音与监听", "Recording & monitoring")).font(.callout.bold()).foregroundStyle(skin.audioHint)
+        Spacer()
+        AudioTool3(icon: "arrow.uturn.backward", title: session.target.undoTitle) { session.history(false) }
+          .disabled(!session.target.canUndo)
+        AudioTool3(icon: "arrow.uturn.forward", title: session.target.redoTitle) { session.history(true) }
+          .disabled(!session.target.canRedo)
       }
-    }.padding(16).frame(width: 388).background(skin.panel).preferredColorScheme(skin.scheme)
+      ScrollView {
+        LazyVStack(spacing: 0) {
+          ForEach(sources, id: \.self) { source in
+            LoopSourceStrip3(session: session, source: source).frame(height: 42)
+          }
+          Divider().frame(height: 10)
+          ForEach(session.graph.buses) { bus in
+            HStack(spacing: 8) {
+              Label(bus.displayName, systemImage: "waveform").font(.callout.bold())
+                .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+              let db = String(format: "%+.1f dB", bus.gainDB)
+              AudioFader3(value: bus.gainDB, range: -60...12, tint: skin.audioTint,
+                title: bus.name, readout: db, change: { value in
+                  session.edit { patch in
+                    if let i = patch.graph.buses.firstIndex(where: { $0.id == bus.id }) { patch.graph.buses[i].gainDB = value }
+                  }
+                }, drag: session.drag).frame(width: 100)
+              Text(db).font(.callout.monospacedDigit()).frame(width: 69)
+              AudioTool3(icon: bus.muted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                title: bus.name + " · " + (bus.muted ? tr("取消静音", "Unmute") : tr("静音", "Mute")), highlighted: bus.muted) {
+                  session.edit { patch in
+                    if let i = patch.graph.buses.firstIndex(where: { $0.id == bus.id }) { patch.graph.buses[i].muted.toggle() }
+                  }
+                }
+            }.frame(height: 38).disabled(!session.canMix)
+          }
+        }.padding(.trailing, 4)
+      }.frame(height: min(242, CGFloat(sources.count * 42 + 10 + session.graph.buses.count * 38)))
+    }
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      header
+      if session.playback.active {
+        ScrollView {
+          VStack(spacing: 0) {
+            ForEach(session.playback.states.keys.sorted(), id: \.self) { id in
+              if let rack = session.playback.rack(id) {
+                let name = session.playback.name(id)
+                VStack(spacing: 2) {
+                  HStack {
+                    Button(name) { session.playback.select(id); show(.playback) }.lineLimit(1)
+                    Spacer()
+                    PlaybackHistoryButtons3(rack: rack, name: name)
+                    Button(tr("还原", "Restore")) { session.playback.stop(id) }
+                      .foregroundStyle(skin.audioTint)
+                  }.buttonStyle(.plain)
+                  PlaybackFader3(rack: rack, title: name).disabled(rack.transitioning)
+                }.frame(height: 68)
+              }
+            }
+          }
+        }.frame(height: min(136, CGFloat(session.playback.states.count) * 68))
+      }
+      if !sources.isEmpty { captured }
+      actions
+      if !warning.isEmpty { Text(warning).font(.caption).fixedSize(horizontal: false, vertical: true) }
+    }.padding(.horizontal, 16).padding(.vertical, 13).frame(width: 388).foregroundStyle(skin.text)
+      .background(skin.audioSurface).tint(skin.audioTint).preferredColorScheme(skin.scheme)
       .onDisappear { session.drag(false) }
   }
 }

@@ -275,24 +275,38 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 ## Patch an app and an interface on Mac
 
-Open **Record → Audio → Loopback** in Studio, or launch the separate **Bunla Audio** preview. Only one routing window and one active capture session can own audio per Mac login. Close the other window and retry if it is in use. Standalone mode opens without an arrangement and includes a small menu bar mixer.
+Open **Record → Audio → Audio routing** in Studio. Back returns to Record after you stop and handle takes. In the separate **Bunla Audio** preview, press **⌘1** for routing or **⌘2** for mixing. Only one host can own routing per login. Use **…** for presets and undo.
 
-1. Select the interface. **Add input** lists its reported channels. Pick the driver return by its name. A device without a return cannot supply one here. **Add app** lists running applications. Connect a chosen app or **System audio**, which can include alerts and calls. The latter and individual apps are mutually exclusive. Review every connected source, including muted ones, before starting.
-2. The first connection goes to Mix. Add another stereo bus for a separate stem. Drag a port to a destination, or select the two ends in order. Select a cable to change gain or pan. Its menu can disconnect the cable, reset it or remove its source. **Quick mix** shows one row per connection. Left and right start hard-panned. The wiring and quick controls change the same patch.
+1. Choose **Add source**, select an interface and open **Input channels**. Pick a bus, select individual inputs or pair adjacent channels with **Stereo**, then choose **Apply**. Use the waveform button to add another interface, a running app or **System audio**. Existing connections stay in place.
+2. Send the guitar and keys to the same mix or choose **… → Add bus** for separate recordings. Use **… → Input channels** on a hardware source card to change the channels sent to one bus. Undo reverses the change in one step. Drag between ports or click both ends to connect them. Bunla Audio also offers **… → Send to**. Escape cancels a pending cable. Select a cable to mix or disconnect it.
 
-In **Quick mix → Sources · All connected buses**, drag one source to change both sides of a captured app or system feed on every bus. Each hardware input stays independent. Click the dB value to return to unity. A source mute leaves cable mutes and pan in place. A drag takes one undo step. Bunla Audio also has source controls in its menu bar panel.
+One app fader controls both channels on all buses. Hardware inputs have separate faders. Click a dB value for unity gain. In Bunla Audio a gold note marks bus signal or active, unmuted app playback above zero. Reduce Motion hides it.
+
+### Change what you hear
+
+On macOS 14.2 or later, click the **Audio routing** title and choose **App mixer**. The first time you open it, up to four installed players or browsers appear even while silent. Click a star to keep or remove a favorite. **Add favorite** lets you pick another installed app. Each host remembers up to 32 favorites.
+
+Select a stereo output and set a low volume while the app is idle. Start a lesson in the player. Bunla checks for playing apps every three seconds while the mixer is open. When it recognizes the player, click **Route**. Expand **FX** to add EQ or compression, change the order or bypass both. Undo affects the selected app. Restarting restores settings and leaves routing off.
+
+Choose **Restore** before changing devices or adding a take. Pause private audio first. Stopping a route or unplugging headphones can restore speakers. Some helper processes are unavailable. Capture and redirection cannot use the same app at once.
 
 > **Important**  System audio can include alerts and calls. Check the list of connected sources before recording. To capture one app, choose it individually instead of selecting the entire system mix.
 
 ## Monitor and save a routed recording
 
-1. Choose **Record** on each bus you want to keep. For a headphone return choose a separate stereo output and turn on **Monitor**. A shared input and monitor device is refused to reduce feedback risk. Leave software monitoring off for live playing. It adds an 80 ms alignment buffer. Check any external routing for additional feedback paths.
+1. Choose **Record** on each bus you want to keep. In Bunla Audio, choose **Monitor** on a bus and change the shared stereo output at the bottom. In Studio, use the bus headphone menu. To avoid feedback, choose monitoring and app playback outputs separate from all input devices. Check external routing too. If an interface goes offline, reconnect it and refresh or choose another. Bunla does not substitute an input. For live playing, prefer direct monitoring on the interface. Software monitoring adds an 80 ms alignment buffer.
 2. **Start** requests only the applicable permissions. Allow the microphone for physical inputs and Screen & System Audio Recording for apps. A macOS relaunch may be required. Only audio is retained. Monitor levels, gain, mute and pan while running. Stop to rewire. Undo and redo stay local to the patch. Saving or loading a named preset never starts capture.
-3. **Stop**. Both apps block Quit during routing or with pending takes. Export each 48 kHz stereo WAV, check it, then clear the takes. **Add to project** inserts and clears all takes in one edit. Monitor-only buses produce no file. Limits are eight buses, 128 cables and 96 MiB per session, subject to available project space and time.
+3. **Stop**. Export each 48 kHz stereo WAV separately and check it. Choose **Done** in Bunla Audio or **Clear** in Studio. Studio can also **Add to project** in one edit. Monitor-only buses save no file. Limits are eight buses, 128 cables and 96 MiB per session, subject to project space and time.
+
+In Bunla Audio, closing the window with the red button or **⌘W** stops capture. Active app routes stay available in the menu bar. Choose **Review takes** there to reopen temporary recordings. They stay pending until you choose **Done** or explicitly discard them. If only takes remain, **Quit** offers **Review takes**, **Cancel** or **Discard takes and quit**. Discarding keeps exported WAVs.
 
 ### Check the recorded file
 
-This Mac preview mixes a captured copy. It leaves the original application's playback and volume intact. It does not install a virtual audio device. On iPhone and iPad, use **Record → Audio** with the current input route. App capture and the standalone mixer are Mac-only.
+Source faders change the captured copy. App playback effects stay out of recordings. On iPhone and iPad, use **Record → Audio** with the current input route.
+
+### Share one bus on Mac
+
+The optional **Bunla Virtual Bus** driver is separate from the developer preview. With it installed, select that input in the receiving app and refresh devices. Connect the mic and backing app to one bus. Keep the caller, interface returns and system mix out. Clear **Record** on unwanted tracks. Choose **Virtual bus**, the send bus and the receiving app under **Exclude return**. Check the sources and choose **Start and share**. Other authorized apps can also hear this input. Use **Stop** to end sharing. No preset starts it.
 
 > **Tip**  Export an individual bus and play its WAV before clearing the take. If the recording sounds doubled, check whether both the interface and Studio are monitoring the same input.
 
@@ -419,7 +433,7 @@ stack(
 
 The [Strudel workspace](Strudel.md) fills the Studio window. Small Mac windows expand on entry and return to their previous size unless you resize or move them. On iPad, tap the four squares and search for Strudel. Use the side buttons to show the track list, local drafts or inspector. On Mac, use **Studio → Advanced → Strudel workspace**. After the first visit, **Strudel** and **Arrange** switch views in the same project (⇧⌘J). Returning stops the preview and leaves your music untouched.
 
-Use the document button by the tabs to create, rename, import or export a draft. Each project can have eight local drafts. The editor remembers the active tab, selection, scroll position, bar and cycles on this device. Find text with ⌘F, step through matches with ⌘G or ⇧⌘G, jump to a line with ⌘L and preview with ⌘Return. On touch screens, use the magnifying glass and line number. Export a draft before moving to another device.
+Use the document button by the tabs to create, rename, import or export a draft. Each project can have eight local drafts. The editor remembers the active tab, selection, scroll position, bar and cycles on this device. Find text with ⌘F, step through matches with ⌘G or ⇧⌘G, jump to a line with ⌘L and preview silently with ⌘Return. **Listen** renders and plays the current draft. On touch screens, use the magnifying glass and line number. Export a draft before moving to another device.
 
 ### Update the parts you wrote
 

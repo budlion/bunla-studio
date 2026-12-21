@@ -527,6 +527,20 @@ private final class SyntheticMIDI: MIDIInput3 {
     }
   #endif
 
+  static func systemManagedOutput() throws {
+    let route = AudioPort3.OutputAccess.systemOnly
+    precondition(route.devices.isEmpty, "A system route cannot offer input ports as outputs")
+    let engine = AVAudioEngine()
+    try route.route(engine, to: "")
+    try AudioPort3.route(engine, to: "")
+    do {
+      try route.route(engine, to: "fixture.stale-device")
+      preconditionFailure("A named output cannot silently fall back to system playback")
+    } catch is OpusError {}
+    precondition(!engine.isRunning)
+    print("System output accepts the default only and keeps the test engine stopped")
+  }
+
   static func main() throws {
     #if os(macOS)
       let args = CommandLine.arguments
@@ -542,6 +556,7 @@ private final class SyntheticMIDI: MIDIInput3 {
       }
       try leases()
     #endif
+    try systemManagedOutput()
     try interfaceCapture()
     try instrumentCapture()
     let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!

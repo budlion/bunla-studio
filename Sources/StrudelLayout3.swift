@@ -11,6 +11,22 @@ struct StrudelLayout3 {
   var inspectorWidth: CGFloat { min(344, max(268, size.width * 0.235)) }
 }
 
+/// Listening may render an edited draft. Writing always requires its matching preview.
+struct StrudelToolbar3 {
+  enum Preview { case missing, unchanged, changed }
+  enum Listen { case unavailable, renderAndPlay, play, stop }
+  let preview: Preview
+  let busy, playing, blocked: Bool
+
+  var listen: Listen {
+    if playing { return .stop }
+    if busy || blocked { return .unavailable }
+    return preview == .missing ? .renderAndPlay : .play
+  }
+
+  var canApply: Bool { !busy && preview == .changed }
+}
+
 #if os(macOS)
   import SwiftUI
 
@@ -30,6 +46,10 @@ struct StrudelLayout3 {
     final class Mount: NSView {
       weak var owner: NSWindow?
       var frames: (original: CGRect, enlarged: CGRect)?
+
+      // This view only observes window lifetime. A full-size NSView accepts
+      // mouse hits by default, including those meant for SwiftUI controls.
+      override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
       override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()

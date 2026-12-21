@@ -666,7 +666,7 @@ struct CapturePanel3: View {
       #if os(macOS)
         if desk != nil {
           HStack {
-            pad(tr("回环蓝图", "Loopback"), "point.3.connected.trianglepath.dotted", false, 30) {
+            pad(tr("音频路由", "Audio routing"), "point.3.connected.trianglepath.dotted", false, 30) {
               stopPreview()
               routing = true
             }.disabled(changed).accessibilityIdentifier("capture.routing")

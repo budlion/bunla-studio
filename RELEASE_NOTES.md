@@ -1,5 +1,21 @@
 # Bunla Studio release notes
 
+## 3.2.2
+
+Record an instrument and a backing app on separate buses, then bring the takes into the score together. On Mac, open **Record → Audio → Audio routing**.
+
+- Choose channels from several interfaces at once. Pair adjacent inputs in stereo or send them independently. Reopen **Input channels** on the source card to change a bus.
+- Star a player in App mixer to keep its settings within reach while it is silent.
+- **Strudel** keeps your draft when you return to Arrange. **Listen** builds the current pattern and plays it in one step.
+- Add interface inputs or an app with the waveform button. Choose **… → Add bus** for a second stereo mix. Adjust a cable’s gain or pan. Undo and redo stay with the patch.
+- Click the title to open **App mixer** on macOS 14.2 or later. Choose a stereo destination, lower the level and click **Route**. The playback preview includes per-app mute, volume, EQ and compression. Restore the output before disconnecting headphones.
+- **Virtual bus** requires a separate optional driver. The release does not install a driver. System capture can include notifications and calls.
+- On iPad and iPhone, output follows the system route. A saved Mac output identifier no longer appears as a selectable mobile device.
+
+### Separate Bunla Audio preview
+
+The [standalone Mac companion](docs/Bunla-Audio.md) has its own preview download. Press **⌘1** for routing or **⌘2** for mixing. Pick one shared monitor output, check which players are routed and export each take to a different WAV. **Done** checks the files before releasing the temporary recordings. Closing the window stops capture and keeps pending audio in the menu bar under **Review takes**. Close one host before opening the other.
+
 ## 3.2.1
 
 - On iPad and iPhone, **Play instruments** connects to the first available hardware MIDI input for notes. Returning to the stage restores the last working port and channel, even after a restart. Tap **Disconnect** to pause automatic connection until you connect manually.

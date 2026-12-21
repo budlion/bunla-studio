@@ -49,6 +49,8 @@ When changing target settings or adding source files, update [project.yml](proje
 
 ## Check presentation changes
 
+For standalone Audio, run `bash Tests/audio-window.sh` in an unlocked Mac session, then `bash Tests/audio-companion.sh`. Check the toolbar seam in both appearances and reopen a pending take. Keep the test window in focus.
+
 Run `python3 -I scripts/check-repository.py` from the checkout to validate links, scripts, samples and documentation. With qpdf installed it also checks PDF syntax. The Actions runner includes qpdf.
 
 Optional hardware diagnostics use exact device names from `"$BR" studio --devices`. Run `./Tests/check-modules.sh --hardware` to enumerate ports. Add `--probe-midi "PORT NAME"` to open and disconnect a specific MIDI source with monitoring and recording disabled. Use `--probe-output "DEVICE NAME"` to check the output of a stopped engine. The output check has an eight-second timeout. Neither check can establish latency or confirm audible playback. Keep the default CI job independent of connected hardware.

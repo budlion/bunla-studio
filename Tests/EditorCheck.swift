@@ -171,9 +171,8 @@ import SwiftUI
     let desk = Desk3(vault: nil)
     desk.add(0)
     let rev = desk.revision, score = desk.score
-    func render<V: View>(_ content: V, _ label: String, _ size: CGSize) throws {
+    func render<V: View>(_ content: V, _ label: String, _ size: CGSize, skin: StudioSkin = .candy) throws {
       try autoreleasepool {
-        let skin = StudioSkin.candy
         let host = NSHostingView(rootView: content.frame(width: size.width, height: size.height)
           .background(skin.panel).environment(\.studioSkin, skin)
           .environment(\.colorScheme, skin.scheme))
@@ -194,6 +193,194 @@ import SwiftUI
         try png.write(to: URL(filePath: label + ".png"))
       }
     }
+    let routing = LoopSession3(testPresetURL: URL(filePath: "Routing-fixture.json"))
+    let port = AudioPort3(id: "test-headphones", name: "Studio headphones", channels: 2)
+    routing.previewDevices([port])
+    routing.add([.application("test.lesson", 0), .application("test.lesson", 1)], to: routing.graph.buses[0].id)
+    let oldCommand = routing.focusedTarget
+    routing.pane = .playback
+    oldCommand.step(false)
+    try check(routing.graph.cables.count == 2, "A stale canvas shortcut leaves playback untouched")
+    routing.playback.populate([("test.lesson", "Guitar lesson"), ("test.music", "Backing track")])
+    guard let rack = routing.playback.selected else { throw Failure.invalid }
+    rack.edit { value in
+      value.outputUID = port.id
+      value.inserts = [.eq, .compressor]
+      value.gain = 0.68
+      value.eq.lowDB = 2
+    }
+    let appUndo = routing.focusedTarget
+    routing.playback.select("test.music")
+    appUndo.step(false)
+    try check(rack.profile.gain == 0.68, "Changing app invalidates the previous app command")
+    routing.playback.select("test.lesson")
+    rack.edit { $0.muted = true }
+    routing.focusedTarget.step(false)
+    try check(!rack.profile.muted && !routing.busy && routing.graph.cables.count == 2,
+      "Undo app mute without reconnecting or touching the canvas")
+    routing.focusedTarget.step(true)
+    try check(rack.profile.muted && !routing.busy, "Redo changes data only")
+    rack.edit { $0.muted = false }
+    try check((try? PlaybackDesk3.check(id: rack.bundleID, output: port.id,
+      outputs: [port], capturing: routing.edits.patch)) == nil, "A captured app cannot be redirected a second time")
+    try check((try? PlaybackDesk3.check(id: rack.bundleID, output: "missing",
+      outputs: [port], capturing: nil)) == nil, "An absent playback output cannot fall back to speakers")
+    let voices = [("test.lesson", "Guitar lesson"), ("test.music", "Backing track"),
+      ("test.piano", "Piano practice"), ("test.drums", "Metronome")]
+    let m4 = AudioPort3(id: "m4", name: "MOTU M4", channels: 4, labels: ["Mic", "Guitar"])
+    let other = AudioPort3(id: "usb", name: "USB", channels: 1)
+    let fixture = LoopSession3(testPresetURL: URL(filePath: "Routing-fixture.json"))
+    let mix = fixture.graph.buses[0].id
+    fixture.previewDevices([port], inputs: [m4, other], apps: voices)
+    fixture.playback.populate(voices)
+    try check(voices.allSatisfy { fixture.playback.rack($0.0) != nil } && fixture.playback.effectsID == nil,
+      "Mixer exposes all rows without opening any effects")
+    fixture.playback.toggleEffects(voices[0].0)
+    fixture.playback.toggleEffects(voices[1].0)
+    try check(fixture.playback.effectsID == voices[1].0 && fixture.playback.selected === fixture.playback.rack(voices[1].0),
+      "One effects disclosure follows the selected command target")
+    fixture.playback.populate([voices[0]])
+    try check(fixture.playback.effectsID == nil, "Removing a player dismisses its effects")
+    fixture.playback.populate(voices)
+    for (i, app) in voices.enumerated() {
+      fixture.playback.rack(app.0)?.edit { profile in
+        profile.outputUID = port.id
+        profile.gain = [0.68, 0.49, 0.85, 0.32][i]
+        profile.muted = i == 3
+      }
+    }
+    let idleSize = CGSize(width: 880, height: 480)
+    StudioLanguage.shared.english = true
+    try render(LoopWorkspace3(session: LoopSession3(testPresetURL: URL(filePath: "Welcome.json")), done: {}), "EditorWelcome", idleSize)
+    try render(AudioSources3(session: fixture, destination: .constant(nil)), "EditorAddSource", CGSize(width: 390, height: 385))
+    try render(AudioQuickMenu3(session: fixture), "EditorAudioMenuIdle", CGSize(width: 388, height: 104))
+    fixture.addInput(device: "m4", channel: 1, to: mix)
+    fixture.addInput(device: "usb", channel: 0, to: mix)
+    try check(fixture.graph.inputDevices == ["m4", "usb"] && fixture.graph.cables.map(\.source) ==
+              [.input(1), .interface("usb", 0)], "A second device leaves the first interface wired")
+    let both = fixture.edits.patch
+    fixture.history(false)
+    try check(fixture.graph.device == "m4" && fixture.graph.cables.map(\.source) == [.input(1)],
+      "Adding an interface and its channel is a single reversible command")
+    fixture.history(true)
+    try check(fixture.edits.patch == both, "Redo restores both device identities")
+    let cue = LoopBus3(name: "Cue")
+    fixture.edit { $0.graph.buses.append(cue) }
+    let beforeChannels = fixture.edits.patch
+    try fixture.configureInputs("m4", [mix: [0: -1, 1: 1], cue.id: [1: 0, 3: 0]])
+    let mapped = fixture.edits.patch
+    try check(fixture.inputMap("m4") == [mix: [0: -1, 1: 1], cue.id: [1: 0, 3: 0]]
+      && fixture.inputMap("usb") == [mix: [0: 0]] && mapped.graph.cables[0].id == both.graph.cables[0].id,
+      "Per-bus channel map keeps other cards and existing cable identities")
+    try render(AudioInputs3(session: fixture, port: m4, bus: mix) {}, "EditorChannels", CGSize(width: 414, height: 350))
+    // Dismantling a window releases that session. Keep the history fixture alive.
+    let display = LoopSession3(testPresetURL: URL(filePath: "TwoInterfaces.json"))
+    display.previewDevices([port], inputs: [m4, other])
+    display.edit { $0 = mapped }
+    try render(LoopWorkspace3(session: display, done: {}), "EditorDualInterface", CGSize(width: 990, height: 640))
+    let restoredRouting = try JSONDecoder().decode(LoopPatch3.self, from: JSONEncoder().encode(mapped))
+    try restoredRouting.validate()
+    try check(restoredRouting == mapped, "Multi-interface sends and stereo pairs round-trip")
+    try check((try? fixture.configureInputs("m4", [mix: [4: 1]])) == nil && fixture.edits.patch == mapped,
+      "Reject the whole card when a channel is missing")
+    fixture.history(false)
+    try check(fixture.edits.patch == beforeChannels, "One undo restores all bus selections on a card")
+    fixture.history(true)
+    try check(fixture.edits.patch == mapped, "One redo restores all sends")
+    fixture.history(false)
+    fixture.history(false)
+    fixture.history(false)
+    fixture.add([.application("test.music", 0), .application("test.music", 1)], to: mix)
+    fixture.addInput(device: "m4", channel: 0, to: mix)
+    fixture.editSource(.application("test.music", 0)) { $0.gainDB = -12 }
+    fixture.editSource(.input(0)) { $0.gainDB = -6 }
+    fixture.edit { $0.graph.output = port.id; $0.graph.buses[0].monitor = true }
+    fixture.selected = nil
+    try check(fixture.audioSummary == "3 sources · 1 bus",
+      "The routing title counts one stereo card and two hardware inputs")
+    fixture.pane = .playback
+    try check(fixture.audioSummary == "4 apps", "The mixer title counts current players instead of cables")
+    StudioLanguage.shared.english = false
+    try check(fixture.audioSummary == "4 个应用", "The mixer subtitle follows the active language")
+    fixture.pane = .canvas
+    try check(fixture.audioSummary == "3 个音源 · 1 条总线", "The title switches panes without dropping inputs")
+    StudioLanguage.shared.english = true
+    let layout = LoopLayout3(idleSize, fixture.edits.patch.sources, fixture.graph)
+    let left = LoopPin3.source(.application("test.music", 0)), right = LoopPin3.source(.application("test.music", 1))
+    guard let lp = layout.sockets[left], let rp = layout.sockets[right] else { throw Failure.invalid }
+    try check(layout.groups.count == 3 && layout.left.count == 4 && lp.y < rp.y &&
+      layout.target(from: .bus(mix), at: lp) == left && layout.target(from: .bus(mix), at: rp) == right,
+      "One card per source preserves the independent L and R drop targets")
+    let tall = LoopLayout3(CGSize(width: 880, height: 960), fixture.edits.patch.sources, fixture.graph)
+    let first = LoopPin3.source(.input(1))
+    try check(tall.sockets == layout.sockets && tall.sockets[first]?.y == LoopLayout3.sourceHeight / 2 + 16,
+      "Extra window height stays below the patch without moving its cables or drop targets")
+    let short = LoopLayout3(CGSize(width: 720, height: 332), fixture.edits.patch.sources, fixture.graph)
+    let last = LoopPin3.source(.input(0))
+    try check(short.size.height == 332 && (short.sockets[last]?.y ?? 332) + LoopLayout3.sourceHeight / 2 <= 332,
+      "Three full source cards fit the minimum sheet above the transport")
+    let sparse = LoopLayout3(idleSize, [.input(1)], LoopGraph3())
+    try check(sparse.sockets[.source(.input(1))]?.y == LoopLayout3.busHeight / 2 + 17,
+      "A single source follows the first bus near the top of the canvas")
+    // NSHostingView tears down the session when a fixture leaves its window.
+    // Mount a fresh host for each size, just as opening the sheet again would.
+    func windowSession(_ pane: LoopSession3.Pane, cable: Bool = false, effects: Bool = false) -> LoopSession3 {
+      let view = LoopSession3(testPresetURL: URL(filePath: "Routing-fixture.json"))
+      view.previewDevices([port], inputs: [m4, other], apps: voices)
+      view.playback.populate(voices)
+      view.edit { $0 = fixture.edits.patch }
+      view.pane = pane
+      if effects { view.playback.toggleEffects(voices[0].0) }
+      if cable { view.selected = view.graph.cables[1].id }
+      return view
+    }
+    for width in [720, 764, 880, 1050] {
+      StudioLanguage.shared.english = width == 880 || width == 1050
+      let size = CGSize(width: width, height: width == 720 ? 428 : width == 1050 ? 630 : 480)
+      for pane in [LoopSession3.Pane.playback, .canvas] {
+        let title = pane == .playback ? "AppMixer" : "Routing"
+        try render(LoopWorkspace3(session: windowSession(pane), done: {}), "Editor\(title)-\(width)", size)
+        if width == 720 || width == 880 {
+          try render(LoopWorkspace3(session: windowSession(pane), windowToolbar: true), "EditorAudio\(title)-\(width)", size)
+        }
+        if width == 764 {
+          try render(LoopWorkspace3(session: windowSession(pane), done: {}), "Editor\(title)Light", size, skin: .sky)
+        }
+      }
+    }
+    try render(LoopWorkspace3(session: windowSession(.playback, effects: true), done: {}), "EditorEffects", idleSize)
+    try render(LoopWorkspace3(session: windowSession(.canvas, cable: true), done: {}), "EditorCable", idleSize)
+    let two = windowSession(.canvas)
+    let second = LoopBus3(name: "Mix 2")
+    two.edit { $0.graph.buses.append(second) }
+    two.add([.application("test.music", 0), .application("test.music", 1)], to: second.id)
+    two.selected = nil
+    try check(two.audioSummary == "3 sources · 2 buses", "Parallel sends count a source only once")
+    let duplex = LoopSession3(testPresetURL: URL(filePath: "Duplex.json"))
+    duplex.previewDevices([m4, other, port], inputs: [m4])
+    let main = duplex.graph.buses[0].id
+    duplex.add([.application("test.music", 0)], to: main)
+    try check(duplex.monitorOutputs.map(\.id) == [m4.id, port.id], "App playback can monitor on a duplex output")
+    duplex.addInput(device: m4.id, channel: 0, to: main)
+    duplex.setMonitor(main, output: m4.id)
+    try check(duplex.graph.output.isEmpty && duplex.monitorOutputs.map(\.id) == [port.id],
+      "An interface in use for input and a mono output are excluded before starting")
+    let original = two.edits.patch
+    two.setMonitor(second.id, output: "missing")
+    try check(two.edits.patch == original, "Only available stereo outputs can start monitoring")
+    two.setMonitor(second.id, output: port.id)
+    try check(two.graph.buses.allSatisfy(\.monitor) && two.graph.output == port.id, "Two buses share one output")
+    two.setMonitor(second.id, output: nil)
+    try check(two.edits.patch == original, "Disabling one monitor keeps the other bus connected")
+    two.setMonitor(two.graph.buses[0].id, output: nil)
+    try check(two.graph.output.isEmpty && !two.edits.patch.monitored, "The last monitor releases the output")
+    two.history(false)
+    try check(two.edits.patch == original, "Restoring a monitor and its device takes one undo")
+    two.edit { $0.removeBus($0.graph.buses[0].id) }
+    try check(two.graph.output.isEmpty, "Removing the only monitored bus clears its destination")
+    two.history(false)
+    try render(LoopWorkspace3(session: two, done: {}), "EditorTwoBuses", idleSize)
+    try render(AudioQuickMenu3(session: fixture), "EditorAudioMenu", CGSize(width: 388, height: 322))
     let practice = try scaleGuide()
     let prior = practice.score, revision = practice.revision
     let layouts: [(Int, ScaleGuide3)] = [(390, .manual(2, .majorFive)), (680, .follow), (1024, .manual(9, .minorFive))]
@@ -467,6 +654,8 @@ import SwiftUI
   static func main() throws {
     let app = NSApplication.shared
     try LoopRoutingCheck3.run(check)
+    try PlaybackRackCheck.run()
+    try AppPlaybackCheck3.run(check)
     try AppAudioCheck3.run(check)
     try LoopMixerCheck3.run(check)
     try LoopHardwareCheck3.run(check)

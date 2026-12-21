@@ -3,16 +3,46 @@ import Combine
 import CoreMIDI
 
 extension AudioPort3 {
-  // Change this engine only. Never change the system's default device.
-  static func route(_ engine: AVAudioEngine, to uid: String) throws {
+  /// A system-managed route has no independently selectable output UIDs.
+  /// Never substitute input descriptors or silently accept a stale saved UID.
+  enum OutputAccess {
+    case systemOnly
     #if os(macOS)
-      guard !uid.isEmpty else { return }
-      let id = try resolve(uid, outputs: true)
-      try AudioEngineAPI3.withUnit(engine.outputNode) { unit in
-        if unit.deviceID != id { try unit.setDeviceID(id) }
-        guard unit.deviceID == id else { throw OpusError("所选设备不可用，请在母带面板重新选择") }
-      }
+      case coreAudio
+      static let current = Self.coreAudio
+    #else
+      static let current = Self.systemOnly
     #endif
+
+    var devices: [AudioPort3] {
+      switch self {
+      case .systemOnly: return []
+      #if os(macOS)
+        case .coreAudio: return AudioPort3.hardware(outputs: true)
+      #endif
+      }
+    }
+
+    func route(_ engine: AVAudioEngine, to uid: String) throws {
+      guard !uid.isEmpty else { return } // Keep the system route.
+      switch self {
+      case .systemOnly:
+        let english = UserDefaults.standard.object(forKey: "english") as? Bool ?? true
+        throw OpusError(english ? "Choose the output in the system audio controls." : "请在系统音频控制中选择输出。")
+      #if os(macOS)
+        case .coreAudio:
+          let id = try AudioPort3.resolve(uid, outputs: true)
+          try AudioEngineAPI3.withUnit(engine.outputNode) { unit in
+            if unit.deviceID != id { try unit.setDeviceID(id) }
+            guard unit.deviceID == id else { throw OpusError("所选设备不可用，请在母带面板重新选择") }
+          }
+      #endif
+      }
+    }
+  }
+
+  static func route(_ engine: AVAudioEngine, to uid: String) throws {
+    try OutputAccess.current.route(engine, to: uid)
   }
 }
 
@@ -199,9 +229,8 @@ struct AudioPort3: Identifiable {
         return UInt(bitPattern: ObjectIdentifier(unit))
       }
     }
-  #endif
-  static func list(outputs: Bool = false) -> [AudioPort3] {
-    #if os(macOS)
+
+    private static func hardware(outputs: Bool) -> [AudioPort3] {
       var address = AudioObjectPropertyAddress(
         mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal,
         mElement: kAudioObjectPropertyElementMain)
@@ -257,7 +286,11 @@ struct AudioPort3: Identifiable {
           }
           return value?.takeRetainedValue() as String?
         }
-        guard let uid = text(kAudioDevicePropertyDeviceUID), !uid.isEmpty else { return nil }
+        // Never route the ordinary agent, track, monitor or capture path into
+        // Bunla's own publish endpoint or a private app playback aggregate.
+        guard let uid = text(kAudioDevicePropertyDeviceUID), !uid.isEmpty,
+          uid != "app.bunla-studio.virtualbus.v1", !uid.hasPrefix("app.bunla-studio.playback.")
+        else { return nil }
         address.mSelector = kAudioDevicePropertyNominalSampleRate
         var rate = Float64(0)
         size = UInt32(MemoryLayout<Float64>.size)
@@ -268,6 +301,18 @@ struct AudioPort3: Identifiable {
           id: uid, name: text(kAudioObjectPropertyName) ?? "Audio \(id)", channels: n,
           labels: labels, sampleRate: rate, isDefault: id == primary, objectID: id)
       }.sorted { $0.objectID == primary && $1.objectID != primary }
+    }
+  #endif
+
+  static func list(outputs: Bool = false) -> [AudioPort3] {
+    outputs ? Self.outputs() : inputs()
+  }
+
+  static func outputs() -> [AudioPort3] { OutputAccess.current.devices }
+
+  static func inputs() -> [AudioPort3] {
+    #if os(macOS)
+      return hardware(outputs: false)
     #else
       let session = AVAudioSession.sharedInstance()
       let current = session.currentRoute.inputs
@@ -1056,7 +1101,7 @@ final class Recorder3: ObservableObject {
     let request = UUID()
     scanID = request
     DispatchQueue.global().async { [weak self] in
-      let list = AudioPort3.list()
+      let list = AudioPort3.inputs()
       DispatchQueue.main.async { [weak self] in
         guard let self, request == self.scanID, !self.busy else { return }
         self.inputs = list
@@ -1093,7 +1138,7 @@ final class Recorder3: ObservableObject {
               result = error.localizedDescription
             }
             let message = result
-            let ports = AudioPort3.list()
+            let ports = AudioPort3.inputs()
             DispatchQueue.main.async { [weak self] in
               guard let self, self.session === request else { return }
               self.inputs = ports
