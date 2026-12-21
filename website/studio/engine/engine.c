@@ -12,6 +12,7 @@ typedef signed short pcm16;
 #define VOICES 80
 #define NOTES 16384
 #define TAPS 8
+#define MAX_POINTS 250000
 
 enum { GUITAR = 3, DRUMS = 6, NYLON = 27, INSTRUMENTS = 40 };
 
@@ -26,11 +27,14 @@ typedef struct {
 typedef struct {
     float gain, attack, release, decay, cutoff;
 } Patch;
+typedef struct { double frame, value, shape, area; } Knot;
+_Static_assert(sizeof(Knot)*MAX_POINTS <= BANK_FRAMES/2, "automation scratch overflow");
 typedef struct {
     u32 magic, tableSize, bytes, regions;
     Patch patches[INSTRUMENTS];
     Zone zones[INSTRUMENTS * 128];
-    u8 packed[BANK_FRAMES / 2];
+    // Decode once. The encoded sample workspace then stores the score curves.
+    union { u8 packed[BANK_FRAMES / 2]; Knot points[MAX_POINTS]; };
 } Bank;
 static Bank bank;
 static pcm16 samples[BANK_FRAMES];
@@ -116,6 +120,7 @@ static u32 tick;
 static float clockPhase, clockHz, clockVolume;
 
 #include "effects.h"
+#include "automation.h"
 
 API void *events_ptr(void) { return events; }
 API void *channels_ptr(void) { return channels; }
@@ -143,7 +148,11 @@ API void mix(int immediate) {
         u32 i = j<lanes ? j : MONITOR;
         Channel *c = &channels[i];
         targets[i] = level(c->volume*c->audible,c->pan,c->wet,c->drive);
-        if (immediate) levels[i] = targets[i];
+        if (immediate) {
+            levels[i] = targets[i];
+            enabled[i]=c->audible;
+            panControl[i]=c->pan;
+        }
         configureStrip(i,immediate);
         const Strip *f = strip+i;
         if (f->ducking && f->sidechain) sources |= 1u<<((u32)f->sidechain-1);
@@ -165,6 +174,8 @@ static void preview(u32 instrument, float volume, float pan, float wet, float dr
     if (!monitoring) {
         monitoring = 1;
         levels[MONITOR] = level(volume,pan,wet,drive);
+        enabled[MONITOR]=1;
+        panControl[MONITOR]=pan;
         configureStrip(MONITOR,1);
     }
     mix(0);
@@ -188,7 +199,7 @@ static void start(u32 instrument, u32 pitch, u32 velocity, u32 lane,
     const Zone *z = &bank.zones[instrument * 128 + pitch];
     const Patch *patch = &bank.patches[instrument];
     const double step = z->speed * 44100.0 / rate;
-    const double phase = wrap(z, step * age);
+    const double phase = wrap(z, step * elapsedPhase(lane,age));
     if (phase >= z->count - 1) return;
     if (instrument == DRUMS) sustain = z->count / step;
     if (age >= sustain + patch->release * rate) return;
@@ -278,6 +289,7 @@ API void stop(void) {
     position = 0;
     clockVolume = 0;
     silentFrames = rate * 10;
+    animated=0;
     resetMixer();
 }
 API int play(u32 tracks, u32 notes, u32 offset, u32 frames, double beat, int repeat) {
@@ -334,6 +346,7 @@ API int render(u32 frames) {
         float mono[STRIPS], l = 0, r = 0, send = 0, sendB = 0;
         mono[MONITOR] = 0;
         for (u32 i = 0; i < lanes; ++i) mono[i] = 0;
+        if (animated) pitchFrame();
         if (playing && position < length) {
             due();
             if (click) l = r = nextClick();
@@ -354,7 +367,11 @@ API int render(u32 frames) {
             v->lowpass += (x - v->lowpass) * v->filter;
             x = v->lowpass * v->gain * envelope * envelope * min(1, v->age * v->attack);
             mono[v->lane] += x;
-            v->phase += v->step;
+            u32 lane=v->lane==MONITOR?monitorIndex:v->lane;
+            if (animated & (1u<<lane)) v->phase += v->step*automation[lane].speed;
+            else if (v->lane==MONITOR && !playing && strip[MONITOR].monitorSpeed)
+                v->phase += v->step*strip[MONITOR].monitorSpeed;
+            else v->phase += v->step;
             ++v->age;
             v->gain *= v->decay;
             ++i;
@@ -374,6 +391,11 @@ API int render(u32 frames) {
             p->drive += smoothing * (q->drive - p->drive);
             p->gain += smoothing*(q->gain-p->gain);
             path[i].sendB += smoothing*(strip[i].sendB-path[i].sendB);
+            u32 lane = i==MONITOR ? monitorIndex : i;
+            float wetB=path[i].sendB;
+            Level current=*p;
+            if (animated & (1u<<lane)) automateLevel(i,lane,&current,&wetB);
+            p=&current;
             float dry = duck(mono[i],i,mono);
             if (!dry) continue;
             float sample = overdrive(dry,p->drive);
@@ -383,8 +405,7 @@ API int render(u32 frames) {
             // The original send was derived from panned L+R. Native halls
             // take a post-fader mono send, independent of the pan control.
             send += buses.hall[0].custom ? sample*p->gain*p->wet : center*(.5f*p->wet);
-            sendB += sample*p->gain*path[i].sendB;
-            u32 lane = i==MONITOR ? monitorIndex : i;
+            sendB += sample*p->gain*wetB;
             if (lane<TRACKS) peaks[lane] = peak(peaks[lane],peak(left,right));
         }
         ambience(0,send,&l,&r);

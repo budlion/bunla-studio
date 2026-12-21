@@ -191,6 +191,148 @@ self.onmessage({data:{assets,rate,score:wetScore}});
 assert.equal(exported.wav.byteLength,44+4*(wetScore.length+wetScore.tail));
 console.log("PASS WAV effect worker matches the live take and variable tail duration");
 
+
+// Native Knot3 shapes and continuity across seeks, loop restarts and updates.
+const point=(beat,value,shape="linear")=>({beat,value,shape});
+const held={voice:"strings",volume:.62,reverb:0,notes:[{...note,duration:3}]};
+const at=(name,list,changes={})=>song({...held,...changes,curves:{[name]:list}});
+const unautomated=render(song(held));
+assert.deepEqual(unautomated,render(song({...held,curves:{volume:[],pitch:[]}})));
+assert.deepEqual(render(at("volume",[point(1,.31)])),render(song({...held,volume:.31})));
+assert.deepEqual(render(at("expression",[point(1,.5)])),render(song({...held,volume:.31})));
+for (const shape of ["linear","smooth","hold"]) {
+  const sig=render(at("expression",[point(0,0,shape),point(1,1)]));
+  assert.equal(peak(sig.subarray(24000)),peak(unautomated.subarray(24000)));
+  for (const i of [6000,12000,18000,23999]) {
+    const t=i/24000, f=shape==="linear"?t:shape==="hold"?0:t*t*(3-2*t);
+    assert.ok(Math.abs(unautomated[i]*f-sig[i])<1e-6,shape+" at "+t);
+  }
+}
+const sweep=at("pan",[point(0,-1,"hold"),point(1,1)]);
+play(sweep);
+const [pannedL,pannedR]=frames(rate);
+assert.equal(peak(pannedL.subarray(24000)),0);
+assert.equal(peak(pannedR.subarray(0,24000)),0);
+assert.ok(peak(pannedL)>.01 && peak(pannedR)>.01);
+core.play(pack(sweep,rate),1.3,false);
+const [seekL,seekR]=frames(10000);
+assert.equal(peak(seekL),0);
+assert.ok(peak(seekR)>.01);
+const loopScore=at("expression",[point(0,1,"hold"),point(1,0)]);
+core.play(pack(loopScore,rate),3.75,true);
+const wrap=frames(12000)[0];
+assert.equal(peak(wrap.subarray(0,6000)),0);
+assert.ok(peak(wrap.subarray(6000))>.01);
+core.mix(mixPlan(at("expression",[point(0,0)]),rate));
+assert.equal(peak(frames(1024)[0]),0);
+core.update(pack(song(held),rate),true);
+assert.equal(core.dsp.frame(),7024);
+assert.ok(peak(frames(1024)[0])>.01);
+for (const key of ["sendA","sendB"]) {
+  const viaSend=at(key,[point(0,0,"hold"),point(.5,.9)],{pan:-1});
+  viaSend.halls=[{...hall,predelay:0},{...hall,predelay:0}];
+  play(viaSend);
+  const reflection=frames(rate)[1];
+  assert.equal(peak(reflection.subarray(0,12000)),0);
+  assert.ok(peak(reflection.subarray(16000))>.002);
+  assert.ok(pack(viaSend,rate).tail>rate*4);
+}
+console.log("PASS volume, expression, pan, both sends, shape samples, seek, loop and mix updates");
+
+const release=(sustain,voice="strings")=>pack(at("sustain",sustain,{notes:[{...note,duration:.25}],voice}),rate).events[1];
+assert.equal(release([point(0,1,"hold"),point(2,0)]),48000);
+assert.equal(release([point(0,1,"smooth"),point(2,0)]),24000);
+assert.equal(release([point(0,.9),point(2,.4)]),38400);
+assert.equal(release([point(0,.49,"hold"),point(1,1)]),6000);
+assert.equal(release([point(0,1)]),96000);
+for (const voice of ["drums","timpani"]) assert.equal(release([point(0,1)],voice),6000);
+const sustainedScore=at("sustain",[point(0,1,"hold"),point(2,0)],{notes:[{...note,duration:.25}]});
+const kept=render(sustainedScore);
+assert.ok(peak(kept.subarray(30000))>.01);
+assert.equal(sustainedScore.tracks[0].notes[0].duration,.25);
+const speed=render(at("pitch",[point(0,12)]));
+const crossings=signal=>signal.reduce((n,x,i)=>n+Number(i>0 && x>0 && signal[i-1]<=0),0);
+const ratio=crossings(speed)/crossings(unautomated);
+assert.ok(ratio>1.8 && ratio<2.2,"pitch octave ratio "+ratio);
+const bend=at("pitch",[point(.25,-4,"smooth"),point(1,12),point(2,-7),point(3,0)]);
+assert.deepEqual(render(bend),render(bend,rate,128));
+const normal=render(bend).subarray(32000,34800);
+core.play(pack(bend,rate),1.25,false);
+const resumed=frames(4800)[0].subarray(2000);
+const correlation=normal.reduce((sum,x,i)=>sum+x*resumed[i],0)/Math.sqrt(power(normal)*power(resumed));
+assert.ok(correlation>.999,"bent note phase after seek "+correlation);
+const tiny=at("pitch",[point(0,-24),point(.000001,24),point(.000003,-24),point(.00004,24)]);
+core.play(pack(tiny,rate),.00004,false);
+assert.ok(peak(frames(4800)[0])>.001);
+assert.throws(()=>pack(at("expression",[point(0,1),point(0,.5)]),rate));
+assert.throws(()=>pack(at("pitch",[point(0,-25)]),rate));
+assert.throws(()=>pack(at("pan",[point(0,.5,"curve")]),rate));
+assert.throws(()=>pack(at("volume",[point(5,1)]),rate));
+assert.throws(()=>pack(at("sustain",[point(-1,0)]),rate));
+assert.throws(()=>pack(at("unknown",[point(0,0)]),rate));
+console.log("PASS pedal thresholds, release extension, percussion exception, pitch and curve bounds");
+
+const moving={...held,notes:[{...note,duration:.25}],rig:rig(a,b),curves:{
+  volume:[point(0,.45),point(1,1)],expression:[point(0,1,"hold"),point(1.6,.1)],
+  pan:[point(0,-.7,"smooth"),point(1,.6)],sendA:[point(0,.5)],sendB:[point(0,.2)],
+  pitch:[point(0,0),point(1,7)],sustain:[point(0,1,"hold"),point(1.7,0)]}};
+const phrase=song(moving,{halls:[hall,hall],master});
+const live=render(phrase,rate);
+await engine.play(phrase);
+for(let i=0;i<rate;i+=128) assert.deepEqual(quantum(),live.subarray(i,i+128));
+engine.stop();
+self.onmessage({data:{assets,rate,score:pack(phrase,rate)}});
+const automatedWav=new DataView(exported.wav);
+for(let i=0;i<live.length;i++) assert.equal(automatedWav.getInt16(44+4*i,true),Math.round(live[i]*32767)||0);
+const previewTrack={...moving,notes:[]};
+const backing=song(previewTrack,{halls:[hall,hall],master});
+await engine.play(backing);
+await engine.keyDown("test",held.voice,note.pitch,note.velocity,previewTrack,backing,0);
+for(let i=0;i<32000;i+=128) assert.deepEqual(quantum(),live.subarray(i,i+128));
+engine.keyUp("test");
+engine.stop();
+console.log("PASS seven curves, worklet, live monitor and WAV sample agreement");
+
+// Stopped auditions take a snapshot of both the pitch and the mix at the
+// cursor. Mixer previews must not override the sampled automation.
+const stoppedTrack={...held,curves:{pan:[point(0,1,"hold"),point(1.5,-1)],
+  pitch:[point(0,0,"hold"),point(1.5,12)],expression:[point(0,0),point(2,.75)]}};
+const stopped=song(stoppedTrack);
+const expected=render(song({...held,pan:-1,volume:held.volume*.75,curves:{pitch:[point(0,12)]}}),12800);
+for (const action of ["preview","key"]) {
+  if (action==="preview") await engine.audition(held.voice,note.pitch,note.velocity,stoppedTrack,stopped,0,2);
+  else await engine.keyDown("stopped",held.voice,note.pitch,note.velocity,stoppedTrack,stopped,0,2);
+  for (let i=0;i<100;i++) {
+    if (i===10) engine.mix(stopped);
+    if (i===30) engine.fader(0,stoppedTrack);
+    const samples=quantum();
+    assert.ok(distance(samples,expected.subarray(i*128,i*128+128))<1e-9);
+  }
+  engine.stop();
+}
+const mutedInitial=at("sustain",[point(0,0)],{notes:[{...note,duration:.25}],mute:true});
+await engine.play(mutedInitial);
+await engine.keyDown("monitor",held.voice,note.pitch,note.velocity,held,mutedInitial,0);
+for(let i=0;i<80;i++) quantum();
+engine.update({...sustainedScore,tracks:[{...sustainedScore.tracks[0],mute:true}]});
+assert.equal(processor.core.dsp.frame(),10240);
+assert.ok(peak(quantum())>.001);
+engine.keyUp("monitor");
+engine.stop();
+console.log("PASS stopped previews at cursor and live sustain edits preserve the monitor");
+
+const dense=Array.from({length:8192},(_,i)=>point(i/2048,i%2));
+const denseTrack={...held,curves:{volume:dense,pan:dense,expression:dense,sendA:dense,sendB:dense}};
+const boundary=song({},{tracks:[...Array(6).fill(denseTrack),
+  {...held,curves:{volume:dense.slice(0,4240)}}]});
+core.play(pack(boundary,rate),2.2,true);
+assert.ok(peak(frames(3000)[0])>0);
+assert.equal(core.dsp.memory.buffer,memory);
+boundary.tracks.at(-1).curves.volume.push(dense[4240]);
+assert.throws(()=>pack(boundary,rate));
+assert.throws(()=>pack(at("volume",[...dense,point(4,1)]),rate));
+console.log("PASS 250,000 curve points share the bank decode scratch space");
+
 const maximum=rig(...Array.from({length:12},(_,i)=>pedal("delay","delay"+i,[1,1,.5])));
 const full=song({},{tracks:Array.from({length:MAX_TRACKS},()=>({...track,rig:maximum}))});
 play(full);
@@ -210,10 +352,10 @@ console.log("PASS 24 x 12 delays, fixed "+memory.byteLength+" byte heap and 8–
 // Exercise all 300 independent rings, including a 25th live monitor strip,
 // while the sequence repeats. Report timing without imposing a flaky CI
 // threshold on shared runners. Set BUNLA_FX_REALTIME=1 for a local gate.
-function sustained(kinds,seconds) {
+function sustained(kinds,seconds,curves) {
   const voices=Array.from({length:MAX_TRACKS},(_,index)=>({...track,volume:.17,
     lowDB:-1,highDB:2,sidechain:(index+1)%MAX_TRACKS,ducking:.4,sendB:.12,reverb:.18,
-    notes:[{...note,pitch:40+index,duration:4}],
+    notes:[{...note,pitch:40+index,duration:4}],curves,
     rig:rig(...kinds.map((kind,i)=>pedal(kind,"pedal"+i,[.55,.54,.19])))}));
   const project=song({},{master:{...master,ratio:3,threshold:-15},halls:[hall,hall],tracks:voices});
   const plan=pack(project,rate);
@@ -238,7 +380,7 @@ function sustained(kinds,seconds) {
   assert.equal(core.dsp.frame(),seconds*rate%plan.length);
   assert.equal(memory,core.dsp.memory.buffer);
   assert.equal(memory.byteLength,reserved);
-  const chain=new Set(kinds).size===1?kinds.length+" x "+kinds[0]:kinds.join("/");
+  const chain=(new Set(kinds).size===1?kinds.length+" x "+kinds[0]:kinds.join("/"))+(curves?" + 7 curves":"");
   console.log("PASS 24 tracks + monitor, "+chain+
     ", "+seconds+" s at 48 kHz. "+(seconds*1000/elapsed).toFixed(2)+
     "x real-time, p99 "+p99.toFixed(3)+" ms per 128 frames");
@@ -247,3 +389,4 @@ function sustained(kinds,seconds) {
 sustained(["overdrive","amp","eq","delay","reverb"],8);
 sustained(Array(12).fill("delay"),4);
 sustained(Array(12).fill("reverb"),4);
+sustained(["overdrive","amp","eq","delay","reverb"],8,moving.curves);
