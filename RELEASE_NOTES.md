@@ -1,14 +1,17 @@
 # Bunla Studio release notes
 
-## Unreleased
+## 3.2.2
 
-- In standalone **Bunla Audio**, press **⌘1** for routing or **⌘2** for the mixer. Send either channel from a source menu, choose one shared monitor output and check which players are actually routed. Export each take to a separate WAV, check the files and choose **Done**. The title bar follows the workspace color. Round buttons and a small moving note mark active controls and routes.
-- On iPhone and iPad, output follows the system route. A saved Mac output identifier can no longer be mistaken for a selectable mobile device.
+Record an instrument and a backing app on separate buses, then bring the takes into the score together. On Mac, open **Record → Audio → Audio routing**.
 
-- Open **Record → Audio → Audio routing** on Mac. Click the title to switch views. Use the waveform button to add a source or choose **… → Add bus**. **App mixer** puts each player on one row with optional **FX** controls.
-- The **App mixer** developer preview on macOS 14.2 or later can route a supported playing app to a selected stereo output. Set its volume, mute it or reorder EQ and compression. Restore the original output before unplugging headphones.
-- **Virtual bus** sends a selected stereo mix to a separate optional audio device. Select the receiving app to check for return audio. The driver is built separately and is never installed on launch.
-- The optional Bunla Audio menu can recall patches, adjust active playback and stop routing. Opening at login is opt-in. See the [developer walkthrough](docs/Bunla-Audio.md) for limits and removal.
+- Add interface inputs or an app with the waveform button. Choose **… → Add bus** for a second stereo mix. Adjust a cable’s gain or pan. Undo and redo stay with the patch.
+- Click the title to open **App mixer** on macOS 14.2 or later. Choose a stereo destination, lower the level and click **Route**. The playback preview includes per-app mute, volume, EQ and compression. Restore the output before disconnecting headphones.
+- **Virtual bus** requires a separate optional driver. The release does not install a driver. System capture can include notifications and calls.
+- On iPad and iPhone, output follows the system route. A saved Mac output identifier no longer appears as a selectable mobile device.
+
+### Separate Bunla Audio preview
+
+The [standalone Mac companion](docs/Bunla-Audio.md) has its own preview download. Press **⌘1** for routing or **⌘2** for mixing. Pick one shared monitor output, check which players are routed and export each take to a different WAV. **Done** checks the files before releasing the temporary recordings. Close one host before opening the other.
 
 ## 3.2.1
 
