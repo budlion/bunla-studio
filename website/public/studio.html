@@ -2,20 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
-  <link rel="stylesheet" href="./studio/style.css">
+  <meta name="theme-color" content="#211f40">
+  <link rel="icon" type="image/png" href="./studio/rabbit.png">
   <title>Open Web Studio · Bunla Studio</title>
-  <script type="module" src="./studio-link.js?v=2"></script>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+      padding: 16px; background: radial-gradient(ellipse at 45% 4%, #41386b, transparent 65%), #211f40;
+      color: #f8f7ff; text-align: center; font: 15px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif
+    }
+    main { max-width: 28rem }
+    h1 { margin: .35em 0 0; font-size: 1.85em }
+    p { margin: .5em 0 1.4em; color: #d2cfee }
+    a { padding: 12px 22px; border-radius: 14px; color: #85edd0; font-weight: 650 }
+    a:not([hidden]) { display: block; width: fit-content; margin: 0 auto }
+    #continue { background: linear-gradient(#a2f3d9, #72dcbe); color: #262344; text-decoration: none }
+    #continue:hover { filter: brightness(1.08) }
+    a:focus-visible { outline: 3px solid #ffda7d; outline-offset: 4px }
+  </style>
+  <script type="module" src="./studio-link.js?v=3"></script>
 </head>
 <body>
-  <main id="workspace"><section class="splash">
+  <main>
     <img src="./studio/rabbit.png" width="72" height="72" alt="">
     <h1>Bunla Studio</h1>
-    <p id="message">Opening the editor…</p>
-    <p class="choices"><a id="continue" href="./studio/">Open Web Studio</a>
-    <a id="save" hidden download="Bunla-Duet.json">Save duet · JSON</a></p>
-  </section></main>
+    <p id="message" role="status">Opening the editor…</p>
+    <a id="continue" href="./studio/">Open Web Studio</a>
+    <a id="save" hidden download="Bunla-Duet.json">Save duet · JSON</a>
+  </main>
 </body>
 </html>
