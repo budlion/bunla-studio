@@ -307,6 +307,26 @@ import SwiftUI
       "Advanced is reachable from the pinned header and bilingual search")
     state.enMode = true
     try render(StudioPreferences3(s: state), "EditorPreferences", CGSize(width: 464, height: 520))
+    let updateSuite = "Bunla.MockUpdates." + UUID().uuidString
+    let updateDefaults = UserDefaults(suiteName: updateSuite)!
+    defer { updateDefaults.removePersistentDomain(forName: updateSuite) }
+    updateDefaults.set("preview", forKey: "studio.updates.channel")
+    updateDefaults.set(true, forKey: "studio.updates.check")
+    let updates = MacUpdates3(defaults: updateDefaults, query: { _ in
+      let name = "Bunla-Studio-3.2.0-preview.3-macOS-arm64-unsigned.zip"
+      let asset = MacRelease3.Asset(name: name, sha256: String(repeating: "a", count: 64),
+        url: "https://download.bunla-studio.app/v3.2.0-preview.3/" + name, bytes: 98_214_370)
+      return (MacRelease3(version: "v3.2.0-preview.3", channel: .preview, signed: false, notarized: false,
+        downloads: [asset]), asset)
+    })
+    updates.check()
+    for english in [false, true] {
+      StudioLanguage.shared.english = english
+      try render(MacUpdatePanel3(updates: updates), english ? "EditorUpdates-en" : "EditorUpdates-zh",
+        CGSize(width: english ? 490 : 430, height: 540))
+    }
+    try check(updates.phase == .available && !updates.canSchedule, "Unsigned offer requires a manual download")
+
     for (width, expected) in [(320, ToneLayout3.single), (599, .single), (600, .split),
       (867, .split), (868, .expanded)] {
       let layout = ToneLayout3(width: CGFloat(width))

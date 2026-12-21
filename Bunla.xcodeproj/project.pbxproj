@@ -42,6 +42,7 @@
 		14137DDF8B586D397ECEA4F8 /* StudioView3.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE029D07C653EF1802ECF911 /* StudioView3.swift */; };
 		149E8EB0CF101F42AAB5A43D /* Erhu71.wav in Resources */ = {isa = PBXBuildFile; fileRef = BD4AB5EB8262AA82E2289E71 /* Erhu71.wav */; };
 		14A72CC326391E00265936A4 /* PluginPanel3.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1B33474E1691D96EA76B8BC /* PluginPanel3.swift */; };
+		1627322263A1FAA9F684FDF3 /* MacUpdate3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55D5488D38636E7C5AE03CC8 /* MacUpdate3.swift */; };
 		16812978128862F9D4486CF1 /* strudel.js in Resources */ = {isa = PBXBuildFile; fileRef = 882E9D670444BF816B9DB9B5 /* strudel.js */; };
 		16965AA1625A4BFEA2F5C2C1 /* IdeaDesk3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99269611DF7F48F89425F9F9 /* IdeaDesk3.swift */; };
 		181785DCEB8614592FB7587D /* Erhu69.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5CEA319F3D659D11EE6AED21 /* Erhu69.wav */; };
@@ -81,6 +82,7 @@
 		34E9BFE32467C55FB890F589 /* 7.png in Resources */ = {isa = PBXBuildFile; fileRef = 890F35EFDBE6C7B17A71A685 /* 7.png */; };
 		35D24ABB70F8774B507D0CA1 /* Zheng62.wav in Resources */ = {isa = PBXBuildFile; fileRef = 80FC069E516471EEC4AD0FA9 /* Zheng62.wav */; };
 		36FBB6DF45B7A5D9C24A4127 /* LaneBook3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F46FF23E5EAAAEDE665455 /* LaneBook3.swift */; };
+		373BF5F6629CB00ADC21C378 /* MacUpdates3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 466D959A8FA7E6407A1EE2AB /* MacUpdates3.swift */; };
 		37F2F3279899D11F34B8BDCC /* abcjs-License.txt in Resources */ = {isa = PBXBuildFile; fileRef = EBEDC04971E581437DB4A225 /* abcjs-License.txt */; };
 		394D74F32C0EAED55F6A07FB /* Panels3.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34247348A9FB6AB82329CBB /* Panels3.swift */; };
 		3966656BB04B23ACD4220FEE /* Mixer3.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF176A11564F576BBCA3DC90 /* Mixer3.swift */; };
@@ -134,6 +136,7 @@
 		59C1E83AFDE486D3582EFF9E /* Erhu71.wav in Resources */ = {isa = PBXBuildFile; fileRef = BD4AB5EB8262AA82E2289E71 /* Erhu71.wav */; };
 		59EA50A744E232E8F7038C8B /* TakeInsert3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D7AA82C3E6B8AE87213364 /* TakeInsert3.swift */; };
 		5AE0BEEFBF671F0DDD6A766B /* Ensemble.swift in Sources */ = {isa = PBXBuildFile; fileRef = E71F9FBD59A4497EB04D63D3 /* Ensemble.swift */; };
+		5AF3E07475635BE844EC0FCD /* MacUpdate3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55D5488D38636E7C5AE03CC8 /* MacUpdate3.swift */; };
 		5B44869FCD55803469412B5B /* Zheng60.wav in Resources */ = {isa = PBXBuildFile; fileRef = 1CA92356D76AC39080BF3123 /* Zheng60.wav */; };
 		5C6A80D06B71A891CA3D07E9 /* Routing.swift in Sources */ = {isa = PBXBuildFile; fileRef = D898C5BB43810887B9BA495E /* Routing.swift */; };
 		5C707A08A42D45FF886CB49A /* ProjectData3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D10DF4AA5EC7687A101BA75 /* ProjectData3.swift */; };
@@ -202,6 +205,7 @@
 		92E7297323F8E9D9032025BD /* Duet3.swift in Sources */ = {isa = PBXBuildFile; fileRef = B099C4E13E20C4DE17256C72 /* Duet3.swift */; };
 		93D7242CBAE9C3C018EB03B6 /* EditCommands3.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8D7EC4D069B4375B95BBB97 /* EditCommands3.swift */; };
 		94105EA95D0C0E2B1C43BB00 /* 2.png in Resources */ = {isa = PBXBuildFile; fileRef = D9384AE38EB166853F03B2B2 /* 2.png */; };
+		94BF82378FF0F09FD234225A /* MacInstall3.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77F3A81CA213A9B6C237BC5 /* MacInstall3.swift */; };
 		950301F9E4BA1C684982D080 /* Ensemble.swift in Sources */ = {isa = PBXBuildFile; fileRef = E71F9FBD59A4497EB04D63D3 /* Ensemble.swift */; };
 		953DA01FBB023573191016AB /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = B593B171F0D97451B0483A13 /* Library.swift */; };
 		95E6D8A1505B65C25F6899C8 /* Automation3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87DDE0E011D4B55F59ABEB89 /* Automation3.swift */; };
@@ -292,6 +296,8 @@
 		D5F11264718780DDFBB06192 /* PhrasePlayer3.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72EDC23C3036817315A1293 /* PhrasePlayer3.swift */; };
 		D6E77F66A1FB0B991B9A14A4 /* Transcribe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCB80ACAE579456009AF960 /* Transcribe.swift */; };
 		D7D4D941CD9FAE4C6C5F975C /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B520C6E962315EE5D4C5C5F /* Song.swift */; };
+		D7FF85B01971AD889CA025EB /* MacUpdates3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 466D959A8FA7E6407A1EE2AB /* MacUpdates3.swift */; };
+		D9A21F97A9E5DE8143CD0058 /* MacInstall3.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77F3A81CA213A9B6C237BC5 /* MacInstall3.swift */; };
 		D9C35A58A365F453B9E75404 /* Touch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C160ADDEF143ED059B9C9E2B /* Touch.swift */; };
 		DDDDE575A4990555ABD85C18 /* Duet3.swift in Sources */ = {isa = PBXBuildFile; fileRef = B099C4E13E20C4DE17256C72 /* Duet3.swift */; };
 		DDF3F213C50A168CD83989E4 /* Zheng55.wav in Resources */ = {isa = PBXBuildFile; fileRef = ED378B00099F412D4907C9A7 /* Zheng55.wav */; };
@@ -299,6 +305,7 @@
 		E25F7292BAF960AAC9B8B48F /* Stars.csv in Resources */ = {isa = PBXBuildFile; fileRef = FFC186E6726D7FDEB000C800 /* Stars.csv */; };
 		E357188506CCA70C7617D904 /* Zheng45.wav in Resources */ = {isa = PBXBuildFile; fileRef = C60531D346709E68F1C2B82D /* Zheng45.wav */; };
 		E4B53C9725D8AAF077945266 /* Preview3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E53CDC50153D1D96ED0849D /* Preview3.swift */; };
+		E543E3CD503A2104E5B9D142 /* MacUpdatePanel3.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F834511B4505DBAB143718 /* MacUpdatePanel3.swift */; };
 		E662762099518747351ADABA /* Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 485CB1F1BA8B93842A3D6405 /* Commands.swift */; };
 		E8123198921EFA6E693AB2CE /* 6.png in Resources */ = {isa = PBXBuildFile; fileRef = 8723A965037FF2EC922A200D /* 6.png */; };
 		E8687E14276AEE57F32B7C8B /* Badge.png in Resources */ = {isa = PBXBuildFile; fileRef = 70F20B474126A56E7C9C2DB6 /* Badge.png */; };
@@ -309,6 +316,7 @@
 		EB6F2814461E983B47174A99 /* ExportFile3.swift in Sources */ = {isa = PBXBuildFile; fileRef = B54BFBD5698E00FC08151C55 /* ExportFile3.swift */; };
 		EC08BC5C0E58AEE0DA7CE473 /* AudioCompanion3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4380EEDB8ECAFA611CB72DB8 /* AudioCompanion3.swift */; };
 		EC5B27E7CDFE6E6777E46A28 /* IdeaSession3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B2A9DAF7984F627A5CB8311 /* IdeaSession3.swift */; };
+		EF17A49B7A191E1B713050E1 /* MacUpdatePanel3.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F834511B4505DBAB143718 /* MacUpdatePanel3.swift */; };
 		EF912DEAEFBD6D13CE8C8EF4 /* Master3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D34BA90F4045B99B69489EC /* Master3.swift */; };
 		EFCD63AF72E58B1917A7504F /* Erhu67.wav in Resources */ = {isa = PBXBuildFile; fileRef = FCFE72705B0381FD2FC83B22 /* Erhu67.wav */; };
 		F0241B6AA0517DF80B787CF0 /* Erhu62.wav in Resources */ = {isa = PBXBuildFile; fileRef = 32F91F46611D4F5CB7AEB05A /* Erhu62.wav */; };
@@ -374,11 +382,13 @@
 		42042B441229A665F69A397B /* StudioHistory3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioHistory3.swift; sourceTree = "<group>"; };
 		42E4D98C073C305CF7632CA7 /* RigSession3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RigSession3.swift; sourceTree = "<group>"; };
 		4380EEDB8ECAFA611CB72DB8 /* AudioCompanion3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCompanion3.swift; sourceTree = "<group>"; };
+		466D959A8FA7E6407A1EE2AB /* MacUpdates3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacUpdates3.swift; sourceTree = "<group>"; };
 		481F00726AEA02F5151C4F1E /* Zheng48.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Zheng48.wav; sourceTree = "<group>"; };
 		485CB1F1BA8B93842A3D6405 /* Commands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Commands.swift; sourceTree = "<group>"; };
 		48B871E079751DDB37F3E465 /* StringPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StringPlaying.swift; sourceTree = "<group>"; };
 		49AA370CB136D54B2141CC75 /* Zheng69.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Zheng69.wav; sourceTree = "<group>"; };
 		52CD4E9B4EE2CC33AD8C57DE /* PracticeLibrary3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeLibrary3.swift; sourceTree = "<group>"; };
+		55D5488D38636E7C5AE03CC8 /* MacUpdate3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacUpdate3.swift; sourceTree = "<group>"; };
 		58EB88ED68E058DBA9DF2DAA /* Hall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hall.swift; sourceTree = "<group>"; };
 		59FEB2B0C5A2A7841DB653A4 /* Desk3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Desk3.swift; sourceTree = "<group>"; };
 		5C5ADEB8F406927FF5302B11 /* Exchange3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exchange3.swift; sourceTree = "<group>"; };
@@ -466,6 +476,7 @@
 		C160ADDEF143ED059B9C9E2B /* Touch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Touch.swift; sourceTree = "<group>"; };
 		C1C644CF30A6E5101DE8AABD /* Roll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Roll.swift; sourceTree = "<group>"; };
 		C306AF83FBEB0968FE4B94B2 /* StringMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StringMotion.swift; sourceTree = "<group>"; };
+		C4F834511B4505DBAB143718 /* MacUpdatePanel3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacUpdatePanel3.swift; sourceTree = "<group>"; };
 		C60531D346709E68F1C2B82D /* Zheng45.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Zheng45.wav; sourceTree = "<group>"; };
 		C72EDC23C3036817315A1293 /* PhrasePlayer3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhrasePlayer3.swift; sourceTree = "<group>"; };
 		CB268FDAC188F21F78AD263B /* StrudelPanel3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrudelPanel3.swift; sourceTree = "<group>"; };
@@ -496,6 +507,7 @@
 		ED378B00099F412D4907C9A7 /* Zheng55.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Zheng55.wav; sourceTree = "<group>"; };
 		EF176A11564F576BBCA3DC90 /* Mixer3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mixer3.swift; sourceTree = "<group>"; };
 		F3B837403E33ACCB9319AED4 /* notation.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = notation.js; sourceTree = "<group>"; };
+		F77F3A81CA213A9B6C237BC5 /* MacInstall3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacInstall3.swift; sourceTree = "<group>"; };
 		FA18FB66205F58803811DFE6 /* Pedalboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pedalboard.swift; sourceTree = "<group>"; };
 		FCFE72705B0381FD2FC83B22 /* Erhu67.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Erhu67.wav; sourceTree = "<group>"; };
 		FD7AC697760B61D1152365F6 /* Zheng65.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Zheng65.wav; sourceTree = "<group>"; };
@@ -564,6 +576,10 @@
 				96D2CF6436B951DA2FCA800C /* LoopMixer3.swift */,
 				73F71E31004503C968DE8EA2 /* LoopSession3.swift */,
 				9D5BF801120DC41DF1493636 /* LoopWorkspace3.swift */,
+				F77F3A81CA213A9B6C237BC5 /* MacInstall3.swift */,
+				55D5488D38636E7C5AE03CC8 /* MacUpdate3.swift */,
+				C4F834511B4505DBAB143718 /* MacUpdatePanel3.swift */,
+				466D959A8FA7E6407A1EE2AB /* MacUpdates3.swift */,
 				5D34BA90F4045B99B69489EC /* Master3.swift */,
 				EF176A11564F576BBCA3DC90 /* Mixer3.swift */,
 				E60687D177BAE2A15D66E5C9 /* Notation3.swift */,
@@ -947,6 +963,10 @@
 				B7E3D1A51ECC70059EE17766 /* LoopSession3.swift in Sources */,
 				059DFB361A62657828F42915 /* LoopWorkspace3.swift in Sources */,
 				BF450CDAC62FD01F3548C650 /* LoopbackGraph3.swift in Sources */,
+				94BF82378FF0F09FD234225A /* MacInstall3.swift in Sources */,
+				5AF3E07475635BE844EC0FCD /* MacUpdate3.swift in Sources */,
+				E543E3CD503A2104E5B9D142 /* MacUpdatePanel3.swift in Sources */,
+				373BF5F6629CB00ADC21C378 /* MacUpdates3.swift in Sources */,
 				EF912DEAEFBD6D13CE8C8EF4 /* Master3.swift in Sources */,
 				FD170C790E9EEF261BEB47D5 /* Mixer3.swift in Sources */,
 				C4CCCF6543DAB57F7F3BF027 /* Notation3.swift in Sources */,
@@ -1063,6 +1083,10 @@
 				BB08A3404D932F64A14C2A8F /* LoopSession3.swift in Sources */,
 				FFD5C2EC123CA02114C1F8B6 /* LoopWorkspace3.swift in Sources */,
 				A713FF309674029742E9A921 /* LoopbackGraph3.swift in Sources */,
+				D9A21F97A9E5DE8143CD0058 /* MacInstall3.swift in Sources */,
+				1627322263A1FAA9F684FDF3 /* MacUpdate3.swift in Sources */,
+				EF17A49B7A191E1B713050E1 /* MacUpdatePanel3.swift in Sources */,
+				D7FF85B01971AD889CA025EB /* MacUpdates3.swift in Sources */,
 				AC90CC02605EBC0231BB9FFB /* Master3.swift in Sources */,
 				3966656BB04B23ACD4220FEE /* Mixer3.swift in Sources */,
 				41624AA10E926BE7ADFD9294 /* Notation3.swift in Sources */,

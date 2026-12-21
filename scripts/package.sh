@@ -36,7 +36,7 @@ build_release() {
   echo "Building $1 for $2 ($3)"
   xcodebuild -quiet -project Bunla.xcodeproj -scheme "$1" -configuration Release \
     -destination "generic/platform=$2" -derivedDataPath "$scratch/build" \
-    "ARCHS=$3" ONLY_ACTIVE_ARCH=NO MARKETING_VERSION="${version%%-*}" \
+    "ARCHS=$3" ONLY_ACTIVE_ARCH=NO MARKETING_VERSION="${version%%-*}" BUNLA_RELEASE_VERSION="$version" \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO build
 }
 
@@ -70,6 +70,7 @@ ditto "$products/Release/Bunla.app" "$scratch/$mac/Bunla.app"
 ditto "$products/Release-iphonesimulator/BunlaMobile.app" "$scratch/$ios/BunlaMobile.app"
 rm -rf -- "$scratch/build"
 bash "$repo/Tests/native-mac.sh" "$scratch/$mac/Bunla.app"
+[[ $(plutil -extract BunlaReleaseVersion raw "$scratch/$mac/Bunla.app/Contents/Info.plist") == "$version" ]] || invalid "Mac updater version mismatch"
 [[ $(plutil -extract CFBundleDisplayName raw "$scratch/$ios/BunlaMobile.app/Info.plist") == "Bunla Studio" ]] || invalid "Incorrect mobile display name"
 [[ $(xcrun lipo -archs "$scratch/$ios/BunlaMobile.app/BunlaMobile") == arm64 ]] || invalid "Expected arm64 simulator"
 for asset in Art/*; do
