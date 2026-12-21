@@ -11,6 +11,7 @@ from subprocess import check_output
 
 ROOT = Path(__file__).resolve().parents[1]
 STUDIO = ROOT / "studio"
+ESBUILD = ROOT / "node_modules" / ".bin" / "esbuild"
 
 
 def b64(data):
@@ -59,7 +60,7 @@ globalThis.BUNLA_ASSETS = Object.fromEntries(Object.entries(%s).map(([name,[mime
             raise SystemExit("Missing instrument license " + name)
     if source.count("</body>") != 1:
         raise SystemExit("Missing location for the credit block")
-    notices = "\n\n".join(str(p.relative_to(ROOT)) + "\n" + p.read_text(encoding="utf-8") for p in files)
+    notices = "\n\n".join(p.relative_to(ROOT).as_posix() + "\n" + p.read_text(encoding="utf-8") for p in files)
     source = source.replace("</body>", '<pre hidden id="bunla-credits">' + html.escape(notices) + "</pre>\n</body>")
     stylesheet = '<link rel="stylesheet" href="./style.css">'
     script = '<script type="module" src="./app.js"></script>'
@@ -77,11 +78,12 @@ globalThis.BUNLA_ASSETS = Object.fromEntries(Object.entries(%s).map(([name,[mime
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--esbuild", default="esbuild", help="Path to the esbuild executable")
+    parser.add_argument("--esbuild", default=str(ESBUILD) if ESBUILD.exists() else "esbuild", help="Path to the esbuild executable")
     args = parser.parse_args()
     if args.output.suffix != ".html" or STUDIO in args.output.resolve().parents:
         parser.error("Write the standalone HTML outside studio/")
-    data = portable(args.esbuild).encode("utf-8")
+    command = str(Path(args.esbuild).absolute()) if Path(args.esbuild).is_file() else args.esbuild
+    data = portable(command).encode("utf-8")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(data)
     print(sha256(data).hexdigest(), args.output.name)

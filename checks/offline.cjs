@@ -65,7 +65,7 @@ function fixture() {
   fs.writeFileSync(path.join(studio,"app.js"),'import {startOffline} from "./offline.js";window.rev=1;window.events=[];startOffline(s=>{window.state=s;window.events.push(s)});');
   for (const file of ["rabbit.png", "score.js", "presets.js", "ui.js", "views.js", "pattern.js",
                        "library.js", "engine/engine.js", "engine/core.js", "engine/processor.js",
-                       "engine/export.js", "engine/bank.bin", "engine/instruments.js", "engine/LICENSE", "engine/NOTICE.txt",
+                       "engine/export.js", "engine/bank.bin", "engine/instruments.js", "stage.js", "stage-midi.js", "stage-keys.js", "stage-strings.js", "stage-winds.js", "stage-drums.js", "engine/LICENSE", "engine/NOTICE.txt",
                        "engine/FluidR3-License.txt"]) {
     fs.writeFileSync(path.join(studio,file),"fixture");
   }
@@ -316,6 +316,15 @@ async function portable(browser, file) {
     assert.match(await page.locator(".brand img").getAttribute("src"),/^data:image\/png;base64,/);
     await exercise(page);
     check();
+    await page.click('[data-act="tab:stage"]');
+    for (const voice of ['organ','guzheng','accordion','drums']) {
+      await page.selectOption('#voice', voice);
+      await page.waitForSelector('#instrument-host[data-voice="'+voice+'"] > :first-child',{state:'attached'});
+      assert.ok((await page.textContent('#stage-hint')).trim().length);
+    }
+    await page.locator('#instrument-host [data-midi]').first().press('Enter');
+    check();
+    console.log("PASS portable Stage, keyboards, strings, bellows and percussion");
     console.log("PASS standalone HTML cold file:// launch with network disabled, embedded instruments, edits, audio and WAV");
   } finally { await context.close(); }
 }
