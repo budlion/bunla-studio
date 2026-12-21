@@ -445,7 +445,8 @@ async function run() {
     assert.equal(await page.locator("#advanced-index").evaluate(el => el.open),false);
     await click("#lang");
     await search.fill("声卡");
-    assert.equal(await page.locator("#features .feature:visible").count(),1);
+    assert.deepEqual(await page.locator("#features .feature:visible h4").allInnerTexts(),
+      ["Audio and MIDI", "Mac routing and App mixer"], "Audio interfaces support capture and routing");
     await search.fill("");
     await page.locator("#features").scrollIntoViewIfNeeded();
     await shot("features-en");
