@@ -1,23 +1,27 @@
 ## What changes for a musician?
 
-Describe the affected desk, platform and workflow. Link the issue if there is one.
+Link the issue or request. Name the affected desk, build, platform and scope. Give the shortest way to see or hear the result. Identify any independent follow-up.
+
+## Architecture and recovery
+
+Who owns the changed state? Link the decision and rejected alternative if a boundary changes. Describe project, plug-in, script or live compatibility, undo and redo, failed writes and recovery. For a local change, state what stays unchanged.
 
 ## How to verify
 
-Give the smallest reproduction, expected result and actual result. List commands run and any untested devices, plug-ins or platforms. For layout changes, include the affected window size and a screenshot without private audio names or paths.
+Give the base and tested commit, environment, commands and evidence. Add a row for each acceptance condition. Distinguish simulation from physical tests. For UI work include the actual window size and screenshots without private paths or recordings.
 
-## Compatibility and recovery
-
-Note any project, script or live protocol changes. Describe how an existing project opens, how to undo the change and what happens if an operation fails.
+| ID | Starting state and action | Expected | Observed and evidence | Status |
+| --- | --- | --- | --- | --- |
+| AC-01 | | | | |
 
 ## Review checklist
 
-- [ ] A regression check covers the changed behavior.
-- [ ] Both language guides and release notes describe any user-visible change.
-- [ ] Agent skill, protocol reference and examples match any new commands.
-- [ ] Build and packaging instructions match any changes to CI.
-- [ ] I listed any inapplicable checks and the reason for each below.
+- [ ] A regression case covers the change, including a refusal or recovery where relevant.
+- [ ] Both language guides, generated editions and Unreleased notes match user-visible changes.
+- [ ] The Skill, protocol references, capabilities and examples match the changed commands.
+- [ ] Contributor and release instructions cover build or CI changes.
+- [ ] The final candidate has the applicable CI results and full merge report. Any unresolved check is listed below.
 
-### Exceptions and remaining risks
+### Delivery, exceptions and remaining risks
 
-Record the rule, scope and reason for any documentation exception. A reviewer should be able to repeat the check locally.
+List untested devices, hosts and approvals, any documentation exception with a reason, and the next action. Identify automatic website effects of merging. Record any separate version, signing or rollback decision. Mark inapplicable checks with a reason.
