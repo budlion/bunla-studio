@@ -4,6 +4,9 @@ import SwiftUI
 /// The two hosts share controls and command scope. Closing the embedded host
 /// never changes a score unless the user explicitly accepts a finished take.
 struct LoopWorkspace3: View {
+  static var title: String { tr("音频路由", "Audio routing") }
+  static var canvasTitle: String { tr("路由画布", "Routing canvas") }
+
   @ObservedObject var session: LoopSession3
   var desk: Desk3?
   var done: (() -> Void)?
@@ -65,12 +68,12 @@ struct LoopWorkspace3: View {
 
   private var header: some View {
     HStack(spacing: 10) {
-      Label(tr("音频路由", "Audio routing"), systemImage: "point.3.connected.trianglepath.dotted")
+      Label(Self.title, systemImage: "point.3.connected.trianglepath.dotted")
         .font(.title2.bold())
       Picker("", selection: $quick) {
-        Text(tr("蓝图", "Blueprint")).tag(false)
+        Text(Self.canvasTitle).tag(false)
         Text(tr("快速混音", "Quick mix")).tag(true)
-      }.labelsHidden().pickerStyle(.segmented).frame(width: 208)
+      }.labelsHidden().pickerStyle(.segmented).fixedSize()
       Spacer()
       pad("", "arrow.uturn.backward") { session.history(false) }
         .disabled(!session.target.canUndo).accessibilityLabel(session.target.undoTitle)

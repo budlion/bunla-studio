@@ -665,7 +665,7 @@ struct CapturePanel3: View {
       #if os(macOS)
         if desk != nil {
           HStack {
-            pad(tr("回环蓝图", "Loopback"), "point.3.connected.trianglepath.dotted", false, 30) {
+            pad(LoopWorkspace3.title, "point.3.connected.trianglepath.dotted", false, 30) {
               stopPreview()
               routing = true
             }.disabled(changed).accessibilityIdentifier("capture.routing")
@@ -718,7 +718,7 @@ struct CapturePanel3: View {
         }
         if selected.contains(where: { $0.localizedCaseInsensitiveContains("loopback") }) {
           Text(tr("回环通道可能录入电脑声音。请检查信号来源，避免重复监听。",
-            "Loopback can include system audio. Check the source and avoid monitoring it twice."))
+            "Interface loopback channels can carry system audio. Check the source and avoid monitoring it twice."))
             .font(.caption).foregroundStyle(skin.accent)
         }
       }
