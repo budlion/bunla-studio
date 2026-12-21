@@ -391,7 +391,7 @@ dialog[open]:has(.instrument-list){width:min(795px,94vw);display:flex;flex-direc
   .stage-tools{height:43px}
 }
 @media(orientation:landscape) and (max-height:520px){
-  #workspace.stage-focus{min-height:344px;grid-template-rows:45px minmax(0,1fr)}
+  #workspace.stage-focus{min-height:280px;grid-template-rows:45px minmax(0,1fr)}
   .stage-focus .top{display:none}
   .stage-focus .desk{grid-template-rows:minmax(0,1fr)}
   .stage-focus #tabs{display:none}

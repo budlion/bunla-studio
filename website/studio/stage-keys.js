@@ -2,7 +2,7 @@
 // geometry of a manual. Each manual and pointer has independent note-offs.
 export function mount({host,voice,lo,hi,octave,t,noteName,down,up,hit}){
   const names={piano:'Grand',epiano:'Electric',celesta:'Celesta',organ:'Pipe organ',harpsichord:'Harpsichord'};
-  const held=new Map(),deferred=new Map();
+  const captures=new Set(),held=new Map(),deferred=new Map();
   let doubled=voice==='organ'||voice==='harpsichord',pedal=false,pressed=new Set(),layout=0;
   const id=n=>'manual:'+n;
   const keyboard=host.ownerDocument.createElement('div');
@@ -35,6 +35,8 @@ export function mount({host,voice,lo,hi,octave,t,noteName,down,up,hit}){
     for(const el of rows.querySelectorAll('.lever'))el.classList.toggle('held',pitches.has(+el.dataset.pitch));
   }
   function allOff(){
+    for(const id of captures)if(rows.hasPointerCapture(id))rows.releasePointerCapture(id);
+    captures.clear();
     for(const {token} of held.values())up(token);
     held.clear();
     for(const token of deferred.values())up(token);
@@ -82,7 +84,7 @@ export function mount({host,voice,lo,hi,octave,t,noteName,down,up,hit}){
   rows.addEventListener('pointerdown',e=>{
     const lever=e.target.closest('.lever');
     if(!lever||e.button!==0)return;
-    e.preventDefault();rows.setPointerCapture(e.pointerId);strike(e,lever);
+    e.preventDefault();rows.setPointerCapture(e.pointerId);captures.add(e.pointerId);strike(e,lever);
   },opts);
   rows.addEventListener('pointermove',e=>{
     if(!rows.hasPointerCapture(e.pointerId))return;
@@ -90,7 +92,7 @@ export function mount({host,voice,lo,hi,octave,t,noteName,down,up,hit}){
     strike(e,el&&rows.contains(el)?el:null);
   },opts);
   for(const event of ['lostpointercapture','pointercancel','pointerup']){
-    rows.addEventListener(event,e=>release(e.pointerId),opts);
+    rows.addEventListener(event,e=>{captures.delete(e.pointerId);release(e.pointerId);},opts);
   }
   rows.addEventListener('click',e=>{
     const lever=e.target.closest('.lever');

@@ -8,9 +8,9 @@ export function midiInput({down,up,drums,update}) {
     if(!held.has(id))return;
     held.delete(id);up(id);
   }
-  function reset(channel=null){
+  function reset(channel=null,keepPedal=false){
     for(const [id,key] of held)if(!channel||key.channel===channel)release(id);
-    if(channel)pedals.delete(channel);else pedals.clear();
+    if(!keepPedal){if(channel)pedals.delete(channel);else pedals.clear();}
   }
   function read(port,data){
     if(document.hidden||!document.hasFocus()||document.querySelector('dialog[open]'))return;

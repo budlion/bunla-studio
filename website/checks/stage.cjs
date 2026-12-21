@@ -62,6 +62,12 @@ module.exports=async function checkStage({browser,base,qa}) {
     assert.notEqual(await page.textContent('#stage-note'),'—');
     await page.locator('.pedal').click();
     assert.equal(await page.textContent('#stage-note'),'—');
+    await page.locator('.pedal').click();
+    await page.locator('.manual').first().locator('.ivory').first().tap();
+    await click('play');
+    assert.equal(await page.textContent('#stage-note'),'—');
+    await click('play');
+    await page.locator('.pedal').click();
     await save('manuals');
     const key=await page.locator('.manual').first().locator('.ivory').first().boundingBox();
     await page.mouse.move(key.x+key.width*.5,key.y+key.height*.87);await page.mouse.down();
@@ -115,7 +121,11 @@ module.exports=async function checkStage({browser,base,qa}) {
         assert.deepEqual(errors,[],voice);
       }
     }
-    await page.setViewportSize({width:844,height:390});await click('stage-zoom');
+    await page.setViewportSize({width:667,height:300});
+    await page.waitForSelector('.stage-focus');
+    const bounds=await page.locator('#instrument-host').boundingBox();
+    assert.ok(bounds.y+bounds.height<=300);
+    await page.setViewportSize({width:844,height:390});
     await page.waitForSelector('.stage-focus');
     assert.equal(await page.locator('#arrange').isVisible(),false);
     assert.ok(await page.locator('[data-act=record]').first().isVisible());

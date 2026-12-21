@@ -30,7 +30,7 @@ function ellipse(c,x,y,rx,ry,fill,stroke,width){
   return curve(c,path,fill,stroke,width);
 }
 function box(c,x,y,w,h,r,fill,stroke,width){
-  const path=new Path2D();path.roundRect(x,y,w,h,r);
+  const path=new Path2D();if(path.roundRect)path.roundRect(x,y,w,h,r);else path.rect(x,y,w,h);
   return curve(c,path,fill,stroke,width);
 }
 function ramp(gradient,colors){

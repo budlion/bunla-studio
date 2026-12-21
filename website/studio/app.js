@@ -42,14 +42,18 @@ function showTouches(){
   const text=pitch===undefined?'—':tr().voice==='drums'?drumName(pitch):noteName(pitch);
   if(output&&output.textContent!==text)output.textContent=text;
 }
-function releaseLive(){
-  midi.reset();surface?.silence();
+function releaseLive(keepPedal=false){
+  midi.reset(null,keepPedal===true);surface?.silence();
   for(const id of activeKeys.keys())keyUp(id);
 }
 function closeStage(){
   if(surface){const current=surface;surface=null;current.destroy();}
   surfaceKey='';highlights.clear();
 }
+const shortScreen=matchMedia('(orientation:landscape) and (max-height:520px)');
+shortScreen.addEventListener('change',()=>{
+  if(shortScreen.matches&&surface&&!state.wide)zoomStage();
+});
 function stageSize(){
   workspace.classList.toggle('with-stage',state.tab==='stage');
   workspace.classList.toggle('stage-focus',state.tab==='stage'&&state.wide);
@@ -228,6 +232,7 @@ function seek(beat){
 function tab(id){
   if(preview||state.recording)stop();
   releaseLive();state.tab=id;
+  if(id==='stage'&&shortScreen.matches)state.wide=true;
   if(id==='notes' && state.playing){state.bar=clamp(Math.floor(state.beat/4),0,state.score.bars-1);renderTracks();}
   renderEditor(true);updateClock();
 }
@@ -283,7 +288,7 @@ async function start(record=false,small=null){
   if(!small && state.beat>=project.bars*4-.02)state.beat=0;
   let point=small?0:state.beat;
   if(record)point=state.beat=Math.floor(point*4)/4;
-  if(record){releaseLive();audio.releaseKeys();}
+  releaseLive(true);audio.releaseKeys();
   state.playing=true;state.recording=record;preview=!!small;lastPosition=-1;
   if(record&&state.tab!=='stage'){state.tab='keys';renderEditor();}
   drawStatus();audio.metronome(state.metro&&!small);
@@ -291,6 +296,7 @@ async function start(record=false,small=null){
     await audio.play(project,point,state.loop&&!record&&!small,beat=>{
       if(turn!==token)return;
       state.beat=clamp(beat+(small?.bars===1?state.bar*4:0),0,state.score.bars*4);
+      if(record&&state.beat>=project.bars*4){stop(true);return;}
       updateClock();
     },()=>{if(turn===token)stop(true);});
   }catch(e){if(token===turn){stop();if(audio.ready&&!modal.open)offerMix();else failure();}}
@@ -790,7 +796,7 @@ async function boot(){
     if(draft){state.score=validate(draft);state.save='done';}
   }catch{state.save='failed';}
   if(new URLSearchParams(location.search).get('stage')==='1'){
-    state.tab='stage';
+    state.tab='stage';state.wide=shortScreen.matches;
     state.sel=Math.max(0,state.score.tracks.findIndex(track=>track.voice==='guzheng'));
     state.octave=octaveFor(tr().voice);
   }

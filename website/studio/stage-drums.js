@@ -25,7 +25,7 @@ function oval(c,x,y,a,b,fill,stroke,w){
 }
 function box(c,x,y,w,h,r,fill,stroke,l){
   const p=new Path2D();
-  p.roundRect(x,y,w,h,r);
+  if(p.roundRect)p.roundRect(x,y,w,h,r);else p.rect(x,y,w,h);
   return path(c,p,fill,stroke,l);
 }
 function line(c,x,y,u,v,color,width=1){
