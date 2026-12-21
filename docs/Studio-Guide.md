@@ -275,12 +275,12 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 ## Patch an app and an interface on Mac
 
-Open **Record → Audio → Audio routing** in Studio, or launch the separate **Bunla Audio** preview. Only one window can own routing per login. Close the other window and retry if it is busy. The **…** menu includes presets and undo. Use the back arrow to return to Studio after stopping audio and handling takes.
+Open **Record → Audio → Audio routing** in Studio. Back returns to Record after you stop and handle takes. In the separate **Bunla Audio** preview, press **⌘1** for routing or **⌘2** for mixing. Only one host can own routing per login. Use **…** for presets and undo.
 
 1. Choose **Add source**. Select an interface channel by its driver name, a running app or **System audio**. Click the waveform with a plus to add more. Switching interfaces replaces the original hardware connections after confirmation. Undo restores them together.
-2. The first source feeds the main mix. Choose **… → Add bus** for another stereo bus. Drag a port to a destination or click the two ends in order. Select a cable for gain, pan, mute or disconnect. Close its controls with ×.
+2. The first source feeds the main mix. Choose **… → Add bus** for another stereo bus. Drag between ports or click both ends. Bunla Audio also offers **… → Send to** on each source. Escape cancels a pending cable. Select a cable to mix or disconnect it.
 
-One source fader changes both channels of an app on all connected buses. The L and R sockets stay independent. Hardware inputs each have their own fader. Click a dB value for unity gain. A drag takes one undo step.
+One app fader controls both channels on all buses. Hardware inputs have separate faders. Click a dB value for unity gain. In Bunla Audio a gold note marks bus signal or active, unmuted app playback above zero. Reduce Motion hides it.
 
 ### Change what you hear
 
@@ -292,9 +292,9 @@ Choose **Restore** before changing devices or adding a take. Pause private audio
 
 ## Monitor and save a routed recording
 
-1. Choose **Record** on each bus you want to keep. Use its headphone menu to pick a separate stereo output. Monitored buses share one device. A shared input and monitor device is refused to reduce feedback risk. Leave software monitoring off for live playing. It adds an 80 ms alignment buffer. Check any external routing for additional feedback paths.
+1. Choose **Record** on each bus you want to keep. In Bunla Audio, choose **Monitor** on a bus. Change the shared stereo output at the bottom. In Studio, use the bus headphone menu. A shared input and monitor device is refused to reduce feedback risk. Leave software monitoring off for live playing. It adds an 80 ms alignment buffer. Check any external routing for additional feedback paths.
 2. **Start** requests only the applicable permissions. Allow the microphone for physical inputs and Screen & System Audio Recording for apps. A macOS relaunch may be required. Only audio is retained. Monitor levels, gain, mute and pan while running. Stop to rewire. Undo and redo stay local to the patch. Saving or loading a named preset never starts capture.
-3. **Stop**. Both apps block Quit during routing or with pending takes. Export each 48 kHz stereo WAV, check it, then clear the takes. **Add to project** inserts and clears all takes in one edit. Monitor-only buses produce no file. Limits are eight buses, 128 cables and 96 MiB per session, subject to available project space and time.
+3. **Stop**. Export each 48 kHz stereo WAV separately and check it. Choose **Done** in Bunla Audio or **Clear** in Studio. Studio can also **Add to project** in one edit. Quit waits for pending takes. Monitor-only buses save no file. Limits are eight buses, 128 cables and 96 MiB per session, subject to project space and time.
 
 ### Check the recorded file
 

@@ -6,6 +6,42 @@ The [routing discussion](https://github.com/budlion/bunla-studio/issues/20#issue
 
 **Decision** — Keep this in developer preview. Two independent tasks need human listening tests. One is changing what the performer hears in an application. The other is checking what a remote listener receives. An amplitude check in an isolated process cannot establish either outcome on a particular Mac.
 
+## Standalone desks · 3.2.2-dev.5
+
+22 December 2026 · [Tested code](https://github.com/budlion/bunla-studio/commit/81fcc5c67695fc6909a6e74607235a8e5d6348aa) · [Baseline](https://github.com/budlion/bunla-studio/commit/9656cfda65861dc8ad61736586aa1d6bab9c187a) · [Design review](https://github.com/budlion/bunla-studio/issues/20#issuecomment-7917759983) · [Platform review](https://github.com/budlion/bunla-studio/issues/12#issuecomment-7917761142)
+
+A musician can keep two buses on the same pair of headphones and mute a lesson without changing the capture mix. The standalone window draws the two desks over a single native window color. Glass is limited to controls. The meter, signal lines and labels stay on stable surfaces. The Studio sheet keeps its previous layout.
+
+![Standalone routing with a single monitor destination](images/Bunla-Audio-Toolbar.png)
+
+![Application volumes, output destinations and routing states](images/App-Mixer-Preview.png)
+
+![Two inserts on the first player](images/App-Mixer-Effects.png)
+
+### Decisions and failure behavior
+
+- Keep the shared monitor destination in the transport. A selector on each bus suggested independent devices. Each bus still has its own monitor switch. The last switch releases the destination. Undo restores both together. A connected interface cannot be chosen as its own monitor.
+- Keep the graph, source groups, structural checks and command history in portable Swift. Mac endpoint checks run on edit, replay and activation. An imported self-capture patch fails without consuming redo. Mac app playback, taps, virtual output, system capture and the companion window stay on macOS.
+- Enumerate inputs and outputs separately. A system-managed mobile route exposes no independently selectable output UID. A stale Mac UID produces a recoverable error and the empty UID leaves system routing alone. The iOS simulator check covers compilation only. No mobile routing UI was added.
+- The existing lease and take ownership stay in the session. Review found that a WAV could be overwritten in place without changing its size or date. **Done** now compares each WAV with the pending bytes in bounded reads off the UI thread and checks the pending IDs and destinations again. A changed or missing export retains the original takes. Checking an external file cannot keep another process from changing it later. Verify files before choosing Done.
+- No project, patch, profile or live command format changed. To roll back, stop playback and capture, handle the pending takes, quit the companion and reopen the previous build. Keep the existing data folder.
+
+### Repeatable checks
+
+| Case | Procedure and observed result |
+| --- | --- |
+| UI-13 · Navigation | In an isolated native window, open **…** and choose Add bus, Undo and Redo. Counts followed 1 → 2 → 1 → 2. The title menu switched to App mixer. Both toolbar actions remained available at 720 and 880 pt. The standalone shortcuts are ⌘1 and ⌘2. |
+| UI-14 · Mixer | Click the first and last FX buttons in a four-player fixture with EQ and compression. The last rack scrolled into view after expansion. At 720 pt the headphone label fit. Inspected Chinese and English. |
+| UI-15 · Color | Capture the focused window at 880 × 468 pt. For each of nine skins on both desks, compare dominant background RGB in the middle third of the toolbar and the exposed area immediately below its 40 pt boundary. All 18 pairs matched. Candy Purple was `#232044` and Blue & White was `#f6faff`. When scrolled content covers the center, compare the exposed side margin. |
+| UI-16 · Feedback | Two samples about 0.93 s apart with constant simulated levels differed only around the gold note, within 16 × 19 px on the bus and 17 × 20 px on the player (per-channel threshold 3). The player mark follows confirmed playback, mute and gain. The bus uses the meter with a short gap hold. The timer, faders and text stayed put. |
+| UI-17 · Embedded | Built the baseline and candidate with the same display scale. All 17 corresponding routing, mixer, effects, add-source, welcome and quick-menu PNGs had identical decoded pixels. |
+| IO-01 · Monitor | Try a mono output and the active hardware input, enable two buses on a stereo device, disable them in turn, undo and remove the last monitored bus. The first two choices were excluded, a duplex device was available for app-only input, and releasing and restoring the device required one command. |
+| IO-02 · Recovery | Test a failed write, partial export, reused path, atomic replacement, same-length in-place change with restored timestamp, missing file and successful retry. Normal Quit stayed guarded until all exports were verified and finished. Both WAVs remained on disk. |
+
+`bash Tests/editor.sh` produced 792 PASS lines including render and simulated I/O checks. `bash Tests/check-modules.sh` passed the device fixtures. `bash Tests/current-api.sh --with-ios` passed with warnings treated as errors for the Mac and iOS simulator SDKs. Both 36-page guides passed document checks. The offline guide staged with local links checked. The local arm64 ZIP passed archive and signature checks after extraction. A launch in an isolated home excluded a second owner, left the capture lease untouched and released the workspace on exit. The preview has no Developer ID or notarization.
+
+These results cover the current Mac host and synthetic sources. Independent review covered the take, Quit and monitor paths. Device listening tests, earlier macOS versions, accessibility settings on a real desktop and release signing remain open. The full integration gate has not been run for this draft.
+
 ## Workspace title and grouped actions · 3.2.2-dev.4
 
 [Tested code](https://github.com/budlion/bunla-studio/commit/7bc49c8d90da21531bae89d53ceceae075562d4a) · [Previous toolbar](https://github.com/budlion/bunla-studio/tree/abb391efc3b97689c606b56454ee0c5d2be03aa2/docs/images)
@@ -21,13 +57,9 @@ The previous row gave every action similar visual weight. The new title names th
 
 `bash Tests/editor.sh` produced 769 PASS lines. The five new assertions cover English and Chinese labels, stereo grouping and sending a source to multiple buses. The arm64 compiler passed with warnings treated as errors. Both 36-page manuals passed link and page checks. The images below capture test windows with simulated sources. The menu interactions were tested locally with an isolated window harness. This self-review does not cover physical devices, assistive technology or runtime checks on older macOS releases.
 
-![Native standalone toolbar at 880 × 468](images/Bunla-Audio-Toolbar.png)
+[Archived images from this build](https://github.com/budlion/bunla-studio/tree/9656cfda65861dc8ad61736586aa1d6bab9c187a/docs/images)
 
 ![Studio routing at 880 × 480](images/Audio-Routing-Preview.png)
-
-![Four application rows at 880 × 480](images/App-Mixer-Preview.png)
-
-![Effects on one player at 880 × 480](images/App-Mixer-Effects.png)
 
 ## A single top row · 3.2.2-dev.3
 

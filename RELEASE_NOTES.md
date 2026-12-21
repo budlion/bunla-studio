@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- In standalone **Bunla Audio**, press **⌘1** for routing or **⌘2** for the mixer. Send either channel from a source menu, choose one shared monitor output and check which players are actually routed. Export each take to a separate WAV, check the files and choose **Done**. The title bar follows the workspace color. Round buttons and a small moving note mark active controls and routes.
+- On iPhone and iPad, output follows the system route. A saved Mac output identifier can no longer be mistaken for a selectable mobile device.
+
 - Open **Record → Audio → Audio routing** on Mac. Click the title to switch views. Use the waveform button to add a source or choose **… → Add bus**. **App mixer** puts each player on one row with optional **FX** controls.
 - The **App mixer** developer preview on macOS 14.2 or later can route a supported playing app to a selected stereo output. Set its volume, mute it or reorder EQ and compression. Restore the original output before unplugging headphones.
 - **Virtual bus** sends a selected stereo mix to a separate optional audio device. Select the receiving app to check for return audio. The driver is built separately and is never installed on launch.
