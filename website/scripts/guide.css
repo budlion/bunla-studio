@@ -1,0 +1,78 @@
+/* A4 pages, printed by guides.cjs at 96 CSS pixels per inch. */
+@page { size: A4; margin: 0 }
+@font-face { font-family: Jakarta; src: url("jakarta-latin.woff2"); font-weight: 200 800 }
+* { box-sizing: border-box }
+body { margin:0; font: 470 15px/1.57 Jakarta,"PingFang SC","Noto Sans CJK SC",sans-serif; color:#272940; print-color-adjust:exact; font-variant-numeric: tabular-nums }
+a { color:#493791; text-decoration-color:#aaa0d4; text-underline-offset:3px }
+.page { width:210mm; height:296.8mm; position:relative; padding:15mm 18mm 14mm; display:flex; flex-direction:column; break-after:page }
+.page:last-child { break-after:auto }
+header,footer,.folio,.byline { display:flex; justify-content:space-between; align-items:center; gap:10px }
+header,footer { color:#555575; font-size:12.4px; font-weight:600; letter-spacing:.03em }
+header { padding-bottom:14px; border-bottom:1px solid #cecbe0; margin-bottom:27px }
+footer { margin-top:auto; padding-top:13px; border-top:1px solid #d1cfe0 }
+header a,footer a { text-decoration:none }
+.folio { font-weight:780; font-size:14px; color:#262244 }
+.logo { width:28px; height:28px }
+mark { color:inherit; background:linear-gradient(transparent 63%,#ffeab4 63%) }
+h1,h2,h3,p,figure,pre,ol,ul,blockquote,table { margin:0 }
+h2 { font-size:32px; line-height:1.2; color:#292154; font-weight:780; letter-spacing:-.035em; margin-bottom:23px; text-wrap:balance }
+:lang(zh) h2 { letter-spacing:.005em }
+article { font-size:15.5px; line-height:1.58; overflow-wrap:anywhere; text-wrap:pretty }
+:lang(zh) article { font-size:16.5px; line-height:1.78 }
+article>*+* { margin-top:.95em }
+h3 { font-size:1.13em; font-weight:750; color:#433580; line-height:1.38; margin-top:1.42em }
+h3 + * { margin-top:.45em }
+strong { font-weight:740; color:#362472 }
+ol,ul { padding-left:1.6em }
+li { padding-left:.4em }
+li+li { margin-top:.54em }
+li::marker { font-weight:790; color:#6551a7 }
+blockquote { background:#e9f7f2; border-left:4px solid #218475; color:#164f4d; padding:.83em 1.1em; font-size:.96em; margin-top:1.4em }
+blockquote strong { color:#105a50 }
+blockquote.caution { background:#fff5dd; color:#69401b; border-color:#ce8733 }
+.caution strong { color:#763b0a }
+blockquote strong:first-child { margin-right:.5em }
+table { border-collapse:collapse; width:100%; font-size:.93em; line-height:1.45 }
+td,th { padding:.68em .72em; border-bottom:1px solid #d9d4ed; text-align:left; vertical-align:top }
+th { background:#f1eef9; color:#3c2c70; font-weight:740 }
+td:first-child { width:24%; color:#463779; font-weight:680 }
+td:nth-child(2):not(:last-child) { width:25% }
+code { color:#43327a; background:#f2f0fa; font:.94em/1.5 Menlo,monospace; padding:.06em .2em }
+pre { padding:1em 1.1em; background:#282443; border-radius:6px; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.44 }
+pre code { font-size:.89em; color:#fcfbff; padding:0; background:none }
+figure { text-align:center; margin-block:1.3em }
+figure img { display:block; max-width:100%; width:auto; max-height:345px; margin:auto; border-radius:7px }
+figcaption { font-size:.84em; color:#5b5870; margin-top:.5em }
+.chapter { font-size:12px; font-weight:750; letter-spacing:.1em; color:#6049a1; margin:0 0 10px; text-transform:uppercase }
+.toc { display:grid; grid-template-columns:1fr 1fr; gap:36px; margin-top:14px }
+.toc h3 { color:#6551a7; font-size:13px; margin:14px 0 6px; letter-spacing:.05em; text-transform:uppercase }
+.toc section h3:first-child { margin-top:0 }
+.toc a { display:flex; justify-content:space-between; align-items:baseline; text-decoration:none; padding:6px 0; color:#292646; font-size:13.5px; font-weight:560; line-height:1.45; border-bottom:1px solid #e7e5f0; gap:9px }
+.toc b { color:#534295; font-size:12px }
+:lang(zh) .toc a { font-size:15px }
+.cover { color:#fbfaff; background:#252147; padding:19mm; overflow:hidden }
+.cover .byline { justify-content:start; font-size:23px; font-weight:740 }
+.cover .logo { width:46px; height:46px }
+.cover h1 { font-size:66px; letter-spacing:-.05em; line-height:1.17; margin:61px 0 17px; font-weight:780 }
+:lang(zh) .cover h1 { letter-spacing:.02em }
+.cover p { color:#ded8f7; font-size:19px }
+.cover section { margin-top:50px; position:relative; height:456px }
+.cover .art { width:456px; height:456px; object-fit:cover; position:relative; z-index:1; box-shadow:0 14px 32px #140f3799 }
+.vinyl { position:absolute; right:0; width:452px; height:452px; top:2px; border:1px solid #727186; border-radius:50%; background:repeating-radial-gradient(transparent 0 2px,#ffffff24 2.4px 3px),conic-gradient(#0b0b1e,#343242,#0b0b20,#535367,#0b0b1e,#35334b,#0b0b1e) }
+.cover footer { color:#edeaff; border-color:#635f83; font-size:14px; padding-top:20px }
+.cover a { color:#91f6dd }
+.cover footer a:first-child { color:#ffdc81 }
+.worksheet h1 { font-size:38px; color:#26214c; letter-spacing:-.03em; margin-bottom:6px }
+.worksheet h2 { font-size:20px; margin:20px 0 7px }
+.worksheet h2 b { color:#7762b7; margin-right:10px }
+.worksheet p { font-size:15px }
+.worksheet .beats { display:grid; grid-template-columns:80px repeat(4,1fr); gap:6px; text-align:center; align-items:center; margin:13px 0; font-size:14px }
+.beats div { border:1px solid #aaa8bd; padding:11px 1px; border-radius:5px; min-height:50px }
+.beats b { color:#433380 }
+.beats .choice { border-color:#28796e; background:#e7f7f1; color:#15483d; font-weight:700 }
+.worksheet section { display:flex; gap:12px; margin-top:12px }
+.worksheet figure { margin:0; flex:1; border:1px solid #bcbaca; padding:6px }
+.worksheet svg { display:block; width:100%; height:48px; stroke-linecap:round; stroke:#614caa; stroke-width:4; fill:none }
+.worksheet table { text-align:center; margin-top:12px }
+.worksheet td,.worksheet th { text-align:center; padding:7px }
+.worksheet td:first-child { width:17% }

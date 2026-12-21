@@ -19,12 +19,13 @@
   <link rel="preload" as="font" type="font/woff2" href="assets/jakarta-latin.woff2" crossorigin>
   <link rel="stylesheet" href="type.css?v=1">
   <link rel="stylesheet" href="room.css?v=9">
-  <link rel="stylesheet" href="web-studio.css?v=1">
+  <link rel="stylesheet" href="web-studio.css?v=2">
   <link rel="stylesheet" href="collection.css?v=1">
-  <script type="module" src="room.js?v=9"></script>
+  <script type="module" src="room.js?v=11"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="piano" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 13v7m6-7v7"/><path stroke-width="3.4" d="M9 5v7m6-7v7"/></symbol>
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.6" ry="10"/><path d="M2 12h20"/></symbol>
   <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
   <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
@@ -44,6 +45,7 @@
     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
   </button>
   <nav id="main-nav" aria-label="页面导航">
+    <a class="studio-menu" data-studio href="./studio.html?lang=zh"><span data-en="Web Studio">网页编曲</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
     <a href="#listen"><span data-en="Listen">听音室</span></a>
     <a href="#screens"><span data-en="Screens">界面</span></a>
     <a class="play-link" href="#playground"><span data-en="Play a bar">四拍练习</span></a>
@@ -62,8 +64,7 @@
         <rect x="19" y="4" width="6" height="15" rx="1.4" fill="#fff"/>
         <path d="M10 4v8M18 4v8" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
       </svg>
-      <span class="wide" data-en="Try Web Studio">在线试玩</span>
-      <span class="short" data-en="Try Web">试玩</span>
+      <span data-en="Web Studio">网页编曲</span>
     </a>
   </div>
 </header>
@@ -77,10 +78,10 @@
       <h1 id="headline"><span data-en="One canon,">同一首卡农，</span><br><span data-en="three ensembles">三种编配</span><b><span data-en=".">。</span></b></h1>
       <p class="lead"><span data-en="One melody for guzheng, guitar and violin.">听古筝、电吉他和小提琴演绎同一段旋律。</span> <span data-en="Make your own arrangement in Bunla Studio.">在 Bunla Studio 里，编出自己的版本。</span></p>
       <div class="hero-actions">
+        <a class="web-link" data-studio href="./studio.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#piano"/></svg><span data-en="Open Web Studio">打开网页编曲</span></a>
         <a class="mac-action" href="/download/v3.2.0-preview.1/Bunla-Studio-3.2.0-preview.1-macOS-arm64-unsigned.zip" download aria-describedby="hero-spec"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span data-en="Download for Mac">下载 Mac 预览版</span></a>
-        <a class="web-link" data-studio href="./studio.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span data-en="Web Studio">网页版编曲</span></a>
       </div>
-      <p class="spec" id="hero-spec"><span data-en="Apple silicon · macOS 14+ · 98 MB · Unsigned preview">Apple 芯片 · macOS 14+ · 98 MB · 未签名</span></p>
+      <p class="spec" id="hero-spec"><span data-en="Mac · Apple silicon · macOS 14+ · 98 MB · Unsigned">Mac · Apple 芯片 · macOS 14+ · 98 MB · 未签名</span></p>
     </div>
     <button id="record" type="button" aria-label="播放江月">
       <span class="disc" aria-hidden="true"><span class="label"></span></span>

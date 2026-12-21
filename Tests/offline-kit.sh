@@ -9,7 +9,7 @@ trap 'rm -rf -- "$root"' EXIT
 kit="$root/Offline guide"
 bash scripts/stage-docs.sh "$kit"
 python3 -I Tests/CanonSessions.py
-for file in docs/Family-Music.md docs/pdf/Family-Music.pdf docs/images/Bunla-Studio.png docs/pdf/Bunla-Studio-Guide-{en,zh-CN}.pdf Examples/Canon-{Jiangyue,Twin,Classical,Pipa}.json Examples/{CanonSessions,ThreeViolins}.js docs/audio/{Jiangyue,Twin,Classical}.mp3 docs/images/{Jiangyue,Twin,Classical}.webp; do
+for file in docs/Family-Music.md docs/pdf/Family-Music{,-zh-CN}.pdf docs/images/Web-Studio-{en,zh}.png docs/images/Bunla-Studio.png docs/pdf/Bunla-Studio-Guide-{en,zh-CN}.pdf Examples/Canon-{Jiangyue,Twin,Classical,Pipa}.json Examples/{CanonSessions,ThreeViolins}.js docs/audio/{Jiangyue,Twin,Classical}.mp3 docs/images/{Jiangyue,Twin,Classical}.webp; do
   cmp "$file" "$kit/$file"
 done
 report=Validation-Studio-3.2.md
