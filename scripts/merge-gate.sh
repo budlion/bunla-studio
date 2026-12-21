@@ -1,5 +1,5 @@
 #!/bin/bash
-# Local, fail-fast check of a committed change. Never signs, tags or publishes.
+# Local verification with ad hoc Mac signing. No Developer ID, tags or publication.
 set -euo pipefail
 unset CDPATH
 if [[ $# -ne 1 || -z "${1:-}" || $1 == -* ]]; then

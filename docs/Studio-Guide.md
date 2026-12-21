@@ -81,7 +81,7 @@ Choose **Project → Demos** and load a piece. Click the ruler to set the playhe
 
 Before making changes, choose **Export → Project JSON** to keep an editable original. A saved version is useful for comparing edits on the same device.
 
-> **Important**  The public Mac preview is unsigned and has not been notarized. macOS may prevent it from opening. You can use Web Studio without installing the preview.
+> **Important**  If macOS says the original 3.2.0 app is damaged, use Web Studio or build from trusted source. Local signing protects the app files. It does not provide Developer ID or Apple notarization.
 
 ## Find a tool
 
@@ -495,7 +495,7 @@ Run these commands from the repository root on macOS. Each export requires a new
 ```sh
 xcodebuild -quiet -project Bunla.xcodeproj -scheme Bunla \
   -configuration Release -destination 'platform=macOS' \
-  -derivedDataPath "$PWD/build" CODE_SIGNING_ALLOWED=NO build
+  -derivedDataPath "$PWD/build" CODE_SIGN_IDENTITY=- build
 
 export BUNLA_BIN="$PWD/build/Build/Products/Release/Bunla.app/Contents/MacOS/Bunla"
 BR="$PWD/bunla-studio/scripts/bunla"

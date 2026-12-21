@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Mac builds now seal app resources as well as the executable. Packaging checks the complete signature before archiving and after extraction. The original 3.2.0 download remains unchanged. These local builds have no Developer ID or Apple notarization.
+
+## 3.2.0
+
 - The two Web Studio buttons on the home page take turns lifting a gold note. In Web Studio and the Apple app, the note floats beside Play for the entire song, including loops. It disappears when playback stops. Reduce Motion keeps the controls still.
 
 - Returning players can open Web Studio while it checks for updates. The launch button stays centered on phones and wide screens. A slow connection keeps you on the site where you saved your work.

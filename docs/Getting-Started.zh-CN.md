@@ -81,7 +81,7 @@ Mac 版需要配备 **Apple 芯片** 的 Mac，并运行 **macOS 14 或更高版
 
 开始编辑前，请选择 **导出 → 工程 JSON**，保留可继续编辑的原稿。如果要在同一设备上比较几次修改，可以使用 **保存版本**。
 
-> **注意**　公开的 Mac 预览版未经签名和公证，macOS 可能阻止打开。你可以直接使用网页编曲，无需安装预览版。
+> **注意**　如果 macOS 提示原版 3.2.0 已损坏，请使用网页编曲或从可信源码构建。本地签名可校验应用文件，不能代替 Developer ID 签名和 Apple 公证。
 
 ## 找到需要的工具
 
@@ -497,7 +497,7 @@ Mac 选择 **Bunla**，iPhone 或 iPad 模拟器选择 **BunlaMobile**。安装�
 ```sh
 xcodebuild -quiet -project Bunla.xcodeproj -scheme Bunla \
   -configuration Release -destination 'platform=macOS' \
-  -derivedDataPath "$PWD/build" CODE_SIGNING_ALLOWED=NO build
+  -derivedDataPath "$PWD/build" CODE_SIGN_IDENTITY=- build
 
 export BUNLA_BIN="$PWD/build/Build/Products/Release/Bunla.app/Contents/MacOS/Bunla"
 BR="$PWD/bunla-studio/scripts/bunla"

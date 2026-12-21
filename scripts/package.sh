@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build testable, unsigned archives. This script never signs or publishes.
+# Seal the Mac bundle locally. No Developer ID, notarization or publication.
 set -euo pipefail
 unset CDPATH
 invalid() { echo "$*" >&2; exit 2; }
@@ -25,6 +25,7 @@ check_empty() {
 check_empty
 cd "$(dirname "$0")/.."
 bash Tests/native-mac.sh
+source scripts/xcode-product.sh
 repo=$PWD
 scratch=$(cd "${TMPDIR:-/tmp}" && mktemp -d "$PWD/bandroom-package.XXXXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
@@ -34,10 +35,9 @@ mkdir -p "$HOME/Library/Preferences" "$TMPDIR" "$scratch/src" "$scratch/dist"
 prefix="Bunla-Studio-$version"
 build_release() {
   echo "Building $1 for $2 ($3)"
-  xcodebuild -quiet -project Bunla.xcodeproj -scheme "$1" -configuration Release \
+  bunla_xcode_product "$1" -configuration Release \
     -destination "generic/platform=$2" -derivedDataPath "$scratch/build" \
-    "ARCHS=$3" ONLY_ACTIVE_ARCH=NO MARKETING_VERSION="${version%%-*}" BUNLA_RELEASE_VERSION="$version" \
-    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO build
+    "ARCHS=$3" ONLY_ACTIVE_ARCH=NO MARKETING_VERSION="${version%%-*}" BUNLA_RELEASE_VERSION="$version"
 }
 
 # Include upstream credits with every download. Omit Finder metadata and xattrs.
@@ -69,7 +69,7 @@ mkdir -p "$scratch/$mac" "$scratch/$ios"
 ditto "$products/Release/Bunla.app" "$scratch/$mac/Bunla.app"
 ditto "$products/Release-iphonesimulator/BunlaMobile.app" "$scratch/$ios/BunlaMobile.app"
 rm -rf -- "$scratch/build"
-bash "$repo/Tests/native-mac.sh" "$scratch/$mac/Bunla.app"
+bash "$repo/Tests/native-mac.sh" --sealed "$scratch/$mac/Bunla.app"
 [[ $(plutil -extract BunlaReleaseVersion raw "$scratch/$mac/Bunla.app/Contents/Info.plist") == "$version" ]] || invalid "Mac updater version mismatch"
 [[ $(plutil -extract CFBundleDisplayName raw "$scratch/$ios/BunlaMobile.app/Info.plist") == "Bunla Studio" ]] || invalid "Incorrect mobile display name"
 [[ $(xcrun lipo -archs "$scratch/$ios/BunlaMobile.app/BunlaMobile") == arm64 ]] || invalid "Expected arm64 simulator"
@@ -88,7 +88,7 @@ archive "$ios"
 cd "$scratch/dist"
 ditto -x -k "$mac.zip" "$scratch/check"
 ditto -x -k "$kit.zip" "$scratch/check"
-bash "$repo/Tests/native-mac.sh" "$scratch/check/$mac/Bunla.app"
+bash "$repo/Tests/native-mac.sh" --sealed "$scratch/check/$mac/Bunla.app"
 export BUNLA_BIN="$scratch/check/$mac/Bunla.app/Contents/MacOS/Bunla"
 "$scratch/check/$kit/bunla-studio/scripts/bunla" studio --from demo \
   --out "$scratch/render" --only audio > "$scratch/report.json"

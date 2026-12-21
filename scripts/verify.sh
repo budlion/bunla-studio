@@ -16,6 +16,7 @@ if [[ -n "$diagnostics" ]]; then
 fi
 cd "$(dirname "$0")/.."
 bash Tests/native-mac.sh
+source scripts/xcode-product.sh
 if [[ ! -f Bunla.xcodeproj/project.pbxproj ]]; then
   echo "Missing Bunla.xcodeproj. Check out the complete repository." >&2
   exit 1
@@ -55,12 +56,11 @@ retire() {
 xcodebuild -version
 build_release() {
   echo "Building $1 for $2"
-  xcodebuild -quiet -project Bunla.xcodeproj -scheme "$1" -configuration Release \
-    -destination "$2" -derivedDataPath "$scratch/build" \
-    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
+  bunla_xcode_product "$1" -configuration Release \
+    -destination "$2" -derivedDataPath "$scratch/build" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
 }
 build_release Bunla "platform=macOS,arch=arm64"
-bash Tests/native-mac.sh "$scratch/build/Build/Products/Release/Bunla.app"
+bash Tests/mac-resource-seal.sh "$scratch/build/Build/Products/Release/Bunla.app"
 if [[ "${1:-}" == --with-ios ]]; then
   build_release BunlaMobile "generic/platform=iOS Simulator"
 fi

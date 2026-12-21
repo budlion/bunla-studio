@@ -20,6 +20,14 @@ The verification run checks the supported deployment targets and the installed S
 
 The test builds have no Developer ID signature, notarization or App Store provisioning. macOS may block an unsigned downloaded app. For local development, [build from source](../README.md#build-and-run) with Xcode. Only load audio, scripts and plug-ins that you trust.
 
+## Mac bundle integrity
+
+The original 3.2.0 Mac ZIP contained an arm64 executable with a linker signature but no resource seal. It could pass the CPU and rendering checks while macOS reported a damaged app. Preserve that archive for comparison. Do not advise anyone to bypass a damaged-app warning.
+
+The local, verification and package scripts now ask Xcode to sign the complete Mac bundle with **Sign to Run Locally**. Run `bash Tests/native-mac.sh --sealed "/path/to/Bunla.app"` on a fresh extraction. The package job runs this check on both sides of the ZIP. The iOS Simulator setting and the unsigned source required by the optional audio companion are separate.
+
+The `unsigned` filename and update metadata mean no Developer ID signature. A local signature establishes file integrity only. For public distribution, follow [Apple’s notarization requirements](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution), test the downloaded archive on a separate Mac and check the result with `syspolicy_check distribution`. Do not claim a local build is notarized. If macOS blocks a download, offer [Web Studio](https://bunla-studio.app/studio/?lang=en) or a build from trusted source.
+
 ## Before merging
 
 Use [the verification cases](Verification.md) and run `./scripts/merge-gate.sh "$(git merge-base HEAD origin/main)"` before updating main. Inspect both language guides, review the saved UI frames and record hardware or accessibility checks that still need an operator. The kit checks the shipped documentation links and verifies the extracted launcher against the Canon pattern.

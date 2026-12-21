@@ -65,9 +65,9 @@ Download a score and choose **All tools → Open project**. [Session notes](docs
 
 [Mac download and offline kit](https://bunla-studio.app/?lang=en#download) · [All releases](https://github.com/budlion/bunla-studio/releases) · [Verify a download](docs/RELEASING.md#verify-a-preview)
 
-Install Preview 2 once to get **Check for Updates** in the Bunla Studio menu. The app can download and verify the next preview for you. You choose when to replace the unsigned app. [How updates work](docs/RELEASING.md#updating-the-mac-preview)
+If macOS reports that the 3.2.0 download is damaged, stop there. Use [Web Studio](https://bunla-studio.app/studio/?lang=en) or build from trusted source below. The original ZIP lacks a complete app resource seal. A matching download checksum alone cannot fix it. [Mac distribution checks](docs/RELEASING.md#mac-bundle-integrity)
 
-The unsigned Mac app requires Apple silicon and macOS 14 or later. The iOS archive runs in the arm64 Simulator. For device builds, use Xcode. Features on main may be newer than the current download.
+The Mac app requires Apple silicon and macOS 14 or later. Local builds use Xcode’s **Sign to Run Locally**. macOS can still block a downloaded build without Developer ID signing and Apple notarization. The iOS archive runs in the arm64 Simulator.
 
 ```sh
 git clone https://github.com/budlion/bunla-studio.git
