@@ -161,7 +161,7 @@ async function run() {
       assert.equal(await page.locator('meta[property="og:url"]').getAttribute("content"), "https://budlion.github.io/bunla-studio/");
       assert.ok(await page.locator('a[href^="https://github.com/"]').evaluateAll(links =>
         links.length >= 8 && links.every(link => /^\/budlion\/bunla-studio(\/|$)/.test(link.pathname))));
-      assert.match(await page.locator("#get-title").innerText(), /3\.2\.0/);
+      assert.match(await page.locator("#get-title").innerText(), /3\.2\.1/);
       assert.equal(await page.locator('meta[name="theme-color"]').getAttribute("content"), "#232044");
       assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(35, 32, 68)");
       assert.equal(await page.locator("#toggle").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(138, 241, 213)");
@@ -172,7 +172,7 @@ async function run() {
       assert.match(details, lang === "en" ? /Offline scores and guides/ : /离线工程与手册/);
       assert.doesNotMatch(details, /Intel|universal|Rosetta/i);
       const release = "https://github.com/budlion/bunla-studio/releases/";
-      const version = "3.2.0";
+      const version = "3.2.1";
       const asset = release + "download/v" + version + "/Bunla-Studio-" + version;
       assert.equal(await download.locator(".files a").first().getAttribute("href"), asset + "-macOS-arm64-unsigned.zip");
       assert.equal(await download.locator(".files a").last().getAttribute("href"), asset + "-docs-and-skill.zip");
