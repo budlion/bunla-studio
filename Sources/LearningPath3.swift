@@ -16,20 +16,26 @@ extension Lesson3 {
 
   var stage: String {
     switch level {
-    case 1: return tr("听和写", "Listen and write")
-    case 2: return tr("节奏与平衡", "Time and balance")
-    case 3: return tr("音色与空间", "Tone and space")
-    default: return tr("完成合奏", "Build the ensemble")
+    case 1: return tr("听声音，找节拍", "Hear the pulse")
+    case 2: return tr("接一句旋律", "Play an answer")
+    case 3: return tr("为音乐搭个舞台", "Shape the sound")
+    default: return tr("自由探索", "Studio explorations")
     }
   }
 }
 
-/// This view never receives the user's Desk3. Only the requested output device and
-/// the relevant topic pass through from the studio.
+/// No access to the production desk. A saved copy can leave this view only
+/// through an explicit, confirmed handoff.
 struct LearningPath3: View {
   let device: String
   var related: Lesson3 = .place
   var close: (() -> Void)? = nil
+  var openEarPractice: (() -> Void)? = nil
+  @State var firstDuet = false
+  var openPiece: ((Opus) -> Void)? = nil
+  @StateObject private var duet = DuetSession3()
+  @State private var confirmExit = false
+  @State private var exitToStudio = false
   @Environment(\.studioSkin) private var skin
   @Environment(\.dismiss) private var dismiss
   @AppStorage("studio.learn.v1.done") private var done = ""
@@ -45,24 +51,47 @@ struct LearningPath3: View {
     recent = lesson.id
     attempt = LessonAttempt3(lesson)
   }
+  private func leave(closePanel: Bool) {
+    if firstDuet && duet.needsSave {
+      exitToStudio = closePanel
+      confirmExit = true
+    } else { exit(closePanel) }
+  }
+  private func exit(_ closePanel: Bool) {
+    if closePanel {
+      if let close { close() } else { dismiss() }
+    } else {
+      firstDuet = false
+      attempt = nil
+    }
+  }
+
   var body: some View {
     VStack(spacing: 12) {
       HStack {
-        if attempt != nil {
-          Button(tr("课程", "Lessons"), systemImage: "chevron.left") { attempt = nil }
+        if attempt != nil || firstDuet {
+          Button(tr("课程", "Lessons"), systemImage: "chevron.left") { leave(closePanel: false) }
+            .accessibilityIdentifier("learn.back")
         } else {
           Label(tr("学习中心", "Learning center"), systemImage: "book.fill").font(.headline)
         }
         Spacer()
-        Text("\(progress.completed.count) / \(Lesson3.allCases.count)").monospacedDigit()
-          .accessibilityLabel(tr("已完成 \(progress.completed.count) 课", "\(progress.completed.count) lessons completed"))
-        Button(tr("关闭", "Close")) { if let close { close() } else { dismiss() } }
+        if !firstDuet {
+          Text("\(progress.completed.count) / \(Lesson3.allCases.count)").monospacedDigit()
+            .accessibilityLabel(tr("已完成 \(progress.completed.count) 课", "\(progress.completed.count) lessons completed"))
+        }
+        Button(tr("关闭", "Close")) { leave(closePanel: true) }
+          .accessibilityIdentifier("learn.close")
           .keyboardShortcut(.cancelAction)
       }.frame(minHeight: 34)
-      ProgressView(value: Double(progress.completed.count), total: Double(Lesson3.allCases.count))
-        .tint(skin.accent).motion3(progress.completed.count)
-      StudioLayers3(key: attempt?.baseline.id, kind: .navigation) {
-        if let attempt {
+      if !firstDuet {
+        ProgressView(value: Double(progress.completed.count), total: Double(Lesson3.allCases.count))
+          .tint(skin.accent).motion3(progress.completed.count)
+      }
+      StudioLayers3(key: firstDuet ? "duet" : attempt?.baseline.id.uuidString, kind: .navigation) {
+        if firstDuet {
+          DuetView3(session: duet, device: device, open: openPiece).workspaceTransition3()
+        } else if let attempt {
           LessonExercise3(attempt: attempt, device: device, completed: {
             var record = progress
             record.completed.insert(attempt.lesson)
@@ -81,17 +110,41 @@ struct LearningPath3: View {
       .frame(minWidth: close == nil ? 570 : nil, idealWidth: 820, minHeight: close == nil ? 470 : nil, idealHeight: 640)
     #endif
     .background { skin.base.ignoresSafeArea() }
+    .interactiveDismissDisabled(firstDuet && duet.needsSave)
+    .confirmationDialog(tr("这一版还没保存。", "This version is unsaved."), isPresented: $confirmExit,
+      titleVisibility: .visible) {
+        Button(tr("继续练习", "Keep playing"), role: .cancel) {}
+        Button(tr("放弃修改", "Discard changes"), role: .destructive) {
+          duet.discardChanges()
+          exit(exitToStudio)
+        }
+      }
+  }
+
+  @ViewBuilder private var starters: some View {
+    pad(tr("小小二重奏", "A little duet"), "music.note.list", true, 46) {
+      firstDuet = true
+    }.accessibilityIdentifier("learn.duet")
+    if let openEarPractice {
+      pad(tr("练一句", "Ear practice"), "ear", false, 46, openEarPractice)
+        .accessibilityIdentifier("learn.ear")
+    }
   }
 
   private var index: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 10) {
-        Text(tr("从四小节开始", "Start with four bars")).font(.title2.bold())
-        Text(tr("用练习曲试一试，随时可以重来。你的作品不会改变。",
-          "Experiment on a practice score. Restart anytime. Your project stays untouched."))
+        Text(tr("一起玩音乐", "Make music together")).font(.title2.bold())
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 10) { starters }
+          VStack(alignment: .leading, spacing: 8) { starters }
+        }
+        if let openPiece { PracticeShelf3(open: openPiece) }
+        Text(tr("课程从练习谱开始。只记住课次和完成进度，离开前可另存一份作品。",
+          "Lessons start with a fresh score. We remember your place and checks. Save a copy to keep your music."))
           .font(.callout).fixedSize(horizontal: false, vertical: true)
         if let resume {
-          pad((done.isEmpty && recent.isEmpty ? tr("开始", "Start") : tr("继续", "Continue"))
+          pad((done.isEmpty && recent.isEmpty ? tr("开始", "Start") : tr("接着练", "Next practice"))
             + " · " + resume.title, "play.fill", true, 40) { open(resume) }
         } else {
           Label(tr("课程全部完成。选一课再练一次吧。", "All lessons complete. Pick any lesson to revisit."),

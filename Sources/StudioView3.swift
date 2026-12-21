@@ -206,6 +206,10 @@ struct StudioView3: View {
   private var coversDesk: Bool { card != nil || d.sheet == .rig || d.sheet == .strudel }
   @AppStorage("studio.showTips") private var showTips = true
   @State private var tipOpen = false
+  @AppStorage("studio.duet.introDismissed") private var dismissedIntro = false
+  @State private var firstDuet = false
+  @State private var learningBase: UUID?
+
   #if os(macOS)
     @Environment(\.openSettings) var openSettings
   #endif
@@ -326,7 +330,14 @@ struct StudioView3: View {
       }
     }
     .onChange(of: d.tab) { _, _ in folded = false }
-    .onChange(of: d.sheet) { old, new in
+    .onChange(of: d.sheet, initial: true) { old, new in
+      if new == .learn {
+        learningBase = d.controlRevision
+        dismissedIntro = true
+      } else if old == .learn {
+        firstDuet = false
+        learningBase = nil
+      }
       if old == .capture && new == nil && d.tab == 4 { folded = false }
     }
     .onChange(of: phase) { _, p in
@@ -343,6 +354,35 @@ struct StudioView3: View {
     #endif
     .fontDesign(skin.isCandy || skin.isLight ? .rounded : nil)
   }
+  private var firstPieceInvitation: some View {
+    HStack(spacing: 10) {
+      Button {
+        guard canNavigate else { return }
+        firstDuet = true
+        show(.learn)
+      } label: {
+        HStack(spacing: 10) {
+          Image(systemName: "music.note.list").foregroundStyle(skin.accent)
+          ViewThatFits(in: .horizontal) {
+            HStack {
+              Text(tr("小小二重奏", "A little duet")).bold()
+              Text(tr("填一拍，听古筝来回答。", "Choose a beat and let the guzheng answer."))
+                .foregroundStyle(skin.muted)
+            }
+            Text(tr("小小二重奏", "A little duet")).bold()
+          }
+          Spacer(minLength: 0)
+          Image(systemName: "arrow.right.circle.fill").foregroundStyle(skin.accent)
+        }.frame(minHeight: 44).contentShape(Rectangle())
+      }.buttonStyle(StudioPress3()).accessibilityIdentifier("welcome.duet")
+      Button { dismissedIntro = true } label: {
+        Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
+      }.buttonStyle(StudioPress3()).accessibilityLabel(tr("跳过引导", "Skip introduction"))
+        .accessibilityIdentifier("welcome.skip")
+    }.foregroundStyle(skin.text).padding(.leading, 12)
+      .background(skin.panel, in: RoundedRectangle(cornerRadius: skin.radius))
+  }
+
   private func standard(_ layout: StudioLayout3) -> some View {
     let width = layout.size.width
     let small = width < (s.enMode ? 965 : 895)
@@ -364,6 +404,9 @@ struct StudioView3: View {
       header(small, showBrand: width >= (s.enMode ? 1190 : 1060), compact: width < 560, centered: layout.panoramic && !unified,
         toolbarWidth: unified ? width - 1180 : nil)
       if !unified { toolbar(width: width - 12) }
+      if d.startsFresh && !dismissedIntro && !expanded && layout.size.height >= 545 {
+        firstPieceInvitation
+      }
       if !expanded {
         LaneBook3(d: d, zoom: $zoom, rename: { editName(2) }, compactRows: compactRows)
           .frame(minHeight: 78, maxHeight: .infinity).reveal3(y: -6)
@@ -529,6 +572,15 @@ struct StudioView3: View {
     name = n == 1 ? d.score.title : d.part.name
     rename = n
   }
+  private func openLearningPiece(_ score: Opus) {
+    guard d.sheet == .learn, s.producing else { return }
+    d.sheet = nil
+    d.openPracticeCopy(score, expected: learningBase)
+  }
+  private var learningPath: some View {
+    LearningPath3(device: d.device, related: .related(tab: d.tab, instrument: d.part.instrument),
+      close: { d.sheet = nil }, firstDuet: firstDuet, openPiece: openLearningPiece)
+  }
   // Mac utility panels share one transition. Recording, confirmation,
   // export and other modal workflows keep the system sheet lifecycle.
   @ViewBuilder private func cardContents(_ which: Sheet3) -> some View {
@@ -537,8 +589,7 @@ struct StudioView3: View {
       ToolDirectory3(d: d, hasTake: s.lastTake != nil, select: chooseTool)
         .frame(maxWidth: 1040, maxHeight: 840)
     case .learn:
-      LearningPath3(device: d.device, related: .related(tab: d.tab, instrument: d.part.instrument),
-        close: { d.sheet = nil }).frame(maxWidth: 820, maxHeight: 640)
+      learningPath.frame(maxWidth: 820, maxHeight: 640)
     case .loop:
       LoopEditor3(d: d).frame(maxWidth: 425).background(skin.panel)
     case .script:
@@ -573,7 +624,7 @@ struct StudioView3: View {
     case .versions: Versions3(d: d)
     case .script: Script3(d: d)
     case .rigCompare: RigCompare3(d: d)
-    case .learn: LearningPath3(device: d.device, related: .related(tab: d.tab, instrument: d.part.instrument))
+    case .learn: learningPath
     case .assistant: IdeaDesk3(s: s, d: d)
     case .loop: LoopEditor3(d: d)
     }

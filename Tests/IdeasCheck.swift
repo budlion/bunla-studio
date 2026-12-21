@@ -180,6 +180,7 @@ import SwiftUI
     _ = NSApplication.shared
     try pluginChecks()
     try learningChecks()
+    try firstPieceChecks(snapshots: CommandLine.arguments.contains("--lessons"))
     if CommandLine.arguments.contains("--lessons") { try learningSnapshots() }
     for motion in StudioMotion3.allCases {
       try check(

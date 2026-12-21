@@ -81,6 +81,7 @@ final class Desk3: ObservableObject {
 
   private var pending: DispatchWorkItem?
   private var vault: Vault3?
+  private(set) var startsFresh = false
   private var edited = false
   private var render: Task<Void, Never>?
   private var generation = UUID()
@@ -100,6 +101,9 @@ final class Desk3: ObservableObject {
   ) {
     self.vault = vault
     let restored = vault?.load()
+    if let vault {
+      startsFresh = restored == nil && !Files3.exists(vault.current) && !Files3.exists(vault.backup)
+    }
     let first = restored?.0 ?? (try? Opus.demo()) ?? Opus()
     session = ProjectSession3(first)
     if let restored {
@@ -187,6 +191,18 @@ final class Desk3: ObservableObject {
   }
   func history(_ forward: Bool) {
     attempt { try commit(.history(forward: forward)) }
+  }
+
+  /// Recheck at handoff as well as after archiving. A stale view must not
+  /// switch away from music accepted after the learner opened the panel.
+  func openPracticeCopy(_ score: Opus, expected: UUID?) {
+    guard expected == controlRevision, !isGrouping else {
+      error = tr("工程已变化，请重新打开「我的作品」。", "Project changed. Reopen My pieces.")
+      return
+    }
+    var copy = score
+    copy.id = UUID()
+    replaceProject(copy)
   }
 
   private var replacement: UUID?
