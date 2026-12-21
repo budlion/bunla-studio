@@ -65,7 +65,8 @@ function fixture() {
   fs.writeFileSync(path.join(studio,"app.js"),'import {startOffline} from "./offline.js";window.rev=1;window.events=[];startOffline(s=>{window.state=s;window.events.push(s)});');
   for (const file of ["rabbit.png", "score.js", "presets.js", "ui.js", "views.js", "pattern.js",
                        "library.js", "engine/engine.js", "engine/core.js", "engine/processor.js",
-                       "engine/export.js", "engine/bank.bin", "engine/instruments.js", "stage.js", "stage-midi.js", "stage-keys.js", "stage-strings.js", "stage-winds.js", "stage-drums.js", "engine/LICENSE", "engine/NOTICE.txt",
+                       "engine/export.js", "engine/bank.bin", "engine/instruments.js", "stage.js", "stage-midi.js", "stage-keys.js", "stage-strings.js", "stage-winds.js", "stage-drums.js",
+            "automation.js", "automation.css", "analysis.js", "meter.js", "mix-desk.js", "mixer.js", "mixer.css", "fx-graph.js", "fx-graph.css", "fx-rig.js", "engine/LICENSE", "engine/NOTICE.txt",
                        "engine/FluidR3-License.txt"]) {
     fs.writeFileSync(path.join(studio,file),"fixture");
   }
@@ -324,6 +325,13 @@ async function portable(browser, file) {
     }
     await page.locator('#instrument-host [data-midi]').first().press('Enter');
     check();
+    await page.click('[data-act="tab:mix"]');
+    await page.click('[data-pane="master"]');
+    await page.click('[data-mx="analyze"]');
+    await page.waitForSelector('.mix-readings',{timeout:30000});
+    await page.click('#modal [data-act="close"]');
+    check();
+    console.log("PASS standalone master analysis with networking disabled");
     console.log("PASS portable Stage, keyboards, strings, bellows and percussion");
     console.log("PASS standalone HTML cold file:// launch with network disabled, embedded instruments, edits, audio and WAV");
   } finally { await context.close(); }

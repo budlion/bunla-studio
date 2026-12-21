@@ -1,6 +1,6 @@
 # Bunla Studio Web audio
 
-A single WebAssembly renderer drives the interactive keyboard, arrangement playback and WAV export. The browser downloads a 8.3 MB instrument bank with the app. The engine does not contact a sound service or require a MIDI device.
+A single WebAssembly renderer drives the interactive keyboard, arrangement playback and WAV export. The browser downloads an 8.3 MB instrument bank with the app. The engine does not contact a sound service or require a MIDI device.
 
 ## Use
 
@@ -13,7 +13,7 @@ const audio = new Engine();
 await audio.init();
 playButton.onclick = () => audio.play(score, 0, false, showBeat, showEnd);
 stopButton.onclick = () => audio.stop();
-previewButton.onclick = () => audio.audition("guzheng", 62, 96, score.tracks[0]);
+previewButton.onclick = () => audio.audition("guzheng", 62, 96, score.tracks[0], score, 0);
 const bounce = () => audio.wav(score);
 ```
 
@@ -23,15 +23,19 @@ Call playback and preview functions directly from a user gesture. The browser un
 | --- | --- |
 | `play(score, startBeat, loop, onBeat, onEnd)` | Starts at a zero-based quarter-note offset. Resolves after the audio node is ready. The clock reports the absolute beat about 30 times per second. A normal ending includes the room tail. |
 | `stop()` | Silences playback and previews, cancels pending transport commands and suppresses the end callback. |
-| `fader(index, track)` | Previews volume, pan, reverb and drive on a playing channel. Commit the change with `update(score)` on release. |
+| `fader(index, track)` | Previews a channel’s levels, pan, tone, sends or pedals without rescheduling notes. Commit the change with `update(score)` on release. |
+| `mix(score)` | Changes the mixer, halls and master without packing note events. This also updates the selected live monitor when the transport is idle. |
+| `onMeters` | Assign a callback accepting `{tracks, left, right}`. It receives linear peak amplitudes at about 20 Hz while audio is active, with 24 channel slots and two master values. |
 | `update(score)` | Changes the mix during playback. Note, tempo and instrument changes rebuild the sequence at its current beat. |
 | `loop(enabled)` | Repeats the whole piece after the current pass. The shared room continues across the boundary. |
 | `metronome(enabled)` | Adds an accented quarter-note click to playback only. |
-| `audition(voice, pitch, velocity, track)` | Starts a short preview with the channel's level, pan and effects. Ignores mute and solo. |
-| `keyDown(id, voice, pitch, velocity, track)` | Holds a keyboard note for a distinct pointer or key ID. Percussion rings out naturally. |
+| `audition(voice, pitch, velocity, track, score?, index?, beat?)` | Starts a short preview with the channel's level, pan and effects. Ignores mute and solo. |
+| `keyDown(id, voice, pitch, velocity, track, score?, index?, beat?)` | Holds a keyboard note for a distinct pointer or key ID. Percussion rings out naturally. |
 | `keyUp(id)`, `releaseKeys()` | Release one press or every live key. Releasing before startup completes still plays a short attack. |
 | `wav(score)` | Renders an independent stereo PCM16 WAV Blob at 48 kHz. Only one bounce runs at a time per engine. |
 | `dispose()` | Cancels an export and closes the audio context when the editor is discarded. |
+
+Pass the score and zero-based track index to audition or hold a note with the project’s master, rooms and channel meter. The live monitor has its own pedal and EQ history. Changing the monitored track clears the previous monitor, while the arrangement keeps playing. When stopped, the optional final beat argument samples the automation at the cursor. It defaults to zero.
 
 The engine releases held keys on window blur, page hide and audio context interruption. Each held key also has a one-minute safety limit. The host should clear its own pressed indicators when focus changes.
 
@@ -39,14 +43,48 @@ See [Working with files](../Formats.md) for score fields, supported ranges and d
 
 ## Rendering and limits
 
-The page converts quarter beats to absolute frame boundaries, sorts the events and sends a compact sequence to the worklet. The worklet performs no fetches. Rendering in `engine.c` uses fixed buffers, linear sample interpolation, per-note filtering and envelopes, per-track overdrive, equal-power pan and sends to an eight-line stereo feedback delay network. A soft limiter bounds the master output. The device determines the playback rate between 8 and 192 kHz.
+The page converts quarter beats to absolute frame boundaries, sorts the events and sends a compact sequence to the worklet. The worklet performs no fetches. Rendering in `engine.c` and `effects.h` uses fixed buffers, linear sample interpolation, per-note filtering and envelopes. The device determines the playback rate between 8 and 192 kHz.
+
+### Signal path
+
+1. A guitar sound selects electric, nylon, muted or steel. Muted guitar uses the electric sample with shorter decay and a darker filter. Steel uses the acoustic bank with a brighter attack.
+2. The rig runs up to 12 pedals per track. Gate, compressor, wah, overdrive, distortion, fuzz, amp, EQ, chorus, flanger, tremolo, delay and reverb each accept three normalized values. Missing links form a serial path. An explicit empty link list disconnects the output. Graphs include node IDs `in` and `out` and accept up to 91 directed cables. The compiler rejects cycles and divides gain at each merge by the square root of its incoming cable count, including muted cables. The rig output spans ±12 dB. Global bypass passes the source at unity.
+3. Channel EQ uses 160 Hz and 6 kHz shelves plus a 1.2 kHz bell. A sidechain reads the selected track after its pedals and EQ, before its fader, even when the source is muted. The existing Drive control remains an independent parallel stage. Channel volume reaches 1.5 and panning uses equal power.
+4. Sends A and B feed independent stereo returns. Configured halls use early reflections, four diffusers, a modulated eight-line feedback matrix, 0–120 ms predelay and 0.4–6 s decay. A score without configured halls retains the original web room.
+5. An explicit master applies three-band EQ, stereo-linked compression, gain and a sample-peak ceiling. The web limiter uses immediate attack to avoid adding monitoring latency. Its readings are sample peaks, without the native offline true-peak or loudness analysis. Scores without a master retain the original soft limiter.
+
+The graph compiler runs on the page. Knob changes retain delay history while a pedal keeps its identity and slot. The 24 tracks and one monitor each reserve 12 independent rings of 21,632 floats. All 300 slots can run echoes or reverbs together without borrowing memory or disabling a pedal. Long echoes average groups of writes into those rings and interpolate at the output rate. The compiler rejects oversized graphs and invalid routes before playback. Selecting a different graph can clear affected pedal histories. The web engine models the native signal chain with mono inserts and stereo returns. Third-party units and impulse responses remain native features.
+
+### Track automation
+
+`track.curves` accepts the seven native lanes. Volume spans 0 to 1.5, pan spans −1 to 1 and pitch spans −24 to 24 semitones. Expression multiplies the volume. Expression, send A, send B and sustain all span 0 to 1.
+
+```js
+track.curves = {
+  expression: [
+    {beat: 0, value: 0.2, shape: "smooth"},
+    {beat: 4, value: 1, shape: "linear"}
+  ],
+  pan: [{beat: 0, value: -0.6, shape: "linear"}, {beat: 8, value: 0.6, shape: "hold"}],
+  sustain: [{beat: 0, value: 1, shape: "hold"}, {beat: 3.5, value: 0, shape: "hold"}]
+};
+audio.update(score);
+```
+
+Each lane uses strictly increasing quarter-note offsets. The first and last values extend beyond their points. The starting point determines whether the segment is linear, smooth or held. Use at most 8,192 points per lane and 250,000 per project. The WebAssembly renderer reuses the instrument bank's temporary decode buffer for curve data.
+
+During playback, volume, pan, `sendA`, `sendB`, expression and pitch follow the same clock for the arrangement, selected live monitor and WAV. Pitch changes sample speed. A seek uses the integrated pitch curve to recover a held sample's playback position. Live faders affect the base values when a curve is absent. Use `mix(score)` to preview changes to continuous curves and `update(score)` to commit the edit.
+
+The page resolves sustain when scheduling the notes. A pedal value of at least 0.5 at note end extends the note to the next downward crossing or the end of the score. Drums and timpani ignore the pedal. This leaves the stored durations intact. Use `update(score)` for pedal edits. Live keys still follow their own note-off and physical pedal controls.
+
+### Instruments and export
 
 The bank has 398 source regions covering 40 playable instruments including an eleven-piece kit. Guzheng uses 16 plucks. Erhu uses nine bow attacks with crossfaded sustain loops. Guqin, pipa, yangqin, xiao, sheng and suona use the native library’s modeled sounds. The remaining voices use FluidR3 regions. The strings part uses the ensemble bank, with the solo harp available separately.
 
 The BUN2 bank stores each instrument’s gain, attack, release, decay time and brightness alongside its pitch map. The core instruments keep their 44.1 kHz recordings. The ensemble and additional instruments use low-pass filtered 22.05 kHz samples. Odd-length sustain loops repeat twice before resampling to preserve pitch. The bank builder reads the same [catalog](instruments.js) as the editor, file reader and engine.
 Neighboring pitches can share a source. Pitch shifting at the extreme ends of MIDI is less natural than playing near an instrument's usual register. Simultaneous previews and score playback share 80 voices. When full, the engine reuses a releasing voice first, then the oldest. Seeking resumes sustained notes at their sample positions with a fresh room.
 
-A dedicated worker renders WAV in 2,048-frame blocks. Export includes 1.5 seconds for releases and reverb. A 64-bar piece at 40 BPM occupies 74,016,044 bytes as stereo PCM. Each WebAssembly instance uses about 43 MiB plus the final export buffer in the worker. Playback and export run independently.
+A dedicated worker renders WAV in 2,048-frame blocks. Export includes 1.5 seconds for releases, extended to at most 9 seconds for delay and room tails. A 64-bar piece at 40 BPM occupies up to 75,456,044 bytes as stereo PCM. Each WebAssembly instance reserves about 69 MiB plus the final export buffer in the worker. Playback and export run independently.
 
 ## Rebuild and test
 
@@ -56,9 +94,12 @@ A checkout already includes the runtime binary and bank. To rebuild from `websit
 studio/engine/build.sh             # Recompile only the renderer
 studio/engine/build.sh ../Art      # Repack the native regions as well
 node checks/engine.mjs             # Node 22.7 or later
+node checks/fx-engine.mjs          # Graph, mixer, monitor and WAV parity
 node checks/engine-browser.cjs     # Playwright and Chromium
 python3 scripts/offline.py build   # Refresh the offline asset manifest
 ```
+
+The effects test also times a sustained mix with 24 tracks, two rooms, a master and a live monitor. It runs separate passes with all 300 slots set to delay and then reverb. Set `BUNLA_FX_REALTIME=1` to require faster-than-real-time rendering on a dedicated test machine. Timings describe the local WebAssembly renderer. Audio device latency and CPU headroom vary across devices.
 
 The browser test starts an ephemeral loopback server and mutes output. Set `BROWSER_PATH` to use an installed Chromium. The test reads actual samples from an analyser and verifies a full-length export while the transport continues. The Node tests check voice signals, solo and mute, velocity, pan, drive, room decay, click timing, supported sample rates and parity between playback and export block sizes.
 
