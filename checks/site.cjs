@@ -555,4 +555,7 @@ async function run() {
 run().catch(err => {
   console.error(err);
   process.exitCode = 1;
-}).finally(() => server.close());
+}).finally(() => {
+  server.close();
+  server.closeAllConnections?.();
+});
