@@ -21,15 +21,17 @@ Select **Learn → Find the missing beat**. Start playback and clap on the last 
 
 ## Choose a sound
 
-Choose **Add track** and type a name in English or Chinese. Press the triangle to hear a single note without changing the score. Press the instrument name to add it. With one search result, press Enter to add it from the keyboard. To keep a melody and change its sound, choose the track, open **Play** and use the instrument menu above the keys. Try the same line on erhu, flute and harmonica. Undo returns to the previous sound.
+Choose **Add track** and type a name in English or Chinese. Press the triangle to hear a single note without changing the score. Press the instrument name to add it. With one search result, press Enter to add it from the keyboard. To keep a melody and change its sound, choose the track, open **Keys** or **Stage** and use the instrument menu above the keys. Try the same line on erhu, flute and harmonica. Undo returns to the previous sound.
 
 The [instrument list](Formats.md#bunla-projects) gives the native range for each of the 40 sounds. All seven families travel with the offline editor. **Chinese instruments** includes recorded guzheng and erhu and modeled guqin, pipa, yangqin, xiao, sheng and suona.
 
 ## Play and edit
 
 - **Project** opens a file, a new four-bar piece, one of three arrangements or a saved version. You can also continue a [duet](https://bunla-studio.app/duet.html?lang=en) from the listening room. Review the copy before opening it.
-- **Play** uses the virtual keys, drum pads or computer keyboard. Try A S D F for white keys and W E for black keys. Hold more than one key to play a chord. Change octave beside the instrument name.
-- **Record** captures virtual and computer keys on the selected track. Timing snaps to sixteenths. Press Stop to commit a take. One undo removes that take. A single pass stops at the end of the piece.
+- **Keys** uses the virtual keys, drum pads or computer keyboard. Try A S D F for white keys and W E for black keys. Hold more than one key to play a chord. Change octave beside the instrument name.
+- **Stage** opens the instrument itself. Expand it with the corner button. Choose a track from the menu in the expanded view, or return to the arrangement with the same button.
+- **MIDI** connects available inputs on demand in supported browsers. Play notes, use a sustain pedal or unplug the device. Leave Stage or press MIDI again to disconnect. Keyboard and touch controls remain available without permission.
+- **Record** captures key presses, gestures and incoming MIDI notes on the selected track. Timing snaps to sixteenths. Press Stop to commit a take. One undo removes that take. A single pass stops at the end of the piece.
 - **Notes** edits one bar at a time. Tap a cell to add a note, drag it to move, select a length or set velocity. Delete removes the selection. Copy and Paste replace notes starting in the destination bar. Change the number of bars in the timeline header.
 - **Mixer** adjusts volume, pan, room send and drive. M mutes a part and S solos it. Open the three-dot menu to rename, duplicate, clear or delete a track.
 - **Pattern** previews a supported Strudel pattern on one track. Replace track writes notes to the score. Use Project to import a supported multi-part file. Export a Pattern draft separately to retain the text. The editor never evaluates arbitrary JavaScript.
@@ -39,13 +41,22 @@ The [instrument list](Formats.md#bunla-projects) gives the native range for each
 
 **Web JSON** keeps the editable mix and parts. Save a file to move between browsers. A local draft is restored after reopening in the same browser profile. Versions are explicit snapshots. If two tabs edit the same draft, the older tab prompts you to export its copy. Storage is local and can be cleared by the browser. No account or server stores your work.
 
+## Try four gestures
+
+1. Turn on **Two rows** at the piano. Hold a low note while the other hand plays a chord. On a touch screen, use **Sustain** to keep the bass ringing.
+2. On guitar, hold a fret and strum over the sound hole. Try a broad sweep on the 21 strings of the guzheng. On the harp, red strings mark C and blue strings mark F. Use the range menu to spread the strings out.
+3. On the accordion, play the keys and change the bellows. Try another open pitch on trumpet, then press valves together. A small hint under the instrument explains each playing area.
+4. Tap two parts of the drum kit together, strike a bar on the marimba or pluck a kalimba tine. Record a short phrase and undo it after listening.
+
+Stage maps gestures to pitched or percussive notes with velocity and duration. Woodwind touch points follow a simplified concert-pitch scale. Bellows and breath change the next attack. The bowed instruments use semitone steps. The 47 harp strings play natural notes. A take does not store continuous bends, breath curves or bow pressure. The controls work offline with the same local sound bank as Keys.
+
 ## What fits in the browser
 
 Work with 1–24 tracks, up to 64 bars in 4/4, 40–220 BPM and up to 16,384 notes. Forty instruments share an 80-voice engine. The worklet plays live audio while a separate worker renders a 48 kHz stereo PCM16 WAV. Mute and Solo affect the WAV. The metronome stays out of the export.
 
 Live playback requires a working Web Audio output and a user gesture. If output stays suspended, **Render & listen** generates a copy that can be opened in the browser's audio player. WAV export remains available without starting a live output device.
 
-Use the native app for recording microphones or interfaces, external MIDI controllers, application routing, plug-ins, the full instrument library, variable tempo, detailed effects and the complete script workspace. An imported score can simplify these parts. Keep the original files.
+Use the native app for recording microphones or interfaces, advanced MIDI routing, application routing, plug-ins, the full instrument library, variable tempo, detailed effects and the complete script workspace. An imported score can simplify these parts. Keep the original files.
 
 ## 网页编曲操作指南
 
@@ -53,7 +64,7 @@ Use the native app for recording microphones or interfaces, external MIDI contro
 
 ### 搜索和试听音色
 
-点击 **添加音轨**，输入中文或英文乐器名。点击三角按钮可以试听，点击名称才会添加音轨。网页版的 40 种音色分为七组。如果要保留原有旋律，请选中一轨，在 **演奏** 中打开键盘上方的乐器菜单。例如，把第 5 小节的古筝换成二胡，听完再撤销，比较两种音色。
+点击 **添加音轨**，输入中文或英文乐器名。点击三角按钮可以试听，点击名称才会添加音轨。网页版的 40 种音色分为七组。如果要保留原有旋律，请选中一轨，在 **键盘** 中打开键盘上方的乐器菜单。例如，把第 5 小节的古筝换成二胡，听完再撤销，比较两种音色。
 
 ### 录制第一条旋律
 
@@ -66,7 +77,7 @@ Use the native app for recording microphones or interfaces, external MIDI contro
 
 **工程 → 保存版本** 会在本机浏览器中保存一个版本。如果需要在别的设备继续编曲，请导出 **网页版 JSON**，再从另一台设备上的 **工程 → 打开文件** 载入。脚本草稿需要单独导出。
 
-> 网页版记录屏幕琴键和电脑键盘的音符。需要录制麦克风、外置声卡或 MIDI 键盘时，请使用原生应用。请保留原生工程，网页版会简化部分音色、效果器和变速信息。
+> 在 **乐器** 中可拨弦、扫弦、击鼓或切换双层键盘。支持 MIDI 的浏览器可在授权后连接键盘。需要录制麦克风或外置声卡时，请使用原生应用。请保留原生工程，网页版会简化部分音色、效果器和变速信息。
 
 ## Maintainers
 

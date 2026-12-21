@@ -20,13 +20,19 @@ On the [Bunla home page](https://bunla-studio.app/?lang=en), choose **Open Web S
 
 ## Record and edit a phrase
 
-Use **Add track** to search 40 sampled and synthesized sounds in English or Chinese. Press the triangle to audition the sound or select the name to add a track. To keep the notes and change the sound, select the guzheng, open **Play** and choose erhu above the keys. Listen again at bar 5.
+Use **Add track** to search 40 sampled and synthesized sounds in English or Chinese. Press the triangle to audition the sound or select the name to add a track. To keep the notes and change the sound, select the guzheng, open **Keys** and choose erhu above the keys. Listen again at bar 5.
 
 ### Record on the keyboard
 
-1. Select **Add track → Piano**. Press **Home** to return to the first beat. Open **Play** and try the white keys **A S D F**. The **W** and **E** keys play the black keys between them.
+1. Select **Add track → Piano**. Press **Home** to return to the first beat. Open **Keys** and try the white keys **A S D F**. The **W** and **E** keys play the black keys between them.
 2. Press **Record** and play four notes. Use the on-screen keys on a phone or tablet. Press **Stop** to write the take to the selected track. Each note starts on the nearest sixteenth.
 3. Open **Notes** and select bar 1. Tap a blank cell to add a note. Drag an existing note to move it. Adjust the length or velocity, then select **Hear bar**.
+
+### Play on Stage
+
+Open [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) beside **Keys**. The link opens the guzheng in the Canon on a first visit and preserves existing drafts. Choose **Expand instrument** and switch parts in the track menu. Sweep the guzheng strings, hold a guitar fret while strumming on a touch screen, or try **Two rows** on piano. Look below the instrument for a hint.
+
+Press **Record**, play a phrase and press **Stop**. The score keeps pitch, length and velocity on a sixteenth-note grid. Continuous bow and breath changes are lost. In a compatible browser, choose **MIDI** and allow access to record from a controller. Leaving Stage disconnects it.
 
 ### Compare two versions
 
@@ -34,7 +40,7 @@ One undo removes a completed take. Press **⌘Z** on Mac or **Ctrl+Z** on Window
 
 Open **Mixer** and adjust **Reverb** on the guitar. Compare the decay after the last note with the reverb turned down. If the phrase sounds crowded, reduce the send before changing the notes.
 
-> **Important**  The browser records notes from the on-screen and computer keyboards. Use the native app to record a microphone, an audio interface or an external MIDI keyboard.
+> **Important**  Use the native app to record a microphone or an audio interface. System audio routing and audio plug-ins require the Mac app.
 
 ## Save, transfer and work offline
 

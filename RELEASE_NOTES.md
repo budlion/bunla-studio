@@ -3,6 +3,8 @@
 ## Unreleased
 
 - On Mac, open **Record → Audio → Audio routing** and choose **Routing canvas** to patch sources. These controls were called **Loopback** and **Blueprint** in 3.2 Preview 1 and 2. Existing patches, device channel names and the **Quick mix** controls are unchanged.
+- Web Studio has a [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) beside Keys. Sweep across strings, finger a melody, play two manuals or drum with both hands. All 40 instruments are available offline. A take becomes editable notes with one-step undo and redo.
+- On supported browsers, choose **MIDI** in Stage to play the selected track from a controller. Leaving Stage disconnects the input.
 
 ## 3.2.0 Preview 2
 

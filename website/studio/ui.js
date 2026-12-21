@@ -1,5 +1,7 @@
 import {instruments,VOICES} from "./engine/instruments.js";
 const paths={
+  expand:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',
+  shrink:'M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6',
   organ:'M4 17V7h4v10m2 0V3h4v14m2 0V7h4v10M2 17h20v4H2z',
   accordion:'M3 5h4v14H3zM17 5h4v14h-4zM7 7h10M7 17h10M10 6v12m4-12v12M3 9h2m-2 3h2m-2 3h2',
   harp:'M3 4Q8 8 14 4T21 6Q18 15 9 21H6zM5 20h6M8 6v12m4-13v10m4-11v7',

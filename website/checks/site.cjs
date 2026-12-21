@@ -156,7 +156,7 @@ async function run() {
       assert.equal(await page.locator("#top").getAttribute("aria-label"), "Bunla Studio");
       assert.equal(await page.locator(".studio-badge").getAttribute("aria-label"), lang === "en" ? "Open Web Studio" : "打开网页编曲");
       assert.deepEqual(await page.locator("[data-studio]").evaluateAll(links => links.map(a => a.getAttribute("href"))),
-        Array(4).fill("./studio.html?lang=" + lang), "Changing language updates every Web Studio entry");
+        ["", "", "", "&stage=1"].map(suffix => "./studio.html?lang=" + lang + suffix), "Changing language updates every Web Studio entry");
       assert.equal(await page.locator("#film-title").innerText(), lang === "en" ? "Three replies" : "三声应答");
       assert.match(await page.locator('[data-cue="5"]').getAttribute("aria-label"), lang === "en" ? /Play from Guzheng/ : /从古筝开始播放/);
       assert.doesNotMatch(await page.locator("body").innerText(), /bandroom/i);
