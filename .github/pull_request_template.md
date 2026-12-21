@@ -2,6 +2,10 @@
 
 Link the issue or request. Name the affected desk, build, platform and scope. Give the shortest way to see or hear the result. Identify any independent follow-up.
 
+## Ownership and handoff
+
+Name the lead, procedure and mode. Identify who implemented, reviewed and verified the change. Mark self-review explicitly. Link any unresolved findings, priority, next owner and the authorized stopping point.
+
 ## Architecture and recovery
 
 Who owns the changed state? Link the decision and rejected alternative if a boundary changes. Describe project, plug-in, script or live compatibility, undo and redo, failed writes and recovery. For a local change, state what stays unchanged.

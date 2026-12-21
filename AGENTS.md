@@ -6,8 +6,22 @@ Follow this workflow when a user asks for a change in this checkout. Respect the
 
 1. Accept a sentence in the user's language. A question about current behavior calls for inspection and an answer. For discussion or a design review, return the requested analysis or artifact and stop there. For implementation, proceed through the applicable steps below without asking the user to fill out a template.
 2. Inspect the working tree, current main, released behavior and relevant issues and PRs. Preserve other work. State the musician's goal, affected desk, platform, language, project format, smallest change, exclusions and one observable success case. Start with a reproducible case. Ask only for missing information that changes the outcome or requires authorization. Continue independent work.
-3. Choose a small correction, a standard feature or a feasibility study. For uncertain system, data or real-time behavior, isolate the first experiment and define what would rule it out. Separate priority from technical risk.
+3. Identify the size, dependencies and uncertainty of the task. For uncertain system, data or real-time behavior, isolate the first experiment and define what would rule it out. Separate priority from technical risk.
 4. Keep one accountable owner. Collect implementation and product feedback before integrating a cross-module change. Where parallel work is authorized, assign distinct deliverables and file owners. Otherwise cover the same review questions sequentially. Record alternatives, dissent, the decision and remaining uncertainty. Never claim independent review without one.
+
+## Choose the route and the people
+
+Use the [delivery lead](.agents/roles/lead-agent.md) as the user's single point of contact. The human product owner sets direction, priorities and consequential commitments. For work beyond a simple answer, read the [role directory and handoff](docs/Agent-Workflow.md#role-directory), then the relevant route and assigned role files. Read only the roles needed for the step.
+
+- New capability or experience improvement → [feature](.agents/workflows/feature.md).
+- Reproducible defect → [bug fix](.agents/workflows/bugfix.md).
+- Comparison, discussion or unknown feasibility → [research](.agents/workflows/research.md).
+- Changed ownership, migration, timing, permissions or a public contract → [architecture review](.agents/workflows/architecture-review.md) before the affected implementation.
+- Authorized integration or publication → [release](.agents/workflows/release.md), stopping at the requested stage.
+
+Choose Quick for bounded low-risk work, Standard for a typical feature, Swarm for independent work across modules or Research for uncertain feasibility. These are ways to organize work. They cannot start agents or grant access. Work sequentially when delegation is unavailable or not authorized. Bound each assignment by scope, files, acceptance criteria, dependencies, budget and stopping point.
+
+Keep authorship, code review, user acceptance and release decisions distinct. Reviewers return evidence to the author. P0 and P1 findings block integration until corrected and rechecked. Identify self-review honestly and leave any required independent review open. Record the candidate, decision, gaps and next owner on handoff.
 
 ## GitHub and handoff
 

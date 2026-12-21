@@ -21,14 +21,14 @@ Start with a short reply in the user's language. Name the goal, your scope assum
 | Step | Owner and output | Advance when |
 | --- | --- | --- |
 | 1. Triage | Lead finds matching issues, branches, PRs and release notes. Record the current outcome or a minimal reproduction. | The target and exclusions are clear. A duplicate links to its existing record. |
-| 2. Scope | Product owner writes AC-01, AC-02 and any platform limits. Include a failure or cancellation path. | Each condition names a starting state, an action and an observable result. |
-| 3. Decide | Technical owner selects the route, describes affected owners and records any design decision. | The smallest safe experiment or implementation can start. Uncertain feasibility has a stop rule. |
-| 4. Build | Implementer creates a regression case, changes one behavior and updates examples and docs. | The focused check passes. Irreversible effects and unsupported cases are identified. |
-| 5. Review | Verifier repeats the example, inspects artifacts and records the evidence against each AC. | Gaps are named. Failed or blocked required cases return to the owner. |
-| 6. Integrate | Integrator resolves conflicts, verifies the final candidate and reports the CI state. | Required checks and review are complete and merge authority covers the effects. |
-| 7. Deliver | Release owner verifies the authorized channel and records the result. | Close only the accepted scope. Link remaining work with a next action. |
+| 2. Scope | Product manager writes AC-01, AC-02 and any platform limits. Include a failure or cancellation path. | Each condition names a starting state, an action and an observable result. |
+| 3. Decide | Architect selects the route, describes affected owners and records any design decision. | The smallest safe experiment or implementation can start. Uncertain feasibility has a stop rule. |
+| 4. Build | Engineer creates a regression case, changes one behavior and updates examples and docs. | The focused check passes. Irreversible effects and unsupported cases are identified. |
+| 5. Review | QA repeats the example, inspects artifacts and records the evidence against each AC. | Gaps are named. Failed or blocked required cases return to the owner. |
+| 6. Integrate | Integration owner resolves conflicts, verifies the final candidate and reports the CI state. | Required checks and review are complete and merge authority covers the effects. |
+| 7. Deliver | Release manager verifies the authorized channel and records the result. | Close only the accepted scope. Link remaining work with a next action. |
 
-For a small correction, combine the first three steps in a short note. For a normal feature, separate implementation and verification where possible. For an uncertain system or architecture change, run a bounded study first. Record proceed, revise or stop with evidence. A feasibility prototype does not establish support. All three routes retain the repository's integration checks.
+For a small correction, combine the first three steps in a short note. For complex changes, agree on contracts before splitting work. Where feasibility is uncertain, run a bounded study first and record proceed, revise or stop with evidence. A prototype does not establish support. All modes retain the same applicable integration checks.
 
 ## GitHub lifecycle
 
@@ -39,11 +39,62 @@ For a small correction, combine the first three steps in a short note. For a nor
 5. Summarize decisions and material dissent on the issue. Link to the design record and PR. Use `Refs #N` for partial work. Only auto-close an issue when the PR covers its entire acceptance scope. Leave real-device or downstream gaps open. Recheck outstanding review comments after pushing fixes.
 6. When the user changes direction, update the scope and affected ACs in place. Record which tests and decisions became stale. Leave independent verified work intact. On retries, match repository, issue, request revision and active PR before creating anything.
 
-### Collaboration contract
+## Role directory
 
-The lead owns the final recommendation. If parallel execution is permitted, use only the perspectives needed. Product and learning describe the musician's task. Design checks discoverability, motion, input methods and accessibility. Architecture checks data, boundaries and failure modes. Engineering implements. Verification tries to disprove the expected outcome. Integration reconciles files, reports and delivery. One person or agent can cover multiple roles. Label self-review honestly.
+The human product owner sets direction, priorities, major design trade-offs, spending and release authority. The lead owns the overall outcome. Each step has one accountable owner. A role describes duties within existing access. This directory registers no background workers and changes no GitHub permissions.
 
-A useful handoff fits in one comment.
+| Role | When to involve | Decision or evidence |
+| --- | --- | --- |
+| [lead-agent](../.agents/roles/lead-agent.md) | Every request | Intent, scope, owner, decisions and final status |
+| [product-manager](../.agents/roles/product-manager.md) | New or changing user outcome | Story, minimum scope, acceptance IDs and exclusions |
+| [experience-designer](../.agents/roles/experience-designer.md) | Visible interactions and learning paths | Task flow, states, accessibility and actual screens |
+| [software-architect](../.agents/roles/software-architect.md) | Shared boundaries or uncertain feasibility | Decision, compatibility, interface and recovery |
+| [software-engineer](../.agents/roles/software-engineer.md) | Assigned implementation | Regression, change and focused checks |
+| [code-reviewer](../.agents/roles/code-reviewer.md) | Candidate diff or design challenge | Read-only findings, severity and reassessment |
+| [qa-engineer](../.agents/roles/qa-engineer.md) | Acceptance and regression | Repeatable user outcomes and gaps on the tested build |
+| [technical-writer](../.agents/roles/technical-writer.md) | Changes to tasks, commands or instructions | Verified examples, language editions and publication impact |
+| [devops-engineer](../.agents/roles/devops-engineer.md) | Build, CI and integration | Exact candidate, merge evidence and automatic effects |
+| [release-manager](../.agents/roles/release-manager.md) | Delivery preparation and authorized publication | Version, channel, verified artifacts and recovery |
+| [music-education](../.agents/roles/specialists/music-education.md) | Lessons, instruments and arrangements | First audible result, retry and musical accuracy |
+| [audio-specialist](../.agents/roles/specialists/audio-specialist.md) | DSP, routing, MIDI or hardware | Signal path, reference measurement and device limits |
+| [ai-specialist](../.agents/roles/specialists/ai-specialist.md) | Model, tool, Skill or workflow changes | Supported surfaces, fixed evaluations and failure cases |
+| [security-compliance](../.agents/roles/specialists/security-compliance.md) | Permissions, user media, dependencies or rights | Risk, mitigation, unresolved rights and verification |
+| [performance-engineer](../.agents/roles/specialists/performance-engineer.md) | Latency, memory, stability or acceleration | Budget, comparable runs, impact and remaining uncertainty |
+
+Select specialists by risk, including during a small change. For example, a one-line recording permission change needs privacy review. The lead resolves assignment conflicts. The architect resolves technical choices within scope. The product owner resolves material changes to goals. Reviewers identify blocking issues. QA reports observed outcomes. Integration checks the exact revision and release verifies the resulting channel.
+
+## Assignment and handoff
+
+Pick a procedure for the task and a coordination mode for its complexity. A request for information ends with an answer. A document review ends with findings. A request to continue resumes at the last verified step, after checking the latest instruction and evidence.
+
+| Mode | Typical use | Suggested concurrent agents if authorized |
+| --- | --- | --- |
+| Quick | A small correction with a known owner | 1–2 |
+| Standard | A feature with separable design, implementation and acceptance | 3–4 |
+| Swarm | A multi-module change with clear contracts and independent deliverables | 4–8 |
+| Research | A comparison or bounded feasibility test | 3–6 |
+
+Concurrency ranges are planning examples. Use fewer agents or sequential passes when the session, budget, work or permissions call for it. Parallelize independent investigation, tests and reviews first. Reserve each writable path for one owner at a time. Transfer it explicitly after handoff. Pause dependent edits if a shared contract changes. Select a single integration owner for shared artifacts.
+
+Use the [feature](../.agents/workflows/feature.md), [bug fix](../.agents/workflows/bugfix.md), [research](../.agents/workflows/research.md), [architecture review](../.agents/workflows/architecture-review.md) or [delivery](../.agents/workflows/release.md) procedure. Record only the fields needed for the task. For delegated work give each owner a bounded brief.
+
+```text
+Task ID and revision | issue or local reference, branch and current SHA
+Objective | user outcome, scope, exclusions and acceptance IDs
+Owner | role, permitted files and tools, dependencies and next recipient
+Budget | time, resources or attempts, stop conditions and escalation
+Deliverables | expected evidence, format and authorized endpoint
+```
+
+For a practice replay, the lead might assign QA one disposable one-bar score, one build and two cases. AC-01 cancels without editing the original. AC-02 accepts a take and removes it with one undo. Stop if the only available score is a real user's project. Return steps and results to engineering for any failure, or to integration with the tested SHA. A successful replay alone leaves both checks open.
+
+P0 findings cover serious security exposure, data loss or a major crash. P1 covers broken primary behavior or significant regression. Both block integration pending correction and recheck. Fix P2 defects or record a deferral owner and reason. P3 is optional polish. Severity describes impact and is distinct from roadmap priority.
+
+The [workflow exercises](../Tests/agent-evals/README.md) cover role selection, handoff and stopping decisions. Run `python3 -I Tests/agent-evals/check_workflow.py` after editing the role directory or procedures. It checks structure and routing references. Record human or agent walkthroughs separately.
+
+### Return the result
+
+A useful handoff fits in one comment. Identify self-review explicitly. A different role name does not establish independent review.
 
 ```text
 Goal and exclusions | affected builds, entry point and AC IDs
@@ -147,3 +198,7 @@ Use these as tabletop checks when changing the workflow. They exercise process d
 | A second request repeats the same idea | Read the existing branch, open PR and latest accepted scope. | One record, one current owner and an updated next action. |
 
 After trying one correction, one learning feature and one feasibility study, review time to a useful result, clarification count, duplicate work, conflict reruns and missing evidence. Change the process when the examples show a concrete problem.
+
+## Design references
+
+The role split adapts [BMAD Method](https://github.com/bmad-code-org/BMAD-METHOD) and the progression from specification to plan and tasks in [GitHub Spec Kit](https://github.com/github/spec-kit/blob/main/spec-driven.md). The [Codex subagent guide](https://developers.openai.com/codex/subagents/) and [Anthropic's coordination study](https://www.anthropic.com/engineering/multi-agent-research-system) explain the benefits and cost of independent work. Bunla's role names, staffing ranges and severity policy are project choices. Actual merge enforcement depends on the repository's [GitHub branch rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
