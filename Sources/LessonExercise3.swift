@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LessonExercise3: View {
   let attempt: LessonAttempt3
+  var protection: PracticeGuard3?
   let completed, retry, advance: () -> Void
   let allDone: Bool
   @Environment(\.studioSkin) private var skin
@@ -25,7 +26,8 @@ struct LessonExercise3: View {
   }
 
   init(attempt: LessonAttempt3, device: String, completed: @escaping () -> Void,
-    retry: @escaping () -> Void, advance: @escaping () -> Void, allDone: Bool) {
+    retry: @escaping () -> Void, advance: @escaping () -> Void, allDone: Bool, protection: PracticeGuard3? = nil) {
+    self.protection = protection
     self.attempt = attempt
     self.completed = completed
     self.retry = retry
@@ -59,7 +61,13 @@ struct LessonExercise3: View {
           if !d.error.isEmpty || !before.error.isEmpty {
             Text(displayStatus(d.error.isEmpty ? before.error : d.error)).foregroundStyle(skin.accent)
           }
-          if assessment.earned && !passed {
+          if let failure = d.playbackFailure ?? before.playbackFailure {
+            Text(displayStatus(failure) + " " + tr("再点一次播放，或返回课程。", "Try playback again or return to Lessons."))
+              .foregroundStyle(skin.accent).font(.callout)
+          } else if !passed && (lesson == .select || lesson == .tone) && attempt.achieved(in: d) {
+            Text(tr("点播放，听完一小节。", "Press Play and listen through one bar."))
+              .foregroundStyle(skin.accent).font(.callout)
+          } else if assessment.earned && !passed {
             Text(tr("完成标记还在，你可以继续尝试。",
               "You still have your checkmark. Keep experimenting."))
               .foregroundStyle(skin.accent).font(.callout)
@@ -68,7 +76,9 @@ struct LessonExercise3: View {
               .foregroundStyle(skin.accent).font(.callout)
           }
           exercise
-          KeepPractice3(score: d.score, title: lesson.title)
+          KeepPractice3(score: d.score, title: lesson.title, onSaved: { [copy = d.score] in
+            protection?.kept(copy, baseline: attempt.baseline)
+          }, protection: protection)
           if !passed && lesson != .place {
             Text(lesson.why).font(.callout).fixedSize(horizontal: false, vertical: true)
           }
@@ -100,9 +110,13 @@ struct LessonExercise3: View {
       }.frame(minHeight: 42)
     }
     .focusedSceneValue(\.musicEdits3, ownsHistory ? commands : nil)
-    .onChange(of: d.revision) { _, _ in before.stop(); assess() }
+    .onChange(of: d.revision) { _, _ in
+      before.stop()
+      protection?.edit(d.score, baseline: attempt.baseline)
+      assess()
+    }
     .onChange(of: d.focus) { _, _ in assess() }
-    .onChange(of: d.at) { _, _ in if lesson == .listen { assess() } }
+    .onChange(of: d.at) { _, _ in if lesson == .listen || lesson == .select || lesson == .tone { assess() } }
     .onChange(of: phase) { _, value in if value == .background { d.stop(); before.stop(); session.stop() } }
     .onDisappear { d.stop(); before.stop(); session.reset() }
     .sheet(isPresented: $panel) {

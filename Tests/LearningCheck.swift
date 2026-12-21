@@ -136,7 +136,10 @@ extension IdeasCheck {
         try check(!task.achieved(in: d), "panning left does not move guitar right")
         d.change { $0.pan = 0.25 }
       case .tempo: d.update { $0.bars[0].bpm = 90; $0.bars[0].endBPM = 90 }
-      case .automation: d.change { $0.curves["volume"] = [Knot3(beat: 1, value: 0.45)] }
+      case .automation:
+        d.change { $0.curves["volume"] = [Knot3(beat: 1, value: 0.45), Knot3(beat: 3, value: 0.45)] }
+        try check(!task.achieved(in: d), "a flat volume curve does not shape the phrase")
+        d.change { $0.curves["volume"] = [Knot3(beat: 1, value: 0.45), Knot3(beat: 3, value: 0.82)] }
       case .tone: d.change { $0.piano = .felt }
       case .reverb: d.change { $0.sendA = 0.46 }
       case .pedals:
@@ -171,6 +174,13 @@ extension IdeasCheck {
       case .master: d.update { $0.master.gainDB = -3 }
       }
       try check(d.error.isEmpty && task.achieved(in: d), "goal reached \(lesson.id)")
+      if lesson == .select || lesson == .tone {
+        try check(!result.update(task, in: d) && !result.passed, "editing alone earns no listening credit")
+        d.playing = true
+        d.at = 3
+        try check(!result.update(task, in: d), "wait for the fourth beat to finish")
+        d.at = 4
+      }
       let credit = result.update(task, in: d)
       try check(credit == (lesson != .plugins) && result.passed && result.earned, "one checkmark for \(lesson.id)")
       if lesson == .listen {
@@ -205,7 +215,7 @@ extension IdeasCheck {
     let original = StudioLanguage.shared.english
     defer { StudioLanguage.shared.english = original }
     StudioLanguage.shared.english = true
-    try snapshot("Learn-Path", LearningPath3(device: ""), 820, 640)
+    try snapshot("Learn-Path", LearningPath3(device: "", openEarPractice: {}), 820, 640)
     StudioLanguage.shared.english = false
     try snapshot("Learn-ZH", LearningPath3(device: "", related: .pan), 670, 620)
     StudioLanguage.shared.english = true

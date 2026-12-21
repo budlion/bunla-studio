@@ -28,16 +28,35 @@ The 3.0.0 download uses the older header with separate language and theme contro
 
 ## Practice without changing a project
 
-Choose **Learn** (the book on a narrow screen), **Project → Learning center**, or **⇧⌘L** on Mac. **Start** opens a four-bar piano and nylon guitar score. **For this tool** offers a shortcut based on the active editor, when different from the next lesson. You can also choose any lesson directly.
+These instructions cover the current source build. The public 3.2 Preview 1 and the December 18 PDF guides predate the in-app duet. With that preview, try [A little duet in a browser](https://budlion.github.io/bunla-studio/duet.html?lang=en), select **Save duet · JSON**, save your present project and use **All tools → Open project** to open Bunla-Duet.json. No microphone is needed. Save before reloading the page.
 
-1. **Listen and write.** Play through the first bar and count the four beats. Select Guitar and turn on S. In lesson 3, add a piano note anywhere within beat 3 of bar 1. Try C4, then D4. Leave the original notes in place. Compare **Original** with **Play**. The prompt follows your edits and undo without clearing previous completions. Then practice Undo.
-2. **Time and balance.** Lower the guitar fader, pan the guitar right, slow bar 1 with Constant, then set a point on the piano volume curve.
-3. **Tone and space.** Change the piano voice, raise send A, turn a knob on an existing guitar pedal, then listen to a rig and keep it as a scene.
-4. **Build the ensemble.** Preview a one-track Strudel rhythm, try Chamber Pulse, play a take over four bars, then lower master gain.
+Choose **Learn** (the book on a narrow screen), **Project → Learning center**, or **⇧⌘L** on Mac. On first use the app follows the first preferred language, Chinese for Chinese and English otherwise. Your own choice takes precedence.
 
-Try **Show hint** if you get stuck. After a change, switch between **Original** and **Play** to hear the exercise before and after your edit. A check appears when the goal is met. Follow the Studio path underneath to try the same technique on your own music after closing Learn. Playback and full-audition tasks need a working output.
+### Play with a partner
 
-**Restart** gives you a fresh score for this lesson. **Next lesson** finds the first unfinished exercise. **Close** discards practice edits. Only completion and the last lesson ID persist locally. **Continue** reopens an unfinished lesson with a fresh score. Replaying a lesson keeps its checkmark.
+1. Open **A little duet**. On a new desk with enough room, you can also use the invitation or dismiss it. Count along with **Hear four beats**. To choose quietly, turn off automatic playback with the speaker button. Play still works when you ask for it.
+2. Pick Do, Fa or a rest on beat three. Listen to **Original** and your choice. Press **Add a reply**, trade places and let your partner choose the last beat. A rest can be the answer.
+3. Press **Play my duet**. Point to the moment the guzheng answers the piano. Try two pianos and compare. **Change ending**, Undo and Redo work inside the duet.
+4. Press **Save a copy**. To keep arranging, confirm **Open in Studio**. There are [four more games and a printable page](Family-Music.md) for pairs and groups.
+
+### Follow a sound through sixteen lessons
+
+Choose **Start**, **For this tool** when offered, or any lesson. **Next practice** reopens a fresh exercise. Each four-bar score has piano and nylon guitar. Completed checks and the last lesson are shared locally on this device. Earlier checks survive the new order.
+
+| Stage | Try these four things |
+| --- | --- |
+| Hear the pulse | Count one bar. Solo the guitar and play one bar. Change piano voice and play one bar. Slow bar 1 with Constant. |
+| Play an answer | Undo the extra note. Add a note on beat 3 of bar 1 with C4, D4 or the grid. Record a four-bar response. Lower the guitar fader. |
+| Shape the sound | Pan the guitar right. Adjust piano send A. Draw two volume points at different times and heights. Lower master gain. |
+| Studio explorations | Turn an existing pedal knob. Compare and keep a rig. Add a Strudel rhythm. Prepare Chamber Pulse and listen to the full variation. |
+
+**Keep original** and **Keep variation** both count after that audition. Keeping the original leaves the notes and history alone. Try **Show hint**, compare **Original** with **Play**, and try the Studio shortcut after closing Learn. Listening checks require working audio output. They check playback, never your hearing. **Restart** starts fresh. **Next lesson** finds the first unfinished exercise.
+
+**Save a copy** keeps a separate local score in **Learn → My pieces**. Edited exercises prompt before leaving, restarting or advancing. A checkmark by itself never stores your music. Each confirmed opening creates a new project identity and preserves a version of the current project. Undo once to return. If a save fails, stay in the exercise and try again. Other users of the same device can see these copies.
+
+### Echo a piano phrase
+
+Choose **Ear practice** in Learn or **All tools → Play and practice**. Search for “piano echo” to find it. Stop recording and playback first. Echo three to five notes, change the last note or rest, and compare endings. Use **Export MIDI** before starting over, changing length or octave, or quitting. When leaving with an unexported ending you can export, discard or keep practicing. After export, tap back again. **Learn** or **Studio** returns to the entry point. If you started on Stage, **Done** returns to the instrument.
 
 ## Try an arrangement plug-in
 

@@ -1,6 +1,50 @@
 import XCTest
 
 final class StageLifecycle: XCTestCase {
+  @MainActor func testTwoBarDuetAndEarPractice() throws {
+    continueAfterFailure = false
+    XCUIDevice.shared.orientation = .portrait
+    let app = XCUIApplication()
+    app.launch()
+    func button(_ name: String) -> XCUIElement {
+      let item = app.buttons[name].firstMatch
+      XCTAssertTrue(item.waitForExistence(timeout: 18), name)
+      return item
+    }
+    func tap(_ name: String) {
+      let item = button(name)
+      // SwiftUI can expose an off-screen button in the scroll view.
+      if !item.isHittable && name == "practice.keep" {
+        button("duet.swap").swipeUp()
+      }
+      XCTAssertTrue(item.isEnabled, name)
+      item.tap()
+    }
+    tap("studio.learn")
+    tap("learn.duet")
+    XCTAssertFalse(app.buttons["duet.next"].exists)
+    tap("duet.quiet")
+    tap("duet.pick.65")
+    tap("duet.next")
+    _ = button("duet.pick.67")
+    tap("duet.pick.0")
+    tap("duet.next")
+    tap("duet.swap")
+    tap("duet.undo")
+    tap("duet.redo")
+    tap("practice.keep")
+    _ = button("duet.open")
+    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    attachment.name = "Saved duet"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+    tap("learn.back")
+    tap("learn.ear")
+    tap("practice.back")
+    tap("learn.close")
+    _ = button("studio.tools")
+  }
+
   @MainActor func testTouchDirectoryAndRotation() throws {
     continueAfterFailure = false
     let app = XCUIApplication()

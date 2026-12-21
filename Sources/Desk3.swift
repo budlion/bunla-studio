@@ -46,6 +46,7 @@ final class Desk3: ObservableObject {
     get { presentation.sheet }
     set { if newValue != presentation.sheet { presentation.sheet = newValue } }
   }
+  @Published private(set) var playbackFailure: String?
   @Published var hint = "选择音轨与位置，双击轨名可重命名"
   @Published var error = ""
   // Offline rendering redraws its readout, not the entire arrangement.
@@ -307,6 +308,7 @@ final class Desk3: ObservableObject {
         if self.hint != "播放中" { self.hint = "播放中" }
       } else {
         self.playing = false
+        self.playbackFailure = e
         self.hint = e ?? "播放结束"
         if e == nil { self.at = 0 }
       }
@@ -316,10 +318,12 @@ final class Desk3: ObservableObject {
       self.stop()
       self.player = Playback3()
       self.hint = "音频未响应，请检查输出或导出 WAV"
+      self.playbackFailure = self.hint
     }
   }
   func bounce(_ format: String) {
     stop()
+    if format == "play" { playbackFailure = nil }
     if format == "play", let cache {
       play(cache)
       return

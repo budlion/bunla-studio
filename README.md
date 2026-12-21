@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://budlion.github.io/bunla-studio/?lang=en"><strong>Listen and play</strong></a> &nbsp; · &nbsp;
-  <a href="#build-and-run">Get the preview</a> &nbsp; · &nbsp;
+  <a href="https://github.com/budlion/bunla-studio/releases/tag/v3.2.0-preview.1">Get the preview</a> &nbsp; · &nbsp;
   <a href="docs/Studio-Guide.md">Guide</a> &nbsp; · &nbsp;
   <a href="docs/Getting-Started.zh-CN.md">Simplified Chinese</a> &nbsp; · &nbsp;
   <a href="RELEASE_NOTES.md">Release notes</a>
@@ -25,6 +25,8 @@ Download any score and choose **All tools → Open project**. In *Three Violins*
 ## Start with one bar
 
 [Play the four-beat exercise in your browser](https://budlion.github.io/bunla-studio/?lang=en#playground). The third beat is empty. Try two answers on the piano, then play the same bar on guzheng. There’s no account to set up.
+
+[Take turns in a little duet](https://budlion.github.io/bunla-studio/duet.html?lang=en). One player fills the gap. The other gets the last word. What happens if you both choose silence? Save the two bars and open the score in Studio. [Four games for home or class](docs/Family-Music.md) · [Print the worksheet](docs/pdf/Family-Music.pdf)
 
 In the app, **Learn** opens [16 short lessons](docs/Studio-Guide.md#practice-without-changing-a-project) on a separate practice score. You can try an ending, compare it with the original and return to your own song.
 
@@ -55,7 +57,9 @@ On Mac, the [routing preview](docs/Studio-Guide.md#patch-an-app-and-an-interface
 
 ## Build and run
 
-**3.2 is a development preview.** On an Apple silicon Mac running macOS 14 or later, sign in to GitHub and open a [successful main build](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess). Download the artifact and [check its SHA-256 sums](docs/RELEASING.md#verify-a-preview). The Mac archive is unsigned. The iOS archive is for the arm64 Simulator.
+[Download 3.2 Preview 1](https://github.com/budlion/bunla-studio/releases/tag/v3.2.0-preview.1) and [check the SHA-256 sums](docs/RELEASING.md#verify-a-preview). The unsigned Mac build runs on Apple silicon with macOS 14 or later. The mobile archive is for the arm64 iOS Simulator. No GitHub account is needed.
+
+Preview 1 opens scores saved by the web duet. Build from the current source for the in-app duet, the revised lesson order, the Ear practice shortcut and My pieces.
 
 ```sh
 git clone https://github.com/budlion/bunla-studio.git

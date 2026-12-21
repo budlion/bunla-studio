@@ -44,6 +44,13 @@ struct Duet3: Equatable {
       : [60, 64, original ? nil : call?.rawValue, 67]
   }
 
+  // Preserve the call even when leaving from the reply editor.
+  var wholePiece: Opus {
+    var both = self
+    both.step = .together
+    return both.score()
+  }
+
   func score(original: Bool = false) -> Opus {
     var piece = Opus()
     piece.title = tr("小小二重奏", "A little duet")
@@ -115,6 +122,8 @@ struct DuetView3: View {
   @ObservedObject var session: DuetSession3
   let device: String
   let open: ((Opus) -> Void)?
+  var protection: PracticeGuard3? = nil
+  @State private var quiet = false
   @Environment(\.studioSkin) private var skin
   @Environment(\.scenePhase) private var phase
   @StateObject private var player = Desk3(exercise: Opus())
@@ -139,7 +148,7 @@ struct DuetView3: View {
 
   private func change(_ edit: Duet3.Edit) {
     session.change(edit)
-    play()
+    if quiet { player.stop() } else { play() }
   }
 
   private var title: String {
@@ -170,6 +179,11 @@ struct DuetView3: View {
           Label(tr("小小二重奏", "A little duet"), systemImage: "music.note.list")
             .font(.headline).foregroundStyle(skin.accent)
           Spacer()
+          pad("", quiet ? "speaker.slash.fill" : "speaker.wave.2", quiet, 44) {
+            quiet.toggle()
+            if quiet { player.stop() }
+          }.accessibilityLabel(quiet ? tr("打开自动试听", "Enable automatic playback")
+            : tr("关闭自动试听", "Turn off automatic playback")).accessibilityIdentifier("duet.quiet")
           pad("", "arrow.uturn.backward", false, 44) { commands.step(false) }
             .disabled(!session.canUndo).accessibilityLabel(commands.undoTitle).accessibilityIdentifier("duet.undo")
           pad("", "arrow.uturn.forward", false, 44) { commands.step(true) }
@@ -192,8 +206,8 @@ struct DuetView3: View {
         if draft.step != .together { answers } else { finish }
         if !player.error.isEmpty {
           Text(displayStatus(player.error)).foregroundStyle(skin.accent)
-        } else if player.hint != "播放结束", player.hint != "播放中", !busy, player.hint != "选择音轨与位置，双击轨名可重命名" {
-          Text(displayStatus(player.hint)).font(.callout)
+        } else if let failure = player.playbackFailure {
+          Text(displayStatus(failure)).font(.callout)
         }
       }.padding(.horizontal, 4).padding(.bottom, 16)
         .frame(maxWidth: 680).frame(maxWidth: .infinity)
@@ -248,7 +262,8 @@ struct DuetView3: View {
     }
   }
   @ViewBuilder private var finish: some View {
-    KeepPractice3(score: session.piece, title: session.piece.title, onSaved: { [draft] in session.markSaved(draft) })
+    KeepPractice3(score: session.piece, title: session.piece.title, onSaved: { [draft] in session.markSaved(draft) },
+      protection: protection)
     if session.saved == draft, let open {
       pad(tr("在编曲台打开", "Open in Studio"), "square.and.arrow.up", true, 44) {
         player.stop()

@@ -4,6 +4,22 @@ Run the checks on an Apple silicon Mac with a logged-in desktop, full Xcode sele
 
 [Studio 3.2 test report](Validation-Studio-3.2.md) · [Motion cases](Interaction-Motion.md) · [Dated integration report](Verification-2026-12-18.md) · [Engineering supplement](pdf/Bandroom-Engineering-Review-2026-12-18.pdf)
 
+## First piece and practice copies
+
+Integration review on 21 December 2026 against `5bb99a7`, Apple silicon macOS. The focused course run (`bash Tests/ideas3.sh --lessons`) returned 364 passing checks, including renders. The isolated editor suite returned 655. Chromium on site revision `4b98639` downloaded five scores covering edits, rests, Chinese, guzheng and guitar. The public 3.2 Preview 1 executable rendered all five to WAV. These checks cover score transfer and playback state. They do not establish audibility on a particular output or learning outcomes. Retain the exact merge candidate and logs in the independent gate report.
+
+| Case | Action and acceptance |
+| --- | --- |
+| FIRST-01 | On a fresh desk try the invitation, skip it and use Learn. Reopen with an existing project. Verify the invitation stays out of the way. Check both languages and saved preference precedence. |
+| FIRST-02 | Try Fa and a rest, switch to two pianos, undo and redo. Run all 18 native combinations and compare both parts after serialization. Turn off automatic playback, choose again, then explicitly play. |
+| FIRST-03 | Save and open through My pieces. Check a new identity, the original archive and one-step undo. Force a failed write and try a delayed open against a changed project. Neither may replace current work. |
+| FIRST-04 | Edit a lesson, try Next, Restart, Lessons and Close. Cancel, save or explicitly discard. Try a late completion from the previous lesson. Undo to the initial score should clear the prompt. |
+| FIRST-05 | Check that editing alone does not pass guitar or piano listening, a flat curve fails and a different-height pair works. Compare a fully auditioned variation and keep the original. The check persists with no score edit. |
+| FIRST-06 | Run `testTwoBarDuetAndEarPractice` in the optional phone and tablet CI jobs. Confirm the saved duet screenshot, enter ear practice and return to Learn. Also test voluntary MIDI export and cancellation on hardware. |
+| FIRST-07 | On the website follow both direct entry and the playground handoff. Export the duet and open it in Preview 1. Compare rhythm and instruments. Print the [game sheet](pdf/Family-Music.pdf) at actual size. |
+
+Run the [family activities](Family-Music.md) separately. Record whether partners can swap roles, find a saved answer and repeat the idea in another piece without an adult pointing at the controls. No learner observations or physical-device listening results are claimed here.
+
 ## Bunla Studio checks
 
 Read the [delivery matrix](Feature-Delivery.md) before testing. The [Canon sessions](Canon-Sessions.md) provide reproducible input. Use `python3 -I Tests/CanonSessions.py` for the score manifest. Add `--binary "$BUNLA_BIN"` to rebuild all three 48 kHz WAV files from the scripts and scores. Verify that the pairs match and that no source file changed.

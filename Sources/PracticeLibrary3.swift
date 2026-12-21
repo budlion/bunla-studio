@@ -39,10 +39,36 @@ extension EnvironmentValues {
   }
 }
 
+/// Only the score is compared. Moving the playhead never triggers an exit prompt.
+final class PracticeGuard3: ObservableObject {
+  @Published var writing = false
+  @Published private(set) var changed: Opus?
+  private var saved: Opus?
+  private var attemptID: UUID?
+
+  func begin(_ baseline: Opus?) {
+    attemptID = baseline?.id
+    changed = nil
+    saved = nil
+  }
+
+  func edit(_ score: Opus, baseline: Opus) {
+    guard baseline.id == attemptID else { return }
+    changed = score == baseline || score == saved ? nil : score
+  }
+
+  func kept(_ score: Opus, baseline: Opus) {
+    guard baseline.id == attemptID else { return }
+    saved = score
+    if changed == score { changed = nil }
+  }
+}
+
 struct KeepPractice3: View {
   let score: Opus
   let title: String
   var onSaved: () -> Void = {}
+  var protection: PracticeGuard3? = nil
   @Environment(\.practiceLibrary3) private var library
   @Environment(\.studioSkin) private var skin
   @State private var saved: Opus?
@@ -52,10 +78,11 @@ struct KeepPractice3: View {
   private func keep() {
     guard !writing else { return }
     writing = true
+    protection?.writing = true
     problem = ""
     let snapshot = score
     Task {
-      defer { writing = false }
+      defer { writing = false; protection?.writing = false }
       do {
         try await library.run { try library.keep(snapshot, title: title) }
         saved = snapshot
@@ -115,7 +142,15 @@ struct PracticeShelf3: View {
           LazyVStack(spacing: 3) {
             ForEach(files, id: \.self) { file in
               Button { selection = file } label: {
-                Label(file.deletingPathExtension().lastPathComponent, systemImage: "music.note")
+                let fields = file.deletingPathExtension().lastPathComponent.components(separatedBy: " · ")
+                Label {
+                  if fields.count >= 3 {
+                    VStack(alignment: .leading) {
+                      Text(fields.dropFirst().dropLast().joined(separator: " · "))
+                      Text(fields[0]).font(.caption).foregroundStyle(skin.muted)
+                    }
+                  } else { Text(file.deletingPathExtension().lastPathComponent) }
+                } icon: { Image(systemName: "music.note") }
                   .multilineTextAlignment(.leading).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                   .contentShape(Rectangle())
               }.buttonStyle(StudioPress3()).disabled(reading)

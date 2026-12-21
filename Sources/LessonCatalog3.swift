@@ -44,7 +44,7 @@ enum Lesson3: String, CaseIterable, Identifiable {
       return tr("播放钢琴和吉他的合奏，至少听完一小节。",
         "Play the piano and guitar together for at least one full bar.")
     case .select:
-      return tr("选中第二轨吉他，打开独奏。", "Select Guitar on track 2 and turn on Solo.")
+      return tr("打开第二轨吉他的独奏，播放一小节。", "Solo the guitar on track 2 and play one bar.")
     case .place:
       return tr("在钢琴第 1 小节的第 3 拍加一个音，音高自选。",
         "Add a piano note on beat 3 of bar 1. Pick any pitch.")
@@ -58,9 +58,9 @@ enum Lesson3: String, CaseIterable, Identifiable {
     case .tempo:
       return tr("把第 1 小节的速度从 100 BPM 调慢。", "Slow bar 1 down from 100 BPM.")
     case .automation:
-      return tr("给钢琴的音量曲线加一个控制点。", "Add one point to the piano volume curve.")
+      return tr("在钢琴音量曲线上点出两个不同高度的点。", "Place two points at different heights on the piano volume curve.")
     case .tone:
-      return tr("给钢琴换一种音色。哪一种更适合这段旋律？", "Change the piano voice. Which sound suits this melody?")
+      return tr("给钢琴换一种音色，播放一小节。哪一种更适合这段旋律？", "Change the piano voice and play one bar. Which sound suits the melody?")
     case .reverb:
       return tr("调一下钢琴送到混响 A 的音量。", "Change how much piano goes to reverb A.")
     case .pedals:
@@ -106,8 +106,8 @@ enum Lesson3: String, CaseIterable, Identifiable {
       return tr("选「当前小节」，把起始速度改成 90，点「恒速」，再点「应用」。",
         "Choose This bar. Set Start BPM to 90, press Constant, then Apply.")
     case .automation:
-      return tr("选「音量」，在曲线区点一下。位置越高，音量越大。",
-        "Choose Volume and tap inside the graph. Higher points mean louder notes.")
+      return tr("选「音量」，先点左下方，再点右上方。位置越高，音量越大。",
+        "Choose Volume and tap low on the left, then high on the right. Listen for the swell.")
     case .tone:
       return tr("打开「音色」菜单，试试「柔音钢琴」。交替点「听原版」和「播放」听听差别。",
         "Try Felt Piano in the Voice menu. Compare Original and Play.")

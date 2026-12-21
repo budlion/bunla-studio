@@ -20,6 +20,27 @@ extension IdeasCheck {
     session.change(.pick(.sol))
     try check(!session.canUndo && session.draft.step == .call, "unanswered and unavailable choices cannot advance")
     session.change(.pick(.doNote))
+    let exitGuard = PracticeGuard3()
+    let sample = LessonAttempt3(.place)
+    exitGuard.begin(sample.baseline)
+    let scratch = sample.desk()
+    scratch.change { $0.notes.append(Tone3(pitch: 60, start: 2, duration: 0.5)) }
+    let edited = scratch.score
+    exitGuard.edit(edited, baseline: sample.baseline)
+    try check(exitGuard.changed == edited, "a new answer requires an exit choice")
+    scratch.history(false)
+    exitGuard.edit(scratch.score, baseline: sample.baseline)
+    try check(exitGuard.changed == nil, "undo to the initial score clears the exit prompt")
+    exitGuard.kept(edited, baseline: sample.baseline)
+    exitGuard.edit(edited, baseline: sample.baseline)
+    try check(exitGuard.changed == nil, "a saved answer is safe to leave")
+    exitGuard.begin(LessonAttempt3(.record).baseline)
+    exitGuard.edit(edited, baseline: sample.baseline)
+    try check(exitGuard.changed == nil, "a delayed update cannot capture a later lesson")
+    var unfinished = session.draft
+    unfinished.apply(.advance)
+    try check(unfinished.wholePiece.parts.count == 2 && unfinished.wholePiece.parts[0].notes.count == 4,
+      "saving from a reply retains the call")
     let stale = session.commands(active: { true }, stop: {})
     session.change(.pick(.fa))
     stale.step(false)

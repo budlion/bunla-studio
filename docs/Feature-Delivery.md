@@ -8,7 +8,7 @@ The questions below describe what a musician can do today. **Preview** means a w
 
 | Goal | Where to try it | Delivery and next check |
 | --- | --- | --- |
-| Learn by doing | Learn, then Original and the exercise score | Sixteen lessons, interval practice, a missing beat, scale guides and contextual tips. Progress is local. Test with learners of different ages. |
+| Learn by doing | [Learn](Studio-Guide.md#practice-without-changing-a-project) → A little duet, Ear practice or one of sixteen lessons | Current source includes local shared progress and My pieces, listening, a four-bar response and a choice of endings. Preview 1 can load web duets. [Family activities](Family-Music.md) still need observation with willing learners. |
 | Find an editor without crowding the main window | All tools, ⌘K, Studio menu, Settings | Search in either language. Advanced tools stay folded. Touch users have an in-app directory. Menu actions follow the active desk. macOS owns its system labels. |
 | Work on wide and narrow screens | Timeline, mixer, pedal graph and full Strudel workspace | Adjustable density, context-sensitive compact controls, portrait, landscape and ultrawide layouts. Test physical split view, rotation during playing and large accessibility sizes. |
 | Set the look | Settings → Themes | Candy Purple on new installs, three candy variants, light palettes and classic styles. Window, title and workspace follow the selection. The installed bundle icon stays fixed. Alternate icons depend on platform support. |

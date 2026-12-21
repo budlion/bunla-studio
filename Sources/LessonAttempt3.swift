@@ -101,6 +101,7 @@ struct LessonAttempt3 {
     private(set) var earned = false
     private var originalRevision: UUID?
     private var chosenVariation: Opus?
+    private var heard: Opus?
 
     enum Choice { case original, variation }
 
@@ -135,6 +136,12 @@ struct LessonAttempt3 {
       case .listen:
         // Stopping playback does not undo a bar already heard.
         passed = passed || attempt.achieved(in: desk)
+      case .select, .tone:
+        let ready = attempt.achieved(in: desk)
+        if ready && desk.playing && desk.at >= attempt.baseline.clock.start(of: 1) {
+          heard = desk.score
+        }
+        passed = ready && heard == desk.score
       case .plugins:
         if originalRevision != desk.revision { originalRevision = nil }
         passed = (originalRevision != nil && desk.score == attempt.baseline) || chosenVariation == desk.score
@@ -159,13 +166,16 @@ struct LessonAttempt3 {
     let piano = s.parts[0], guitar = s.parts[1]
     switch lesson {
     case .listen: return d.playing && d.at >= baseline.clock.start(of: 1)
-    case .select: return d.focus == guitar.id && guitar.solo && !guitar.mute && !piano.solo
+    case .select: return guitar.solo && !guitar.mute && !piano.solo
     case .place: return placement(in: s) == .filled
     case .undo: return s == baseline && d.canRedo
     case .mix: return guitar.volume < baseline.parts[1].volume
     case .pan: return guitar.pan > 0 && piano.pan == 0
     case .tempo: return bar.bpm < 100 && bar.endBPM < 100
-    case .automation: return !(piano.curves["volume"] ?? []).isEmpty
+    case .automation:
+      let points = piano.curves["volume"] ?? []
+      guard let first = points.first else { return false }
+      return points.contains { $0.beat != first.beat && $0.value != first.value }
     case .tone: return piano.piano != baseline.parts[0].piano
     case .reverb: return piano.sendA != baseline.parts[0].sendA
     case .pedals:
