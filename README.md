@@ -13,6 +13,8 @@ In [Web Studio](https://bunla-studio.app/studio.html?lang=en), solo the guzheng 
 
 [Listen to the guitar in the mix](https://bunla-studio.app/studio/?lang=en&fx=1). In **Project → Parallel Canon in D**, one cable takes the lead through an amp. Another passes through chorus and delay. Mute one cable, bring it back and draw a pan curve. The [mixer](https://bunla-studio.app/studio/?lang=en&mix=1) lets you hear the result against piano, bass and drums.
 
+[Hear four guitar sounds in eight bars](https://bunla-studio.app/studio/?lang=en&scenes=1). The melody moves from nylon strings to muted funk, then crunch. The last two bars bring back the parallel rig. Move the changes to different beats in **FX → Scenes**.
+
 ## One canon, three ensembles
 
 Pick a cover to open the listening room. Listen for the eight bass notes that keep coming back. Then try muting the cello in the project.

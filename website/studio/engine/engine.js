@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { MAX_TRACKS, MAX_NOTES, FIELDS, EVENT, STRIP, BUSES, MAX_POINTS } from "./core.js";
+import { MAX_TRACKS, MAX_NOTES, FIELDS, EVENT, STRIP, BUSES, MAX_POINTS, MAX_CUES } from "./core.js";
 
 import { VOICES as voices } from "./instruments.js";
 const waveRate = 48000;
@@ -82,8 +82,10 @@ function coefficients({kind,values}, rate) {
   }
 }
 
-function compileTrack(track, rate) {
-  const plan = new Float32Array(STRIP);
+function compileTrack(track, rate, compact=false) {
+  const rows = track.rig?.pedals?.length ?? 0;
+  if (rows>12) throw RangeError("Too many pedals");
+  const plan = new Float32Array(compact ? 24+40*(rows+1) : STRIP);
   const {sendB=0,ducking=0,sidechain,rig} = track;
   plan[0] = 1;
   plan[22] = track[sampledPitch]??0;
@@ -139,49 +141,59 @@ function compileTrack(track, rate) {
 
 // Keep legacy tails at 1.5 s. Allow serial echoes and hall returns to
 // decay to roughly -60 dB, bounded by the native nine-second tail budget.
-function releaseFrames({tracks=[],halls},rate) {
-  let tail = 1.5;
+function pedalTail(rig) {
+  let seconds=0;
+  if (rig && !rig.bypass) {
+    for (const {kind,on,values} of rig.pedals??[]) {
+      if (on===false || !values[2]) continue;
+      const [a,b]=values;
+      const echoes = gain => gain>0 ? Math.ceil(Math.log(.001)/Math.log(gain)) : 1;
+      if (kind==="delay") seconds += (.04+.86*a)*echoes(.88*b);
+      if (kind==="reverb") seconds += .038*echoes(.4+.54*a);
+    }
+  }
+  return seconds;
+}
+
+function roomTail(h) {
+  return h && h.enabled!==false && h.mix!==0 ? .4+5.6*(h.decay??.38)+.12*(h.predelay??.18) : 0;
+}
+
+function releaseFrames({tracks=[],halls,rooms},rate,end) {
+  let tail=1.5, roomA=roomTail(halls?.[0]);
+  for (const cue of rooms??[]) if (cue.beat<end) roomA=Math.max(roomA,roomTail(cue.hall));
   for (const track of tracks) {
-    let seconds = 0;
-    if (track.rig && !track.rig.bypass) {
-      for (const {kind,on,values} of track.rig.pedals??[]) {
-        if (on===false || !values[2]) continue;
-        const [a,b]=values;
-        const echoes = gain => gain>0 ? Math.ceil(Math.log(.001)/Math.log(gain)) : 1;
-        if (kind==="delay") seconds += (.04+.86*a)*echoes(.88*b);
-        if (kind==="reverb") seconds += .038*echoes(.4+.54*a);
-      }
-    }
-    let room = 0;
-    for (let i=0;i<2;i++) {
-      const h=halls?.[i];
-      const wet=track.curves?.[i?"sendB":"sendA"]?.some(k=>k.value>0) || (i?track.sendB:track.reverb??.16);
-      if (h && h.enabled!==false && h.mix!==0 && wet)
-        room = Math.max(room,.4+5.6*(h.decay??.38)+.12*(h.predelay??.18));
-    }
+    let seconds=pedalTail(track.rig);
+    for (const cue of track.rigCues??[]) if (cue.beat<end)
+      seconds=Math.max(seconds,pedalTail(cue.rig));
+    const wetA=track.curves?.sendA?.some(k=>k.value>0) || (track.reverb??.16);
+    const wetB=track.curves?.sendB?.some(k=>k.value>0) || track.sendB;
+    const room=Math.max(wetA ? roomA : 0,wetB ? roomTail(halls?.[1]) : 0);
     tail=Math.max(tail,seconds+room+.25);
   }
   return Math.floor(Math.min(9,tail)*rate);
 }
 
-function buses(score,rate) {
-  const {master,halls}=score;
+function hallPlan({enabled=true,mix=.46,decay=.38,damping=.46,predelay=.18},rate) {
+  const rt=.4+5.6*unit(decay);
+  return new Float32Array([1,enabled?unit(mix):0,.08+.85*unit(damping),Math.round(.12*rate*unit(predelay)),
+    ...[1213,1499,1723,1999,2281,2593,2837,3253].map(n => .001**(n/(44100*rt)))]);
+}
+
+function buses(score,rate,beat,end=Infinity) {
+  const {master,halls,rooms}=score;
   const data = new Float32Array(BUSES);
-  data[21] = releaseFrames(score,rate);
+  data[21] = releaseFrames(score,rate,end);
   if (master) {
     const {gainDB=0,threshold=-12,ratio=2,ceiling=-1} = master;
     data.set([1,db(number(gainDB,-60,24)),db(number(threshold,-80,0)),
       1-1/number(ratio,1,40),db(number(ceiling,-30,0))]);
     eq(data,5,master,rate);
   }
-  for (let i=0;i<2;i++) {
-    const hall = halls?.[i];
-    if (!hall) continue;
-    const {enabled=true,mix=.46,decay=.38,damping=.46,predelay=.18} = hall;
-    const rt = .4+5.6*unit(decay);
-    data.set([1,enabled?unit(mix):0,.08+.85*unit(damping),Math.round(.12*rate*unit(predelay)),
-      ...[1213,1499,1723,1999,2281,2593,2837,3253].map(n => .001**(n/(44100*rt)))],24+12*i);
-  }
+  const room=beat!=null && rooms?.length ? rooms[firstAfter(rooms,beat)-1]?.hall : null;
+  const hallA=room??halls?.[0];
+  if (hallA) data.set(hallPlan(hallA,rate),24);
+  if (halls?.[1]) data.set(hallPlan(halls[1],rate),36);
   return data;
 }
 
@@ -308,8 +320,10 @@ function sustainFor({curves,voice},end) {
 // A stopped preview uses the mix at the edit cursor. While running the
 // monitor reads the same frame-accurate controls as its sequencer channel.
 function atCursor(track,beat) {
-  const curves=track.curves;
-  if (beat==null || !curves) return track;
+  const curves=track.curves, cues=track.rigCues;
+  if (beat==null) return track;
+  if (cues?.length) track={...track,rig:cues[firstAfter(cues,beat)-1]?.rig??track.rig};
+  if (!curves) return track;
   const read=(name,base)=>curves[name]?.length ? atBeat(curves[name],beat) : base;
   const pitch=number(read("pitch",0),-24,24);
   return {...track,volume:read("volume",track.volume??.72)*read("expression",1),
@@ -317,7 +331,43 @@ function atCursor(track,beat) {
     [sampledPitch]:2**(pitch/12)};
 }
 
-export function mixPlan(score, rate, cursor) {
+// Compile sparse cue lanes off the audio thread. Slot zero holds the
+// initial setting. The last cue on a rounded frame wins, while guitar
+// source selection keeps the original beats for Attack3 parity.
+function scenePlans(score,rate,strips,bus) {
+  const scenes=[];
+  function lane(index,cues,base,compile,guitar=false) {
+    if (cues===undefined) return;
+    if (!Array.isArray(cues) || cues.length>MAX_CUES) throw RangeError("Invalid scene count");
+    if (!cues.length) return;
+    const limit=4*number(score.bars,1,64,true),period=60*rate/number(score.bpm,40,220);
+    const frames=new Uint32Array(cues.length+1),plans=[base];
+    const programs=guitar ? new Float64Array(frames.length*2) : null;
+    if (programs) programs[1]=base[4];
+    let last=-1;
+    for (const cue of cues) {
+      const beat=number(cue.beat,0,limit);
+      const value=index===MAX_TRACKS ? cue.hall : cue.rig;
+      if (beat<=last || beat>=limit || !value || typeof value!=="object" || Array.isArray(value))
+        throw RangeError("Invalid scene");
+      const plan=compile(value),n=plans.length;
+      frames[n]=Math.round(beat*period);
+      if (programs) {
+        programs[2*n]=beat;
+        programs[2*n+1]=plan[4];
+      }
+      plans.push(plan);
+      last=beat;
+    }
+    scenes.push({index,frames,plans,programs});
+  }
+  score.tracks.forEach((track,i)=>lane(i,track.rigCues,strips[i],
+    rig=>compileTrack({voice:track.voice,rig},rate,true),track.voice==="guitar"));
+  lane(MAX_TRACKS,score.rooms,bus.slice(24,36),hall=>hallPlan(hall,rate));
+  return scenes;
+}
+
+export function mixPlan(score, rate, cursor, end) {
   const {tracks} = score;
   const count = number(tracks.length,1,MAX_TRACKS,true);
   const channels = new Float32Array(count*FIELDS);
@@ -327,37 +377,49 @@ export function mixPlan(score, rate, cursor) {
     channels.set([...channel(track.voice,track),!track.mute&&(!solo||track.solo)?1:0],index*FIELDS);
     return compileTrack(track,rate);
   });
-  return {channels,strips,buses:buses(score,rate),automation:cursor ? null : automation(score,rate)};
+  const bus=buses(score,rate,cursor?.beat,end);
+  return {channels,strips,buses:bus,automation:cursor ? null : automation(score,rate),
+    scenes:cursor ? null : scenePlans(score,rate,strips,bus)};
 }
 
-function monitor(voice,track,score,index,rate) {
-  return {strip:compileTrack({...track,voice},rate),buses:buses(score??{tracks:[track]},rate),
+function monitor(voice,track,score,index,rate,beat) {
+  return {strip:compileTrack({...track,voice},rate),buses:buses(score??{tracks:[track]},rate,beat),
+    // An explicit rig without the project cues auditions the editor's
+    // selected snapshot. Ordinary live keys follow edits and future cues.
+    followRig:!!track.rigCues?.length || !score?.tracks?.[index]?.rigCues?.length,
     index:index==null ? -1 : number(index,0,MAX_TRACKS-1,true)};
 }
 
 // Sort and quantize once on the page, never in the audio callback. Quantize
 // absolute ends so adjacent notes meet even for non-integer frames per beat.
-export function pack(score, rate) {
+export function pack(score, rate, endBeat) {
   const { bpm, bars, tracks } = score;
   const beats = number(bars, 1, 64, true) * 4;
   const period = 60 * number(rate, 8000, 192000) / number(bpm, 40, 220);
-  const length = Math.round(beats * period);
-  const mix = mixPlan(score,rate);
+  const stop=number(endBeat??beats,0,beats);
+  const length = Math.round(stop * period);
+  if (!length) throw RangeError("Empty playback range");
+  const mix = mixPlan(score,rate,null,stop);
   const rows = [];
   tracks.forEach((track, index) => {
-    const pedal=sustainFor(track,beats);
+    const pedal=sustainFor(track,stop);
     if (track.notes.length + rows.length > MAX_NOTES) throw RangeError("Too many notes");
     for (const { pitch, velocity, start, duration } of track.notes) {
-      const first = Math.min(length - 1, Math.round(number(start, 0, beats) * period));
+      const first = Math.round(number(start, 0, beats) * period);
+      if (first>=length) continue;
       const end = number(start + number(duration, 1 / 3840, beats + 1e-6), 0, beats + 1e-6);
-      rows.push([first, Math.max(first + 1, Math.round((pedal ? pedal(end) : end) * period)), index,
-        number(pitch, 0, 127, true), number(velocity, 1, 127, true)]);
+      rows.push([first, Math.max(first + 1, Math.min(length,Math.round((pedal ? pedal(end) : end) * period))), index,
+        number(pitch, 0, 127, true), number(velocity, 1, 127, true),start]);
     }
   });
   rows.sort((a, b) => a[0] - b[0]);
   const events = new Uint32Array(rows.length * EVENT);
-  rows.forEach((note, i) => events.set(note, i * EVENT));
-  return { ...mix, events, length, period, tail:mix.buses[21] };
+  const onsets=new Float64Array(rows.length);
+  rows.forEach((note, i) => {
+    onsets[i]=note.pop();
+    events.set(note,i*EVENT);
+  });
+  return { ...mix, events, onsets, length, period, excerpt:stop<beats, tail:mix.buses[21] };
 }
 
 export class Engine {
@@ -467,16 +529,23 @@ export class Engine {
     });
   }
 
-  async play(score, startBeat = 0, loop = false, onBeat, onEnd) {
+  async play(score, startBeat = 0, loop = false, onBeat, onEnd, endBeat) {
     const ticket = ++this.sequence;
     this.repeat = !!loop;
     this.keys.clear();
     this.cursor = null;
-    this.transport = { score, onBeat, onEnd };
+    this.transport = { score, onBeat, onEnd, endBeat };
     try {
       await this.connect();
       if (ticket !== this.sequence) return;
-      const packed = pack(this.transport.score, this.context.sampleRate);
+      const packed = pack(this.transport.score, this.context.sampleRate, endBeat);
+      // Mixer edits can arrive while the browser unlocks the audio device.
+      // Keep the selected notes when a bar preview uses a project-wide mix.
+      if (this.transport.pendingMix) {
+        const plan=mixPlan(this.transport.pendingMix,this.context.sampleRate,null,endBeat);
+        if (plan.channels.length===packed.channels.length) Object.assign(packed,plan);
+        this.transport.pendingMix=null;
+      }
       this.node.port.postMessage({ type: "play", score: packed, repeat: this.repeat,
         beat: Number.isFinite(startBeat) ? startBeat : 0, ticket });
       this.transport.started = true;
@@ -496,15 +565,20 @@ export class Engine {
   }
 
   mix(score) {
+    if (this.transport && !this.transport.started) {
+      this.transport.pendingMix=score;
+      return;
+    }
     if (!this.node) return;
-    this.node.port.postMessage({ type: "mix", plan: mixPlan(score,this.context.sampleRate,this.cursor) });
+    this.node.port.postMessage({ type: "mix", plan: mixPlan(score,this.context.sampleRate,this.cursor,this.transport?.endBeat) });
   }
 
   update(score) {
     if (!this.transport) return this.mix(score);
     this.transport.score = score;
+    this.transport.pendingMix=null;
     if (this.transport.started) {
-      this.node.port.postMessage({ type: "update", score: pack(score, this.context.sampleRate) });
+      this.node.port.postMessage({ type: "update", score: pack(score, this.context.sampleRate, this.transport.endBeat) });
     }
   }
 
@@ -535,7 +609,7 @@ export class Engine {
     const params = paramsFor(voice, pitch, velocity, track);
     await this.connect();
     if (ticket === this.sequence) this.node.port.postMessage({ type: "audition", params,
-      monitor:monitor(voice,track,score,index,this.context.sampleRate) });
+      monitor:monitor(voice,track,score,index,this.context.sampleRate,this.cursor?.beat) });
   }
 
   async keyDown(id, voice, pitch, velocity = 90, track = {}, score, index, beat = 0) {
@@ -554,7 +628,7 @@ export class Engine {
       if (ticket !== this.sequence) return;
       // The key may already have gone up while the worklet was loading.
       this.node.port.postMessage({ type: "down", key: press.key, released: press.released, params,
-        monitor:monitor(voice,track,score,index,this.context.sampleRate) });
+        monitor:monitor(voice,track,score,index,this.context.sampleRate,this.cursor?.beat) });
       press.sent = true;
     } catch (error) {
       if (this.keys.get(id) === press) this.keys.delete(id);

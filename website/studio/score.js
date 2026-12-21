@@ -3,6 +3,7 @@
 export const MAX_BYTES = 8 * 1024 * 1024;
 export const MAX_TRACKS = 24;
 export const MAX_NOTES = 16384;
+export const MAX_CUES = 512;
 import {instruments as voices, VOICES} from "./engine/instruments.js";
 import {normalizeRig,blankRig} from "./fx-rig.js";
 export {VOICES};
@@ -94,6 +95,15 @@ function validFields(raw,limits) {
   }
   return out;
 }
+function validHall(raw) {
+  const hall=validFields(raw,{damping:[0,1],decay:[0,1],mix:[0,1],predelay:[0,1]});
+  if (typeof raw.enabled!=="boolean"||typeof raw.legacy!=="boolean") bad("mixer");
+  return {...hall,enabled:raw.enabled,legacy:raw.legacy};
+}
+function validRig(raw) {
+  try { return normalizeRig(raw); }
+  catch { bad("rig"); }
+}
 function masterBus(score) {
   const out={};
   if (score.master !== undefined) {
@@ -102,11 +112,7 @@ function masterBus(score) {
   }
   if (score.halls !== undefined) {
     if (!Array.isArray(score.halls)||score.halls.length!==2) bad("mixer");
-    out.halls=Array.from(score.halls,h=>{
-      const hall=validFields(h,{damping:[0,1],decay:[0,1],mix:[0,1],predelay:[0,1]});
-      if (typeof h.enabled!=="boolean"||typeof h.legacy!=="boolean") bad("mixer");
-      return {...hall,enabled:h.enabled,legacy:h.legacy};
-    });
+    out.halls=Array.from(score.halls,validHall);
   }
   return out;
 }
@@ -148,6 +154,60 @@ export function trimCurves(track,end) {
   }
 }
 
+// A scene switches the entire insert or Room A at its beat. Unlike a
+// continuous curve, a scene exactly at the end cannot affect the piece.
+function checkBeat(beat,end) {
+  if (!Number.isFinite(beat)||beat<0||beat>=end) bad("automation");
+}
+function scenes(list,end,key,read,budget) {
+  if (list===undefined) return {};
+  if (!Array.isArray(list)||list.length>MAX_CUES) bad("automation");
+  if (!list.length) return {};
+  let last=-1;
+  const cues=Array.from(list,cue=>{
+    if (!isObject(cue)) bad("automation");
+    checkBeat(cue.beat,end);
+    if (cue.beat<=last) bad("automation");
+    last=cue.beat;
+    return {beat:cue.beat,[key]:read(cue[key])};
+  });
+  // A duplicated track may contain hundreds of complete graphs. Stop
+  // expanding them before building an oversized score in memory.
+  budget.sceneBytes+=JSON.stringify(cues).length;
+  if (budget.sceneBytes>MAX_BYTES) bad("size");
+  return {[key==="rig"?"rigCues":"rooms"]:cues};
+}
+function editCue(list=[],end,beat,key,value) {
+  checkBeat(beat,end);
+  if (!Array.isArray(list)||list.length>MAX_CUES) bad("automation");
+  const cues=list.slice();
+  const i=cues.findIndex(c=>c?.beat>=beat);
+  if (value===null) {
+    if (cues[i]?.beat===beat) cues.splice(i,1);
+  } else {
+    cues.splice(i<0?cues.length:i,cues[i]?.beat===beat?1:0,{beat,[key]:value});
+  }
+  return cues;
+}
+export function setRigCue(score,index,beat,rig) {
+  if (!integer(index,0,score.tracks.length-1)) bad("tracks");
+  const tracks=score.tracks.slice(),track=tracks[index];
+  tracks[index]={...track,rigCues:editCue(track.rigCues,score.bars*4,beat,"rig",rig)};
+  return validate({...score,tracks});
+}
+export function setRoomCue(score,beat,hall) {
+  return validate({...score,rooms:editCue(score.rooms,score.bars*4,beat,"hall",hall)});
+}
+export function trimScenes(score,end) {
+  function trim(owner,key) {
+    if (!owner[key]) return;
+    owner[key]=owner[key].filter(c=>c.beat<end);
+    if (!owner[key].length) delete owner[key];
+  }
+  trim(score,"rooms");
+  for (const track of score.tracks) trim(track,"rigCues");
+}
+
 function strip(track,index,count) {
   const out={};
   for (const field of [...eqBands,"sendB","ducking"]) {
@@ -160,10 +220,7 @@ function strip(track,index,count) {
     if (!integer(track.sidechain,0,count-1)||index===track.sidechain) bad("mixer");
     out.sidechain=track.sidechain;
   }
-  if (track.rig!==undefined) {
-    try { out.rig=normalizeRig(track.rig); }
-    catch { bad("rig"); }
-  }
+  if (track.rig!==undefined) out.rig=validRig(track.rig);
   return out;
 }
 
@@ -183,13 +240,17 @@ export function removeTrack(score,index) {
 }
 
 export function validate(score) {
+  return normalizeScore(score);
+}
+function normalizeScore(score,nativeBeats) {
   if (!isObject(score)) bad("format");
   const { title, bars, bpm, tracks } = score;
   if (!integer(bars,1,64)) bad("bars");
   if (!between(bpm,40,220)) bad("tempo");
   if (!Array.isArray(tracks) || !integer(tracks.length,1,MAX_TRACKS)) bad("tracks");
   let count = 0;
-  const budget={count:0};
+  const budget={count:0,sceneBytes:0};
+  const end=nativeBeats??bars*4;
   const normalized = Array.from(tracks, (track,index) => {
     if (!isObject(track) || !Array.isArray(track.notes)) bad("format");
     if ((count += track.notes.length) > MAX_NOTES) bad("notes");
@@ -205,10 +266,11 @@ export function validate(score) {
       return {pitch, start, duration, velocity};
     }).sort(sortNotes);
     return {name:label(name), voice, volume, pan, reverb, drive, mute, solo, notes, ...strip(track,index,tracks.length),
-      ...automation(track.curves,bars*4,budget)};
+      ...automation(track.curves,bars*4,budget),...scenes(track.rigCues,end,"rig",validRig,budget)};
   });
-  const result={title:label(title), bpm, bars, tracks:normalized, ...masterBus(score)};
-  if(budget.count>30000&&textEncoder.encode(JSON.stringify(result)).length>MAX_BYTES)bad('size');
+  const result={title:label(title), bpm, bars, tracks:normalized, ...masterBus(score),
+    ...scenes(score.rooms,end,"hall",validHall,budget)};
+  if((budget.count>30000||budget.sceneBytes)&&textEncoder.encode(JSON.stringify(result)).length>MAX_BYTES)bad('size');
   return result;
 }
 
@@ -246,7 +308,7 @@ function importNative(input) {
   if (bpm !== bars[0].bpm) warnings.add("timing");
   if (length > 256) bad("bars");
   if (input.impulses !== undefined && !Array.isArray(input.impulses)) bad("format");
-  if (input.rooms?.length || input.impulses?.some(Boolean)) warnings.add("effects");
+  if (input.impulses?.some(Boolean)) warnings.add("effects");
   let count = 0;
   const channels=parts.filter(p=>p?.instrument!==4);
   const ids=new Map();
@@ -268,8 +330,7 @@ function importNative(input) {
     if (!between(p.volume,0,1.5) || !between(p.sendA,0,1) || !between(p.sendB,0,1)) bad("mixer");
     const pedals = p.rig?.pedals ?? [];
     if (!Array.isArray(pedals) || pedals.length > 12) bad("format");
-    if (p.rigCues?.length) warnings.add("effects");
-    const mix={curves:p.curves,lowDB:p.lowDB,midDB:p.midDB,highDB:p.highDB,sendB:p.sendB,ducking:p.ducking};
+    const mix={curves:p.curves,rigCues:p.rigCues,lowDB:p.lowDB,midDB:p.midDB,highDB:p.highDB,sendB:p.sendB,ducking:p.ducking};
     if (p.sidechain!=null) {
       if (typeof p.sidechain!=="string") bad("mixer");
       const slot=ids.get(p.sidechain.toUpperCase());
@@ -280,8 +341,7 @@ function importNative(input) {
     // A real node (including bypass, tone and position) remains editable.
     let drive=p.webDrive??0;
     if (p.rig!==undefined) {
-      let rig;
-      try { rig=normalizeRig(p.rig); } catch { bad("rig"); }
+      const rig=validRig(p.rig);
       const simple=!rig.links&&!rig.bypass&&rig.output===.5&&rig.source==="electric"&&!Object.keys(rig.positions).length;
       const first=rig.pedals[0];
       if (p.webQuickDrive===true&&simple&&pedals.length===1&&first.kind==="overdrive"&&first.on&&
@@ -304,7 +364,9 @@ function importNative(input) {
   const defaults=masterBus({master:defaultMaster(),halls:defaultHalls()});
   for(const name of ["master","halls"]) if(input.webDefaults?.[name]===true&&
       JSON.stringify(bus[name])===JSON.stringify(defaults[name]))delete bus[name];
-  const score=validate({title:importedLabel(input.title,"Untitled"),bars:Math.ceil(length/4),bpm,tracks,...bus});
+  // Native meters may end partway through the last four-beat web bar.
+  const score=normalizeScore({title:importedLabel(input.title,"Untitled"),bars:Math.ceil(length/4),
+    bpm,tracks,...bus,rooms:input.rooms},length);
   return { score, warnings:[...warnings] };
 }
 
@@ -358,17 +420,19 @@ export function toNative(input, warnings = []) {
     const rig=t.rig??blankRig();
     const quick=t.drive>0&&!t.rig;
     if (quick) rig.pedals.push({id:uuid(),kind:"overdrive",on:true,values:[t.drive,.52,.5]});
-    if (t.drive&&(!quick||instrument!==1)) warn("effects");
+    if (t.drive&&(!quick||instrument!==1||t.rigCues)) warn("effects");
     return {id:partIDs[i],name:t.name,instrument,notes,clips:[],curves:t.curves??{},ducking:t.ducking??0,
       highDB:t.highDB??0,lowDB:t.lowDB??0,midDB:t.midDB??0,
       ...(t.sidechain==null?{}:{sidechain:partIDs[t.sidechain]}),
       mute:t.mute,pan:t.pan,piano:t.voice==="epiano"?"tines":"concert",
-      rig,...(quick?{webQuickDrive:true}:t.drive?{webDrive:t.drive}:{}),...(t.rig?{webRig:true}:{}),rigCues:[],root:60,
+      rig,...(quick?{webQuickDrive:true}:t.drive?{webDrive:t.drive}:{}),...(t.rig?{webRig:true}:{}),rigCues:t.rigCues??[],root:60,
       sendA:t.reverb,sendB:t.sendB??0,solo:t.solo,tone:[.75,.5,.5,.15],volume:t.volume,zones:[]};
   });
-  return {version:3,id:uuid(),title:score.title,bars,parts,impulses:["",""],rooms:[],
+  const project={version:3,id:uuid(),title:score.title,bars,parts,impulses:["",""],rooms:score.rooms??[],
     halls:score.halls??defaultHalls(),master:score.master??defaultMaster(),
     webDefaults:{master:!score.master,halls:!score.halls}};
+  if (textEncoder.encode(JSON.stringify(project)).length>MAX_BYTES) bad("size");
+  return project;
 }
 
 // Standard MIDI files use ticks. Keep the browser's smallest edit as one tick.

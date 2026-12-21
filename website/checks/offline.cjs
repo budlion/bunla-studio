@@ -66,7 +66,7 @@ function fixture() {
   for (const file of ["rabbit.png", "score.js", "presets.js", "ui.js", "views.js", "pattern.js",
                        "library.js", "engine/engine.js", "engine/core.js", "engine/processor.js",
                        "engine/export.js", "engine/bank.bin", "engine/instruments.js", "stage.js", "stage-midi.js", "stage-keys.js", "stage-strings.js", "stage-winds.js", "stage-drums.js",
-            "automation.js", "automation.css", "analysis.js", "meter.js", "mix-desk.js", "mixer.js", "mixer.css", "fx-graph.js", "fx-graph.css", "fx-rig.js", "engine/LICENSE", "engine/NOTICE.txt",
+            "automation.js", "automation.css", "analysis.js", "meter.js", "mix-desk.js", "scenes.js", "mixer.js", "mixer.css", "fx-graph.js", "fx-graph.css", "fx-rig.js", "engine/LICENSE", "engine/NOTICE.txt",
                        "engine/FluidR3-License.txt"]) {
     fs.writeFileSync(path.join(studio,file),"fixture");
   }
@@ -332,6 +332,18 @@ async function portable(browser, file) {
     await page.click('#modal [data-act="close"]');
     check();
     console.log("PASS standalone master analysis with networking disabled");
+    for(const action of ["projects","lesson:scenes","ok"])await page.click('[data-act="'+action+'"]');
+    await page.click('[data-pane="rooms"]');
+    await page.selectOption('.mx-rooms [data-scene=edit]',"16");
+    await page.click('.mx-rooms [data-scene=jump]');
+    assert.equal(await page.textContent('#clock'),'05.1.1');
+    await page.click('[data-pane="mix"]');
+    await page.click('[data-mx=fx][data-index="0"]');
+    await page.selectOption('#fx-layer [data-scene=edit]',"24");
+    await page.click('#fx-layer [data-scene=jump]');
+    assert.equal(await page.textContent('#clock'),'07.1.1');
+    check();
+    console.log("PASS portable guitar and room scene selection without a server");
     console.log("PASS portable Stage, keyboards, strings, bellows and percussion");
     console.log("PASS standalone HTML cold file:// launch with network disabled, embedded instruments, edits, audio and WAV");
   } finally { await context.close(); }
