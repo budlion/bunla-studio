@@ -9,11 +9,16 @@ export const BUSES = 48;
 export const MAX_POINTS = 250000;
 export const MAX_TRACKS = 24;
 export const MAX_NOTES = 16384;
+export const MAX_CUES = 512;
 
 export class Core {
   constructor({ wasm, bank }, rate) {
     const module = wasm instanceof WebAssembly.Module ? wasm : new WebAssembly.Module(wasm);
-    const dsp = this.dsp = new WebAssembly.Instance(module).exports;
+    const dsp = new WebAssembly.Instance(module).exports;
+    this.renderSpan = dsp.render;
+    this.dsp = {...dsp, render: frames => this.render(frames)};
+    this.cursors = new Uint32Array(MAX_TRACKS+1);
+    this.base = new Array(MAX_TRACKS);
     const memory = dsp.memory.buffer;
     if (!bank.byteLength || bank.byteLength > dsp.bank_limit()) throw Error("Invalid instrument bank size");
     new Uint8Array(memory, dsp.bank_ptr(), bank.byteLength).set(new Uint8Array(bank));
@@ -22,6 +27,10 @@ export class Core {
     this.monitorChannel = new Float32Array(memory,dsp.channels_ptr()+4*MAX_TRACKS*FIELDS,FIELDS);
     this.strips = new Float32Array(memory,dsp.strips_ptr(),(MAX_TRACKS+1)*STRIP);
     this.buses = new Float32Array(memory,dsp.buses_ptr(),BUSES);
+    this.cue = new Float32Array(memory,dsp.cue_ptr(),STRIP);
+    this.onsets = new Float64Array(memory,dsp.onsets_ptr(),MAX_NOTES);
+    this.programs = new Float64Array(memory,dsp.programs_ptr(),MAX_TRACKS*(MAX_CUES+1)*2);
+    this.counts = new Uint32Array(memory,dsp.counts_ptr(),MAX_TRACKS);
     this.peaks = new Float32Array(memory,dsp.meters_ptr(),MAX_TRACKS+2);
     this.monitorIndex = -1;
     // The instrument bank's encoded bytes are no longer needed after init.
@@ -39,22 +48,74 @@ export class Core {
     this.channels.set(channels);
     this.events.set(events);
     if (!this.dsp.play(channels.length / FIELDS, events.length / EVENT,
-        offset >= length ? 0 : offset, length, period, +repeat)) {
+        offset >= length ? 0 : offset, length, period, +repeat, +score.excerpt)) {
       throw Error("Invalid audio sequence");
     }
     this.score = score;
     this.monitorIndex = -1;
+    this.pinnedRig = null;
     this.mix(score,true);
   }
 
-  monitor({index,strip,buses}) {
-    this.dsp.monitor(index<0 ? MAX_TRACKS : index);
-    this.monitorIndex = index;
-    this.strips.set(strip,MAX_TRACKS*STRIP);
-    if (index>=0 || !this.dsp.running()) this.buses.set(buses);
+  // Reposition each affected lane once on a seek or loop, including
+  // coincident rounded frames. During playback visit only cue boundaries.
+  scenesAt(frame,reset) {
+    let next=this.score.length;
+    frame=Math.min(frame,next-1);
+    for (let i=0;i<this.scenes.length;i++) {
+      const {index,frames,plans}=this.scenes[i];
+      let lo=0,hi=frames.length;
+      while (hi-lo>1) {
+        const mid=(lo+hi)>>1;
+        if (frames[mid]<=frame) lo=mid;
+        else hi=mid;
+      }
+      if (hi<frames.length) next=Math.min(next,frames[hi]);
+      if (!reset && this.cursors[index]===lo) continue;
+      this.cursors[index]=lo;
+      if (index===MAX_TRACKS) {
+        this.buses.set(plans[lo],24); // Hall A only
+      } else {
+        this.cue.set(lo ? plans[lo] : this.base[index]);
+        this.dsp.rig(index,+!reset);
+        if (this.monitorIndex===index && !this.pinnedRig) this.dsp.rig(MAX_TRACKS,+!reset);
+      }
+    }
+    this.nextScene=next;
   }
 
-  mix({channels,strips,buses,automation},initial=false) {
+  // Split a quantum in place. Both clients read the same two contiguous
+  // output buffers. No temporary views, graph compilation or memory growth.
+  render(frames) {
+    if (!this.scenes?.length || !this.dsp.running() || frames>BLOCK || frames<=0)
+      return this.renderSpan(frames,0);
+    let offset=0;
+    while (offset<frames) {
+      const frame=this.dsp.frame();
+      // Loop can be re-enabled after the final beat, during the tail.
+      const n=frame<this.score.length ? Math.min(frames-offset,this.nextScene-frame)
+        : this.dsp.looping() ? 1 : frames-offset;
+      if (!this.renderSpan(n,offset)) return 0;
+      offset+=n;
+      const pos=this.dsp.frame();
+      if (pos<this.score.length && (pos<frame || pos>=this.nextScene)) this.scenesAt(pos,false);
+    }
+    return 1;
+  }
+
+  monitor({index,strip,buses,followRig=true}) {
+    this.dsp.monitor(index<0 ? MAX_TRACKS : index);
+    this.monitorIndex = index;
+    this.pinnedRig = followRig ? null : strip;
+    this.strips.set(strip,MAX_TRACKS*STRIP);
+    if (!this.dsp.running()) this.buses.set(buses);
+    else if (followRig && index>=0 && this.cursors[index]) {
+      this.cue.set(this.scenes.find(lane=>lane.index===index).plans[this.cursors[index]]);
+      this.dsp.rig(MAX_TRACKS,0);
+    }
+  }
+
+  mix({channels,strips,buses,automation,scenes,onsets},initial=false) {
     const count = channels.length / FIELDS;
     if (this.dsp.running() && this.score.channels.length !== channels.length) return;
     this.channels.set(channels);
@@ -64,11 +125,29 @@ export class Core {
       this.ends.set(automation.ends);
     }
     this.dsp.automate(automation ? automation.points.length/4 : 0);
-    for (let i=0;i<count;i++) this.strips.set(strips[i],i*STRIP);
+    for (let i=0;i<count;i++) {
+      this.base[i]=strips[i];
+      this.strips.set(strips[i],i*STRIP);
+    }
     if (this.monitorIndex>=0 && this.monitorIndex<count) {
       const i=this.monitorIndex;
       this.strips.set(strips[i],MAX_TRACKS*STRIP);
+      if (this.pinnedRig) {
+        this.cue.set(this.pinnedRig);
+        this.dsp.rig(MAX_TRACKS,0);
+      }
       for (let j=1;j<5;j++) this.monitorChannel[j]=channels[i*FIELDS+j];
+    }
+    this.scenes=this.dsp.running() ? scenes : null;
+    this.cursors.fill(0);
+    this.counts.fill(0);
+    if (onsets) this.onsets.set(onsets);
+    if (this.scenes?.length) {
+      for (const {index,programs} of scenes) if (programs) {
+        this.programs.set(programs,index*(MAX_CUES+1)*2);
+        this.counts[index]=programs.length/2;
+      }
+      this.scenesAt(this.dsp.frame(),true);
     }
     this.dsp.mix(+initial);
   }
@@ -81,7 +160,19 @@ export class Core {
     }
     if (this.monitorIndex===index) {
       this.monitorChannel.set(values,1);
-      if (strip) this.strips.set(strip,MAX_TRACKS*STRIP);
+      if (strip) this.strips.set(this.pinnedRig??strip,MAX_TRACKS*STRIP);
+    }
+    if (strip && this.dsp.running() && this.scenes?.length) {
+      const lane=this.scenes.find(s=>s.index===index);
+      if (lane) {
+        this.base[index]=strip;
+        if (lane.programs) this.programs[index*(MAX_CUES+1)*2+1]=strip[4];
+        if (this.cursors[index]) {
+          this.cue.set(lane.plans[this.cursors[index]]);
+          this.dsp.rig(index,0);
+          if (index===this.monitorIndex && !this.pinnedRig) this.dsp.rig(MAX_TRACKS,0);
+        }
+      }
     }
     this.dsp.mix(0);
   }

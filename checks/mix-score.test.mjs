@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trimCurves,CURVE_LIMITS,validate, fromJSON, toNative, toMidi, fromMidi, defaultHalls, defaultMaster,
-  duplicateTrack,removeTrack} from '../studio/score.js';
+  duplicateTrack,removeTrack,MAX_CUES,MAX_BYTES,setRigCue,setRoomCue,trimScenes} from '../studio/score.js';
 import {rigPreset,blankRig,makePedal,FX_KINDS,normalizeRig} from '../studio/fx-rig.js';
 import {demo} from '../studio/presets.js';
 
@@ -108,4 +108,122 @@ test('All seven automation lanes round-trip, trim at a bar and reject bad edits'
   }
   s.tracks[0].curves={test:[]};
   rejects(()=>validate(s),'automation');
+});
+
+test('Web and v3 preserve independent rig and Room A snapshots, including beat zero',()=>{
+  const base=example();
+  const rig=base.tracks[4].rig;
+  const hall={...base.halls[1],enabled:false};
+  let score=setRigCue(base,4,2.75,rig);
+  score=setRigCue(score,4,0,{...blankRig(),links:[]});
+  score=setRoomCue(score,2.75,hall);
+  score=setRoomCue(score,0,base.halls[0]);
+  rig.links[0].gainDB=-3;
+  hall.mix=.01;
+  assert.equal(base.tracks[4].rigCues,undefined);
+  assert.equal(base.rooms,undefined);
+  assert.equal(score.tracks[4].rigCues[1].rig.links[0].gainDB,-6);
+  assert.equal(score.rooms[1].hall.mix,.68);
+  assert.deepEqual(score.rooms.map(c=>c.beat),[0,2.75]);
+  assert.deepEqual(score.tracks[4].rigCues.map(c=>c.beat),[0,2.75]);
+  const native=toNative(score);
+  assert.deepEqual(native.parts[4].rigCues,score.tracks[4].rigCues);
+  assert.deepEqual(native.rooms,score.rooms);
+  assert.deepEqual(decode(native),{score,warnings:[]});
+  assert.deepEqual(decode(score),{score,warnings:[]});
+  // The native encoder omits default gain and mute from a saved cable.
+  const wire=native.parts[4].rigCues[1].rig.links[1];
+  delete wire.gainDB;
+  delete wire.mute;
+  native.rooms[0].extra='ignored';
+  assert.deepEqual(decode(native),{score,warnings:[]});
+  native.parts[4].rigCues[1].rig.links[0].mute=true;
+  native.rooms[0].hall.mix=.09;
+  assert.equal(score.tracks[4].rigCues[1].rig.links[0].mute,false);
+  assert.notEqual(score.rooms[0].hall.mix,.09);
+});
+
+test('A scene replacing guitar Drive warns on Mac export and keeps the independent web dial',()=>{
+  const s=demo('rock');
+  assert.equal(s.tracks[0].voice,'guitar');
+  s.tracks[0].drive=.4;
+  const score=setRigCue(s,0,2,blankRig());
+  const warnings=[];
+  assert.deepEqual(decode(toNative(score,warnings)),{score,warnings:[]});
+  assert.deepEqual(warnings,['effects']);
+});
+
+test('Replace, remove and trim scenes without changing the initial rig or rooms',()=>{
+  const s=demo('blank');
+  const [a,b]=defaultHalls();
+  const first=setRoomCue(setRigCue(s,0,1,rigPreset('clean')),1,a);
+  const next=setRoomCue(setRigCue(first,0,1,blankRig()),1,b);
+  assert.deepEqual(next.rooms,[{beat:1,hall:b}]);
+  assert.deepEqual(next.tracks[0].rigCues,[{beat:1,rig:blankRig()}]);
+  assert.deepEqual(first.rooms,[{beat:1,hall:a}]);
+  assert.equal(next.tracks[0].rig,undefined);
+  assert.equal(next.halls,undefined);
+  assert.deepEqual(decode(toNative(next)),{score:next,warnings:[]});
+  assert.deepEqual(setRoomCue(setRigCue(next,0,1,null),1,null),s);
+  assert.deepEqual(setRoomCue(setRigCue(next,0,2,null),2,null),next);
+  const longer=setRoomCue(setRigCue(next,0,4,rigPreset('crunch')),4.5,a);
+  duplicateTrack(longer,0);
+  longer.tracks[1].rigCues[0].rig.output=.9;
+  assert.equal(longer.tracks[0].rigCues[0].rig.output,.5);
+  trimScenes(longer,4);
+  assert.deepEqual(longer.rooms,next.rooms);
+  assert.deepEqual(longer.tracks[0].rigCues,next.tracks[0].rigCues);
+  assert.equal(longer.tracks[1].rigCues.length,1);
+  trimScenes(longer,1);
+  assert.equal(longer.rooms,undefined);
+  assert.ok(longer.tracks.every(t=>t.rigCues===undefined));
+});
+
+test('Scene lists reject unordered, duplicate, out-of-range and malformed data before editing',()=>{
+  const base=demo('blank');
+  const rig=blankRig(),hall=defaultHalls()[0];
+  for (const beat of [-.1,base.bars*4,NaN,Infinity,null,'2']) {
+    rejects(()=>setRigCue(base,0,beat,rig),'automation');
+    rejects(()=>setRoomCue(base,beat,null),'automation');
+  }
+  for (const index of [-1,.5,1,'0']) rejects(()=>setRigCue(base,index,0,rig),'tracks');
+  const cue={beat:1,rig,hall};
+  for(const list of [null,{},[null],[cue,cue],[cue,{...cue,beat:0}],[{...cue,beat:base.bars*4}]]){
+    const native=toNative(base);
+    native.parts[0].rigCues=list;
+    rejects(()=>decode(native),'automation');
+    rejects(()=>decode({...base,rooms:list}),'automation');
+  }
+  rejects(()=>setRoomCue(base,0,{...hall,mix:2}));
+  rejects(()=>setRoomCue(base,0,{...hall,legacy:'false'}));
+  const cycle=rigPreset('parallel');
+  cycle.links.push({from:cycle.pedals[1].id,to:cycle.pedals[0].id});
+  rejects(()=>setRigCue(base,0,2,cycle),'rig');
+  const native=toNative(base);
+  native.bars=[{...native.bars[0],n:3}];
+  native.rooms=[{beat:3,hall}];
+  rejects(()=>decode(native),'automation');
+  native.rooms[0].beat=2.99;
+  native.parts[0].rigCues=[{beat:3,rig}];
+  rejects(()=>decode(native),'automation');
+  native.parts[0].rigCues[0].beat=2.99;
+  assert.deepEqual(decode(native).warnings,['timing']);
+  assert.deepEqual(base,demo('blank'));
+});
+
+test('Each scene list allows 512 changes and all tracks share the score size limit',()=>{
+  const s=demo('blank'),rig=blankRig(),hall=defaultHalls()[0];
+  assert.equal(MAX_CUES,512);
+  s.tracks[0].rigCues=Array.from({length:MAX_CUES},(_,i)=>({beat:i/64,rig}));
+  s.rooms=Array.from({length:MAX_CUES},(_,i)=>({beat:i/64,hall}));
+  assert.deepEqual(decode(toNative(s)),{score:s,warnings:[]});
+  assert.equal(setRoomCue(s,0,hall).rooms.length,MAX_CUES);
+  assert.equal(setRigCue(s,0,0,rig).tracks[0].rigCues.length,MAX_CUES);
+  rejects(()=>setRoomCue(s,8,hall),'automation');
+  rejects(()=>setRigCue(s,0,8,rig),'automation');
+  const full=rigPreset('parallel');
+  s.tracks[0].rigCues.forEach(c=>c.rig=full);
+  const bytes=JSON.stringify(s.tracks[0].rigCues).length;
+  s.tracks=Array(Math.floor(MAX_BYTES/bytes)+1).fill(s.tracks[0]);
+  rejects(()=>validate(s),'size');
 });

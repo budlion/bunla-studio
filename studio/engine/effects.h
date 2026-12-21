@@ -41,6 +41,7 @@ typedef struct {
 } Stage;
 typedef struct {
     Stage stages[PEDALS];
+    u32 slot[PEDALS];
     History eq[3];
     float envelope, sendB, level;
     u32 remaining;
@@ -54,7 +55,7 @@ typedef struct {
     int custom, configured;
 } Room;
 
-static Strip strip[STRIPS];
+static Strip strip[STRIPS], cueStrip;
 static Buses buses;
 static Path path[STRIPS];
 static Room halls[2];
@@ -66,6 +67,7 @@ static int monitoring;
 static float timeScale;
 static u32 delays[24];
 static u32 echoStride, roomStride, roomLength[4];
+API void *cue_ptr(void) { return &cueStrip; }
 API void *strips_ptr(void) { return strip; }
 API void *buses_ptr(void) { return &buses; }
 API void *meters_ptr(void) { return peaks; }
@@ -230,7 +232,8 @@ static inline float processStrip(float x, u32 lane) {
                 y += samples[(u32)edge->from]*edge->gain;
             }
             if (node->kind && i<PEDALS) {
-                y = effect(y,node,state->stages+i,ring[lane][i]);
+                u32 slot = state->slot[i];
+                y = effect(y,node,state->stages+slot,ring[lane][slot]);
             }
             // Keep extreme legal combinations of +12 dB fan-ins finite.
             x = samples[i+1] = clip(y,-128,128);
@@ -300,12 +303,45 @@ static void configureStrip(u32 i, int immediate) {
     if (immediate || !state->remaining) state->level = f->level;
     if (!f->eq.enabled) __builtin_memset(state->eq,0,sizeof(state->eq));
     if (!f->ducking || !f->sidechain) state->envelope = 0;
+    // A cable edit or a new scene can change the topological order. Keep
+    // matching pedals in their old rings without moving any sample data.
+    u32 free = (1u<<PEDALS)-1;
     for (u32 n=0;n<PEDALS;n++) {
-        Stage *s = state->stages+n;
         const Node *node = f->nodes+n;
-        if (s->kind != node->kind || s->tag != node->tag) {
-            *s = (Stage){.kind=node->kind,.tag=node->tag};
+        if (n>=f->count || !node->kind) continue;
+        state->slot[n] = PEDALS;
+        for (u32 bits=free;bits;bits&=bits-1) {
+            u32 j = __builtin_ctz(bits);
+            Stage *s = state->stages+j;
+            if (s->kind != node->kind || s->tag != node->tag) continue;
+            state->slot[n] = j;
+            free &= ~(1u<<j);
+            break;
         }
+    }
+    for (u32 bits=free;bits;bits&=bits-1) state->stages[__builtin_ctz(bits)].kind = 0;
+    for (u32 n=0;n<PEDALS;n++) {
+        const Node *node = f->nodes+n;
+        if (n>=f->count || !node->kind || state->slot[n]!=PEDALS) continue;
+        u32 j = __builtin_ctz(free);
+        free &= free-1;
+        state->slot[n] = j;
+        state->stages[j] = (Stage){.kind=node->kind,.tag=node->tag};
+    }
+}
+
+// A timed rig changes only the inserts and source. In particular, a cue
+// cannot undo an EQ, ducking or send adjustment made during playback.
+API void rig(u32 index, int timed) {
+    if (index>=STRIPS || !(cueStrip.count>=0 && cueStrip.count<=PEDALS+1)) return;
+    Strip *f = strip+index;
+    f->level = cueStrip.level;
+    f->source = cueStrip.source;
+    f->count = cueStrip.count;
+    __builtin_memcpy(f->nodes,cueStrip.nodes,sizeof(Node)*(u32)f->count);
+    if (timed) {
+        path[index].level = f->level;
+        configureStrip(index,0);
     }
 }
 

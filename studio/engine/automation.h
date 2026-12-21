@@ -55,15 +55,17 @@ static inline double interpolate(const Knot *p,double t) {
 }
 static inline double control(Automation *a,u32 id,double fallback) {
     if (!(a->mask & (1u<<id))) return fallback;
+    // A bar preview keeps the last audible mix through the release.
+    u32 frame=excerpt && position>=length ? length-1 : position;
     Lane *lane=a->lanes+id;
     const Knot *p=bank.points+lane->current;
-    if ((position<p->frame && lane->current>lane->begin) ||
-        (lane->current+1<lane->end && position>=p[1].frame)) {
-        lane->current=knotIndex(lane,position);
+    if ((frame<p->frame && lane->current>lane->begin) ||
+        (lane->current+1<lane->end && frame>=p[1].frame)) {
+        lane->current=knotIndex(lane,frame);
         p=bank.points+lane->current;
     }
-    if (position<=p->frame || lane->current+1==lane->end) return p->value;
-    return interpolate(p,(position-p->frame)/(p[1].frame-p->frame));
+    if (frame<=p->frame || lane->current+1==lane->end) return p->value;
+    return interpolate(p,(frame-p->frame)/(p[1].frame-p->frame));
 }
 
 // Range-reduced exp2, within 24 semitones of the sample's normal speed.

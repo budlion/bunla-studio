@@ -1,11 +1,17 @@
-# Bunla Studio Web · Working with files
+# Web Studio file formats
 
-Keep a web score while you edit. Use MIDI to hand a part to another musician, a Bunla project to continue on Mac, or Strudel to work with patterns. Keep the original if you start from a native project. Imported recordings and plug-ins stay in that file.
+[中文格式说明](#中文格式说明) · [Project limits](#limits) · [MIDI](#midi) · [Strudel](#strudel)
+
+Choose **Project → Open file** to import a score. The **Export** menu creates a copy in the format you choose. To listen without an editor, export **Stereo WAV**. To continue editing, keep **Web JSON** as your master copy.
+
+> **Before converting a native project**, save the original file. Recorded audio, plug-ins and tempo changes may be missing from the web copy. Export a separate **Pattern draft** to preserve the source text.
+
+## Choose an exchange format
 
 | File | What travels with it | What changes |
 | --- | --- | --- |
-| Web score JSON | Title, tempo, all notes and tracks, instruments, inserts, mixer, room settings, master and automation | This is the full editable web score. Editor selection, undo history and text drafts sit outside the score. |
-| Bunla Studio v3 JSON | Tracks, notes, two sends, channel EQ, sidechain, insert graphs, rooms, master and automation | Native instruments map to the 40 web voices. The browser uses a single tempo and 4/4. |
+| Web score JSON | Title, tempo, all notes and tracks, instruments, inserts, mixer, rooms, master, automation and scenes | This is the full editable web score. Editor selection, undo history and text drafts sit outside the score. |
+| Bunla Studio v3 JSON | Tracks, notes, two sends, channel EQ, sidechain, insert graphs, rooms, master, automation and scenes | Native instruments map to the 40 web voices. The browser uses a single tempo and 4/4. |
 | Standard MIDI | Tempo, track names, notes, velocities, initial program, volume, pan and reverb send | Playback depends on the receiving instrument. Editing a MIDI file does not preserve arbitrary controller data. |
 | Strudel | Note events, instrument assignments, tempo and cycles in Bunla's supported notation | Generated code contains the rendered events. Save a separate copy of your source to keep comments and musical structure. |
 
@@ -72,7 +78,20 @@ Each optional `rig` contains up to 12 pedals, their positions, output and bypass
 
 The optional `curves` dictionary accepts volume, pan, sendA, sendB, expression, pitch and sustain. Points are ordered by beat and use linear, smooth or hold segments. Each lane accepts up to 8,192 points, subject to the project size limit. MIDI channel volume is capped at 127. Keep Web JSON for the mix and automation.
 
-Keep the original project for impulse responses, timed rig or room changes, Audio Units, detailed articulation, tempo ramps, custom samples and recorded audio.
+Keep the original project for impulse responses, Audio Units, detailed articulation, tempo ramps, custom samples and recorded audio.
+
+### Pedal and Room A scenes
+
+Web and v3 JSON preserve these two optional lists. A scene takes effect at its beat and lasts until the next scene in that list. Editing the initial settings leaves saved scenes intact.
+
+| List | Entry | What changes |
+| --- | --- | --- |
+| Each track’s `rigCues` | `{beat, rig}` | A complete pedal graph replaces the initial `rig` or the preceding graph on that track. |
+| The project’s `rooms` | `{beat, hall}` | A complete Room A setting replaces `halls[0]` or the preceding Room A setting. Room B and track sends keep their own settings. |
+
+Each list accepts up to 512 scenes in strictly increasing order, within the 8 MiB project limit. Beat 0 is the start of the piece. Fractional beats are allowed. For example, in a two-bar web score, beat 4 starts the second bar and beat 8 is outside the piece. Shortening the song removes scenes at or past the new end.
+
+The separate web Drive control can sound different on Mac when a scene replaces its overdrive pedal. MIDI and Strudel omit scenes. Export Stereo WAV to share the sound.
 
 ## MIDI
 
@@ -102,6 +121,21 @@ Use `~` for a rest, square brackets for subdivisions, commas for simultaneous no
 
 The reader parses text locally and never runs it as JavaScript. It accepts up to 256 KiB of source, 24 parts and 8,192 expanded notes, with limits on nesting and expansion work. The exporter supports up to 2,048 notes, every track needs at least one note, and drum keys must match the kit. An explicit sound such as `.s("erhu")` or `.s("gm_accordion")` changes the selected track on Apply. Unassigned melodies keep its current sound. Export uses the native pattern vocabulary. Strings use a violin, viola or cello within range. Electric piano, alto sax, vibraphone, marimba, kalimba, yangqin, xiao, sheng and suona map to piano with a warning. Web JSON, MIDI and in-range native projects preserve these choices. Generated code is read back to check pitch, velocity and timing before export.
 
+## 中文格式说明
+
+在 **工程 → 打开文件** 中选择源文件。导出时，请先根据下一步的用途选择格式。
+
+- **网页版 JSON** 保留音轨、音符、音色和混音参数，适合备份和跨设备继续编辑。脚本草稿和撤销记录不包含在内。
+- **Bunla v3 JSON** 用于在 Mac 上继续编曲。打开后请核对音色与音域。部分超出目标乐器音域的声部会改用钢琴。
+- **MIDI** 适合把音符交给其他音乐软件。导出的声音取决于接收方使用的音源。要发送固定的试听效果，请使用 **立体声 WAV**。
+- **Strudel** 导出转换后的音符事件。要保留注释和原来的乐句结构，请另存 **脚本草稿**。
+
+### 导入前核对工程规模
+
+网页版支持 1 至 24 条音轨、最多 64 个四四拍小节和 16,384 个音符。速度范围为 40 至 220 BPM。JSON 和 MIDI 文件上限为 8 MiB，Strudel 源文件上限为 256 KiB。超出限制时，请先在原软件中拆分乐段。
+
+> **请保留原稿**　录音、自定义采样和变速信息需要在原生工程中保留。
+
 ## Regression checks
 
-Run `node --test checks/score.mjs` with Node 22.12 or later in `website/`. Tests cover the bundled scores, site examples, the limits above, MIDI event ordering, unsupported input and pattern expansion. No network connection or dependencies are required.
+Run `node --test checks/score.mjs checks/mix-score.test.mjs` with Node 22.12 or later in `website/`. Tests cover bundled scores, site examples, scene edits and round trips, the limits above, MIDI event ordering, unsupported input and pattern expansion. No network connection or dependencies are required.

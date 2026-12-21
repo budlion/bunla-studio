@@ -4,21 +4,21 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "75c22ca2d6141a0cb3d7f8ff55160a2bc9d2330e827c814491820b71210d97da",
+    "app.js": "46172f961552e455da8505fb0ff1d7624846a842b573aab821ddc543fac58cae",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "engine/FluidR3-License.txt": "95ff4aa7d41c7596413b4ae9c110639d0bd2836baa75af3df01718b3260faac4",
     "engine/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "engine/NOTICE.txt": "f1596b0a1030734d711dc9d9440c460c1c85d82db0480ec2c535f0f2f40c3af2",
     "engine/bank.bin": "7694aeb8b9ff54619e567dc2dfab5fcd4460194a6d489e9d835f1734937770ce",
-    "engine/core.js": "2fd88e794ba3e7c708403fef8f4101e98a04bf118fbcd86060e2f150ab8110c2",
-    "engine/engine.js": "23cb4563f26afb07d59581a76dea6769983210501fd8ea4e97f3b66ca7603f22",
-    "engine/engine.wasm": "cb6e140a8474599c55a7b7fe840012197360d934ee4bd06fe893e983dd5cc891",
+    "engine/core.js": "6cb80b57b328ea62aaf0afef75157291f725ceb5dc292087dd941591d7a01c96",
+    "engine/engine.js": "d67084dd5ac692025b1f3a0ea418327155fdc37f29a3f5bfaf2e2550ae8242c4",
+    "engine/engine.wasm": "c50615d7b196aca0bedd9ad55889a1591e1341eabb80f37dc93d07e7506dc11b",
     "engine/export.js": "93e7db3dda596e61d010e9f8d6f478d2fbdd27e500e3155ed222a62dadfe89bb",
     "engine/instruments.js": "6deb0570824c1124d7ccf3be04ff7d78fcc93637a245ec6173213e8eed11d7c0",
     "engine/processor.js": "e521ae3245f0e496aa43bf2bc824ad7bc8cfb8645deabb4834e088ccd003c117",
-    "fx-graph.css": "87f2e592ecad25627eaeea6cb8dd902c7c8c8012a9e6659b7991577e22a6003b",
-    "fx-graph.js": "502bd4aedb96e3e9f860da2e9eb368f85f45401c838c111aee75b9ab810dccd6",
+    "fx-graph.css": "efa1a6710801ecd84457952274b3868db49e71e9cfaf61a4a68cda6b4cb1089f",
+    "fx-graph.js": "8fbe5ad9e732143d26b1542e46099025f602c14a90719a6e17467b1ce6800456",
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
     "icons/192.png": "839ddef49644297059d00c9b29a4966924212026090f68fc4812f392dc4d1d01",
     "icons/512.png": "e25b68963457e8350adf7887545178366b8bc722773a4166e58bd3a9091f125f",
@@ -26,14 +26,15 @@ const build = {
     "library.js": "ee05b9a4f6a3ee5a00d93454e9fed87a0ad848b49752249e4c277acceec28e36",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
-    "mix-desk.js": "7090b94a10d1fedd92f0dbd8b295bfb96566aeddceae7b7575f6d2f44294395f",
-    "mixer.css": "5020bbab9e64b612af569567827fcc9aeafb3f419de0aa673cf161eae69d4d41",
-    "mixer.js": "c598c0511d097ee88c0e4e0624082697e2eebdde279841d4367c14bd2d0b2eca",
+    "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
+    "mixer.css": "ccbe1b2da7740e257860ca31a65f54db1ab610104f6c945c479de88d8fd4d80c",
+    "mixer.js": "fa2a1b2bade9237df8cfe3c5c14cfa016f68213923bad1798c989c291083ca4b",
     "offline.js": "94a89574c44f6aa5d5636d1f83f29abfb4b22590de26d14d4b38f01c6cdf0fdd",
     "pattern.js": "0560b5c7f2ba751430645c92c5c82c57adf31e4b3e36e049d33a84d2e1ca10d5",
-    "presets.js": "35729ecc2f7514314f4f59df37778b1feab6339802f19c684bab88e8a6fa2e9f",
+    "presets.js": "38eaf6d03a73e6d6aa17be1eda8a7af532643707fe9c884e591dd55930fb84ab",
     "rabbit.png": "a4d2145a33c6a9622a4f26f60c44c903408770804fd1156486a71374152b088a",
-    "score.js": "1901911eb38f812019e402d2ebb3b097724faf930e2b66cfb608ec00f45f1812",
+    "scenes.js": "428492ccd7bc046533a407a115038303f0eeef93dd9c13c4df8d5c96b76ba70f",
+    "score.js": "75b4001581ca02fc9526d71ee4e94cfb204722316f5d56cca29cda8ec3838b13",
     "stage-drums.js": "97807e1cd71ddbd2170d1993f144f994415ae378ae00798e91b83f713be1e9d4",
     "stage-keys.js": "7544efa2dda20f5f64d0d26f81db74ea396df3dad431dee094e18ef74991b4b2",
     "stage-midi.js": "53f06ed0f3f70a3c41564b430ba119d7d55a00a6f1b1dca24799d25cf153906c",
@@ -44,7 +45,7 @@ const build = {
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
     "views.js": "5df5dcdce9bbb6852a60f6f5f7f3cc8211b15a96da84aafc0cbca9e2076d2ca8"
   },
-  "version": "8ae48f84b2a206ded1f45718"
+  "version": "7f440b93bbe2ea7855492068"
 };
 // END GENERATED
 

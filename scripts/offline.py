@@ -17,7 +17,7 @@ REQUIRED = {"index.html", "manifest.webmanifest", "offline.js", "app.js", "style
             "ui.js", "views.js", "pattern.js", "library.js", "engine/engine.wasm",
             "engine/engine.js", "engine/core.js", "engine/processor.js", "engine/export.js",
             "engine/bank.bin", "engine/instruments.js", "stage.js", "stage-midi.js", "stage-keys.js", "stage-strings.js", "stage-winds.js", "stage-drums.js",
-            "automation.js", "automation.css", "analysis.js", "meter.js", "mix-desk.js", "mixer.js", "mixer.css", "fx-graph.js", "fx-graph.css", "fx-rig.js", "engine/LICENSE", "engine/NOTICE.txt", "engine/FluidR3-License.txt"}
+            "automation.js", "automation.css", "analysis.js", "meter.js", "mix-desk.js", "scenes.js", "mixer.js", "mixer.css", "fx-graph.js", "fx-graph.css", "fx-rig.js", "engine/LICENSE", "engine/NOTICE.txt", "engine/FluidR3-License.txt"}
 MARKER = re.compile(r"(?s)// BEGIN GENERATED\n.*?// END GENERATED")
 
 

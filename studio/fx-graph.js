@@ -9,6 +9,7 @@ const signed=dB=>(dB>0?'+':'')+dB.toFixed(1)+' dB';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const keys=rig=>['in',...rig.pedals.map(p=>p.id),'out'];
 const paths={
+  scenes:'M3 19h18M5 16V4h7l-2 3 2 3H5m10 6V7h6l-2 3 2 3h-6',
   grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   back:'M10 5l-7 7 7 7M4 12h17',undo:'M9 5l-6 6 6 6M4 11h10a6 6 0 0 1 6 6v2',
   redo:'M15 5l6 6-6 6M20 11H10a6 6 0 0 0-6 6v2',
@@ -118,7 +119,7 @@ function audible(rig){
   return false;
 }
 
-export function mountGraph({host,rig,voice,t,play,commit,preview,test,close,undo,redo,canUndo,canRedo}){
+export function mountGraph({host,rig,voice,t,play,commit,preview,test,close,undo,redo,canUndo,canRedo,scenes,scenesOpen=false}){
   const root=document.createElement('section');
   root.className='fxg';
   const title=t('Effects blueprint','效果器蓝图');
@@ -156,6 +157,7 @@ export function mountGraph({host,rig,voice,t,play,commit,preview,test,close,undo
     <div class="fxg-toolbar">
       ${button('add','plus',addLabel,true,'fxg-gold')}
       ${optionsMenu(presetLabel,'preset',[['',presetLabel],...Object.entries(RIG_PRESETS).map(([k,v])=>[k,t(...v)])])}
+      ${scenes?button('scenes','scenes',scenes.caption,true,'fxg-scenes'):''}
       ${button('settings','settings',t('Settings','设置'),true,'fxg-settings')}
       <div class="fxg-extra">
         ${button('parallel','parallel',t('Parallel demo','并联示例'),true)}
@@ -204,6 +206,17 @@ export function mountGraph({host,rig,voice,t,play,commit,preview,test,close,undo
   const view=$('.fxg-view'),world=$('.fxg-world'),wires=$('.fxg-wires g'),curtain=$('.fxg-curtain');
   const jump=$('.fxg-nav'),notice=$('.fxg-notice'),current=$('.fxg-current'),actions=$('.fxg-actions');
   const abort=new AbortController();
+  function showScenes(open){
+    scenes.root.hidden=!open;
+    control('scenes').setAttribute('aria-expanded',open);
+  }
+  if(scenes){
+    const label=t('Rig scenes','轨道效果场景')+' · '+scenes.caption;
+    control('scenes').setAttribute('aria-label',label);
+    control('scenes').title=label;
+    $('.fxg-toolbar').after(scenes.root);
+    showScenes(scenesOpen);
+  }
   const on=(el,event,callback,opts={})=>el.addEventListener(event,callback,{...opts,signal:abort.signal});
   let state=normalizeRig(rig??blankRig()),slot=0,selected='',wire=-1,pending=null;
   // Portrait uses vertical signal flow. Keep authored positions in native axes
@@ -502,6 +515,7 @@ export function mountGraph({host,rig,voice,t,play,commit,preview,test,close,undo
       case 'undo':undo();history();break;
       case 'redo':redo();history();break;
       case 'settings':options(!root.classList.contains('fxg-expanded'));break;
+      case 'scenes':options(false);showScenes(scenes.root.hidden);break;
       case 'dismiss':catalog(false);break;
       case 'add':{
         if(!arg){options(false);catalog(true);return;}
@@ -750,7 +764,7 @@ export function mountGraph({host,rig,voice,t,play,commit,preview,test,close,undo
       adjust(el,e.key);
     }else if(el.matches('[data-cable]')&&['Enter',' '].includes(e.key)){
       select('',Number(el.dataset.cable));
-    }else if(['Delete','Backspace'].includes(e.key)&&!el.matches('input,select')){
+    }else if(['Delete','Backspace'].includes(e.key)&&!el.matches('input,select,[data-scene]')){
       if(wire>=0)activate('cut');
       else if(state.pedals.some(p=>p.id===selected))activate('remove:'+selected);
       else return;
@@ -765,7 +779,9 @@ export function mountGraph({host,rig,voice,t,play,commit,preview,test,close,undo
   orient();render();
   resizeObserver.observe(view);
   return {
+    get scenesOpen(){return !!scenes&&!scenes.root.hidden;},
     update(beat,playing){
+      scenes?.update(beat);
       const el=control('transport');
       if(!el||el.getAttribute('aria-pressed')===String(playing))return;
       const text=playing?t('Stop mix','停止混音'):t('Play mix','播放混音');
