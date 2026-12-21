@@ -28,14 +28,20 @@ def portable(command):
     source = (STUDIO / "index.html").read_text(encoding="utf-8")
     page = bundle(command, "app.js").decode("utf-8")
     css = (STUDIO / "style.css").read_text(encoding="utf-8")
-    workers = ("engine/processor.js", "engine/export.js")
+    for name in ("mixer.css", "fx-graph.css", "automation.css"):
+        link = f'<link rel="stylesheet" href="./{name}">'
+        if source.count(link) != 1:
+            raise ValueError("Missing local stylesheet " + name)
+        source = source.replace(link, "")
+        css += "\n" + (STUDIO / name).read_text(encoding="utf-8")
+    workers = ("engine/processor.js", "engine/export.js", "meter.js")
     embedded = {name: ["text/javascript", b64(bundle(command, name))] for name in workers}
     for key, mime in [("engine/engine.wasm", "application/wasm"),
                       ("engine/bank.bin", "application/octet-stream")]:
         embedded[key] = [mime, b64((STUDIO / key).read_bytes())]
 
     # Chrome blocks blob:null worklet modules on file origins. Use data URLs
-    # for the two self-contained modules and Blob URLs for binary assets.
+    # for the self-contained modules and Blob URLs for binary assets.
     loader = """
 globalThis.BUNLA_ASSETS = Object.fromEntries(Object.entries(%s).map(([name,[mime,contents]])=>{
   if (mime==="text/javascript") return [name, "data:"+mime+";base64,"+contents];

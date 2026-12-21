@@ -4,8 +4,8 @@ Keep a web score while you edit. Use MIDI to hand a part to another musician, a 
 
 | File | What travels with it | What changes |
 | --- | --- | --- |
-| Web score JSON | Title, tempo, all notes and tracks, instruments, volumes, pan, drive, reverb, mute and solo | This is the full editable web score. Editor selection, undo history and text drafts sit outside the score. |
-| Bunla Studio v3 JSON | Tracks, notes, volumes, pan, mute, solo, reverb sends and basic guitar overdrive | Native instruments map to the 40 web voices. The browser uses a single tempo and 4/4. |
+| Web score JSON | Title, tempo, all notes and tracks, instruments, inserts, mixer, room settings, master and automation | This is the full editable web score. Editor selection, undo history and text drafts sit outside the score. |
+| Bunla Studio v3 JSON | Tracks, notes, two sends, channel EQ, sidechain, insert graphs, rooms, master and automation | Native instruments map to the 40 web voices. The browser uses a single tempo and 4/4. |
 | Standard MIDI | Tempo, track names, notes, velocities, initial program, volume, pan and reverb send | Playback depends on the receiving instrument. Editing a MIDI file does not preserve arbitrary controller data. |
 | Strudel | Note events, instrument assignments, tempo and cycles in Bunla's supported notation | Generated code contains the rendered events. Save a separate copy of your source to keep comments and musical structure. |
 
@@ -13,7 +13,7 @@ Keep a web score while you edit. Use MIDI to hand a part to another musician, a 
 
 A web score has 1–24 tracks, 1–64 four-beat bars, a single tempo from 40 to 220 BPM and up to 16,384 notes. Project JSON and MIDI files may be up to 8 MiB. The studio rejects oversized scores before editing. A long piece can be split into shorter sections in the source application.
 
-The score contains `title`, `bpm`, `bars` and `tracks`. Each track contains `name`, `voice`, `volume`, `pan`, `reverb`, `drive`, `mute`, `solo` and `notes`. Volume, reverb and drive use 0–1. Pan runs from −1 to 1, with 0 in the centre. Titles and track names allow 1–128 UTF-16 code units.
+The score contains `title`, `bpm`, `bars` and `tracks`. Each track contains `name`, `voice`, `volume`, `pan`, `reverb`, `drive`, `mute`, `solo` and `notes`. Volume runs from 0 to 1.5. Reverb and drive use 0–1. Pan runs from −1 to 1, with 0 in the centre. Titles and track names allow 1–128 UTF-16 code units.
 
 For each note, `pitch` is an integer from 0 to 127 and `velocity` is an integer from 1 to 127. Middle C is 60. Both `start` and `duration` use quarter-note beats. The first beat starts at 0. The minimum duration is 1/3840 beat. Notes must end inside the piece.
 
@@ -66,7 +66,13 @@ Export creates a new version 3 project with a fresh identifier for each project,
 
 If any melodic note exceeds the native instrument's register, the entire part switches to piano to keep its pitches. A pitch outside 21–108 requires a web score or MIDI. Native kit slots 0–10 correspond to MIDI keys 36, 38, 42, 47, 49, 46, 50, 41, 51, 37 and 44. Other drum keys use a nearby kit sound on native export.
 
-On import the studio uses the first bar's tempo, limited to 40–220 BPM. Musical beat positions remain intact. Partial final bars become complete four-beat bars. Up to 24 source parts and 256 quarter-note beats fit. The web mixer combines the two room sends, limits each level to 1 and reads the first active drive pedal. Automation, effect chains, detailed articulation, tempo ramps, custom samples and recorded audio require the original project.
+On import the studio uses the first bar's tempo, limited to 40–220 BPM. Musical beat positions remain intact. Partial final bars become complete four-beat bars. Up to 24 source parts and 256 quarter-note beats fit. The browser keeps room A in `reverb` and room B in `sendB`. The `sidechain` field points to a zero-based track slot. A v3 export translates it to a part UUID. Removing the source clears that assignment. The channel EQ fields `lowDB`, `midDB`, `highDB` range from −18 to +18 dB. Optional `master` and `halls` use the v3 keys.
+
+Each optional `rig` contains up to 12 pedals, their positions, output and bypass state. Omitting `links` gives a serial chain. An empty list means no connection. A cable carries a gain in dB and a mute flag. A cyclic route is rejected before the score changes. The separate Drive slider is a web color control. A guitar without an insert graph can carry that setting as a single overdrive pedal on Mac. The web copy retains extra metadata for quick drive and implicit bus defaults. Other readers can ignore it.
+
+The optional `curves` dictionary accepts volume, pan, sendA, sendB, expression, pitch and sustain. Points are ordered by beat and use linear, smooth or hold segments. Each lane accepts up to 8,192 points, subject to the project size limit. MIDI channel volume is capped at 127. Keep Web JSON for the mix and automation.
+
+Keep the original project for impulse responses, timed rig or room changes, Audio Units, detailed articulation, tempo ramps, custom samples and recorded audio.
 
 ## MIDI
 
@@ -98,4 +104,4 @@ The reader parses text locally and never runs it as JavaScript. It accepts up to
 
 ## Regression checks
 
-Run `node --test checks/score.mjs` with Node 22.12 or later at the site root. Tests cover the bundled scores, site examples, the limits above, MIDI event ordering, unsupported input and pattern expansion. No network connection or dependencies are required.
+Run `node --test checks/score.mjs` with Node 22.12 or later in `website/`. Tests cover the bundled scores, site examples, the limits above, MIDI event ordering, unsupported input and pattern expansion. No network connection or dependencies are required.

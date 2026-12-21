@@ -4,6 +4,7 @@ export const MAX_BYTES = 8 * 1024 * 1024;
 export const MAX_TRACKS = 24;
 export const MAX_NOTES = 16384;
 import {instruments as voices, VOICES} from "./engine/instruments.js";
+import {normalizeRig,blankRig} from "./fx-rig.js";
 export {VOICES};
 export const DRUMS = Object.freeze([36,38,42,47,49,46,50,41,51,37,44]);
 
@@ -16,6 +17,8 @@ const messages = new Map(Object.entries({
   tracks:["Use 1 to 24 tracks.", "请使用 1 到 24 条音轨。"],
   notes:["Use at most 16,384 notes in a score.", "每首乐谱最多容纳 16,384 个音符。"],
   voice:["Choose an instrument from this studio.", "请选择网页版支持的乐器。"],
+  automation:["Check automation point order, range and curve shape.", "请检查自动化点的顺序、数值和曲线类型。"],
+  rig:["Check the effect settings, cables and routing for a cycle.", "请检查效果器参数、接线和回路。"],
   mixer:["Check the track levels and pan.", "请检查各轨的音量、效果和声像。"],
   note:["Check the pitch, velocity and timing. Keep each note inside the song.", "请检查音高、力度和时值，音符不能超出乐曲范围。"],
   register:["The native instruments play keys 21 to 108. Save as MIDI or a web score to retain this range.", "原生乐器支持 21 至 108 号音高。请另存为 MIDI 或网页版乐谱以保留当前音域。"],
@@ -73,6 +76,112 @@ export function makeTrack(voice = "piano") {
     drive:0, mute:false, solo:false, notes:[] };
 }
 
+// Legacy projects omit the insert, secondary bus and master sections. Keep
+// those paths neutral until the player actually configures them.
+export const defaultHalls = () => [
+  {damping:.51,decay:.24,enabled:true,legacy:false,mix:.36,predelay:.135},
+  {damping:.64,decay:.66,enabled:true,legacy:false,mix:.43,predelay:.39}
+];
+export const defaultMaster = () =>
+  ({gainDB:0,threshold:-12,ceiling:-2,highDB:0,lowDB:0,midDB:0,ratio:1.6});
+const eqBands = ["lowDB","midDB","highDB"];
+function validFields(raw,limits) {
+  if (!isObject(raw)) bad("mixer");
+  const out={};
+  for (const [field,[low,high]] of Object.entries(limits)) {
+    if (!between(raw[field],low,high)) bad("mixer");
+    out[field]=raw[field];
+  }
+  return out;
+}
+function masterBus(score) {
+  const out={};
+  if (score.master !== undefined) {
+    out.master=validFields(score.master,{gainDB:[-60,24],threshold:[-80,0],ceiling:[-30,0],
+      highDB:[-24,24],lowDB:[-24,24],midDB:[-24,24],ratio:[1,40]});
+  }
+  if (score.halls !== undefined) {
+    if (!Array.isArray(score.halls)||score.halls.length!==2) bad("mixer");
+    out.halls=Array.from(score.halls,h=>{
+      const hall=validFields(h,{damping:[0,1],decay:[0,1],mix:[0,1],predelay:[0,1]});
+      if (typeof h.enabled!=="boolean"||typeof h.legacy!=="boolean") bad("mixer");
+      return {...hall,enabled:h.enabled,legacy:h.legacy};
+    });
+  }
+  return out;
+}
+export const CURVE_LIMITS=Object.freeze({
+  volume:[0,1.5],pan:[-1,1],sendA:[0,1],sendB:[0,1],expression:[0,1],pitch:[-24,24],sustain:[0,1]
+});
+function automation(points,beats,budget) {
+  if(points===undefined)return {};
+  if(!isObject(points))bad('automation');
+  const curves={};
+  for(const [channel,list] of Object.entries(points)) {
+    if(!Object.hasOwn(CURVE_LIMITS,channel)||!Array.isArray(list)||list.length>8192)bad('automation');
+    budget.count+=list.length;
+    if(budget.count>250000)bad('automation');
+    if(!list.length)continue;
+    let last=-1;
+    curves[channel]=Array.from(list,p=>{
+      if(!isObject(p)||!between(p.beat,0,beats)||p.beat<=last||
+        !between(p.value,...CURVE_LIMITS[channel])||!['linear','smooth','hold'].includes(p.shape))bad('automation');
+      last=p.beat;
+      return {beat:p.beat,value:p.value,shape:p.shape};
+    });
+  }
+  return Object.keys(curves).length?{curves}:{};
+}
+export function trimCurves(track,end) {
+  if(!track.curves)return;
+  for(const [name,points] of Object.entries(track.curves)){
+    const i=points.findIndex(p=>p.beat>end);
+    if(i<0)continue;
+    if(!i){track.curves[name]=[{...points[0],beat:end}];continue;}
+    const a=points[i-1],b=points[i];
+    points.length=i;
+    if(a.beat===end)continue;
+    let f=(end-a.beat)/(b.beat-a.beat);
+    if(a.shape==='hold')f=0;
+    if(a.shape==='smooth')f=f*f*(3-2*f);
+    points.push({beat:end,value:clamp(a.value+(b.value-a.value)*f,...CURVE_LIMITS[name]),shape:a.shape});
+  }
+}
+
+function strip(track,index,count) {
+  const out={};
+  for (const field of [...eqBands,"sendB","ducking"]) {
+    if (track[field]===undefined) continue;
+    const range=eqBands.includes(field)?[-18,18]:[0,1];
+    if (!between(track[field],...range)) bad("mixer");
+    if (track[field]!==0) out[field]=track[field];
+  }
+  if (track.sidechain!=null) {
+    if (!integer(track.sidechain,0,count-1)||index===track.sidechain) bad("mixer");
+    out.sidechain=track.sidechain;
+  }
+  if (track.rig!==undefined) {
+    try { out.rig=normalizeRig(track.rig); }
+    catch { bad("rig"); }
+  }
+  return out;
+}
+
+// Web scores address sidechains by slot. A structural edit must follow the
+// original source, even when its index changes or its track disappears.
+export function duplicateTrack(score,index) {
+  score.tracks.splice(index+1,0,structuredClone(score.tracks[index]));
+  for (const track of score.tracks) if (track.sidechain>index) track.sidechain++;
+}
+export function removeTrack(score,index) {
+  if (score.tracks.length<=1) return;
+  score.tracks.splice(index,1);
+  for (const track of score.tracks) {
+    if (track.sidechain===index) { delete track.sidechain;delete track.ducking; }
+    else if (track.sidechain>index) track.sidechain--;
+  }
+}
+
 export function validate(score) {
   if (!isObject(score)) bad("format");
   const { title, bars, bpm, tracks } = score;
@@ -80,12 +189,13 @@ export function validate(score) {
   if (!between(bpm,40,220)) bad("tempo");
   if (!Array.isArray(tracks) || !integer(tracks.length,1,MAX_TRACKS)) bad("tracks");
   let count = 0;
-  const normalized = Array.from(tracks, track => {
+  const budget={count:0};
+  const normalized = Array.from(tracks, (track,index) => {
     if (!isObject(track) || !Array.isArray(track.notes)) bad("format");
     if ((count += track.notes.length) > MAX_NOTES) bad("notes");
     const {name, voice, volume, pan, reverb, drive, mute, solo} = track;
     if (!VOICES.includes(voice)) bad("voice");
-    if (![volume,reverb,drive].every(n => between(n,0,1)) || !between(pan,-1,1)
+    if (!between(volume,0,1.5) || ![reverb,drive].every(n => between(n,0,1)) || !between(pan,-1,1)
       || typeof mute !== "boolean" || typeof solo !== "boolean") bad("mixer");
     const notes = Array.from(track.notes, n => {
       if (!isObject(n)) bad("note");
@@ -94,9 +204,12 @@ export function validate(score) {
         || !between(duration,1/3840,bars*4 + 1e-6) || start + duration > bars*4 + 1e-6) bad("note");
       return {pitch, start, duration, velocity};
     }).sort(sortNotes);
-    return {name:label(name), voice, volume, pan, reverb, drive, mute, solo, notes};
+    return {name:label(name), voice, volume, pan, reverb, drive, mute, solo, notes, ...strip(track,index,tracks.length),
+      ...automation(track.curves,bars*4,budget)};
   });
-  return {title:label(title), bpm, bars, tracks:normalized};
+  const result={title:label(title), bpm, bars, tracks:normalized, ...masterBus(score)};
+  if(budget.count>30000&&textEncoder.encode(JSON.stringify(result)).length>MAX_BYTES)bad('size');
+  return result;
 }
 
 export function nativeVoice(id, piano) {
@@ -135,6 +248,13 @@ function importNative(input) {
   if (input.impulses !== undefined && !Array.isArray(input.impulses)) bad("format");
   if (input.rooms?.length || input.impulses?.some(Boolean)) warnings.add("effects");
   let count = 0;
+  const channels=parts.filter(p=>p?.instrument!==4);
+  const ids=new Map();
+  for (const [i,p] of channels.entries()) if (typeof p?.id==="string") {
+    const id=p.id.toUpperCase();
+    if (ids.has(id)) bad("mixer");
+    ids.set(id,i);
+  }
   const tracks = [];
   for (const p of parts) {
     if (!isObject(p) || !integer(p.instrument,0,106) || !Array.isArray(p.notes)) bad("format");
@@ -148,21 +268,43 @@ function importNative(input) {
     if (!between(p.volume,0,1.5) || !between(p.sendA,0,1) || !between(p.sendB,0,1)) bad("mixer");
     const pedals = p.rig?.pedals ?? [];
     if (!Array.isArray(pedals) || pedals.length > 12) bad("format");
-    const drive = p.rig?.bypass ? null : pedals.find(e => e?.on && ["overdrive","distortion","fuzz"].includes(e.kind));
-    if (Object.keys(p.curves ?? {}).length || p.rigCues?.length || p.rig?.links || p.rig?.bypass ||
-      pedals.length > (drive ? 1 : 0) || p.volume > 1 || p.sendB || p.ducking || p.lowDB || p.midDB || p.highDB)
-      warnings.add("effects");
+    if (p.rigCues?.length) warnings.add("effects");
+    const mix={curves:p.curves,lowDB:p.lowDB,midDB:p.midDB,highDB:p.highDB,sendB:p.sendB,ducking:p.ducking};
+    if (p.sidechain!=null) {
+      if (typeof p.sidechain!=="string") bad("mixer");
+      const slot=ids.get(p.sidechain.toUpperCase());
+      if (slot===undefined) { delete mix.ducking;warnings.add("effects"); }
+      else mix.sidechain=slot;
+    }
+    // Decode the old single overdrive dial only for its exact conversion.
+    // A real node (including bypass, tone and position) remains editable.
+    let drive=p.webDrive??0;
+    if (p.rig!==undefined) {
+      let rig;
+      try { rig=normalizeRig(p.rig); } catch { bad("rig"); }
+      const simple=!rig.links&&!rig.bypass&&rig.output===.5&&rig.source==="electric"&&!Object.keys(rig.positions).length;
+      const first=rig.pedals[0];
+      if (p.webQuickDrive===true&&simple&&pedals.length===1&&first.kind==="overdrive"&&first.on&&
+          first.values[1]===.52&&first.values[2]===.5) drive=first.values[0];
+      else if (!simple||pedals.length||p.webRig===true) mix.rig=rig;
+    }
     const notes = p.notes.map(n => {
       if (!isObject(n) || (voice === "drums" && !integer(n.pitch,0,10))) bad("note");
       if (n.style !== "normal" || n.bend || n.lag) warnings.add("effects");
       return {pitch:voice === "drums" ? DRUMS[n.pitch] : n.pitch,
         start:n.start, duration:n.duration, velocity:n.velocity};
     });
-    tracks.push({name:importedLabel(p.name,voices[voice][4]), voice, volume:Math.min(1,p.volume), pan:p.pan,
-      reverb:Math.min(1,p.sendA+p.sendB), drive:drive?.values?.[0] ?? 0, mute:p.mute, solo:p.solo, notes});
+    tracks.push({name:importedLabel(p.name,voices[voice][4]),voice,volume:p.volume,pan:p.pan,
+      reverb:p.sendA,drive,mute:p.mute,solo:p.solo,notes,...mix});
   }
   if (!tracks.length || (!count && warnings.has("audio"))) bad("noNotes");
-  const score = validate({title:importedLabel(input.title,"Untitled"), bars:Math.ceil(length/4), bpm, tracks});
+  const bus=masterBus(input);
+  // v3 always has complete master/room values. Retain a web default's
+  // implicit state only if those exact values survived the exchange.
+  const defaults=masterBus({master:defaultMaster(),halls:defaultHalls()});
+  for(const name of ["master","halls"]) if(input.webDefaults?.[name]===true&&
+      JSON.stringify(bus[name])===JSON.stringify(defaults[name]))delete bus[name];
+  const score=validate({title:importedLabel(input.title,"Untitled"),bars:Math.ceil(length/4),bpm,tracks,...bus});
   return { score, warnings:[...warnings] };
 }
 
@@ -206,26 +348,27 @@ export function toNative(input, warnings = []) {
   const bars = Array.from({length:score.bars}, () => ({
     bpm:score.bpm, endBPM:score.bpm, n:4, d:4, label:""
   }));
-  const parts = score.tracks.map(t => {
+  const partIDs=score.tracks.map(()=>uuid());
+  const parts = score.tracks.map((t,i) => {
     const instrument = nativeInstrument(t,warn);
     const notes = t.notes.map(n => {
       if (instrument === 3 && !DRUMS.includes(n.pitch)) warn("percussion");
       return {...n, id:uuid(), pitch:instrument === 3 ? drumIndex(n.pitch) : n.pitch, style:"normal", bend:0, lag:0};
     });
-    const pedals = [];
-    if (t.drive && instrument === 1) pedals.push({id:uuid(),kind:"overdrive",on:true,values:[t.drive,.52,.5]});
-    else if (t.drive) warn("effects");
-    return {id:uuid(), name:t.name, instrument, notes, clips:[], curves:{}, ducking:0, highDB:0, lowDB:0, midDB:0,
-      mute:t.mute, pan:t.pan, piano:t.voice === "epiano" ? "tines" : "concert",
-      rig:{bypass:false,output:.5,pedals,positions:{},source:"electric"}, rigCues:[], root:60,
-      sendA:t.reverb, sendB:0, solo:t.solo, tone:[.75,.5,.5,.15], volume:t.volume, zones:[]};
+    const rig=t.rig??blankRig();
+    const quick=t.drive>0&&!t.rig;
+    if (quick) rig.pedals.push({id:uuid(),kind:"overdrive",on:true,values:[t.drive,.52,.5]});
+    if (t.drive&&(!quick||instrument!==1)) warn("effects");
+    return {id:partIDs[i],name:t.name,instrument,notes,clips:[],curves:t.curves??{},ducking:t.ducking??0,
+      highDB:t.highDB??0,lowDB:t.lowDB??0,midDB:t.midDB??0,
+      ...(t.sidechain==null?{}:{sidechain:partIDs[t.sidechain]}),
+      mute:t.mute,pan:t.pan,piano:t.voice==="epiano"?"tines":"concert",
+      rig,...(quick?{webQuickDrive:true}:t.drive?{webDrive:t.drive}:{}),...(t.rig?{webRig:true}:{}),rigCues:[],root:60,
+      sendA:t.reverb,sendB:t.sendB??0,solo:t.solo,tone:[.75,.5,.5,.15],volume:t.volume,zones:[]};
   });
-  return {version:3, id:uuid(), title:score.title, bars, parts, impulses:["",""], rooms:[],
-    halls:[
-      {damping:.51,decay:.24,enabled:true,legacy:false,mix:.36,predelay:.135},
-      {damping:.64,decay:.66,enabled:true,legacy:false,mix:.43,predelay:.39}
-    ],
-    master:{gainDB:0,threshold:-12,ceiling:-2,highDB:0,lowDB:0,midDB:0,ratio:1.6}};
+  return {version:3,id:uuid(),title:score.title,bars,parts,impulses:["",""],rooms:[],
+    halls:score.halls??defaultHalls(),master:score.master??defaultMaster(),
+    webDefaults:{master:!score.master,halls:!score.halls}};
 }
 
 // Standard MIDI files use ticks. Keep the browser's smallest edit as one tick.
@@ -290,7 +433,7 @@ export function toMidi(input) {
     writeName(bytes,voices[track.voice][4],4);
     if (port) bytes.push(0,0xff,0x21,1,port);
     bytes.push(0,0xc0|channel,voices[track.voice][3],
-      0,0xb0|channel,7,Math.round(track.volume*127),
+      0,0xb0|channel,7,Math.round(Math.min(1,track.volume)*127),
       0,0xb0|channel,10,Math.round(64+track.pan*(track.pan < 0 ? 64 : 63)),
       0,0xb0|channel,91,Math.round(track.reverb*127));
     const events = [];

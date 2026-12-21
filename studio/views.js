@@ -48,9 +48,9 @@ export function tabs(state){
 }
 function num(n){return String(n).padStart(2,'0');}
 export function slider(field,value,index,title,cls=''){
-  const min=field==='pan'?-100:0;
+  const min=field==='pan'?-100:0,max=field==='volume'?150:100;
   const n=Math.round(value*100);
-  return `<input type="range" class="${cls}" aria-label="${esc(title)}" title="${esc(title)}" data-mix="${field}" data-index="${index}" min="${min}" max="100" value="${n}" style="--pct:${100*(n-min)/(100-min)}%">`;
+  return `<input type="range" class="${cls}" aria-label="${esc(title)}" title="${esc(title)}" data-mix="${field}" data-index="${index}" min="${min}" max="${max}" value="${n}" style="--pct:${100*(n-min)/(max-min)}%">`;
 }
 function thumb(tr,bars){
   // Keep one SVG path per lane even for dense MIDI imports.
@@ -152,7 +152,7 @@ function stageView(state,tr){
       ${btn('stage-zoom',wide?'shrink':'expand','',enlarge,'soft stage-zoom','aria-pressed="'+wide+'"')}
     </div>
     <div id="instrument-host" role="group" aria-label="${esc(label(tr.voice))}" aria-describedby="stage-hint" data-voice="${tr.voice}"></div>
-    <div class="stage-foot"><output id="stage-note" aria-live="off">—</output><span id="stage-hint"></span></div>
+    <div class="stage-foot"><output id="stage-note" aria-live="off">—</output><span id="stage-hint"></span>${btn('fx','blueprint','FX',t('Effects blueprint','效果器蓝图'),'stage-fx')}</div>
   </div>`;
 }
 function notesView(state,tr){
@@ -192,17 +192,6 @@ function notesView(state,tr){
     <div class="roll-tip">${n?esc((drums?drumName(n.pitch):noteName(n.pitch))+' · '+t('Drag to move. Use Delete to remove.','拖动可移位，按删除键移除。')):t('Tap a cell to add a note. Drag a note to move it.','点格子添加音符，拖动音符改变位置。')}</div>
   </div>`;
 }
-export function mixView(state){
-  return '<div class="mix-view">'+state.score.tracks.map((tr,i)=>{
-    const name=trackName(tr);
-    return `<article class="strip-card" style="--tone:${color[tr.voice]}">
-      <div>${btn('track:'+i,tr.voice,name,name,'mix-name')}
-      ${btn('mute:'+i,null,'M',t('Mute','静音')+' '+name,'micro','aria-pressed="'+tr.mute+'"')}
-      ${btn('solo:'+i,null,'S',t('Solo','独奏')+' '+name,'micro','aria-pressed="'+tr.solo+'"')}</div>
-      ${['volume','pan','reverb','drive'].map(k=>mixField(k,tr[k],i,name)).join('')}
-    </article>`;
-  }).join('')+'</div>';
-}
 export function highlight(source){
   return source.split(/("(?:[^"\\]|\\.)*"|\b(?:note|s|stack|slow|fast|late|clip|velocity|setcpm|sound)\b|\b\d+\b)/g)
     .map((v,i)=>i%2?'<span class="'+(v[0]==='"'?'string':/^\d/.test(v)?'num':'fn')+'">'+esc(v)+'</span>':esc(v)).join('')+'\n';
@@ -232,5 +221,5 @@ function learnView(state){
 }
 export function editor(state){
   const tr=state.score.tracks[state.sel];
-  return ({keys:playView,stage:stageView,notes:notesView,mix:mixView,code:patternView,learn:learnView})[state.tab](state,tr);
+  return ({keys:playView,stage:stageView,notes:notesView,code:patternView,learn:learnView})[state.tab](state,tr);
 }
