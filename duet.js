@@ -221,6 +221,7 @@ function instructions() {
     "在课堂上，分两组轮流唱，一组提问，一组回答。只换第二句的乐器，请大家听听哪些音还一样。");
   $("example").textContent = t("Listen for three replies on harp, guzheng and guqin →","听竖琴、古筝和古琴轮流接句 →");
   $("example").href = room + "#string-film";
+  $("worksheet").textContent = t("Print the four games (one-page PDF)", "打印四个音乐游戏（英文单页 PDF）");
   $("privacy").textContent = t(
     "No account or microphone needed. Edits are not saved automatically. The address may include the starting four beats. Only the language button saves a browser preference.",
     "无需账号或麦克风。修改不会自动保存。网址可能包含最初的四拍。只有切换语言时才会在浏览器中保存语言偏好。");

@@ -22,6 +22,8 @@ The site lives on the `gh-pages` branch, separate from the native project. It us
 
 [Play in English](https://budlion.github.io/bunla-studio/duet.html?lang=en) · [简体中文](https://budlion.github.io/bunla-studio/duet.html?lang=zh)
 
+For a class, [print four music games on one page](assets/Family-Music.pdf) or open **For families and teachers** under the duet. Keep the PDF identical to `docs/pdf/Family-Music.pdf` in the app repository.
+
 Take turns on one screen. Clap on beat three, try Do or Fa and compare with the original. A rest works too. Pass the screen to a second player to finish the reply. Play both phrases, then change the second instrument and listen for what stayed the same. **Choose without sound** lets you finish without audio. Press Play to enable sound. Escape stops playback and the arrow buttons undo and redo changes. The family and teacher notes include a listening prompt for the Three replies film.
 
 The link under the listening room headline starts with a piano. **Use these four beats in a duet** below the keyboard carries the current bar and its instrument. The address fragment can include that starting bar, for example [a guitar call](https://budlion.github.io/bunla-studio/duet.html?lang=en#bar=12.8.10.7&voice=guitar). The four values are semitone offsets from middle C (0 through 12) or `r` for a rest. The fragment travels with a copied link and stays out of HTTP requests. The instrument can be piano, guzheng or guitar. Both pages use the same relative MP3 files, loaded only on demand.

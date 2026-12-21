@@ -514,11 +514,15 @@ footer .wordmark { font-size: 19px; margin-right: auto }
 }
 @media (max-width: 430px) {
   .tools { gap: 10px; margin-right: 4px }
-  .tools .play-link { padding-inline: 10px }
+  .tools .play-link { padding-inline: 10px; min-height: 44px; white-space: nowrap }
   .tools .play-link .icon { display:none }
 }
 @media (max-width: 365px) {
-  .tools .play-link { display:none }
+  .masthead { width: 93% }
+  .masthead .wordmark { gap: 5px; font-size: 15px }
+  .tools { gap: 5px; margin-right: 0 }
+  .tools .play-link { padding-inline: 8px }
+  #lang { min-width: 36px; min-height: 44px }
 }
 #nav-toggle { -webkit-tap-highlight-color: transparent; border-radius: 50% }
 #nav-toggle[aria-expanded="true"] { color: var(--accent) }

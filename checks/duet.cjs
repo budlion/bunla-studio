@@ -92,6 +92,12 @@ module.exports = async function duet(browser, base, output) {
   await click("parent");
   assert.match(await page.locator("#teacher").innerText(), /In class/);
   assert.equal(await page.getAttribute("#example","href"),"./?lang=en#string-film");
+  assert.match(await page.locator("#worksheet").innerText(), /Print the four games/);
+  const sheet = page.waitForEvent("download");
+  await page.locator("#worksheet").click();
+  const pdf = await sheet;
+  assert.equal(pdf.suggestedFilename(), "Bunla-Family-Music.pdf");
+  assert.deepEqual(fs.readFileSync(await pdf.path()), fs.readFileSync(path.join(__dirname,"../assets/Family-Music.pdf")));
   await shot("guidance");
   const rest = await save("rest");
   assert.deepEqual(rest.parts.map(p => p.instrument), [0,7]);
@@ -99,6 +105,7 @@ module.exports = async function duet(browser, base, output) {
   assert.deepEqual(rest.parts[1].notes.map(n => n.start),[4,5,6]);
   await click("voice");
   await click("lang");
+  assert.match(await page.locator("#worksheet").textContent(), /打印/);
   const zh = await save("zh");
   assert.deepEqual(zh.parts.map(p => p.instrument),[0,0]);
   assert.equal(zh.title,"小小二重奏");

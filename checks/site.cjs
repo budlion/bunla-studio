@@ -9,6 +9,7 @@ const output = process.env.SCREENSHOTS;
 const prefix = "/bunla-studio/";
 const types = { json:"application/json", html:"text/html", css:"text/css", js:"text/javascript", webp:"image/webp", svg:"image/svg+xml", png:"image/png", mp3:"audio/mpeg" };
 
+types.pdf = "application/pdf";
 types.mp4 = "video/mp4";
 types.bandroom = "application/octet-stream";
 
@@ -184,6 +185,16 @@ async function run() {
         await page.mouse.move(2,2);
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         await layout();
+        if (width <= 430) {
+          assert.ok(await page.locator(".play-link").evaluate(a => {
+            const box = a.getBoundingClientRect();
+            return box.height >= 44 && box.width >= 44 && box.bottom <= innerHeight &&
+              box.left >= document.querySelector("#lang").getBoundingClientRect().right &&
+              box.right <= document.querySelector("#nav-toggle").getBoundingClientRect().left &&
+              document.querySelector(".wordmark").getBoundingClientRect().right <=
+                document.querySelector("#lang").getBoundingClientRect().left;
+          }), "Play a bar stays available beside the language button at " + width);
+        }
         assert.ok(await page.locator("#start-duet").evaluate(a => {
           const rect = a.getBoundingClientRect();
           return rect.top >= 0 && rect.bottom <= innerHeight && rect.height >= 44;
