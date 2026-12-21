@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Core } from "./core.js";
+
+class StudioProcessor extends AudioWorkletProcessor {
+  constructor(options) {
+    super();
+    try {
+      this.core = new Core(options.processorOptions, sampleRate);
+      this.port.onmessage = ({ data }) => this.command(data);
+      this.port.postMessage({ type: "ready" });
+    } catch (error) {
+      this.port.postMessage({ type: "error", message: error.message });
+    }
+  }
+
+  command(msg) {
+    const { dsp } = this.core;
+    switch (msg.type) {
+      case "play":
+        this.ticket = msg.ticket;
+        this.repeat = msg.repeat;
+        this.clock = 0;
+        this.core.play(msg.score, msg.beat, msg.repeat);
+        break;
+      case "stop": dsp.stop(); break;
+      case "fader": this.core.fader(msg.index, msg.values); break;
+      case "update": this.core.update(msg.score, this.repeat); break;
+      case "loop": this.repeat = msg.enabled; dsp.loop(+msg.enabled); break;
+      case "metronome": dsp.metronome(+msg.enabled); break;
+      case "down":
+        dsp.key_down(msg.key, ...msg.params);
+        if (msg.released) dsp.key_up(msg.key);
+        break;
+      case "up": dsp.key_up(msg.key); break;
+      case "audition": dsp.audition(...msg.params); break;
+    }
+  }
+
+  process(_, outputs) {
+    if (!this.core) return false;
+    const [left, right] = outputs[0];
+    const { dsp } = this.core;
+    const playing = dsp.running();
+    if (dsp.render(left.length)) {
+      for (let i = 0; i < left.length; ++i) {
+        left[i] = this.core.left[i];
+        right[i] = this.core.right[i];
+      }
+    }
+    if (playing && ((this.clock -= left.length) <= 0 || !dsp.running())) {
+      this.clock = sampleRate / 30;
+      this.port.postMessage({ ticket: this.ticket, beat: this.core.beat,
+        type: dsp.running() ? "beat" : "end" });
+    }
+    return true;
+  }
+}
+
+registerProcessor("bunla-studio", StudioProcessor);

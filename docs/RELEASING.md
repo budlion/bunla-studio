@@ -63,3 +63,7 @@ For a separate local Mac preview, run `bash Tests/audio-companion.sh`, then `bas
 The merge gate checks the standalone companion bundle before the app tests. Each test suite uses a private Swift module cache. It discards completed build products and keeps screenshots and live logs for review.
 
 The offline kit includes the Bunla Studio guides, the three Canon projects and their score scripts, excerpt audio, feature coverage and verification cases. Check a score export with the packaged executable before releasing a new recording.
+
+## Web Studio
+
+Web Studio ships in the Website and downloads workflow. Generate both offline copies during the build. After a Worker routing change, use Wrangler to dry-run and deploy the updated main website Worker. Verify the live Studio URL, offline refresh, both browser downloads and the native release links. The companion distribution Worker is independent.

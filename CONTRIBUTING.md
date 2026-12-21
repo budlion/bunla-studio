@@ -95,3 +95,7 @@ An arrangement recipe is data. The host bounds note selection and turns the resu
 Read [Studio 3.2 command ownership](docs/Architecture-3.2.md) before adding tools. Include a refusal case, an inverse operation and a scoped redo test. A tool that only navigates needs a check that the score and history stay unchanged. Keep the project marketing version in major.minor form for CI.
 
 Edit the [website source](https://github.com/budlion/bunla-studio/tree/main/website) alongside the app. Test both languages and review screenshots before merging. A version tag publishes after the release checks. Do not push test tags.
+
+## Web Studio
+
+Rebuild the Web Studio manifest after any browser runtime change. Run the web checks in website/README.md. Commit the sources and manifest. Leave generated downloads in website/out/.

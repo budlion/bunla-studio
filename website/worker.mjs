@@ -1,14 +1,17 @@
 import { selectBytes, invalidRange } from "./ranges.mjs"
 import { publish } from "./publisher.mjs"
-const types={html:"text/html",css:"text/css",js:"text/javascript",json:"application/json",txt:"text/plain",md:"text/plain",xml:"application/xml",bandroom:"application/json",mp3:"audio/mpeg",mp4:"video/mp4",pdf:"application/pdf",webp:"image/webp",png:"image/png",svg:"image/svg+xml",woff2:"font/woff2"}
+const types={wasm:"application/wasm",webmanifest:"application/manifest+json",zip:"application/zip",html:"text/html",css:"text/css",js:"text/javascript",json:"application/json",txt:"text/plain",md:"text/plain",xml:"application/xml",bandroom:"application/json",mp3:"audio/mpeg",mp4:"video/mp4",pdf:"application/pdf",webp:"image/webp",png:"image/png",svg:"image/svg+xml",woff2:"font/woff2"}
 function headersFor(path,etag){
   const mime=types[path.split(".").pop()]||"application/octet-stream"
+  const studio=path.startsWith("/studio/")
+  const scripts=studio ? "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'" : "script-src 'self'"
   return new Headers({
+    ...(path.startsWith("/downloads/") ? {"Content-Disposition":"attachment"} : {}),
     "Content-Type":mime+(mime.startsWith("text/")?"; charset=utf-8":""),
     "ETag":etag, "Accept-Ranges":"bytes","Cache-Control":"public, max-age=0, must-revalidate, no-transform",
     "X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin",
     "X-Frame-Options":"SAMEORIGIN","Permissions-Policy":"camera=(), microphone=(), geolocation=()",
-    "Content-Security-Policy":"default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'"
+    "Content-Security-Policy":"default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; "+scripts+"; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'"
   })
 }
 export default {
@@ -19,6 +22,11 @@ export default {
     if(url.pathname.startsWith("/download/")) {
       return env.RELEASES.fetch("https://download.bunla-studio.app"+url.pathname.slice(9),{method:request.method,headers:request.headers})
     }
+    if (url.pathname==="/studio") {
+      url.pathname="/studio/"
+      return Response.redirect(url.href,308)
+    }
+    if (url.pathname==="/studio/") url.pathname="/studio/index.html"
     const status=url.pathname==="/build.json"
     const live=await env.CONTENT.get("live","json").catch(()=>null)
     if(status)return Response.json(live||{},{headers:{"Cache-Control":"no-store"},status:live?200:503})

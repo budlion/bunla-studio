@@ -17,6 +17,14 @@ node checks/site.cjs
 python3 -m http.server 8080 --directory out --bind 127.0.0.1
 ```
 
+## Browser studio
+
+The [editor](studio/README.md) and [audio engine](studio/engine/README.md) live here with the listening room. The same build stages the service worker, sound bank and both downloads. The worker handles the studio directory, serves the correct media types and limits WebAssembly to the studio. The offline menu downloads a self-contained HTML or a local server ZIP. Both files are generated in `out/downloads/` and stay out of source control.
+
+After runtime changes, run `python3 scripts/offline.py build` before `python3 sync.py --fixture`. Run `node --test checks/score.mjs`, `node checks/engine.mjs`, `node checks/engine-browser.cjs`, `node checks/offline.cjs --html out/downloads/Bunla-Studio-Web.html`, `node checks/launch.cjs` and `node checks/studio.cjs`. Once the Worker serves WebAssembly, repeat the last command with `BASE=https://bunla-studio.app/studio/` for live verification. The desktop app is a separate download. Preserve its versioned routes.
+
+Share https://bunla-studio.app/studio.html as the launch URL. If a host still runs the old Worker, the launcher opens the verified GitHub Pages mirror. On the new Worker it stays on the custom domain. A two-bar duet can travel with the link in its fragment, which the launcher removes from history before the editor asks for confirmation. Project storage is separate on each origin. Install or bookmark the editor after it has opened. The launcher itself needs a connection.
+
 ## Production
 
 Website and downloads runs on main for site and shared content changes, on a successful version release through workflow dispatch, and once a day to catch manually published releases. Use the manual run on main to retry. A failed upload leaves the preceding manifest active. Blob keys are SHA-256 digests. The manifest selects a revision, with separate stable and preview channels. A stable Mac release takes priority on the home page. The update endpoints are metadata only. Previously published artifacts are immutable. Never remove a version still referenced by a channel.
