@@ -1064,7 +1064,13 @@ struct Rack: View {
       .exportFile3(
         isPresented: $s.exporting, item: s.file,
         defaultFilename: s.filename
-      ) { if case .failure(let err) = $0 { s.alert = err.localizedDescription } }
+      ) { result in
+        switch result {
+        case .success:
+          if s.file.format == .mid { s.practice?.didExport() }
+        case .failure(let err): s.alert = err.localizedDescription
+        }
+      }
       .overlay {
         if s.busy {
           ProgressView().padding(30).background(

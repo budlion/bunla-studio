@@ -390,7 +390,13 @@ final class Studio: ObservableObject {
     }
   }
   @discardableResult func finishPerformance(leaving: Bool = true) -> Bool {
-    stop(checkpoint: false)
+    // The practice answer is transient. Preserve it across backgrounding and
+    // a failed save, just as we preserve the underlying performance draft.
+    if practice != nil && !rec && !running && recorder == nil {
+      pausePractice()
+    } else {
+      stop(checkpoint: false)
+    }
     if dirty && recoveryEnabled {
       let value = auditionBase?.song ?? song, revision = stageRevision
       do {
@@ -401,6 +407,7 @@ final class Studio: ObservableObject {
       }
     }
     guard alert.isEmpty else { return false }
+    if leaving { pausePractice(exit: true) }
     if leaving, let base = auditionBase {
       song = base.song
       select(base.track, bar)
@@ -416,6 +423,9 @@ final class Studio: ObservableObject {
   }
   var stageHistoryAvailable: Bool {
     !rec && !busy && !opening && !exporting && alert.isEmpty && sheet.isEmpty && practice == nil
+  }
+  var readyForPractice: Bool {
+    stageHistoryAvailable && !running && recorder == nil && voiceRequest == nil
   }
   var canUndo: Bool { stageHistoryAvailable && history.undoAction != nil }
   var canRedo: Bool { stageHistoryAvailable && history.redoAction != nil }

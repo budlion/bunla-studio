@@ -4,6 +4,26 @@ import UniformTypeIdentifiers
 
 /// A short pitch exercise with optional timing hints, local to this Stage session.
 struct Practice3 {
+  /// A direct visit borrows only the Stage's piano and remembers the controls
+  /// it displaced. A session opened on Stage has no return destination.
+  struct Origin {
+    let learning: Bool
+    let track: Int
+    let mode: Int
+    let page: Int
+    let full: Bool
+  }
+  var origin: Origin?
+  private struct ExportedEnding: Equatable {
+    let notes: [Int?]
+    let bpm: Double
+  }
+  private var exported: ExportedEnding?
+  private var currentEnding: ExportedEnding? {
+    answer.map { ExportedEnding(notes: $0, bpm: bpm) }
+  }
+  var hasUnexportedEnding: Bool { currentEnding != nil && currentEnding != exported }
+  mutating func didExport() { exported = currentEnding }
   enum Hint: String { case direction, note }
   enum Ending: Equatable { case listening, choosing, rest, note(Int) }
   enum Playback { case original, answer }
@@ -139,8 +159,27 @@ struct Practice3 {
 }
 
 extension Studio {
+  func openPianoPractice(fromLearning: Bool) {
+    guard producing, readyForPractice else { return }
+    let origin = Practice3.Origin(learning: fromLearning, track: track, mode: mode, page: page, full: full)
+    openInstruments(0)
+    openPractice()
+    practice?.origin = origin
+  }
+  func closePractice(discardEnding: Bool = false) {
+    guard let lesson = practice, !rec, !running, recorder == nil, !busy, !exporting, !opening,
+          !lesson.hasUnexportedEnding || discardEnding else { return }
+    guard let origin = lesson.origin else { pausePractice(exit: true); return }
+    returnToStudio()
+    guard producing else { return }
+    select(origin.track, bar)
+    mode = origin.mode
+    full = origin.full
+    page = origin.page
+    if origin.learning, let desk, !desk.modal, desk.error.isEmpty { desk.sheet = .learn }
+  }
   func openPractice() {
-    guard track == 0, mode == 0, !rec, !running, !busy, practice == nil else { return }
+    guard track == 0, mode == 0, readyForPractice else { return }
     releaseAll()
     audio.mix.clear()
     practice = Practice3()
@@ -226,6 +265,11 @@ extension Studio {
 struct PracticePanel3: View {
   @ObservedObject var s: Studio
   let lesson: Practice3
+  @State private var confirmLeave = false
+  private var backTitle: String {
+    guard let origin = lesson.origin else { return s.l("返回", "Done") }
+    return origin.learning ? s.l("学习中心", "Learn") : s.l("制作台", "Studio")
+  }
   @Environment(\.studioSkin) private var skin
   private var playing: Bool { lesson.playback != nil }
   private var timingStatus: String {
@@ -389,7 +433,21 @@ struct PracticePanel3: View {
   var body: some View {
     VStack(spacing: 10) {
       HStack {
-        pad(s.l("返回", "Done"), "chevron.left", false, 29) { s.pausePractice(exit: true) }
+        pad(backTitle, "chevron.left", false, 29) {
+          if lesson.hasUnexportedEnding {
+            s.pausePractice()
+            confirmLeave = true
+          } else { s.closePractice() }
+        }
+        .accessibilityIdentifier("practice.back")
+        .confirmationDialog(s.l("离开前保留你的结尾？", "Keep your ending before leaving?"),
+          isPresented: $confirmLeave, titleVisibility: .visible) {
+          Button(s.l("导出 MIDI", "Export MIDI")) { s.exportAnswer() }
+          Button(s.l("放弃结尾并返回", "Discard ending and leave"), role: .destructive) {
+            s.closePractice(discardEnding: true)
+          }
+          Button(s.l("继续练习", "Keep practicing"), role: .cancel) {}
+        }
         Spacer()
         settings
       }

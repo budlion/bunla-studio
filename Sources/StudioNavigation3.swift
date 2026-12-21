@@ -46,7 +46,7 @@ struct StudioMenus3: SwiftUI.Commands {
   @FocusedValue(\.returnToArrangement3) private var back
   // Scene commands live outside the document view. Observe the same preference
   // as StudioLanguage so switching languages also refreshes the menu heading.
-  @AppStorage("english") private var english = true
+  @AppStorage("english") private var english = StudioLanguage.shared.english
 
   var body: some SwiftUI.Commands {
     let menu = StudioMenuLayout3(english: english, policy: target?.policy)
@@ -85,7 +85,17 @@ struct StudioMenus3: SwiftUI.Commands {
 extension StudioView3 {
   private var routing: StudioRouting3 {
     d.routing(canNavigate ? .arrangement : (navigationReady && d.sheet == .tools ? .directory : .blocked),
-      hasTake: s.lastTake != nil)
+      hasTake: s.lastTake != nil, stageReady: s.readyForPractice)
+  }
+  /// The learning index can hand off only while it is still the presented
+  /// sheet. A queued tap must never dismiss a newer workflow.
+  var earPracticeFromLearning: (() -> Void)? {
+    guard navigationReady, d.sheet == .learn, routing.practiceReady else { return nil }
+    return {
+      guard navigationReady, d.sheet == .learn, routing.practiceReady else { return }
+      d.sheet = nil
+      s.openPianoPractice(fromLearning: true)
+    }
   }
   var menuTarget: StudioMenuTarget3? {
     guard routing.canBrowse else { return nil }
@@ -155,6 +165,7 @@ extension StudioView3 {
       switch tool.destination {
       case .panel(let sheet): show(sheet)
       case .instruments: s.openInstruments(d.part.instrument)
+      case .earPractice: s.openPianoPractice(fromLearning: false)
       case .editor(let tab): selectEditor(tab)
       case .audioImport: selectEditor(4); d.request("clip")
       case .open: d.request("project")

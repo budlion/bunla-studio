@@ -15,7 +15,7 @@ enum ToolGroup3: CaseIterable {
   }
   var items: [StudioTool3] {
     switch self {
-    case .play: return [.learn, .instruments, .record, .loop, .take]
+    case .play: return [.learn, .earPractice, .instruments, .record, .loop, .take]
     case .edit: return [.notes, .meter, .automation, .audio, .importAudio, .tracks]
     case .sound: return [.mixer, .tone, .blueprint, .compare, .units, .space, .master]
     case .project: return [.projects, .open, .save, .versions, .export, .settings]
@@ -30,7 +30,7 @@ enum ToolGroup3: CaseIterable {
 }
 
 enum StudioTool3: String, CaseIterable {
-  case learn, instruments, record, loop, take, notes, meter, automation, audio, importAudio, tracks
+  case learn, earPractice, instruments, record, loop, take, notes, meter, automation, audio, importAudio, tracks
   case mixer, tone, blueprint, compare, units, space, master, projects, open, save, versions, export, settings
   case strudel, script, arrange
 
@@ -39,6 +39,8 @@ enum StudioTool3: String, CaseIterable {
   var copy: (zh: String, en: String, icon: String, terms: String) {
     switch self {
     case .learn: return ("学习中心", "Learning center", "book", "教程 课程 练习 practice lessons")
+    case .earPractice: return ("练一句", "Ear practice", "ear",
+      "钢琴 练耳 听音 听辨 听力 练习 弹一句 玉阶听泉 跟弹 piano ear training echo melody listen play back Jade Steps")
     case .instruments: return ("乐器演奏", "Play instruments", "pianokeys", "钢琴 吉他 双排 琴键 乐器库 piano keyboard guitar library")
     case .record: return ("录音", "Record", "record.circle", "声卡 话筒 跟录 麦克风 输入 audio input interface MIDI 4-bar microphone")
     case .loop: return ("循环", "Loop", "repeat", "重复 片段 repeat")

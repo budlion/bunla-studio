@@ -579,14 +579,15 @@ struct StudioView3: View {
   }
   private var learningPath: some View {
     LearningPath3(device: d.device, related: .related(tab: d.tab, instrument: d.part.instrument),
-      close: { d.sheet = nil }, firstDuet: firstDuet, openPiece: openLearningPiece)
+      close: { d.sheet = nil }, openEarPractice: earPracticeFromLearning,
+      firstDuet: firstDuet, openPiece: openLearningPiece)
   }
   // Mac utility panels share one transition. Recording, confirmation,
   // export and other modal workflows keep the system sheet lifecycle.
   @ViewBuilder private func cardContents(_ which: Sheet3) -> some View {
     switch which {
     case .tools:
-      ToolDirectory3(d: d, hasTake: s.lastTake != nil, select: chooseTool)
+      ToolDirectory3(d: d, hasTake: s.lastTake != nil, stageReady: s.readyForPractice, select: chooseTool)
         .frame(maxWidth: 1040, maxHeight: 840)
     case .learn:
       learningPath.frame(maxWidth: 820, maxHeight: 640)

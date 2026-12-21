@@ -219,6 +219,7 @@ private struct ToolRows3: Layout {
 struct ToolDirectory3: View {
   @ObservedObject var d: Desk3
   let hasTake: Bool
+  var stageReady = true
   let select: (StudioRequest3) -> Void
   @Environment(\.studioSkin) private var skin
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -230,7 +231,7 @@ struct ToolDirectory3: View {
   #endif
   private var search: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
   var body: some View {
-    let policy = d.routing(.directory, hasTake: hasTake)
+    let policy = d.routing(.directory, hasTake: hasTake, stageReady: stageReady)
     let groups = ToolGroup3.allCases.map { ($0, $0.matches(search, expanded: advanced)) }
     return VStack(alignment: .leading, spacing: 12) {
       HStack {
