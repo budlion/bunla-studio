@@ -170,6 +170,11 @@ async function run() {
       assert.equal(await page.locator('meta[name="theme-color"]').getAttribute("content"), "#232044");
       assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(35, 32, 68)");
       assert.equal(await page.locator("#toggle").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(138, 241, 213)");
+      const companion = page.locator("#bunla-audio");
+      assert.match(await companion.locator("h2").innerText(), lang === "en" ? /guitar/ : /吉他/);
+      assert.match(await companion.locator("a").getAttribute("href"), /\/releases\/tag\/audio-v3\.2\.2-dev\.5$/);
+      assert.equal(await companion.locator("video").getAttribute("preload"), "none");
+      assert.ok(await companion.locator("video").evaluate(v => v.paused && v.muted && v.controls && !v.autoplay));
       const download = page.locator("#download");
       const details = await download.innerText();
       assert.match(details, /arm64/);
@@ -426,7 +431,7 @@ async function run() {
     assert.ok(!await page.locator("#advanced").evaluate(el => el.open));
     assert.equal(await page.locator("#advanced-index").evaluate(el => el.open), false);
     const search = page.locator("#lookup");
-    for (const [term, id] of [["harp", "strings"], ["单旋律", "transcribe"], ["Transcribe", "transcribe"], ["Mac routing", "routing"], ["Loopback", "routing"], ["回环蓝图", "routing"]]) {
+    for (const [term, id] of [["harp", "strings"], ["单旋律", "transcribe"], ["Transcribe", "transcribe"], ["Mac routing", "routing"], ["Loopback", "routing"], ["回环蓝图", "routing"], ["App mixer", "routing"], ["应用混音", "routing"]]) {
       await search.fill(term);
       assert.ok(await page.locator("#" + id).isVisible(), "Feature lookup " + term);
     }

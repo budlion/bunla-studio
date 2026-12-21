@@ -510,7 +510,7 @@ const more = one("#advanced-index");
 const extraChapters = one("#advanced");
 const rows = all("#features .feature").map(row => ({
   row,
-  terms: allTerms(row)
+  terms: allTerms(row) + " " + (row.dataset.terms || "").toLowerCase()
 }));
 function allTerms(row) {
   return Array.from(row.querySelectorAll("[data-en]"))
