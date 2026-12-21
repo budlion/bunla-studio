@@ -448,7 +448,7 @@ On Mac, **Learning center**, **Loop**, **Project versions** and the **JavaScript
 
 ### Reduce motion
 
-The home page highlights **Web Studio**, then **Open Web Studio**, once. In the editor, a gold note rises from Play when playback starts. It stays out of the way during loops. Turn on **Reduce Motion** in Accessibility settings to hide both cues. Pressed buttons still change brightness. [Interaction checks](Interaction-Motion.md) cover both settings.
+On the home page, **Web Studio** and **Open Web Studio** take turns lifting a gold note. In the editor, the note floats beside Play throughout playback, including loops. It disappears when the music stops. Turn on **Reduce Motion** in Accessibility settings to hide the notes. Buttons still change brightness when pressed. [Interaction checks](Interaction-Motion.md)
 
 ## Troubleshooting
 

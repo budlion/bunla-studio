@@ -97,37 +97,39 @@
   .web-invite img { grid-row:2; width:94% }
   #web-action { margin-top:20px; font-size:15px }
 }
-/* One three-note phrase in the header. The main action answers once. */
+/* The two entries take turns. Keep the resting part of each phrase still. */
 @keyframes studio-key {
-  30% { scale:1 .72 }
-  68% { scale:1 1.05 }
+  0%, 14%, 100% { scale:1 1 }
+  4% { scale:1 .72 }
+  9% { scale:1 1.05 }
 }
 @keyframes studio-chord {
-  32% { transform:translateY(-3px) rotate(-9deg) }
-  65% { transform:translateY(1px) rotate(3deg) }
+  0%, 20%, 100% { transform:none }
+  6% { transform:translateY(-3px) rotate(-9deg) }
+  13% { transform:translateY(1px) rotate(3deg) }
 }
 @keyframes studio-note {
   0% { opacity:0; transform:translate(-9px,10px) scale(.55) rotate(-10deg) }
-  34% { opacity:1; transform:translate(-2px,1px) scale(1.04) rotate(3deg) }
-  59% { opacity:1; transform:none }
-  100% { opacity:0; transform:translate(4px,-6px) scale(.81) rotate(12deg) }
+  13% { opacity:1; transform:translate(-2px,1px) scale(1.04) rotate(3deg) }
+  25% { opacity:1; transform:none }
+  43%, 100% { opacity:0; transform:translate(4px,-6px) scale(.81) rotate(12deg) }
 }
 @media(prefers-reduced-motion:no-preference) {
-  .studio-badge, .web-link { position:relative }
+  .studio-badge, .web-link { position:relative; --studio-cycle:3.2s }
   .studio-badge::after, .web-link::after {
     content:""; position:absolute; top:-11px; right:-9px;
     pointer-events:none; width:24px; height:24px;
     background:center/contain no-repeat url("assets/bunla-note.svg");
-    opacity:0; animation:studio-note .94s cubic-bezier(.3,.12,.31,1) .68s;
+    opacity:0; animation:studio-note var(--studio-cycle) cubic-bezier(.3,.12,.31,1) .68s infinite;
   }
   .studio-badge rect:nth-child(n+2) {
     transform-box:fill-box; transform-origin:center bottom;
-    animation:studio-key .43s var(--ease) .26s;
+    animation:studio-key var(--studio-cycle) var(--ease) .26s infinite;
   }
   .studio-badge rect:nth-child(3) { animation-delay:.42s }
   .studio-badge rect:nth-child(4) { animation-delay:.58s }
-  .web-link .icon { animation:studio-chord .62s var(--lift) 1.49s }
-  .web-link::after { animation-delay:1.66s; top:-13px; right:-7px; width:26px; height:26px }
+  .web-link .icon { animation:studio-chord var(--studio-cycle) var(--lift) 2.11s infinite }
+  .web-link::after { animation-delay:2.28s; top:-13px; right:-7px; width:26px; height:26px }
   :is(.studio-badge,.web-link):focus-visible::after { visibility:hidden }
   @media(max-width:740px) {
     .studio-badge::after, .web-link::after { width:21px; height:21px; top:-8px; right:-5px }

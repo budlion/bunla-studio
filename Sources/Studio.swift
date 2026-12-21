@@ -579,12 +579,13 @@ final class Studio: ObservableObject {
   }
   func start(_ record: Bool = false, audition: Bool = false, looping: Bool = false) {
     guard practice == nil else { return }
-    stop()
+    stop(restartingLoop: looping)
     previewHall = audition
     do {
       try audio.start()
       silent = audio.silent
     } catch {
+      playbackFeedback.cancel()
       alert = error.localizedDescription
       return
     }
@@ -735,7 +736,7 @@ final class Studio: ObservableObject {
       self.start(true)
     }
   }
-  func stop(checkpoint: Bool = true) {
+  func stop(checkpoint: Bool = true, restartingLoop: Bool = false) {
     voiceRequest = nil
     let wasRecording = rec
     pausePractice(exit: true)
@@ -745,7 +746,7 @@ final class Studio: ObservableObject {
     audio.mix.clear()
     stageStrings.reset()
     previewHall = false
-    playbackFeedback.cancel()
+    if !restartingLoop { playbackFeedback.cancel() }
     audio.mix.setRoom(song)
     audio.mix.setGuitar(song)
     preview?.stop()
