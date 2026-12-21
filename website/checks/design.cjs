@@ -1,14 +1,14 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
 
-// Computed animation declarations survive the last frame. Compare the two
-// motion preferences without racing a short animation or waiting for playback.
+// Scrub the actual CSS animations to sample later cycles without sleeping.
 async function studioMotion(page,lang,width){
+  const cycle=3200;
   const targets=[
-    [".studio-badge","::after","studio-note",680,940],
-    [".web-link","::after","studio-note",1660,940],
-    ...[260,420,580].map((delay,i)=>[".studio-badge rect:nth-child("+(i+2)+")",null,"studio-key",delay,430]),
-    [".web-link .icon",null,"studio-chord",1490,620]
+    [".studio-badge","::after","studio-note",680],
+    [".web-link","::after","studio-note",2280],
+    ...[260,420,580].map((delay,i)=>[".studio-badge rect:nth-child("+(i+2)+")",null,"studio-key",delay]),
+    [".web-link .icon",null,"studio-chord",2110]
   ];
   let activeLayout;
   await page.mouse.move(0,0);
@@ -30,7 +30,7 @@ async function studioMotion(page,lang,width){
       return {styles,layout};
     },targets);
     const reduced=reducedMotion==="reduce";
-    for(const [i,[selector,pseudo,name,delay,duration]] of targets.entries()){
+    for(const [i,[selector,pseudo,name,delay]] of targets.entries()){
       const label=[lang,width,selector+(pseudo||""),reducedMotion].join(" ");
       const style=styles[i];
       if(!pseudo)assert.equal(style.visible,width>355,label);
@@ -42,8 +42,8 @@ async function studioMotion(page,lang,width){
       }
       if(!pseudo&&!style.visible)continue;
       assert.equal(style.name,name,label);
-      assert.equal(style.count,"1",label);
-      assert.deepEqual([style.delay,style.duration],[delay,duration],label);
+      assert.equal(style.count,"infinite",label);
+      assert.deepEqual([style.delay,style.duration],[delay,cycle],label);
       if(pseudo){
         assert.equal(style.content,'""',label);
         assert.equal(style.position,"absolute",label);
@@ -54,7 +54,24 @@ async function studioMotion(page,lang,width){
     if(reduced)assert.deepEqual(layout,activeLayout,lang+" "+width+" stable Studio links");
     else {
       activeLayout=layout;
-      assert.ok(styles[0].delay+styles[0].duration<=styles[1].delay,lang+" "+width+" overlapping Studio notes");
+      const samples=await page.evaluate(cycle=>{
+        const animations=document.getAnimations().filter(a=>a.animationName?.startsWith("studio-"));
+        for(const a of animations)a.pause();
+        const opacity=selector=>Number(getComputedStyle(document.querySelector(selector),"::after").opacity);
+        return [0,1,20].map(pass=>{
+          const frames=[];
+          for(let t=0;t<cycle;t+=100){
+            for(const a of animations)a.currentTime=cycle*pass+t;
+            frames.push([opacity(".studio-badge"),opacity(".web-link")]);
+          }
+          return frames;
+        });
+      },cycle);
+      for(const frames of samples){
+        assert.deepEqual(frames[12],[1,0],"navigation note");
+        assert.deepEqual(frames[28],[0,1],"main button note");
+        assert.ok(frames.every(([a,b])=>a*b===0),lang+" "+width+" overlapping Studio notes");
+      }
     }
   }
 }

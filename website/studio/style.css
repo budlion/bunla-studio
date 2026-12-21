@@ -59,15 +59,13 @@ button.gold{background:linear-gradient(#ffe09a,#ffca65)}
 .transport{background:linear-gradient(#413c6d,#393562);gap:15px;font-variant-numeric:tabular-nums}
 .controls{gap:6px}.controls button{width:38px;height:38px;border-radius:50%;padding:0;box-shadow:inset 0 0 0 1px #a69de267;background-color:#514b80}
 .controls .play{position:relative;width:42px;height:42px;box-shadow:inset 0 0 0 1.5px #c9fff2,0 2px 4px #19133170}
-.controls .play-cue{position:absolute;pointer-events:none;opacity:0;top:-10px;right:-4px;width:20px;height:20px}
+.controls .play-cue{position:absolute;pointer-events:none;top:-10px;right:-4px;width:20px;height:20px}
 @media(prefers-reduced-motion:no-preference){
-  .play-cue{animation:play-note .48s cubic-bezier(.3,.12,.31,1)}
+  .play-cue{animation:play-note 1.6s ease-in-out infinite}
 }
 @keyframes play-note{
-  0%{opacity:0;transform:translate(-4px,7px) scale(.65) rotate(-10deg)}
-  34%{opacity:1;transform:translate(-1px,1px) scale(1.04)}
-  59%{opacity:1;transform:none}
-  100%{opacity:0;transform:translate(2px,var(--rise,-5px)) scale(.82) rotate(10deg)}
+  0%,100%{transform:translate(-1px,1px) rotate(-8deg)}
+  50%{transform:translate(1px,var(--rise,-3px)) rotate(7deg) scale(1.04)}
 }
 @media(max-width:740px),(max-height:680px){
   .controls .play-cue{top:-4px;right:-2px;width:15px;height:15px;--rise:-2px}

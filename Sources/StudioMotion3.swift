@@ -70,14 +70,33 @@ private struct Discrete3<Key: Equatable>: ViewModifier {
 /// clock update, but only the first one invalidates the decoration.
 @Observable final class PlaybackFeedback3 {
   @ObservationIgnored private var pending = false
-  private(set) var starts = 0
+  private(set) var startedAt: CFTimeInterval?
 
-  func prepare() { pending = true }
-  func cancel() { pending = false }
+  func prepare() {
+    startedAt = nil
+    pending = true
+  }
+  func cancel() {
+    startedAt = nil
+    pending = false
+  }
   func confirm() {
     guard pending else { return }
     pending = false
-    starts &+= 1
+    startedAt = CACurrentMediaTime()
+  }
+}
+
+/// Keep the phase independent of playhead position and loop boundaries.
+struct PlaybackFloat3 {
+  let opacity, lift: Double
+
+  init(elapsed: CFTimeInterval) {
+    let t = max(0, elapsed)
+    let entrance = min(1, t / 0.32)
+    opacity = min(1, entrance * 2)
+    let wave = 0.5 - 0.5 * cos(t * 2 * .pi / 1.6)
+    lift = entrance * (2 - entrance) * (0.58 + 0.42 * wave)
   }
 }
 
@@ -85,7 +104,6 @@ private struct PlaybackNote3: View {
   let feedback: PlaybackFeedback3
   let playing, compact: Bool
   @Environment(\.accessibilityReduceMotion) private var reduced
-  @State private var launch = 0
 
   // Shared 26-point artwork with the website. The dark rim keeps the
   // eighth note legible against the light, dark and candy skins.
@@ -125,21 +143,15 @@ private struct PlaybackNote3: View {
   var body: some View {
     let height: CGFloat = compact ? 8 : 15
     ZStack {
-      if playing && !reduced {
-        artwork.keyframeAnimator(initialValue: CGFloat.zero, trigger: launch) { face, t in
-          let rise = t * (2 - t)
-          let opacity = min(1, t * 4, (1 - t) * 2.5)
-          face.opacity(opacity).scaleEffect(0.58 + 0.44 * opacity)
-            .rotationEffect(.degrees(2 + 22 * t))
-            .offset(x: 1 + 7 * rise, y: -height * rise)
-        } keyframes: { _ in
-          MoveKeyframe(CGFloat.zero)
-          LinearKeyframe(CGFloat(1), duration: 0.48)
+      if playing && !reduced, let start = feedback.startedAt {
+        let face = artwork
+        TimelineView(.animation(minimumInterval: 1.0 / 60)) { _ in
+          let frame = PlaybackFloat3(elapsed: CACurrentMediaTime() - start)
+          face.opacity(frame.opacity).scaleEffect(0.84 + 0.16 * frame.lift)
+            .rotationEffect(.degrees(-14 + 32 * frame.lift))
+            .offset(x: 2 + 5 * frame.lift, y: -height * frame.lift)
         }.transition(.identity)
       }
-    }
-    .onChange(of: feedback.starts) { _, value in
-      if playing && !reduced { launch = value }
     }
     .allowsHitTesting(false).accessibilityHidden(true)
   }
