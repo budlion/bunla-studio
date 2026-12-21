@@ -1,0 +1,20 @@
+Bunla Studio Web · instrument engine
+Copyright 2026 budlion and Bunla Studio contributors.
+Source code is provided under the Apache License, Version 2.0 (see LICENSE).
+The sample recordings in bank.bin retain the following licenses.
+
+Bunla Studio's Art/Ensemble.dat and Art/Ensemble.json contain selections
+from FluidR3 GM 3.1, Debian fluid-soundfont-gm 3.1-6.
+© 2000–2002, 2008 Frank Wen and © 2008 Toby Smithe.
+https://deb.debian.org/debian/pool/main/f/fluid-soundfont/
+See FluidR3-License.txt for the full license and attribution.
+The browser version selects grand piano, tine electric piano, electric guitar,
+bass, ensemble strings and percussion regions and encodes the mono data in
+a compact differential format. Loop points and tuning are retained.
+
+Bunla Studio's Art/Zheng*.wav contains 16 plucks from the MP3 preview of
+Pufermufin's “LOVELY CHINESE GUZHENG PLUCKED.wav” (2017).
+https://freesound.org/people/Pufermufin/sounds/396868/
+CC0 1.0 Universal · https://creativecommons.org/publicdomain/zero/1.0/
+The original plucks were denoised, tuned, level-matched and faded.
+The browser edition encodes them using the same differential format.

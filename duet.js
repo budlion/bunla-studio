@@ -223,8 +223,10 @@ function instructions() {
   $("example").href = room + "#string-film";
   $("worksheet").textContent = t("Print the four games (one-page PDF)", "打印四个音乐游戏（英文单页 PDF）");
   $("privacy").textContent = t(
-    "No account or microphone needed. Edits are not saved automatically. The address may include the starting four beats. Only the language button saves a browser preference.",
-    "无需账号或麦克风。修改不会自动保存。网址可能包含最初的四拍。只有切换语言时才会在浏览器中保存语言偏好。");
+    "No account or microphone needed. The address may include the opening four beats. This page remembers your language. Opening Web Studio passes your duet through this tab’s temporary storage.",
+    "无需账号或麦克风。网址可能包含最初的四拍。此页会记住你的语言。选择网页版编曲时，这首二重奏会通过当前标签页的临时存储传递。");
+  $("studio-fallback").href = "./studio/?lang=" + lang;
+  $("studio-fallback").textContent = t("Open Web Studio after saving →","保存后打开网页版编曲 →");
   $("open-score").textContent = t(
     "This JSON keeps both parts, including rests and instruments. With a grown-up, save other work in Bunla Studio first. Choose All tools → Open project and select Bunla-Duet.json. Playback may sound different.",
     "JSON 工程会保留两句的音符、休止和乐器。请和大人一起先在 Bunla Studio 中保存手头的工程，再点「全部工具 → 打开工程」，选择 Bunla-Duet.json。回放音色可能略有不同。");
@@ -279,11 +281,13 @@ function draw(focus = false) {
     }
   }
   $("handoff").hidden = step !== 3;
+  $("studio-fallback").hidden = true;
   if (step === 3) {
     const alt = answer === "piano" ? "guzheng" : "piano";
     button("transport","voice",alt === "piano" ? t("Let piano reply","换钢琴回答") : t("Let guzheng reply","换古筝回答"),
       () => change({answer:alt}));
-    button("next","save",t("Save duet · JSON","保存二重奏 · JSON"), save, "gold");
+    button("next","open-studio",t("Edit in Web Studio →","在网页版继续编曲 →"), openStudio, "gold");
+    button("next","save",t("Save duet · JSON","保存二重奏 · JSON"), save);
     button("next","retake",t("Change the ending","改结尾"), () => change({step:2},false), "quiet");
   }
   $("note").textContent = feedback();
@@ -325,6 +329,20 @@ function score() {
     ],
     master:{gainDB:0,threshold:-12,ceiling:-2,highDB:0,lowDB:0,midDB:0,ratio:1.6}
   };
+}
+
+function openStudio() {
+  stop();
+  try {
+    sessionStorage.setItem("bunla.web.handoff", JSON.stringify(score()));
+    location.assign("./studio/?lang=" + lang);
+  } catch {
+    // A private or storage-restricted browser may still allow a file download.
+    $("error").textContent = t(
+      "This tab couldn’t pass your duet to the editor. Choose Save duet · JSON, then open Bunla-Duet.json in Web Studio.",
+      "此标签页无法直接传递乐谱。请先点「保存二重奏 · JSON」，再在网页版编曲中打开 Bunla-Duet.json。");
+    $("studio-fallback").hidden = false;
+  }
 }
 
 function save() {

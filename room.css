@@ -68,10 +68,16 @@ img { display: block; max-width: 100%; height: auto }
 .letters b:nth-child(4) { color: #9cdaff }
 .letters b:nth-child(5) { color: #d9b7ff }
 .wordmark .studio-name { color: var(--title); font: 600 .7em/1.2 -apple-system,sans-serif; letter-spacing: .04em }
-.tools .get-link { color: var(--base); background: var(--accent); border-color: var(--accent); font-weight: 650 }
-.tools .get-link:hover { background: #ffebae; border-color: transparent }
+a.web-link {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  gap: 7px; color: var(--base); background: var(--accent); font-weight: 650; white-space: nowrap;
+}
+.tools .web-link { border-color: transparent }
+.web-link:hover, .tools .web-link:hover { background: #ffebae; border-color: transparent }
+.intro-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; margin-top: 7px }
+.intro-actions .web-link { display: none }
 nav, .tools { font-size: 15px; font-weight: 520 }
-nav { gap: clamp(22px, 3vw, 48px) }
+nav { gap: clamp(18px, 2.3vw, 38px); white-space: nowrap }
 nav > a, #lang, footer > a { padding-block: 11px }
 .tools > * { gap: 7px }
 .tools > a { border: 1px solid var(--outline); border-radius: 30px; padding: 7px 19px }
@@ -230,7 +236,6 @@ h1 b { color: var(--accent); font-weight: inherit }
   color: var(--mint); font-size: 15px; line-height: 1.45; font-weight: 600;
 }
 .duet-link span:last-child { font-size: 1.35em }
-#start-duet { margin-top: 7px }
 .duet-next {
   grid-column: 1 / -1; margin-top: 32px; border-top: 1px solid var(--line); padding-top: 18px;
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
@@ -393,7 +398,9 @@ footer .wordmark { font-size: 19px; margin-right: auto }
   .wrap { width: min(89%, 530px) }
   .masthead { height: 67px }
   .wordmark { font-size: 18px }
-  nav, .tools .get-link { display: none }
+  nav, .tools .web-link { display: none }
+  .intro-actions { margin-top: 15px }
+  .intro-actions .web-link { display: inline-flex; padding: 6px 14px; border-radius: 30px; font-size: 14px }
   .tools .play-link { display: flex }
   .tools, #lang { font-size: 13px }
   .tools > a { padding: 5px 12px }
@@ -464,7 +471,7 @@ footer .wordmark { font-size: 19px; margin-right: auto }
 }
 
 /* Keep the same navigation links in wide, split and compact windows. */
-#nav-toggle, .nav-files { display: none }
+#nav-toggle { display: none }
 #features { border-top: 1px solid var(--line); padding-block: clamp(42px, 5vw, 78px); background: #2b274e }
 .index-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 26px }
 .index-head h2 { margin-bottom: 0 }

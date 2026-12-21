@@ -1,0 +1,66 @@
+# Bunla Studio Web · Working with files
+
+Keep a web score while you edit. Use MIDI to hand a part to another musician, a Bunla project to continue on Mac, or Strudel to work with patterns. Keep the original if you start from a native project. Imported recordings and plug-ins stay in that file.
+
+| File | What travels with it | What changes |
+| --- | --- | --- |
+| Web score JSON | Title, tempo, all notes and tracks, instruments, volumes, pan, drive, reverb, mute and solo | This is the full editable web score. Editor selection, undo history and text drafts sit outside the score. |
+| Bunla Studio v3 JSON | Tracks, notes, volumes, pan, mute, solo, reverb sends and basic guitar overdrive | Native instruments map to the seven web voices. The browser uses a single tempo and 4/4. |
+| Standard MIDI | Tempo, track names, notes, velocities, initial program, volume, pan and reverb send | Playback depends on the receiving instrument. Editing a MIDI file does not preserve arbitrary controller data. |
+| Strudel | Note events, instrument assignments, tempo and cycles in Bunla's supported notation | Generated code contains the rendered events. Save a separate copy of your source to keep comments and musical structure. |
+
+## Limits
+
+A web score has 1–24 tracks, 1–64 four-beat bars, a single tempo from 40 to 220 BPM and up to 16,384 notes. Project JSON and MIDI files may be up to 8 MiB. The studio rejects oversized scores before editing. A long piece can be split into shorter sections in the source application.
+
+The score contains `title`, `bpm`, `bars` and `tracks`. Each track contains `name`, `voice`, `volume`, `pan`, `reverb`, `drive`, `mute`, `solo` and `notes`. Volume, reverb and drive use 0–1. Pan runs from −1 to 1, with 0 in the centre. Titles and track names allow 1–128 UTF-16 code units.
+
+For each note, `pitch` is an integer from 0 to 127 and `velocity` is an integer from 1 to 127. Middle C is 60. Both `start` and `duration` use quarter-note beats. The first beat starts at 0. The minimum duration is 1/3840 beat. Notes must end inside the piece.
+
+## Bunla projects
+
+Export creates a new version 3 project with a fresh identifier for each project, part and note. A native instrument can have a narrower register than a web voice.
+
+| Web voice | Native part | Native MIDI keys | General MIDI program, zero-based |
+| --- | --- | --- | --- |
+| piano | Concert grand | 21–108 | 0 |
+| epiano | Tines | 21–108 | 4 |
+| guzheng | Guzheng | 38–86 | 107 |
+| guitar | Guitar | 40–88 | 27 |
+| bass | Bass | 28–67 | 33 |
+| strings | Strings | 36–96 | 48 |
+| drums | Eleven-piece kit | See below | Channel 10 |
+
+If any melodic note exceeds the native instrument's register, the entire part switches to piano to keep its pitches. A pitch outside 21–108 requires a web score or MIDI. Native kit slots 0–10 correspond to MIDI keys 36, 38, 42, 47, 49, 46, 50, 41, 51, 37 and 44. Other drum keys use a nearby kit sound on native export.
+
+On import the studio uses the first bar's tempo, limited to 40–220 BPM. Musical beat positions remain intact. Partial final bars become complete four-beat bars. Up to 24 source parts and 256 quarter-note beats fit. The web mixer combines the two room sends, limits each level to 1 and reads the first active drive pedal. Automation, effect chains, detailed articulation, tempo ramps, custom samples and recorded audio require the original project.
+
+## MIDI
+
+The reader opens beat-based Standard MIDI files of type 0 or 1. Each track and channel combination forms its own web part. A type 0 chord or drum rhythm can therefore become multiple tracks. Up to 128 input chunks and 500,000 MIDI events can be read before applying the web score limits. MIDI time code and type 2 sequences are unsupported.
+
+The writer creates a type 1 file at 3,840 ticks per quarter note. A conductor track holds the title, tempo and meter. Every part is written, including muted parts. The last event preserves any silence at the end. Playback controls such as solo, mute and drive stay in the web score. Additional ports separate more than 15 melodic parts or multiple kits. Some players ignore port assignments.
+
+The reader pairs repeated attacks of the same key and channel with releases in arrival order. A short note nested inside a longer note of the same pitch can therefore change their durations. Preserve the web score for exact timing. Missing releases end at the track boundary. Only the initial tempo, program, volume, pan and reverb are used. Continuous controllers, sustain, pressure, pitch bends and system messages do not carry over.
+
+## Strudel
+
+One cycle covers one 4/4 bar. The selected-track editor follows the current song length and tempo. Layers in that editor share one instrument. Opening a pattern file creates a track per outer layer. File defaults are four cycles at 120 BPM. Use a cycle comment and `setcpm` to set the file length and speed.
+
+```js
+// Bunla cycles 4
+setcpm(24)
+stack(
+  note("d4 f#4 [a4 b4] ~").s("guzheng").velocity(0.78),
+  note("<[d4,f#4,a4] [a3,c#4,e4] [b3,d4,f#4] [g3,b3,d4]>").s("piano").clip(0.91),
+  s("bd hh sd hh")
+)
+```
+
+Use `~` for a rest, square brackets for subdivisions, commas for simultaneous notes and angle brackets to alternate over cycles. A standalone `_` extends a preceding slice. The reader accepts `note`, `s`, `sound`, `stack`, `velocity`, `slow`, `fast`, `late` and `clip`. Kit names in native slot order are `bd sd hh mt cr oh ht lt ride rim phh`.
+
+The reader parses text locally and never runs it as JavaScript. It accepts up to 256 KiB of source, 24 parts and 8,192 expanded notes, with limits on nesting and expansion work. The exporter supports up to 2,048 notes, every track needs at least one note, and drum keys must match the kit. Electric piano maps to piano. Strings use a violin, viola or cello within range. Generated code is read back to check pitch, velocity and timing before export.
+
+## Regression checks
+
+Run `node --test checks/score.mjs` with Node 22.12 or later at the site root. Tests cover the bundled scores, site examples, the limits above, MIDI event ordering, unsupported input and pattern expansion. No network connection or dependencies are required.

@@ -1,8 +1,23 @@
-# Bunla Studio listening room
+# Bunla Studio · Listening Room and Web Studio
 
 Bunla Studio uses the Candy Purple palette from the app. The player, keyboard and navigation share its dark violet background, gold selection and mint playback controls. Both languages use the same product name and the same project-relative links.
 
 [Open the listening room](https://budlion.github.io/bunla-studio/) · [English](https://budlion.github.io/bunla-studio/?lang=en) · [简体中文](https://budlion.github.io/bunla-studio/?lang=zh) · [Application source](https://github.com/budlion/bunla-studio/tree/main)
+
+## Play and edit in a browser
+
+[Launch Web Studio](https://budlion.github.io/bunla-studio/studio/?lang=en) · [Quick start](studio/README.md) · [Offline guide](studio/Offline.md)
+
+Solo the guzheng in the eight-bar Canon, record a new answer on the keys and bring the strings back in. You can also carry a two-bar duet from the listening room into the editor. The browser handles all sound and editing on your device.
+
+The web edition combines seven instruments, a piano roll, a mixer, three listening exercises and a bounded Strudel editor. Save an editable web score, move a part to native Bunla or MIDI, or mix down a 48 kHz stereo WAV. See [file limits and differences](studio/Formats.md) before importing a large arrangement.
+
+Wait for **Offline ready** once, then reopen the same address without a connection. For a computer that will start offline, use the **Portable HTML** download in the cloud menu or the [local server package](https://budlion.github.io/bunla-studio/downloads/Bunla-Studio-Web.zip). Keep a Web JSON backup when switching devices.
+
+The [audio engine](studio/engine/README.md) runs in WebAssembly. The [maintainer guide](scripts/offline-build.md) covers the worker manifest, offline packages and browser tests.
+
+
+## Three performances
 
 Pachelbel’s eight bass notes run through all three versions of the Canon in D. Listen for the erhu above the guzheng in **Jiangyue**, then follow the guitars in **Twin Echoes**. In the classical version, **Three Violins**, the solo violins enter in bars 3, 5 and 7 over cello and harpsichord.
 
@@ -16,7 +31,7 @@ Each link opens paused. Choose A, B or C to hear an arrangement. Switch between 
 
 Below the record, try a different third beat on piano, guzheng or electric guitar. The separate [Three replies study](https://budlion.github.io/bunla-studio/#string-film) pairs a 15-second film with its [six-bar project](examples/Bunla-Three-Replies.bandroom).
 
-The site lives on the `gh-pages` branch, separate from the native project. It uses HTML, CSS, ES modules and Web Audio. It has no build step, remote fonts, analytics, sign-in or microphone access.
+The site lives on the `gh-pages` branch, separate from the native project. Serve the committed files directly. The studio also uses WebAssembly, Web Audio and a service worker. The site has no remote fonts, analytics, sign-in or microphone access.
 
 ## A little duet
 

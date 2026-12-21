@@ -16,8 +16,8 @@
   <link rel="icon" href="assets/rabbit-small.png" type="image/png" sizes="32x32">
   <link rel="alternate" hreflang="en" href="https://budlion.github.io/bunla-studio/?lang=en">
   <link rel="alternate" hreflang="zh-CN" href="https://budlion.github.io/bunla-studio/?lang=zh">
-  <link rel="stylesheet" href="room.css?v=5">
-  <script type="module" src="room.js?v=4"></script>
+  <link rel="stylesheet" href="room.css?v=6">
+  <script type="module" src="room.js?v=5"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -42,15 +42,15 @@
   <nav id="main-nav" aria-label="页面导航">
     <a href="#listen"><span data-en="Listen">听音室</span></a>
     <a href="#playground"><span data-en="Play a bar">四拍练习</span></a>
-    <a href="#studio"><span data-en="Studio">工作台</span></a>
+    <a href="#studio"><span data-en="App tour">应用导览</span></a>
     <a href="#features"><span data-en="Features">功能索引</span></a>
     <a class="guide" href="https://github.com/budlion/bunla-studio/blob/main/docs/Getting-Started.zh-CN.md"><span data-en="Guide">使用手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-    <a class="nav-files" href="#download"><span data-en="Preview builds">预览构建</span></a>
+    <a class="nav-files" href="#download"><span data-en="Preview">预览版</span></a>
   </nav>
   <div class="tools">
     <button type="button" id="lang" aria-label="Switch to English"><svg class="icon" aria-hidden="true"><use href="#globe"/></svg> <span>EN</span></button>
     <a class="play-link" href="#playground"><svg class="icon" aria-hidden="true"><use href="#play"/></svg> <span data-en="Play a bar">试着弹</span></a>
-    <a class="get-link" href="#download"><svg class="icon" aria-hidden="true"><use href="#down"/></svg> <span data-en="Preview">预览版</span></a>
+    <a class="web-link" href="./studio/?lang=zh"><span data-en="Web Studio">网页版编曲</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
   </div>
 </header>
 <main>
@@ -59,7 +59,10 @@
       <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="The listening room">编曲听音室</span> <i></i> VOL. 03</p>
       <h1 id="headline"><span data-en="One canon,">同一首卡农，</span><br><span data-en="three ensembles">三种编配</span><b><span data-en=".">。</span></b></h1>
       <p class="lead"><span data-en="Follow Pachelbel’s eight bass notes under the guzheng and erhu, a pair of electric guitars, then three solo violins.">古筝和二胡接句，两把电吉他对答，三把小提琴依次进入。换了三组乐器，你还能跟上那八个反复出现的低音吗？</span></p>
-      <a class="duet-link" id="start-duet" href="duet.html"><span data-en="Playing together? Make a little duet">和孩子一起写一首小小二重奏</span> <span aria-hidden="true">→</span></a>
+      <div class="intro-actions">
+        <a class="web-link" href="./studio/?lang=zh"><span data-en="Web Studio">网页版编曲</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        <a class="duet-link" id="start-duet" href="duet.html"><span data-en="Make a duet">一起写二重奏</span> <span aria-hidden="true">→</span></a>
+      </div>
     </div>
     <button id="record" type="button" aria-label="播放江月">
       <span class="disc" aria-hidden="true"><span class="label"></span></span>
