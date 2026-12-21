@@ -48,7 +48,7 @@ After reviewing the target commit on `main`, push a new tag in the form `vMAJOR.
 
 A version tag is the release decision. The tag job creates a draft, downloads its assets again and verifies all three ZIPs before publishing. Prerelease tags stay out of Latest. On a rerun a published version is preserved and the site sync is retried. An existing draft stops the job for inspection. Pull requests, branch pushes and manual app builds never publish a version.
 
-The [website workflow](https://github.com/budlion/bunla-studio/actions/workflows/site.yml) tests both languages, resolves the newest supported GitHub release per channel, and uploads the verified website and two public ZIPs using a short-lived GitHub identity. The iOS Simulator build stays on GitHub. Inspect the [live revision](https://bunla-studio.app/build.json) and check the Mac and offline links against the release checksums. Retry from main after correcting a failure. Stable takes precedence over preview on the download page. No client updater is installed.
+The [website workflow](https://github.com/budlion/bunla-studio/actions/workflows/site.yml) tests both languages, resolves the newest supported GitHub release per channel, and uploads the verified website and two public ZIPs using a short-lived GitHub identity. The iOS Simulator build stays on GitHub. Inspect the [live revision](https://bunla-studio.app/build.json) and check the Mac and offline links against the release checksums. Retry from main after correcting a failure. Stable takes precedence over preview on the download page. The Mac updater reads the channel metadata from the distribution service.
 
 The workflow does not publish to TestFlight or the App Store. Keep signing identities and profiles out of the repository. The [contribution guide](../CONTRIBUTING.md) lists the component checks.
 
@@ -67,3 +67,13 @@ The offline kit includes the Bunla Studio guides, the three Canon projects and t
 ## Web Studio
 
 Web Studio ships in the Website and downloads workflow. Generate both offline copies during the build. After a Worker routing change, use Wrangler to dry-run and deploy the updated main website Worker. Verify the live Studio URL, offline refresh, both browser downloads and the native release links. The companion distribution Worker is independent.
+
+## Updating the Mac preview
+
+Install Preview 2 once to get the updater. A packaged build reads its full version from `BunlaReleaseVersion`. The release archive still uses a numeric marketing version. Check the extracted Info.plist and verify that the tag, archive name and embedded release match, including the prerelease suffix.
+
+The [preview feed](https://update.bunla-studio.app/preview.json) and the stable feed at `https://update.bunla-studio.app/stable.json` are distinct. A stable feed can be absent until the first eligible stable build. Keep its response empty of preview releases. The Mac client uses an exact versioned path under `https://download.bunla-studio.app/`. The website workflow checks the feed, fetches that same Apple silicon ZIP directly from the CDN and verifies its SHA-256 digest and byte count alongside the website links.
+
+Current releases have no Developer ID signature or notarization. The client can check and download an update but leaves installation to the user. Never mark these archives as signed. Any future signed distribution requires a separate release process, a verified developer identity, a matching feed and an installation test on a signed Mac. See [Apple's notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+
+Before tagging, run the full merge gate with the exact version. Exercise a newer preview, a later stable build, a same-version feed, unavailable metadata, a failed download and a damaged archive. After the site job, compare `version`, `channel`, `bytes` and `sha256` with the published archive. Recheck an older URL. Never replace the contents of an existing version.
