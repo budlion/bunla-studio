@@ -20,6 +20,7 @@
   struct LoopLayout3 {
     let size: CGSize
     let width: CGFloat
+    let middle: CGFloat
     let groups: [[LoopSource3]]
     let left, right: [LoopPin3]
     let sockets: [LoopPin3: CGPoint]
@@ -38,20 +39,26 @@
       groups = keys.map { (map[$0] ?? []).sorted { $0.defaultPan < $1.defaultPan } }
       left = groups.flatMap { $0.map(LoopPin3.source) }
       right = graph.buses.map { .bus($0.id) }
-      let sourceStep = Self.sourceHeight + 16, busStep = Self.busHeight + 18
+      // Fit three full inputs or two buses in a short sheet without
+      // shrinking their controls. Longer patches still scroll.
+      let gap: CGFloat = viewport.height < 3 * Self.sourceHeight + 64 ? 8 : 16
+      let sourceStep = Self.sourceHeight + gap, busStep = Self.busHeight + gap + 2
       let rows = max(CGFloat(groups.count) * sourceStep, CGFloat(right.count) * busStep)
-      size = CGSize(width: max(viewport.width, 680), height: max(viewport.height, rows + 16))
+      size = CGSize(width: max(viewport.width, 680), height: max(viewport.height, rows + gap))
       width = Self.column(size.width)
       var points = [LoopPin3: CGPoint]()
+      // Anchor the taller column to the top. Both sides and their hit targets
+      // share a centerline independent of any extra window height.
+      middle = (rows + gap) / 2
       let x = 26 + width
       for (i, group) in groups.enumerated() {
-        let y = size.height / 2 + (CGFloat(i) - CGFloat(groups.count - 1) / 2) * sourceStep
+        let y = middle + (CGFloat(i) - CGFloat(groups.count - 1) / 2) * sourceStep
         for (j, port) in group.enumerated() {
           points[.source(port)] = CGPoint(x: x, y: y + (group.count == 1 ? 0 : j == 0 ? -18 : 18))
         }
       }
       for (i, pin) in right.enumerated() {
-        let y = size.height / 2 + (CGFloat(i) - CGFloat(right.count - 1) / 2) * busStep
+        let y = middle + (CGFloat(i) - CGFloat(right.count - 1) / 2) * busStep
         points[pin] = CGPoint(x: size.width - x, y: y)
       }
       sockets = points
@@ -119,8 +126,6 @@
 
   struct LoopCanvas3: View {
     @ObservedObject var session: LoopSession3
-    let addSource: () -> Void
-    let addBus: () -> Void
     @Environment(\.studioSkin) private var skin
     @Namespace private var space
     @State private var armed: LoopPin3?
@@ -135,30 +140,22 @@
     private var patch: (LoopSource3, UUID) -> Void { session.patch }
 
     var body: some View {
-      VStack(spacing: 0) {
-        HStack {
-          add(tr("音源", "Sources"), tr("添加音源", "Add source"), addSource)
-          Spacer()
-          add(tr("总线", "Mix buses"), tr("添加总线", "Add bus"), addBus)
-            .disabled(graph.buses.count >= 8)
-        }.padding(.horizontal, 26).padding(.top, 12)
-        GeometryReader { bounds in
-          let layout = LoopLayout3(bounds.size, session.edits.patch.sources, graph)
-          ScrollView(.vertical) {
-            board(layout).frame(width: layout.size.width, height: layout.size.height)
-              .coordinateSpace(.named(space))
-          }
-          .onChange(of: layout.left) { armed = nil }
-          .onChange(of: layout.right) { armed = nil }
-          .onChange(of: locked) { armed = nil }
+      GeometryReader { bounds in
+        let layout = LoopLayout3(bounds.size, session.edits.patch.sources, graph)
+        ScrollView(.vertical) {
+          board(layout).frame(width: layout.size.width, height: layout.size.height)
+            .coordinateSpace(.named(space))
         }
+        .onChange(of: layout.left) { armed = nil }
+        .onChange(of: layout.right) { armed = nil }
+        .onChange(of: locked) { armed = nil }
       }
       .background {
         Canvas { c, size in
           c.fill(Path(CGRect(origin: .zero, size: size)), with: .color(skin.base.opacity(0.66)))
           var dots = Path()
           for x in stride(from: CGFloat(10), through: size.width, by: 19) {
-            for y in stride(from: CGFloat(50), through: size.height, by: 19) {
+            for y in stride(from: CGFloat(10), through: size.height, by: 19) {
               dots.addEllipse(in: CGRect(x: x, y: y, width: 1.6, height: 1.6))
             }
           }
@@ -167,16 +164,6 @@
       }
     }
 
-    private func add(_ label: String, _ title: String, _ action: @escaping () -> Void) -> some View {
-      Button(action: action) {
-        HStack(spacing: 8) {
-          Text(label).font(.system(size: 14, weight: .semibold, design: .rounded))
-          Image(systemName: "plus").font(.system(size: 11, weight: .bold))
-            .foregroundStyle(skin.audioTint).frame(width: 22, height: 22)
-            .background(skin.audioTint.opacity(0.13), in: Circle())
-        }.frame(height: 30).contentShape(Rectangle())
-      }.buttonStyle(.plain).help(title).accessibilityLabel(title).disabled(locked)
-    }
     private func board(_ layout: LoopLayout3) -> some View {
       let pick = graph.cables.first { $0.id == selected }
       let pending = locked ? nil : drag
@@ -214,7 +201,7 @@
               : tr("选择另一端", "Choose the other end"))
             .font(.callout).foregroundStyle(skin.audioHint).multilineTextAlignment(.center)
             .frame(width: layout.size.width - 2 * layout.width - 94)
-            .position(x: layout.size.width / 2, y: layout.size.height / 2)
+            .position(x: layout.size.width / 2, y: layout.middle)
             .allowsHitTesting(false)
         }
         ForEach(layout.groups, id: \.self) { group in

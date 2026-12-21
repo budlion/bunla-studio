@@ -56,7 +56,7 @@ struct AppMixerPanel3: View {
                   "Restore before switching devices. Unplugging can resume playback on speakers."), systemImage: "headphones")
                   .font(.callout).foregroundStyle(skin.accent).padding(.top, 14).padding(.leading, 5)
               }
-            }.padding(.horizontal, 20).padding(.vertical, 22)
+            }.padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 16)
           }
         }
       }

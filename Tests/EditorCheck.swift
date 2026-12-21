@@ -249,7 +249,7 @@ import SwiftUI
         profile.muted = i == 3
       }
     }
-    let idleSize = CGSize(width: 880, height: 536)
+    let idleSize = CGSize(width: 880, height: 480)
     StudioLanguage.shared.english = true
     try render(LoopWorkspace3(session: LoopSession3(testPresetURL: URL(filePath: "Welcome.json"))), "EditorWelcome", idleSize)
     try render(AudioSources3(session: fixture, destination: .constant(nil)), "EditorAddSource", CGSize(width: 390, height: 385))
@@ -271,6 +271,17 @@ import SwiftUI
     try check(layout.groups.count == 3 && layout.left.count == 4 && lp.y < rp.y &&
       layout.target(from: .bus(mix), at: lp) == left && layout.target(from: .bus(mix), at: rp) == right,
       "One card per source preserves the independent L and R drop targets")
+    let tall = LoopLayout3(CGSize(width: 880, height: 960), fixture.edits.patch.sources, fixture.graph)
+    let first = LoopPin3.source(.input(1))
+    try check(tall.sockets == layout.sockets && tall.sockets[first]?.y == LoopLayout3.sourceHeight / 2 + 16,
+      "Extra window height stays below the patch without moving its cables or drop targets")
+    let short = LoopLayout3(CGSize(width: 720, height: 332), fixture.edits.patch.sources, fixture.graph)
+    let last = LoopPin3.source(.input(0))
+    try check(short.size.height == 332 && (short.sockets[last]?.y ?? 332) + LoopLayout3.sourceHeight / 2 <= 332,
+      "Three full source cards fit the minimum sheet above the transport")
+    let sparse = LoopLayout3(idleSize, [.input(1)], LoopGraph3())
+    try check(sparse.sockets[.source(.input(1))]?.y == LoopLayout3.busHeight / 2 + 17,
+      "A single source follows the first bus near the top of the canvas")
     // NSHostingView tears down the session when a fixture leaves its window.
     // Mount a fresh host for each size, just as opening the sheet again would.
     func windowSession(_ pane: LoopSession3.Pane, cable: Bool = false, effects: Bool = false) -> LoopSession3 {
@@ -285,7 +296,7 @@ import SwiftUI
     }
     for width in [720, 764, 880, 1050] {
       StudioLanguage.shared.english = width == 880 || width == 1050
-      let size = CGSize(width: width, height: width == 720 ? 428 : width == 1050 ? 630 : 536)
+      let size = CGSize(width: width, height: width == 720 ? 428 : width == 1050 ? 630 : 480)
       for pane in [LoopSession3.Pane.playback, .canvas] {
         let title = pane == .playback ? "AppMixer" : "Routing"
         try render(LoopWorkspace3(session: windowSession(pane), done: {}), "Editor\(title)-\(width)", size)

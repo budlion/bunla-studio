@@ -22,12 +22,13 @@ struct AudioCompanion3: App {
 
   var body: some Scene {
     Window("Bunla Audio", id: "bandroom.audio") {
-      LoopWorkspace3(session: session)
+      LoopWorkspace3(session: session, windowToolbar: true)
         .environment(\.studioSkin, skin)
         .background { LoopCloseGuard3(blocked: session.protectsTake) }
         .onAppear { termination.attach(session, embedded: false) }
     }
-    .defaultSize(width: 880, height: 536)
+    .windowToolbarStyle(.unifiedCompact(showsTitle: false))
+    .defaultSize(width: 880, height: 436)
     .commands {
       EditCommands3()
       CommandMenu(tr("外观", "Appearance")) {

@@ -2,6 +2,8 @@
 
 Developer preview for Apple silicon. No driver comes with the app. Use the Studio window or open Bunla Audio separately. Both share patches, playback settings and a single routing workspace. A busy window never takes over a recording.
 
+Switch between **Routing** and **App mixer** in the title bar of Bunla Audio or the top row of the Studio sheet. Both views keep the same patch.
+
 ## Listen to a quieter lesson
 
 1. Play a lesson and a backing track in different apps. Open **Record → Audio → Audio routing** in Studio or **App mixer** in the Bunla Audio menu. Click the refresh arrow if the lesson is missing.
@@ -13,7 +15,7 @@ App playback requires macOS 14.2 or later and a matching Core Audio process. Som
 
 ## Send a mix to a call
 
-In **Routing**, click **Add source** to choose a microphone. Use **Sources +** to add a backing app. Each source has its own volume and mute. Drag the L and R ports to connect channels separately. Select a cable for gain, pan or disconnect. Click **Mix buses +** for a separate mix. Click the folder to save or recall a patch.
+In **Routing**, click **Add source** to choose a microphone. Use **+ Source** in the toolbar to add a backing app. Each source has its own volume and mute. Drag the L and R ports to connect channels separately. Select a cable for gain, pan or disconnect. Click **+ Bus** for a separate mix. Click the folder to save or recall a patch.
 
 Keep the caller on a separate local path. The app playback EQ and compressor affect only local playback. Use the headphone menu on a bus for software monitoring through a separate device. Monitored buses share one stereo output. For live playing, prefer hardware direct monitoring.
 
@@ -25,7 +27,7 @@ The optional **Bunla Virtual Bus** audio device needs separate installation on a
 
 ## Standalone preview
 
-Build with `bash scripts/package-audio.sh 3.2.2-dev.2 /absolute/new-folder`. Verify the ZIP against SHA256SUMS. The local signature has no Developer ID or Apple notarization. The menu offers playback and capture controls, patch recall, Stop all, and opening Studio if installed. **Open Bunla Audio at login** is off by default in the standalone build. macOS may request approval in Login Items. The Studio launch argument `--audio` does not offer login registration.
+Build with `bash scripts/package-audio.sh 3.2.2-dev.3 /absolute/new-folder`. Verify the ZIP against SHA256SUMS. The local signature has no Developer ID or Apple notarization. The menu offers playback and capture controls, patch recall, Stop all, and opening Studio if installed. **Open Bunla Audio at login** is off by default in the standalone build. macOS may request approval in Login Items. The Studio launch argument `--audio` does not offer login registration.
 
 Stop and check all recordings before switching hosts. Export pending WAVs and clear them, or restore app playback and add the takes in Studio. Close the routing window before opening the other host. To remove the companion, switch off login, quit, and remove only Bunla Audio.app. Preserve Application Support/Bunla Audio for the other host. Remove an optional driver separately. To roll back, keep a copy of these settings and return to the previous application. Previous versions can still use the same routing patches.
 

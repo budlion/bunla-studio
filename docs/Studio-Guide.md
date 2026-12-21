@@ -277,8 +277,8 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 Open **Record → Audio → Audio routing** in Studio, or launch the separate **Bunla Audio** preview. Only one window can own routing per login. Close the other window and retry if it is busy. The standalone menu bar can recall a patch or stop all routes.
 
-1. Choose **Add source**. Select an interface channel by its driver name, a running app or **System audio**. Select **Sources +** for more. Switching interfaces replaces the original hardware connections after confirmation. Undo restores them together.
-2. The first source feeds the main mix. Choose **Mix buses +** for another stereo bus. Drag a port to a destination or click the two ends in order. Select a cable for gain, pan, mute or disconnect. Close its controls with ×.
+1. Choose **Add source**. Select an interface channel by its driver name, a running app or **System audio**. Use **+ Source** in the toolbar to add more. Switching interfaces replaces the original hardware connections after confirmation. Undo restores them together.
+2. The first source feeds the main mix. Choose **+ Bus** for another stereo bus. Drag a port to a destination or click the two ends in order. Select a cable for gain, pan, mute or disconnect. Close its controls with ×.
 
 One source fader changes both channels of an app on all connected buses. The L and R sockets stay independent. Hardware inputs each have their own fader. Click a dB value for unity gain. A drag takes one undo step.
 
