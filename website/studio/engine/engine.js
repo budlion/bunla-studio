@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { MAX_TRACKS, MAX_NOTES, FIELDS, EVENT, STRIP, BUSES } from "./core.js";
+import { MAX_TRACKS, MAX_NOTES, FIELDS, EVENT, STRIP, BUSES, MAX_POINTS } from "./core.js";
 
 import { VOICES as voices } from "./instruments.js";
 const waveRate = 48000;
@@ -86,6 +86,7 @@ function compileTrack(track, rate) {
   const plan = new Float32Array(STRIP);
   const {sendB=0,ducking=0,sidechain,rig} = track;
   plan[0] = 1;
+  plan[22] = track[sampledPitch]??0;
   plan[1] = unit(sendB);
   plan[2] = unit(ducking);
   plan[3] = sidechain == null ? 0 : number(sidechain,0,MAX_TRACKS-1,true)+1;
@@ -154,7 +155,8 @@ function releaseFrames({tracks=[],halls},rate) {
     let room = 0;
     for (let i=0;i<2;i++) {
       const h=halls?.[i];
-      if (h && h.enabled!==false && h.mix!==0 && (i?track.sendB:track.reverb??.16))
+      const wet=track.curves?.[i?"sendB":"sendA"]?.some(k=>k.value>0) || (i?track.sendB:track.reverb??.16);
+      if (h && h.enabled!==false && h.mix!==0 && wet)
         room = Math.max(room,.4+5.6*(h.decay??.38)+.12*(h.predelay??.18));
     }
     tail=Math.max(tail,seconds+room+.25);
@@ -183,16 +185,149 @@ function buses(score,rate) {
   return data;
 }
 
-export function mixPlan(score, rate) {
+
+// Opus.swift uses the shape of the starting point of each segment.
+// Sustain affects the event schedule. The other six controls run in WASM.
+const sampledPitch=Symbol("cursor pitch ratio");
+const controls=["volume","pan","sendA","sendB","expression","pitch"];
+const shapes=["linear","hold","smooth"];
+function shapeValue(a,b,t) {
+  if (a.shape==="hold") return a.value;
+  const x=a.shape==="smooth"?t*t*(3-2*t):t;
+  return a.value+(b.value-a.value)*x;
+}
+
+// Integrate the playback speed once for each pitch segment so seeking into
+// a bent note never has to replay the passage from the start.
+function pitchArea(a,b,frames) {
+  if (a.shape==="hold" || a.value===b.value) return frames*2**(a.value/12);
+  if (frames<=32) {
+    let samples=0;
+    for (let i=0;i<frames;i++) samples+=2**(shapeValue(a,b,i/frames)/12);
+    return samples;
+  }
+  const offsets=[.1834346425,.5255324099,.7966664774,.9602898565];
+  const weights=[.3626837834,.3137066459,.2223810345,.1012285363];
+  let sum=0;
+  for (let i=0;i<4;i++) {
+    const y=offsets[i]*.5;
+    sum+=weights[i]*(2**(shapeValue(a,b,.5-y)/12)+2**(shapeValue(a,b,.5+y)/12));
+  }
+  // Correct the integral for the renderer's left-endpoint sample advance.
+  return sum*.5*frames+.5*(2**(a.value/12)-2**(b.value/12));
+}
+
+function automation({tracks,bars,bpm},rate) {
+  if (!tracks.some(t=>t.curves && Object.keys(t.curves).length)) return null;
+  const limit=number(bars,1,64,true)*4, period=60*rate/number(bpm,40,220);
+  let total=0,count=0;
+  for (const {curves} of tracks) {
+    for (const [name,list] of Object.entries(curves??{})) {
+      if ((!controls.includes(name) && name!=="sustain") || !Array.isArray(list))
+        throw RangeError("Invalid automation lane");
+      total+=list.length;
+      if (list.length>8192 || total>MAX_POINTS) throw RangeError("Too many automation points");
+      const min=name==="pitch"?-24:name==="pan"?-1:0;
+      const max=name==="pitch"?24:name==="volume"?1.5:1;
+      let beat=-1;
+      for (const point of list) {
+        if (number(point.beat,0,limit)<=beat || !shapes.includes(point.shape??"linear"))
+          throw RangeError("Automation points must be ordered and use a supported shape");
+        number(point.value,min,max);
+        beat=point.beat;
+      }
+      if (name!=="sustain") count+=list.length;
+    }
+  }
+  if (!count) return null;
+  const ends=new Uint32Array(MAX_TRACKS*controls.length);
+  const points=new Float64Array(count*4);
+  let next=0,slot=0;
+  for (const {curves} of tracks) {
+    for (const name of controls) {
+      const list=curves?.[name]??[];
+      let area=0,lastFrame=0;
+      for (let k=0;k<list.length;k++) {
+        const point=list[k], frame=Math.round(point.beat*period);
+        if (name==="pitch") {
+          area+=pitchArea(list[k-1]??point,point,frame-lastFrame);
+          lastFrame=frame;
+        }
+        points[4*next]=frame;
+        points[4*next+1]=point.value;
+        points[4*next+2]=shapes.indexOf(point.shape??"linear");
+        points[4*next+3]=area;
+        ++next;
+      }
+      ends[slot++]=next;
+    }
+  }
+  return {points,ends};
+}
+
+function firstAfter(list,beat) {
+  let low=0,high=list.length;
+  while (low<high) {
+    const mid=(low+high)>>1;
+    if (list[mid].beat<=beat) low=mid+1;
+    else high=mid;
+  }
+  return low;
+}
+
+function atBeat(list,beat) {
+  const next=firstAfter(list,beat);
+  if (next===0) return list[0].value;
+  if (next===list.length) return list.at(-1).value;
+  const a=list[next-1],b=list[next];
+  return shapeValue(a,b,(beat-a.beat)/(b.beat-a.beat));
+}
+
+// As in Render3.swift, find each downward crossing of the pedal once.
+// Restrikes are independent. Never change the editable note durations.
+function sustainFor({curves,voice},end) {
+  const list=curves?.sustain;
+  if (!list?.length || voice==="drums" || voice==="timpani") return null;
+  const releases=[];
+  for (let i=1;i<list.length;i++) {
+    const a=list[i-1],b=list[i];
+    if (a.value<.5 || b.value>=.5) continue;
+    let low=0,high=1;
+    if (a.shape!=="hold") {
+      for (let k=0;k<32;k++) {
+        const mid=(low+high)*.5;
+        if (shapeValue(a,b,mid)>=.5) low=mid;
+        else high=mid;
+      }
+    }
+    releases.push({beat:a.beat+(b.beat-a.beat)*high});
+  }
+  return beat=>atBeat(list,beat)<.5 ? beat : releases[firstAfter(releases,beat)]?.beat??end;
+}
+
+// A stopped preview uses the mix at the edit cursor. While running the
+// monitor reads the same frame-accurate controls as its sequencer channel.
+function atCursor(track,beat) {
+  const curves=track.curves;
+  if (beat==null || !curves) return track;
+  const read=(name,base)=>curves[name]?.length ? atBeat(curves[name],beat) : base;
+  const pitch=number(read("pitch",0),-24,24);
+  return {...track,volume:read("volume",track.volume??.72)*read("expression",1),
+    pan:read("pan",track.pan),reverb:read("sendA",track.reverb),sendB:read("sendB",track.sendB),
+    [sampledPitch]:2**(pitch/12)};
+}
+
+export function mixPlan(score, rate, cursor) {
   const {tracks} = score;
   const count = number(tracks.length,1,MAX_TRACKS,true);
   const channels = new Float32Array(count*FIELDS);
   const solo = tracks.some(t => t.solo);
   const strips = tracks.map((track,index) => {
+    if (cursor?.index===index) track=atCursor(track,cursor.beat);
     channels.set([...channel(track.voice,track),!track.mute&&(!solo||track.solo)?1:0],index*FIELDS);
     return compileTrack(track,rate);
   });
-  return {channels,strips,buses:buses(score,rate)};
+  return {channels,strips,buses:buses(score,rate),automation:cursor ? null : automation(score,rate)};
 }
 
 function monitor(voice,track,score,index,rate) {
@@ -210,11 +345,12 @@ export function pack(score, rate) {
   const mix = mixPlan(score,rate);
   const rows = [];
   tracks.forEach((track, index) => {
+    const pedal=sustainFor(track,beats);
     if (track.notes.length + rows.length > MAX_NOTES) throw RangeError("Too many notes");
     for (const { pitch, velocity, start, duration } of track.notes) {
       const first = Math.min(length - 1, Math.round(number(start, 0, beats) * period));
       const end = number(start + number(duration, 1 / 3840, beats + 1e-6), 0, beats + 1e-6);
-      rows.push([first, Math.max(first + 1, Math.round(end * period)), index,
+      rows.push([first, Math.max(first + 1, Math.round((pedal ? pedal(end) : end) * period)), index,
         number(pitch, 0, 127, true), number(velocity, 1, 127, true)]);
     }
   });
@@ -335,6 +471,7 @@ export class Engine {
     const ticket = ++this.sequence;
     this.repeat = !!loop;
     this.keys.clear();
+    this.cursor = null;
     this.transport = { score, onBeat, onEnd };
     try {
       await this.connect();
@@ -353,13 +490,14 @@ export class Engine {
   // While dragging a fader, leave the event list in the audio worklet.
   fader(index, track) {
     if (!this.node) return;
+    if (this.cursor?.index===index) track=atCursor(track,this.cursor.beat);
     this.node.port.postMessage({ type: "fader", index, values: channel(track.voice, track).slice(1),
       strip:compileTrack(track,this.context.sampleRate) });
   }
 
   mix(score) {
     if (!this.node) return;
-    this.node.port.postMessage({ type: "mix", plan: mixPlan(score,this.context.sampleRate) });
+    this.node.port.postMessage({ type: "mix", plan: mixPlan(score,this.context.sampleRate,this.cursor) });
   }
 
   update(score) {
@@ -374,6 +512,7 @@ export class Engine {
     this.sequence++;
     this.keys.clear();
     this.transport = null;
+    this.cursor = null;
     this.node?.port.postMessage({ type: "stop" });
   }
 
@@ -387,16 +526,24 @@ export class Engine {
     this.node?.port.postMessage({ type: "metronome", enabled: this.click });
   }
 
-  async audition(voice, pitch, velocity = 90, track = {}, score, index) {
+  async audition(voice, pitch, velocity = 90, track = {}, score, index, beat = 0) {
     const ticket = this.sequence;
+    if (!this.transport) {
+      this.cursor = {index,beat:number(beat,0,256)};
+      track=atCursor(track,beat);
+    }
     const params = paramsFor(voice, pitch, velocity, track);
     await this.connect();
     if (ticket === this.sequence) this.node.port.postMessage({ type: "audition", params,
       monitor:monitor(voice,track,score,index,this.context.sampleRate) });
   }
 
-  async keyDown(id, voice, pitch, velocity = 90, track = {}, score, index) {
+  async keyDown(id, voice, pitch, velocity = 90, track = {}, score, index, beat = 0) {
     const ticket = this.sequence;
+    if (!this.transport) {
+      this.cursor = {index,beat:number(beat,0,256)};
+      track=atCursor(track,beat);
+    }
     const params = paramsFor(voice, pitch, velocity, track);
     this.keyUp(id);
     this.lastKey = (this.lastKey + 1) >>> 0 || 1;

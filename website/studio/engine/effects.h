@@ -20,7 +20,7 @@ typedef struct {
 typedef struct {
     float level, sendB, ducking, sidechain, source;
     Equalizer eq;
-    float count, reserved[2];
+    float count, monitorSpeed, reserved;
     Node nodes[PEDALS+1];
 } Strip;
 typedef struct { float custom, level, damping, predelay, gain[TAPS]; } Hall;

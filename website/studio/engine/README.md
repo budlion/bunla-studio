@@ -29,13 +29,13 @@ Call playback and preview functions directly from a user gesture. The browser un
 | `update(score)` | Changes the mix during playback. Note, tempo and instrument changes rebuild the sequence at its current beat. |
 | `loop(enabled)` | Repeats the whole piece after the current pass. The shared room continues across the boundary. |
 | `metronome(enabled)` | Adds an accented quarter-note click to playback only. |
-| `audition(voice, pitch, velocity, track, score?, index?)` | Starts a short preview with the channel's level, pan and effects. Ignores mute and solo. |
-| `keyDown(id, voice, pitch, velocity, track, score?, index?)` | Holds a keyboard note for a distinct pointer or key ID. Percussion rings out naturally. |
+| `audition(voice, pitch, velocity, track, score?, index?, beat?)` | Starts a short preview with the channel's level, pan and effects. Ignores mute and solo. |
+| `keyDown(id, voice, pitch, velocity, track, score?, index?, beat?)` | Holds a keyboard note for a distinct pointer or key ID. Percussion rings out naturally. |
 | `keyUp(id)`, `releaseKeys()` | Release one press or every live key. Releasing before startup completes still plays a short attack. |
 | `wav(score)` | Renders an independent stereo PCM16 WAV Blob at 48 kHz. Only one bounce runs at a time per engine. |
 | `dispose()` | Cancels an export and closes the audio context when the editor is discarded. |
 
-Pass the score and zero-based track index to audition or hold a note with the project’s master, rooms and channel meter. The live monitor has its own pedal and EQ history. Changing the monitored track clears the previous monitor, while the arrangement keeps playing.
+Pass the score and zero-based track index to audition or hold a note with the project’s master, rooms and channel meter. The live monitor has its own pedal and EQ history. Changing the monitored track clears the previous monitor, while the arrangement keeps playing. When stopped, the optional final beat argument samples the automation at the cursor. It defaults to zero.
 
 The engine releases held keys on window blur, page hide and audio context interruption. Each held key also has a one-minute safety limit. The host should clear its own pressed indicators when focus changes.
 
@@ -53,7 +53,29 @@ The page converts quarter beats to absolute frame boundaries, sorts the events a
 4. Sends A and B feed independent stereo returns. Configured halls use early reflections, four diffusers, a modulated eight-line feedback matrix, 0–120 ms predelay and 0.4–6 s decay. A score without configured halls retains the original web room.
 5. An explicit master applies three-band EQ, stereo-linked compression, gain and a sample-peak ceiling. The web limiter uses immediate attack to avoid adding monitoring latency. Its readings are sample peaks, without the native offline true-peak or loudness analysis. Scores without a master retain the original soft limiter.
 
-The graph compiler runs on the page. Knob changes retain delay history while a pedal keeps its identity and slot. The 24 tracks and one monitor each reserve 12 independent rings of 21,632 floats. All 300 slots can run echoes or reverbs together without borrowing memory or disabling a pedal. Long echoes average groups of writes into those rings and interpolate at the output rate. The compiler rejects oversized graphs and invalid routes before playback. Selecting a different graph can clear affected pedal histories. The web engine models the native signal chain with mono inserts and stereo returns. Continuous automation, third-party units and impulse responses remain native features.
+The graph compiler runs on the page. Knob changes retain delay history while a pedal keeps its identity and slot. The 24 tracks and one monitor each reserve 12 independent rings of 21,632 floats. All 300 slots can run echoes or reverbs together without borrowing memory or disabling a pedal. Long echoes average groups of writes into those rings and interpolate at the output rate. The compiler rejects oversized graphs and invalid routes before playback. Selecting a different graph can clear affected pedal histories. The web engine models the native signal chain with mono inserts and stereo returns. Third-party units and impulse responses remain native features.
+
+### Track automation
+
+`track.curves` accepts the seven native lanes. Volume spans 0 to 1.5, pan spans −1 to 1 and pitch spans −24 to 24 semitones. Expression multiplies the volume. Expression, send A, send B and sustain all span 0 to 1.
+
+```js
+track.curves = {
+  expression: [
+    {beat: 0, value: 0.2, shape: "smooth"},
+    {beat: 4, value: 1, shape: "linear"}
+  ],
+  pan: [{beat: 0, value: -0.6, shape: "linear"}, {beat: 8, value: 0.6, shape: "hold"}],
+  sustain: [{beat: 0, value: 1, shape: "hold"}, {beat: 3.5, value: 0, shape: "hold"}]
+};
+audio.update(score);
+```
+
+Each lane uses strictly increasing quarter-note offsets. The first and last values extend beyond their points. The starting point determines whether the segment is linear, smooth or held. Use at most 8,192 points per lane and 250,000 per project. The WebAssembly renderer reuses the instrument bank's temporary decode buffer for curve data.
+
+During playback, volume, pan, `sendA`, `sendB`, expression and pitch follow the same clock for the arrangement, selected live monitor and WAV. Pitch changes sample speed. A seek uses the integrated pitch curve to recover a held sample's playback position. Live faders affect the base values when a curve is absent. Use `mix(score)` to preview changes to continuous curves and `update(score)` to commit the edit.
+
+The page resolves sustain when scheduling the notes. A pedal value of at least 0.5 at note end extends the note to the next downward crossing or the end of the score. Drums and timpani ignore the pedal. This leaves the stored durations intact. Use `update(score)` for pedal edits. Live keys still follow their own note-off and physical pedal controls.
 
 ### Instruments and export
 
