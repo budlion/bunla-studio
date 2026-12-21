@@ -10,7 +10,7 @@ struct LearningProgress3 {
   var next: Lesson3? { Lesson3.allCases.first { !completed.contains($0) } }
 }
 
-/// All assessments compare a real edit against the immutable exercise, never the user's desk.
+/// Listening and editing take place on a private copy of the immutable exercise.
 struct LessonAttempt3 {
   let lesson: Lesson3
   let baseline: Opus
@@ -83,24 +83,73 @@ struct LessonAttempt3 {
     return result
   }
 
-  /// A checkmark is earned once. Undoing a note can still reopen the gap.
+  /// The shortcut uses the same score and command history as the note grid.
+  func addAnswer(_ pitch: Int, in desk: Desk3) {
+    guard lesson == .place, desk.score.id == baseline.id, desk.focus == baseline.parts[0].id,
+      pitch == 60 || pitch == 62 else { return }
+    switch placement(in: desk.score) {
+    case .waiting, .wrongBeat, .wrongBar:
+      desk.change { $0.notes.append(Tone3(pitch: pitch, start: 2, duration: 0.8, velocity: 70)) }
+    case .originalChanged, .filled: break
+    }
+  }
+
+  /// A checkmark is earned once. The current result follows edits, Undo and Redo.
   struct Assessment {
     private(set) var placement = Placement.waiting
     private(set) var passed = false
-    private var earned = false
+    private(set) var earned = false
+    private var originalRevision: UUID?
+    private var chosenVariation: Opus?
+
+    enum Choice { case original, variation }
+
+    /// Both choices require a complete audition of this exercise at its current revision.
+    /// Choosing the original is a listening decision and consumes no undo step.
+    mutating func choose(_ choice: Choice, for attempt: LessonAttempt3, in desk: Desk3,
+      candidate: Candidate3, auditioned: String?) throws -> Bool {
+      guard attempt.lesson == .plugins, desk.score == attempt.baseline,
+        let auditioned, auditioned == candidate.id,
+        candidate.selection == (try attempt.scope(desk.revision)),
+        candidate.score == (try attempt.variation(desk.revision)) else {
+        throw OpusError(tr("请用当前练习曲重新生成变奏，完整试听后再选择。",
+          "Prepare the variation again and listen in full before choosing."))
+      }
+      switch choice {
+      case .original:
+        originalRevision = desk.revision
+      case .variation:
+        try desk.adopt(candidate, auditioned: auditioned)
+        guard desk.score == candidate.score else { throw OpusError(desk.error) }
+        chosenVariation = candidate.score
+      }
+      return update(attempt, in: desk)
+    }
 
     /// Returns true only when the parent should record completion.
     mutating func update(_ attempt: LessonAttempt3, in desk: Desk3) -> Bool {
-      if attempt.lesson == .place {
+      switch attempt.lesson {
+      case .place:
         placement = attempt.placement(in: desk.score)
         passed = placement == .filled
-      } else if !passed {
+      case .listen:
+        // Stopping playback does not undo a bar already heard.
+        passed = passed || attempt.achieved(in: desk)
+      case .plugins:
+        if originalRevision != desk.revision { originalRevision = nil }
+        passed = (originalRevision != nil && desk.score == attempt.baseline) || chosenVariation == desk.score
+      default:
         passed = attempt.achieved(in: desk)
       }
       guard passed && !earned else { return false }
       earned = true
       return true
     }
+  }
+
+  private func variation(_ revision: UUID) throws -> Opus {
+    try ArrangementHost3.plan(ArrangementPlugin3.example(), source: baseline,
+      scope: scope(revision)).score
   }
 
   func achieved(in d: Desk3) -> Bool {
@@ -125,12 +174,9 @@ struct LessonAttempt3 {
         rig.pedals.contains { $0.id == old.id && $0.values != old.values }
       }
     case .compare: return !guitar.rigCues.isEmpty && piano == baseline.parts[0]
-    case .strudel: return s.parts.count == 3 && s.strudelOriginal != nil && s.parts.dropFirst(2).contains { !$0.notes.isEmpty }
-    case .record: return s.parts.count == 3 && s.strudelOriginal == nil && !s.parts[2].notes.isEmpty
-    case .plugins:
-      guard let candidate = try? ArrangementHost3.plan(ArrangementPlugin3.example(), source: baseline,
-        scope: scope(d.revision)) else { return false }
-      return s == candidate.score
+    case .strudel, .record:
+      return (s.strudelOriginal != nil) == (lesson == .strudel) && s.parts.dropFirst(2).contains { !$0.notes.isEmpty }
+    case .plugins: return s == (try? variation(d.revision))
     case .master: return s.master.gainDB < baseline.master.gainDB
     }
   }

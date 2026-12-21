@@ -36,7 +36,6 @@ struct LessonExercise3: View {
   }
 
   private func assess() {
-    guard lesson == .place || !passed else { return }
     if assessment.update(attempt, in: d) { completed() }
   }
 
@@ -52,7 +51,7 @@ struct LessonExercise3: View {
           } else {
             Text(lesson.goal).font(.body)
           }
-          if hint && assessment.placement != .filled {
+          if hint && !passed {
             Label(lesson.hint, systemImage: "lightbulb").font(.callout).reveal3(y: -4)
               .foregroundStyle(skin.accent).fixedSize(horizontal: false, vertical: true)
           }
@@ -60,11 +59,16 @@ struct LessonExercise3: View {
           if !d.error.isEmpty || !before.error.isEmpty {
             Text(displayStatus(d.error.isEmpty ? before.error : d.error)).foregroundStyle(skin.accent)
           }
-          if !passed && d.canUndo && lesson != .undo && lesson != .place && !hint {
+          if assessment.earned && !passed {
+            Text(tr("完成标记还在，你可以继续尝试。",
+              "You still have your checkmark. Keep experimenting."))
+              .foregroundStyle(skin.accent).font(.callout)
+          } else if !passed && d.canUndo && lesson != .undo && lesson != .place && !hint {
             Text(tr("再试一次，或点下方提示。", "Try once more or open the hint below."))
               .foregroundStyle(skin.accent).font(.callout)
           }
           exercise
+          KeepPractice3(score: d.score, title: lesson.title)
           if !passed && lesson != .place {
             Text(lesson.why).font(.callout).fixedSize(horizontal: false, vertical: true)
           }
@@ -185,6 +189,13 @@ struct LessonExercise3: View {
     case .select:
       LaneBook3(d: d, zoom: $zoom, rename: {}).frame(height: 202)
     case .place, .undo:
+      if lesson == .place {
+        HStack(spacing: 10) {
+          Text(tr("第 3 拍", "Beat 3")).font(.callout.bold())
+          answer(60, "C4")
+          answer(62, "D4")
+        }.disabled(passed || assessment.placement == .originalChanged)
+      }
       NoteEdit3(part: d.part, clock: d.score.clock, at: d.at, apply: d.apply)
         .environmentObject(d).frame(height: 260)
     case .mix, .pan, .reverb:
@@ -220,27 +231,49 @@ struct LessonExercise3: View {
     }
   }
 
+  private func answer(_ pitch: Int, _ name: String) -> some View {
+    pad(name, "musicnote", false, 44) { attempt.addAnswer(pitch, in: d) }
+      .accessibilityLabel(tr("在第 1 小节第 3 拍加上 \(name)", "Add \(name) on beat 3 of bar 1"))
+      .accessibilityIdentifier("learn.place." + name)
+  }
+
+  private func keep(_ choice: LessonAttempt3.Assessment.Choice) -> some View {
+    let original = choice == .original
+    let title = original ? tr("保留原版", "Keep original") : tr("保留变奏", "Keep variation")
+    return pad(title, "checkmark", false, 44) {
+      guard let candidate = session.candidate, session.canKeep, !session.listening else { return }
+      d.attempt {
+        if try assessment.choose(choice, for: attempt, in: d, candidate: candidate, auditioned: candidate.id) {
+          completed()
+        }
+      }
+      session.reset()
+    }.disabled(!session.canKeep || session.listening)
+      .accessibilityIdentifier(original ? "learn.keepOriginal" : "learn.keepVariation")
+  }
+
   @ViewBuilder private var plugin: some View {
-    if session.current == nil {
+    if passed {
+      Text(d.score == attempt.baseline ? tr("你保留了原版。", "You kept the original.")
+        : tr("你保留了变奏。", "You kept the variation."))
+    } else if session.current == nil {
       pad(tr("生成 Chamber Pulse", "Prepare Chamber Pulse"), "puzzlepiece.extension", false, 44) {
         before.stop()
         d.seek(0)
+        d.error = ""
         d.attempt {
           session.generate(d.score, scope: try attempt.scope(d.revision), plugin: try ArrangementPlugin3.example())
         }
       }.disabled(session.busy || d.score != attempt.baseline)
     } else {
-      HStack {
-        pad(session.listening ? tr("停止", "Stop") : tr("试听", "Listen"), "headphones", false, 44) {
-          before.stop()
-          d.stop()
-          if session.listening { session.stop() } else { session.play(device: d.device) }
-        }
-        pad(tr("采纳", "Keep"), "checkmark", true, 44) {
-          guard let candidate = session.candidate, session.canKeep else { return }
-          d.attempt { try d.adopt(candidate, auditioned: candidate.id) }
-          session.reset()
-        }.disabled(!session.canKeep || session.listening)
+      pad(session.listening ? tr("停止", "Stop") : tr("试听变奏", "Listen to variation"), "headphones", false, 44) {
+        before.stop()
+        d.stop()
+        if session.listening { session.stop() } else { session.play(device: d.device) }
+      }.accessibilityIdentifier("learn.listenVariation")
+      ViewThatFits(in: .horizontal) {
+        HStack { keep(.original); keep(.variation) }
+        VStack(alignment: .leading) { keep(.original); keep(.variation) }
       }
     }
     if !session.status.isEmpty { Text(session.status).font(.callout) }
