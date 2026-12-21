@@ -43,6 +43,13 @@ private final class PlaybackConnection3: @unchecked Sendable {
   @Published private(set) var states = [String: State]()
   @Published private(set) var scanning = false
   @Published var notice = ""
+  @Published private(set) var effectsID: String?
+
+  func toggleEffects(_ id: String) {
+    guard profiles[id] != nil else { return }
+    select(id)
+    effectsID = effectsID == id ? nil : id
+  }
   private var token = UUID()
   private var profiles = [String: PlaybackRack3]()
   private var observing: AnyCancellable?
@@ -94,7 +101,9 @@ private final class PlaybackConnection3: @unchecked Sendable {
       self.selected = nil
       observing = nil
     }
+    if let effectsID, !keep.contains(effectsID) { self.effectsID = nil }
     profiles = profiles.filter { keep.contains($0.key) }
+    profiles.merge(PlaybackRack3.rows(keep.subtracting(profiles.keys))) { existing, _ in existing }
     if selected == nil, let first = apps.first { select(first.id) }
   }
 

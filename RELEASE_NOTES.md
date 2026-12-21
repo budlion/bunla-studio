@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Open **Record → Audio → Audio routing** on Mac. **Routing canvas** and **Quick mix** keep working without an installed driver.
+- Open **Record → Audio → Audio routing** on Mac. Use **Add source**, adjust volume directly on each source or bus, and click a cable for its pan. **App mixer** puts each player on one row with optional **FX** controls.
 - The **App mixer** developer preview on macOS 14.2 or later can route a supported playing app to a selected stereo output. Set its volume, mute it or reorder EQ and compression. Restore the original output before unplugging headphones.
 - **Virtual bus** sends a selected stereo mix to a separate optional audio device. Select the receiving app to check for return audio. The driver is built separately and is never installed on launch.
 - The optional Bunla Audio menu can recall patches, adjust active playback and stop routing. Opening at login is opt-in. See the [developer walkthrough](docs/Bunla-Audio.md) for limits and removal.

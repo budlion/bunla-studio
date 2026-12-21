@@ -27,7 +27,7 @@ struct AudioCompanion3: App {
         .background { LoopCloseGuard3(blocked: session.protectsTake) }
         .onAppear { termination.attach(session, embedded: false) }
     }
-    .defaultSize(width: 1050, height: 760)
+    .defaultSize(width: 880, height: 536)
     .commands {
       EditCommands3()
       CommandMenu(tr("外观", "Appearance")) {
@@ -133,100 +133,133 @@ struct AudioQuickMenu3: View {
     } catch { warning = error.localizedDescription }
     login = SMAppService.mainApp.status
   }
-  var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        Text("Bunla Audio").font(.headline)
-        Spacer()
-        if session.busy { pad(tr("全部停止", "Stop all"), "stop.fill", true) { session.stopAll() } }
-        Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
-          .accessibilityLabel(tr("退出 Bunla Audio", "Quit Bunla Audio"))
-      }
-      if session.playback.active {
-        Label(tr("应用播放", "App playback"), systemImage: "speaker.wave.2.fill").font(.headline)
-        ScrollView {
-          VStack(spacing: 8) {
-            ForEach(session.playback.states.keys.sorted(), id: \.self) { id in
-              if let rack = session.playback.rack(id) {
-                let name = session.playback.name(id)
-                HStack {
-                  Button(name) { session.playback.select(id); show(.playback) }.lineLimit(1)
-                  Spacer()
-                  PlaybackHistoryButtons3(rack: rack, name: name)
-                  Button(tr("还原", "Restore")) { session.playback.stop(id) }
-                }
-                PlaybackFader3(rack: rack, title: name).disabled(rack.transitioning)
-              }
-            }
-          }
-        }.frame(height: min(168, CGFloat(session.playback.states.count) * 80))
-      }
-      HStack {
-        Label(tr("快速混音", "Quick mix"), systemImage: "slider.horizontal.3").font(.headline)
-        Spacer()
-        Button { session.history(false) } label: { Image(systemName: "arrow.uturn.backward") }
-          .disabled(!session.target.canUndo).accessibilityLabel(session.target.undoTitle)
-        Button { session.history(true) } label: { Image(systemName: "arrow.uturn.forward") }
-          .disabled(!session.target.canRedo).accessibilityLabel(session.target.redoTitle)
-        Menu(tr("预设", "Presets")) {
-          ForEach(session.presetNames, id: \.self) { title in
-            Button(title) { session.loadPreset(title); show(.canvas) }
-          }
-        }.fixedSize().disabled(!session.readyToEdit || session.presetNames.isEmpty)
-      }
-      Text(tr("音源影响所有已接总线。只调整 Bunla 的混音，不改变其他应用播放音量。",
-        "Source levels affect all connected buses in Bunla only. App playback stays the same."))
-        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-      let sources = session.graph.connectedSources
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: 10) {
-          if !sources.isEmpty {
-            Text(tr("音源", "Sources")).font(.headline)
-            ForEach(sources, id: \.self) { source in
-              LoopSourceStrip3(session: session, source: source, compact: true)
-            }
-            Divider()
-          }
-          Text(tr("总线", "Buses")).font(.headline)
-          ForEach(Array(session.graph.buses.enumerated()), id: \.element.id) { index, bus in
-            HStack {
-              Text(bus.name).lineLimit(1).frame(width: 72, alignment: .leading).help(bus.name)
-              Slider(value: Binding(get: { bus.gainDB }, set: { value in
-                session.edit { next in
-                  if let i = next.graph.buses.firstIndex(where: { $0.id == bus.id }) { next.graph.buses[i].gainDB = value }
-                }
-              }), in: -60...12, onEditingChanged: session.drag)
-                .accessibilityLabel(bus.name + " · " + tr("总线增益", "Bus gain"))
-              Text(String(format: "%.1f", bus.gainDB)).monospacedDigit().frame(width: 38)
-              Button {
-                session.edit { next in
-                  if let i = next.graph.buses.firstIndex(where: { $0.id == bus.id }) { next.graph.buses[i].muted.toggle() }
-                }
-              } label: { Image(systemName: bus.muted ? "speaker.slash.fill" : "speaker.wave.2") }
-                .accessibilityLabel(bus.name + " · " + (bus.muted ? tr("取消静音", "Unmute") : tr("静音", "Mute")))
-            }.disabled(!session.canMix)
-            if session.levels.indices.contains(index) { ProgressView(value: session.levels[index]).tint(skin.accent) }
-          }
-        }.padding(.trailing, 5)
-      }.frame(height: min(session.playback.active ? 150 : 270, 74 + CGFloat(sources.count + session.graph.buses.count) * 51))
-      HStack {
-        Button(tr("音频路由", "Audio routing")) { show(.canvas) }
-        Button(tr("应用混音器", "App mixer")) { show(.playback) }
-        Spacer()
-        if standalone, let studio {
-          Button(tr("打开 Studio", "Open Studio")) { NSWorkspace.shared.open(studio) }
-        }
-      }
+  private var sources: [LoopSource3] { session.graph.connectedSources }
+
+  private var actions: some View {
+    HStack(spacing: 10) {
+      menuLink(.canvas, tr("音频路由", "Routing"), "point.3.connected.trianglepath.dotted")
+      menuLink(.playback, tr("应用混音", "App mixer"), "slider.horizontal.3")
+    }
+  }
+
+  private func menuLink(_ pane: LoopSession3.Pane, _ title: String, _ symbol: String) -> some View {
+    Button { show(pane) } label: {
+      Label(title, systemImage: symbol).font(.system(size: 13, weight: .semibold, design: .rounded))
+        .foregroundStyle(skin.audioTint).frame(maxWidth: .infinity).frame(height: 34)
+        .background(skin.audioTint.opacity(0.11), in: RoundedRectangle(cornerRadius: 10))
+    }.buttonStyle(.plain)
+  }
+
+  private var preferences: some View {
+    Menu {
       if standalone {
+        if let studio { Button(tr("打开 Studio", "Open Studio")) { NSWorkspace.shared.open(studio) } }
         Toggle(tr("登录时打开 Bunla Audio", "Open Bunla Audio at login"), isOn: Binding(
           get: { login == .enabled || login == .requiresApproval }, set: loginChanged))
-          .onAppear { login = SMAppService.mainApp.status }
         if login == .requiresApproval {
           Button(tr("在登录项中允许", "Allow in Login Items")) { SMAppService.openSystemSettingsLoginItems() }
         }
-        if !warning.isEmpty { Text(warning).font(.caption).fixedSize(horizontal: false, vertical: true) }
+        Divider()
       }
-    }.padding(16).frame(width: 388).background(skin.panel).preferredColorScheme(skin.scheme)
+      Button(tr("退出 Bunla Audio", "Quit Bunla Audio")) { NSApp.terminate(nil) }
+    } label: { Image(systemName: "ellipsis.circle").frame(width: 24, height: 28) }
+    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+    .accessibilityLabel(tr("更多选项", "More options"))
+    .onAppear { if standalone { login = SMAppService.mainApp.status } }
+  }
+
+  private var header: some View {
+    HStack(spacing: 8) {
+      Image(systemName: "waveform").font(.title3.weight(.semibold)).foregroundStyle(skin.audioTint)
+      Text("Bunla Audio").font(.system(size: 15, weight: .bold, design: .rounded))
+      Spacer(minLength: 0)
+      if session.busy {
+        Button(tr("全部停止", "Stop all")) { session.stopAll() }
+          .buttonStyle(.plain).foregroundStyle(skin.track(1))
+      }
+      if !session.presetNames.isEmpty {
+        Menu {
+          ForEach(session.presetNames, id: \.self) { title in
+            Button(title) { session.loadPreset(title); show(.canvas) }
+          }
+        } label: { Image(systemName: "folder").frame(width: 24, height: 28) }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .disabled(!session.readyToEdit).accessibilityLabel(tr("预设", "Presets"))
+      }
+      preferences
+    }.frame(height: 28)
+  }
+
+  private var captured: some View {
+    VStack(spacing: 4) {
+      HStack(spacing: 2) {
+        Text(tr("录音与监听", "Recording & monitoring")).font(.callout.bold()).foregroundStyle(skin.audioHint)
+        Spacer()
+        AudioTool3(icon: "arrow.uturn.backward", title: session.target.undoTitle) { session.history(false) }
+          .disabled(!session.target.canUndo)
+        AudioTool3(icon: "arrow.uturn.forward", title: session.target.redoTitle) { session.history(true) }
+          .disabled(!session.target.canRedo)
+      }
+      ScrollView {
+        LazyVStack(spacing: 0) {
+          ForEach(sources, id: \.self) { source in
+            LoopSourceStrip3(session: session, source: source).frame(height: 42)
+          }
+          Divider().frame(height: 10)
+          ForEach(session.graph.buses) { bus in
+            HStack(spacing: 8) {
+              Label(bus.displayName, systemImage: "waveform").font(.callout.bold())
+                .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+              let db = String(format: "%+.1f dB", bus.gainDB)
+              AudioFader3(value: bus.gainDB, range: -60...12, tint: skin.audioTint,
+                title: bus.name, readout: db, change: { value in
+                  session.edit { patch in
+                    if let i = patch.graph.buses.firstIndex(where: { $0.id == bus.id }) { patch.graph.buses[i].gainDB = value }
+                  }
+                }, drag: session.drag).frame(width: 100)
+              Text(db).font(.callout.monospacedDigit()).frame(width: 69)
+              AudioTool3(icon: bus.muted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                title: bus.name + " · " + (bus.muted ? tr("取消静音", "Unmute") : tr("静音", "Mute")), highlighted: bus.muted) {
+                  session.edit { patch in
+                    if let i = patch.graph.buses.firstIndex(where: { $0.id == bus.id }) { patch.graph.buses[i].muted.toggle() }
+                  }
+                }
+            }.frame(height: 38).disabled(!session.canMix)
+          }
+        }.padding(.trailing, 4)
+      }.frame(height: min(242, CGFloat(sources.count * 42 + 10 + session.graph.buses.count * 38)))
+    }
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      header
+      if session.playback.active {
+        ScrollView {
+          VStack(spacing: 0) {
+            ForEach(session.playback.states.keys.sorted(), id: \.self) { id in
+              if let rack = session.playback.rack(id) {
+                let name = session.playback.name(id)
+                VStack(spacing: 2) {
+                  HStack {
+                    Button(name) { session.playback.select(id); show(.playback) }.lineLimit(1)
+                    Spacer()
+                    PlaybackHistoryButtons3(rack: rack, name: name)
+                    Button(tr("还原", "Restore")) { session.playback.stop(id) }
+                      .foregroundStyle(skin.audioTint)
+                  }.buttonStyle(.plain)
+                  PlaybackFader3(rack: rack, title: name).disabled(rack.transitioning)
+                }.frame(height: 68)
+              }
+            }
+          }
+        }.frame(height: min(136, CGFloat(session.playback.states.count) * 68))
+      }
+      if !sources.isEmpty { captured }
+      actions
+      if !warning.isEmpty { Text(warning).font(.caption).fixedSize(horizontal: false, vertical: true) }
+    }.padding(16).frame(width: 388).foregroundStyle(skin.text)
+      .background(skin.audioSurface).tint(skin.audioTint).preferredColorScheme(skin.scheme)
       .onDisappear { session.drag(false) }
   }
 }

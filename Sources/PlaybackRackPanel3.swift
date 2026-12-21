@@ -8,31 +8,26 @@ struct PlaybackRackPanel3: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      if !rack.error.isEmpty {
-        Label(rack.error, systemImage: "exclamationmark.triangle")
-          .font(.callout).foregroundStyle(skin.accent).fixedSize(horizontal: false, vertical: true)
-      }
       HStack(spacing: 10) {
-        Label(tr("效果器机架", "Effects rack"), systemImage: "slider.horizontal.3")
-          .font(.headline).foregroundStyle(skin.titleInk)
+        if rack.profile.inserts.count < Insert.allCases.count {
+          Menu {
+            ForEach(Insert.allCases.filter { !rack.profile.inserts.contains($0) }, id: \.self) { insert in
+              Button(title(insert)) { rack.edit { $0.inserts.append(insert) } }
+            }
+          } label: { Label(tr("添加效果", "Add effect"), systemImage: "plus") }
+            .menuStyle(.borderlessButton).fixedSize()
+        } else {
+          Label(tr("效果顺序", "Signal chain"), systemImage: "arrow.down").foregroundStyle(skin.audioHint)
+        }
         Spacer()
-        Toggle(tr("全部旁通", "Bypass all"), isOn: binding(\.bypassed))
-          .disabled(rack.profile.inserts.isEmpty)
-        Menu(tr("添加效果", "Add effect")) {
-          ForEach(Insert.allCases, id: \.self) { insert in
-            Button(title(insert)) { rack.edit { $0.inserts.append(insert) } }
-              .disabled(rack.profile.inserts.contains(insert))
-          }
-        }.fixedSize().disabled(rack.profile.inserts.count == Insert.allCases.count)
+        if rack.profile != PlaybackProfile3() {
+          AudioTool3(icon: "arrow.counterclockwise", title: tr("重置应用设置", "Reset app settings")) { rack.reset() }
+        }
+        if !rack.profile.inserts.isEmpty {
+          Toggle(tr("全部旁通", "Bypass all"), isOn: binding(\.bypassed))
+        }
       }
-      if rack.profile.inserts.isEmpty {
-        Text(tr("用均衡器调音色，用压缩器减小音量起伏。仅影响此应用的播放。",
-          "Shape the tone with EQ or even out loud passages with compression. Only this app’s playback changes."))
-          .font(.callout).foregroundStyle(skin.muted).fixedSize(horizontal: false, vertical: true)
-      } else {
-        Text(tr("效果从上到下处理，再调整应用音量。仅用于播放。",
-          "Playback only. Effects run from top to bottom before the app volume control."))
-          .font(.caption).foregroundStyle(skin.muted).fixedSize(horizontal: false, vertical: true)
+      if !rack.profile.inserts.isEmpty {
         ForEach(rack.profile.inserts, id: \.self) { insert in
           row(insert).transition(.opacity)
         }
@@ -66,14 +61,14 @@ struct PlaybackRackPanel3: View {
         Spacer()
         Toggle(tr("旁通", "Bypass"), isOn: bypass)
           .accessibilityLabel(name + " · " + tr("旁通", "Bypass"))
-        pad("", first ? "arrow.down" : "arrow.up", false, 26) {
+        AudioTool3(icon: first ? "arrow.down" : "arrow.up", title: move) {
           rack.edit { $0.inserts.reverse() }
         }.disabled(rack.profile.inserts.count < 2).help(move).accessibilityLabel(move + " · " + name)
-        pad("", "minus.circle", false, 26) {
+        AudioTool3(icon: "minus.circle", title: tr("移除效果", "Remove effect")) {
           rack.edit { $0.remove(insert) }
         }.help(tr("移除效果", "Remove effect")).accessibilityLabel(tr("移除", "Remove") + " · " + name)
       }
-      LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 16)], spacing: 8) {
+      HStack(spacing: 20) {
         if insert == .eq {
           control(tr("低频", "Low"), \.eq.lowDB, -12...12, 0.5, "%+.1f dB")
           control(tr("中频", "Mid"), \.eq.midDB, -12...12, 0.5, "%+.1f dB")
@@ -101,8 +96,8 @@ struct PlaybackRackPanel3: View {
         Spacer(minLength: 4)
         Text(text).monospacedDigit().foregroundStyle(skin.muted)
       }.font(.callout).accessibilityHidden(true)
-      Slider(value: binding(key), in: range, step: step, onEditingChanged: rack.drag)
-        .accessibilityLabel(title).accessibilityValue(text)
+      AudioFader3(value: rack.profile[keyPath: key], range: range, tint: skin.audioTint, title: title,
+        readout: text, change: { value in binding(key).wrappedValue = (value / step).rounded() * step }, drag: rack.drag, increment: step)
     }
   }
 }

@@ -40,7 +40,7 @@ extension Desk3 {
 /// bounded mixer, never the document, history, preferences or UI.
 @MainActor final class LoopSession3: ObservableObject {
   enum Phase { case idle, starting, running, stopping }
-  enum Pane { case canvas, quick, playback }
+  enum Pane { case canvas, playback }
   @Published var pane = Pane.canvas
   @Published private(set) var sharedBus: UUID?
   @Published private(set) var busInstalled = false
@@ -121,7 +121,10 @@ extension Desk3 {
   }
   #if BANDROOM_TESTING
     private var overrideURL: URL?
-    func previewDevices(_ ports: [AudioPort3], virtual: Bool = true) {
+    func previewDevices(_ ports: [AudioPort3], virtual: Bool = true, inputs devices: [AudioPort3] = [],
+      apps names: [(String, String)] = []) {
+      inputs = devices
+      apps = names
       outputs = ports
       busInstalled = virtual
     }
@@ -253,6 +256,19 @@ extension Desk3 {
   func history(_ forward: Bool) {
     guard canMix else { return }
     do { try edits.step(forward, live: live); changed() } catch { message = error.localizedDescription }
+  }
+  /// Device selection and channel patching must undo together.
+  func addInput(device: String, channel: Int, to bus: UUID) {
+    guard readyToEdit, graph.buses.contains(where: { $0.id == bus }),
+      let port = inputs.first(where: { $0.id == device }), (0..<port.channels).contains(channel) else { return }
+    edit { patch in
+      if patch.graph.device != device {
+        for source in patch.sources where source.inputIndex != nil { patch.remove(source) }
+        patch.graph.device = device
+      }
+      patch.connect(.input(channel), to: bus)
+    }
+    selected = nil
   }
   func add(_ sources: [LoopSource3], to bus: UUID) {
     edit { patch in for source in sources { patch.connect(source, to: bus) } }

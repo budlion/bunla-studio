@@ -7,134 +7,218 @@ struct AppMixerPanel3: View {
   private var desk: PlaybackDesk3 { session.playback }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        Label(tr("正在播放", "Playing apps"), systemImage: "speaker.wave.2").font(.headline)
-        if desk.scanning { ProgressView().controlSize(.small) }
-        Spacer()
-        if desk.active {
-          pad(tr("全部还原", "Restore all"), "stop.fill", false, 30) { desk.stopAll() }
-        }
-        pad(tr("刷新", "Refresh"), "arrow.clockwise", false, 30) {
-          session.refresh()
-          desk.scan()
-        }.disabled(!AppPlayback3.supported || desk.scanning)
-      }
+    VStack(spacing: 0) {
       if !desk.notice.isEmpty {
-        Label(desk.notice, systemImage: "exclamationmark.triangle").font(.callout)
-          .foregroundStyle(skin.titleInk).fixedSize(horizontal: false, vertical: true)
+        Label(desk.notice, systemImage: "exclamationmark.triangle")
+          .font(.callout).foregroundStyle(skin.accent).fixedSize(horizontal: false, vertical: true).padding(12)
       }
-      if let rack = desk.selected {
-        HStack(alignment: .top, spacing: 14) {
-          ScrollView {
-            VStack(spacing: 5) {
-              ForEach(desk.apps, id: \.id) { item in
-                let current = item.id == rack.bundleID
-                let live = desk.states[item.id] != nil
-                Button { desk.select(item.id) } label: {
-                  HStack(spacing: 8) {
-                    Image(systemName: live ? "waveform" : "app").frame(width: 18)
-                    Text(item.name).font(.callout.weight(.semibold)).lineLimit(2)
-                    Spacer(minLength: 0)
-                    if current { Image(systemName: "chevron.right") }
-                  }.padding(10).frame(minHeight: 44)
-                    .foregroundStyle(current ? skin.onAccent : skin.text)
-                    .background(current ? skin.accent : skin.surface, in: RoundedRectangle(cornerRadius: 10))
-                }.buttonStyle(.plain).help(item.id)
-                  .accessibilityValue(live ? tr("正在路由", "Routed") : tr("原始输出", "Original output"))
-                  .accessibilityAddTraits(current ? .isSelected : [])
-              }
-            }.padding(.trailing, 4)
-          }.frame(width: 170)
-          ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-              AppPlaybackControls3(session: session, rack: rack)
-              PlaybackRackPanel3(rack: rack).disabled(rack.transitioning)
-                .padding(14).background(skin.surface, in: RoundedRectangle(cornerRadius: skin.radius))
-            }.padding(.trailing, 6).id(rack.bundleID)
+      if !AppPlayback3.supported {
+        Text(tr("应用混音需要 macOS 14.2 或更高版本。", "App mixer requires macOS 14.2 or later."))
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+      } else if desk.apps.isEmpty {
+        AudioWelcome3(listening: true) {
+          if desk.scanning { ProgressView().controlSize(.small) }
+          else {
+            Button { session.refresh(); desk.scan() } label: {
+              Label(tr("刷新", "Refresh"), systemImage: "arrow.clockwise")
+            }.buttonStyle(AudioAction3(color: skin.audioTint))
           }
-        }.motion3(rack.bundleID, .selection)
+        }
       } else {
-        VStack(spacing: 14) {
-          Image(systemName: "hifispeaker.2").font(.system(size: 40)).foregroundStyle(skin.accent)
-          Text(AppPlayback3.supported ? tr("先在另一个应用播放声音，再点「刷新」。",
-            "Play audio in another app, then choose Refresh.") :
-            tr("应用混音器需要 macOS 14.2 或更高版本。", "App mixer requires macOS 14.2 or later."))
-            .font(.headline)
-          Text(tr("录音和监听仍可在「路由画布」中使用。", "Recording and monitoring are available in Routing canvas."))
-            .foregroundStyle(skin.muted)
-        }.multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(skin.surface, in: RoundedRectangle(cornerRadius: skin.radius))
+        GeometryReader { bounds in
+          let metrics = AppMixColumns3(bounds.size.width)
+          ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+              HStack(spacing: 12) {
+                Text(tr("正在播放", "Playing apps")).frame(width: metrics.name, alignment: .leading)
+                Text(tr("音量", "Volume")).padding(.leading, 36).frame(maxWidth: .infinity, alignment: .leading)
+                Text(tr("输出设备", "Output device")).frame(width: metrics.output + 72, alignment: .leading)
+                Text(tr("效果", "FX")).frame(width: 42)
+              }.font(.system(size: 12, weight: .semibold)).foregroundStyle(skin.audioHint)
+                .padding(.horizontal, 16).padding(.bottom, 9)
+              VStack(spacing: 0) {
+                ForEach(Array(desk.apps.enumerated()), id: \.element.id) { i, app in
+                  if let rack = desk.rack(app.id) {
+                    if i > 0 { Divider().padding(.horizontal, 16) }
+                    AppMixRow3(session: session, rack: rack, index: i, metrics: metrics)
+                  }
+                }
+              }
+              .background(skin.panel.opacity(0.92), in: RoundedRectangle(cornerRadius: 16))
+              .overlay { RoundedRectangle(cornerRadius: 16).stroke(skin.outline.opacity(0.22)).allowsHitTesting(false) }
+              .clipShape(RoundedRectangle(cornerRadius: 16))
+              .shadow(color: .black.opacity(0.09), radius: 10, y: 5)
+              if desk.states.isEmpty {
+                Text(tr("选择输出后点「接管」生效。只改变播放声音。", "Choose an output and click Route to change what you hear."))
+                  .font(.callout).foregroundStyle(skin.audioHint).padding(.top, 14).padding(.leading, 5)
+              } else {
+                Label(tr("切换设备前先还原输出。拔掉耳机可能恢复外放。",
+                  "Restore before switching devices. Unplugging can resume playback on speakers."), systemImage: "headphones")
+                  .font(.callout).foregroundStyle(skin.accent).padding(.top, 14).padding(.leading, 5)
+              }
+            }.padding(.horizontal, 20).padding(.vertical, 22)
+          }
+        }
       }
       if session.locked {
+        Divider()
         HStack {
           Label(!session.live ? tr("正在切换设备…", "Switching audio devices…") :
             session.sharedBus == nil ? tr("正在采集音频", "Audio capture active") :
             tr("正在共享虚拟总线", "Virtual bus active"), systemImage: "waveform.circle.fill")
           Spacer()
-          pad(tr("停止采集", "Stop capture"), "stop.fill", true, 30) { session.stop() }
-        }
+          Button(tr("停止采集", "Stop capture")) { session.stop() }
+            .buttonStyle(AudioAction3(color: skin.track(1))).disabled(session.phase == .stopping)
+        }.padding(14)
       }
-    }
+    }.motion3(desk.effectsID, .selection)
   }
 }
 
-private struct AppPlaybackControls3: View {
+private struct AppMixColumns3 {
+  let name, output: CGFloat
+  init(_ width: CGFloat) {
+    name = min(256, width * 0.217)
+    output = min(246, width * 0.208)
+  }
+}
+
+private struct AppMixRow3: View {
   @ObservedObject var session: LoopSession3
   @ObservedObject var rack: PlaybackRack3
+  let index: Int
+  let metrics: AppMixColumns3
   @Environment(\.studioSkin) private var skin
+  @State private var over = false
   private var desk: PlaybackDesk3 { session.playback }
-  private var outputs: [AudioPort3] {
-    session.outputs.filter { $0.channels >= 2 && AppPlayback3.allowsOutput($0.id) }
+  private var id: String { rack.bundleID }
+  private var name: String { desk.name(id) }
+  private var color: Color { skin.track([4, 0, 3, 1, 2, 5][index % 6]) }
+  private var opened: Bool { desk.effectsID == id }
+
+  private var output: some View {
+    let devices = session.outputs.filter { $0.channels >= 2 && AppPlayback3.allowsOutput($0.id) }
+    let uid = rack.profile.outputUID
+    let target = devices.first { $0.id == uid }?.name
+    return Menu {
+      Button(tr("清除选择", "Clear selection")) { choose("") }.disabled(uid.isEmpty)
+      Divider()
+      if devices.isEmpty { Text(tr("未找到立体声设备", "No stereo devices found")) }
+      ForEach(devices) { device in
+        Button { choose(device.id) } label: {
+          if device.id == uid { Label(device.name, systemImage: "checkmark") }
+          else { Text(device.name) }
+        }
+      }
+    } label: {
+      HStack(spacing: 6) {
+        Text(target ?? (uid.isEmpty ? tr("选择设备", "Choose output") : tr("离线", "Offline")))
+          .font(.callout).lineLimit(1).truncationMode(.middle)
+        Spacer(minLength: 0)
+      }
+    }.menuStyle(.borderlessButton).menuIndicator(rack.outputLocked ? .hidden : .visible)
+      .padding(.horizontal, 8).frame(height: 30)
+      .background(skin.base.opacity(0.55), in: RoundedRectangle(cornerRadius: 9))
+      .disabled(rack.outputLocked)
+      .help(target ?? tr("选择立体声输出", "Choose a stereo output")).accessibilityLabel(name + tr(" · 输出", " · Output"))
   }
 
+  private func choose(_ uid: String) {
+    desk.select(id)
+    rack.edit { $0.outputUID = uid }
+  }
+  private func toggleFX() {
+    desk.toggleEffects(id)
+  }
   var body: some View {
-    let id = rack.bundleID
     let state = desk.states[id]
-    let paused = state == .starting || state == .stopping
-    let available = outputs.contains { $0.id == rack.profile.outputUID }
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        Text(desk.name(id)).lineLimit(1).font(.title2.bold()).foregroundStyle(skin.titleInk)
-        Spacer()
-        if paused { ProgressView().controlSize(.small) }
-        Button(tr("重置", "Reset")) { rack.reset() }.disabled(paused)
-        pad(state == nil ? tr("开始路由", "Route audio") : tr("还原输出", "Restore output"),
-          state == nil ? "play.fill" : "stop.fill", state != nil) {
+    let available = session.outputs.contains { $0.id == rack.profile.outputUID && $0.channels >= 2 && AppPlayback3.allowsOutput($0.id) }
+    let title = state == nil ? tr("接管", "Route") : tr("还原", "Restore")
+    let effects = tr("效果器", "Effects")
+    VStack(spacing: 0) {
+      HStack(spacing: 12) {
+        Button { desk.select(id) } label: {
+          HStack(spacing: 11) {
+            AudioGlyph3(symbol: ["music.note", "play.fill", "headphones", "waveform"][index % 4],
+              color: color, size: 36, app: id)
+            Text(name).font(.system(size: 14, weight: .semibold, design: .rounded)).lineLimit(1)
+              .truncationMode(.middle)
+          }.frame(width: metrics.name, alignment: .leading).contentShape(Rectangle())
+        }.buttonStyle(.plain).help(name)
+          .accessibilityAddTraits(desk.selected === rack ? .isSelected : [])
+        PlaybackFader3(rack: rack, title: name, tint: color, select: { desk.select(id) })
+          .disabled(rack.transitioning)
+        output.frame(width: metrics.output)
+        Button {
+          desk.select(id)
           if state == nil { session.redirect(rack) } else { desk.stop(id) }
-        }.disabled(state == .stopping || (state == nil && !available))
-          .accessibilityIdentifier("audio.playback.route")
+        } label: {
+          Text(rack.transitioning ? (state == .starting ? tr("取消", "Cancel") : "…") : title)
+            .font(.system(size: 12, weight: .semibold)).lineLimit(1)
+            .foregroundStyle(state == nil ? skin.audioTint : skin.onAccent)
+            .frame(width: 60, height: 30)
+            .background(state == nil ? skin.audioTint.opacity(0.13) : skin.audioTint,
+              in: RoundedRectangle(cornerRadius: 9))
+        }.buttonStyle(.plain).disabled(state == .stopping || (state == nil && !available))
+          .opacity(state == nil && !available ? 0.56 : 1)
+          .help(state == nil ? tr("接管此应用的播放，停止后可能恢复外放。",
+            "Route this app. Stopping may restore the speakers.") : tr("还原输出", "Restore output"))
+          .accessibilityIdentifier("audio.playback.route.\(id)")
+        Button(action: toggleFX) {
+          HStack(spacing: 5) {
+            Image(systemName: "slider.horizontal.3")
+              .foregroundStyle(rack.profile.inserts.isEmpty || rack.profile.bypassed ? skin.audioHint : skin.audioTint)
+            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).rotationEffect(.degrees(opened ? 90 : 0))
+          }.frame(width: 42, height: 32).contentShape(Rectangle())
+        }.buttonStyle(.plain).help(effects).accessibilityLabel(name + " · " + effects)
+          .accessibilityValue(opened ? tr("已展开", "Expanded") : tr("已收起", "Collapsed"))
+      }.frame(height: 68).padding(.horizontal, 16)
+        .background(skin.grid.opacity(over ? 0.045 : 0))
+        .onHover { over = $0 }
+      if !rack.error.isEmpty {
+        Label(rack.error, systemImage: "exclamationmark.triangle")
+          .font(.callout).foregroundStyle(skin.accent).padding(.bottom, 10)
       }
-      Picker(tr("输出 1–2", "Output 1–2"), selection: Binding(
-        get: { rack.profile.outputUID }, set: { value in rack.edit { $0.outputUID = value } })) {
-        Text(tr("选择设备", "Choose a device")).tag("")
-        ForEach(outputs) { port in Text(port.name).tag(port.id) }
-        if !available && !rack.profile.outputUID.isEmpty { Text(tr("离线", "Offline")).tag(rack.profile.outputUID) }
-      }.disabled(rack.outputLocked)
-      PlaybackFader3(rack: rack, title: desk.name(id)).disabled(paused)
-      Text(tr("只改变此应用的播放。停止路由或设备断开时，应用可能恢复外放。切换设备前请先还原输出。",
-        "Only this app’s playback changes. Stopping or unplugging may restore speakers. Restore output before switching devices."))
-        .font(.caption).foregroundStyle(skin.muted).fixedSize(horizontal: false, vertical: true)
-    }.padding(14).background(skin.surface, in: RoundedRectangle(cornerRadius: skin.radius))
+      if opened {
+        PlaybackRackPanel3(rack: rack).disabled(rack.transitioning)
+          .padding(.horizontal, 18).padding(.bottom, 16).reveal3(y: -4)
+      }
+    }
+    .background(opened ? skin.surface.opacity(0.4) : Color.clear)
+    .overlay(alignment: .leading) {
+      if desk.selected === rack { Capsule().fill(color).frame(width: 3, height: 26) }
+    }
+    .onChange(of: rack.profile) { _, _ in if opened { desk.select(id) } }
+    .contextMenu { Button(tr("重置", "Reset")) { desk.select(id); rack.reset() }.disabled(rack.transitioning) }
   }
 }
 
 struct PlaybackFader3: View {
   @ObservedObject var rack: PlaybackRack3
   let title: String
+  var tint: Color?
+  var select: () -> Void = {}
+  @Environment(\.studioSkin) private var skin
   var body: some View {
     let gain = rack.profile.gain
     let mute = rack.profile.muted
-    HStack {
-      pad("", mute ? "speaker.slash.fill" : "speaker.wave.2.fill", mute, 30) {
-        rack.edit { $0.muted.toggle() }
-      }.accessibilityLabel(title + " · " + (mute ? tr("取消静音", "Unmute") : tr("静音", "Mute")))
-      Slider(value: Binding(get: { rack.profile.gain }, set: { value in rack.edit { $0.gain = value } }),
-        in: 0...1, onEditingChanged: rack.drag)
-        .accessibilityLabel(title + " · " + tr("播放音量", "Playback volume"))
-      Text(gain.formatted(.percent.precision(.fractionLength(0))))
-        .monospacedDigit().frame(minWidth: 48, alignment: .trailing)
-    }.onDisappear { rack.drag(false) }
+    let readout = gain.formatted(.percent.precision(.fractionLength(0)))
+    HStack(spacing: 7) {
+      AudioTool3(icon: mute ? "speaker.slash.fill" : "speaker.wave.2.fill",
+        title: title + " · " + (mute ? tr("取消静音", "Unmute") : tr("静音", "Mute")), highlighted: mute) {
+          select()
+          rack.edit { $0.muted.toggle() }
+        }
+      AudioFader3(value: gain, range: 0...1, tint: mute ? skin.audioHint : tint ?? skin.audioTint,
+        title: title + " · " + tr("播放音量", "Playback volume"), readout: readout, change: { value in
+          select()
+          rack.edit { $0.gain = value }
+        }, drag: { active in
+          if active { select() }
+          rack.drag(active)
+        })
+      Text(readout).font(.system(size: 13, weight: .medium).monospacedDigit()).frame(width: 43, alignment: .trailing)
+    }
   }
 }
 
@@ -154,7 +238,7 @@ struct VirtualSendPanel3: View {
           "Choose Bunla Virtual Bus as the microphone in your call or stream. Other apps with access to this input can also hear it."))
         Picker(tr("发送总线", "Send bus"), selection: $destination) {
           Text(tr("选择总线", "Select bus")).tag(nil as UUID?)
-          ForEach(session.graph.buses) { bus in Text(bus.name).tag(Optional(bus.id)) }
+          ForEach(session.graph.buses) { bus in Text(bus.displayName).tag(Optional(bus.id)) }
         }
         Picker(tr("排除回传", "Exclude return"), selection: $receiver) {
           Text(tr("选择接收应用", "Choose receiving app")).tag("")
@@ -162,7 +246,7 @@ struct VirtualSendPanel3: View {
         }
         if let destination, let bus = session.graph.buses.first(where: { $0.id == destination }) {
           let sources = session.graph.cables.filter { $0.bus == bus.id }.map { session.label($0.source) }
-          Text(bus.name + " ← " + sources.joined(separator: ", ")).font(.callout.bold())
+          Text(bus.displayName + " ← " + sources.joined(separator: ", ")).font(.callout.bold())
         }
         Text(tr("请核对声卡输入，断开所有回传通道。勾选「录音」的总线也会开始录音。停止后需重新确认。",
           "Check interface channels for returns. Armed buses will also record. Each new share needs confirmation."))

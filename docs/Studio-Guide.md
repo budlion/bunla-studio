@@ -277,28 +277,28 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 Open **Record → Audio → Audio routing** in Studio, or launch the separate **Bunla Audio** preview. Only one window can own routing per login. Close the other window and retry if it is busy. The standalone menu bar can recall a patch or stop all routes.
 
-1. Select the interface. **Add input** lists its reported channels. Pick the driver return by its name. A device without a return cannot supply one here. **Add app** lists running applications. Connect a chosen app or **System audio**, which can include alerts and calls. The latter and individual apps are mutually exclusive. Review every connected source, including muted ones, before starting.
-2. On **Routing canvas** the first connection goes to Mix. Add another stereo bus for a separate stem. Drag a port to a destination, or select the two ends in order. Select a cable to change gain or pan. Its menu can disconnect the cable, reset it or remove its source. **Quick mix** shows one row per connection. Left and right start hard-panned. The wiring and quick controls change the same patch.
+1. Choose **Add source**. Select an interface channel by its driver name, a running app or **System audio**. Select **Sources +** for more. Switching interfaces replaces the original hardware connections after confirmation. Undo restores them together.
+2. The first source feeds the main mix. Choose **Mix buses +** for another stereo bus. Drag a port to a destination or click the two ends in order. Select a cable for gain, pan, mute or disconnect. Close its controls with ×.
 
-In **Quick mix**, one fader changes both channels of an app across all captured buses. Hardware channels stay independent. Click the dB value for unity gain. A drag takes one undo step.
+One source fader changes both channels of an app on all connected buses. The L and R sockets stay independent. Hardware inputs each have their own fader. Click a dB value for unity gain. A drag takes one undo step.
 
 ### Change what you hear
 
-In the Mac developer preview on macOS 14.2 or later, play a lesson and open **App mixer → Refresh**. Choose the playing app and a stereo output. Lower its fader, then **Route audio**. In **Effects rack**, add EQ and compression. Move them to compare the order or bypass both. Undo affects the selected app. These settings survive a restart. Routing requires a fresh start.
+On macOS 14.2 or later, play a lesson and open **App mixer**. Refresh if needed. In the lesson row choose a stereo output, lower the volume and click **Route**. Expand **FX** to add EQ or compression, change the order or bypass both. Undo affects the selected app. Restarting restores settings and leaves routing off.
 
-Choose **Restore output** before switching devices or adding a take. Pause private audio first. Stopping a route or unplugging headphones may restore speakers. Some helper processes are unavailable. Capture and redirection cannot use the same app at once.
+Choose **Restore** before changing devices or adding a take. Pause private audio first. Stopping a route or unplugging headphones can restore speakers. Some helper processes are unavailable. Capture and redirection cannot use the same app at once.
 
 > **Important**  System audio can include alerts and calls. Check the list of connected sources before recording. To capture one app, choose it individually instead of selecting the entire system mix.
 
 ## Monitor and save a routed recording
 
-1. Choose **Record** on each bus you want to keep. For a headphone return choose a separate stereo output and turn on **Monitor**. A shared input and monitor device is refused to reduce feedback risk. Leave software monitoring off for live playing. It adds an 80 ms alignment buffer. Check any external routing for additional feedback paths.
+1. Choose **Record** on each bus you want to keep. Use its headphone menu to pick a separate stereo output. Monitored buses share one device. A shared input and monitor device is refused to reduce feedback risk. Leave software monitoring off for live playing. It adds an 80 ms alignment buffer. Check any external routing for additional feedback paths.
 2. **Start** requests only the applicable permissions. Allow the microphone for physical inputs and Screen & System Audio Recording for apps. A macOS relaunch may be required. Only audio is retained. Monitor levels, gain, mute and pan while running. Stop to rewire. Undo and redo stay local to the patch. Saving or loading a named preset never starts capture.
 3. **Stop**. Both apps block Quit during routing or with pending takes. Export each 48 kHz stereo WAV, check it, then clear the takes. **Add to project** inserts and clears all takes in one edit. Monitor-only buses produce no file. Limits are eight buses, 128 cables and 96 MiB per session, subject to available project space and time.
 
 ### Check the recorded file
 
-Quick mix changes the captured copy. App playback effects stay out of recordings. On iPhone and iPad, use **Record → Audio** with the current input route.
+Source faders change the captured copy. App playback effects stay out of recordings. On iPhone and iPad, use **Record → Audio** with the current input route.
 
 ### Share one bus on Mac
 

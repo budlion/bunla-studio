@@ -95,12 +95,27 @@ private struct PlaybackProfiles3: Codable {
     }
   }
 
-  init(bundleID: String, url: URL = URL.applicationSupportDirectory.appending(path: "Bunla Audio/Playback.json")) {
+  private static var location: URL { URL.applicationSupportDirectory.appending(path: "Bunla Audio/Playback.json") }
+
+  convenience init(bundleID: String, url: URL? = nil) {
+    let file = url ?? Self.location
+    self.init(bundleID: bundleID, file: file, saved: try? PlaybackProfiles3.read(file))
+  }
+
+  /// App rows share a single disk snapshot on refresh. Existing racks retain live edits and history.
+  static func rows(_ ids: Set<String>) -> [String: PlaybackRack3] {
+    guard !ids.isEmpty else { return [:] }
+    let file = location
+    let snapshot = try? PlaybackProfiles3.read(file)
+    return Dictionary(uniqueKeysWithValues: ids.map { ($0, PlaybackRack3(bundleID: $0, file: file, saved: snapshot)) })
+  }
+
+  private init(bundleID: String, file: URL, saved: PlaybackProfiles3?) {
     self.bundleID = bundleID
-    self.url = url
+    url = file
     guard PlaybackProfile3.validID(bundleID) else { problem = .invalid; return }
-    do { profile = try PlaybackProfiles3.read(url).profiles[bundleID] ?? PlaybackProfile3() }
-    catch { problem = .read }
+    guard let saved else { problem = .read; return }
+    profile = saved.profiles[bundleID] ?? PlaybackProfile3()
   }
 
   private func canApply(_ next: PlaybackProfile3) -> Bool {

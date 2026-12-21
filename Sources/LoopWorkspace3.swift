@@ -17,37 +17,47 @@ struct LoopWorkspace3: View {
   @State private var removing: String?
   @State private var busID: UUID?
   @State private var chooseApp = false
-  private var bus: UUID {
-    session.graph.buses.first(where: { $0.id == busID })?.id ?? session.graph.buses[0].id
-  }
-  private var ports: [LoopSource3] { session.edits.patch.sources }
-  private var active: LoopCable3? {
-    session.graph.cables.first { $0.id == session.selected }
-  }
+  private var empty: Bool { session.edits.patch.sources.isEmpty && session.graph.buses.count == 1 && !session.protectsTake }
+  private var active: LoopCable3? { session.graph.cables.first { $0.id == session.selected } }
   private var waiting: Bool { session.phase == .starting || session.phase == .stopping }
+  @Namespace private var tabs
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      header
+    VStack(spacing: 0) {
       if session.ownsWorkspace {
+        header
+        Divider()
         if session.pane == .playback {
           AppMixerPanel3(session: session).reveal3(x: 6, y: 0)
+        } else if empty {
+          AudioWelcome3(listening: false) { addButton }.reveal3()
         } else {
-          devices
-          if session.pane == .quick { mixer.reveal3(x: 6, y: 0) }
-          else { blueprint.reveal3(x: -6, y: 0) }
-          outputs
-          footer
+          LoopCanvas3(session: session, addSource: showSources, addBus: addBus)
+            .reveal3(x: -6, y: 0)
+          if let cable = active {
+            Divider()
+            cableRow(cable).padding(.horizontal, 18).padding(.vertical, 6).reveal3(y: 3)
+          }
+          Divider()
+          footer.padding(.horizontal, 20).padding(.vertical, 13)
+        }
+        if !session.message.isEmpty && (session.pane == .canvas || session.protectsTake) {
+          Text(tr(session.message)).font(.callout).foregroundStyle(skin.accent)
+            .fixedSize(horizontal: false, vertical: true).padding(10).textSelection(.enabled)
         }
       } else {
         Spacer()
         Label(session.message, systemImage: "waveform.badge.exclamationmark")
-        pad(tr("重试", "Retry"), "arrow.clockwise") { session.open() }
+        Button(tr("重试", "Retry")) { session.open() }.buttonStyle(AudioAction3(color: skin.audioTint)).padding()
         Spacer()
       }
     }
-    .motion3(session.pane, .selection).padding(18)
-    .frame(minWidth: 764, idealWidth: 1050, maxWidth: .infinity, minHeight: 600, idealHeight: 760, maxHeight: .infinity)
-    .background(skin.panel).tint(skin.accent).preferredColorScheme(skin.scheme)
+    .motion3(session.pane, .selection).motion3(empty).motion3(session.selected != nil)
+    .frame(minWidth: 720, idealWidth: 880, maxWidth: .infinity, minHeight: 428, idealHeight: 536, maxHeight: .infinity)
+    .foregroundStyle(skin.text).background(skin.audioSurface).tint(skin.audioTint).preferredColorScheme(skin.scheme)
+    .sheet(isPresented: $chooseApp) {
+      AudioSources3(session: session, destination: $busID)
+    }
     .focusedSceneValue(\.graphEdits3, command)
     .onAppear {
       if !session.ownsWorkspace { session.open() }
@@ -56,7 +66,7 @@ struct LoopWorkspace3: View {
     .onChange(of: session.pane) { _, mode in
       session.drag(false)
       session.playback.selected?.drag(false)
-      if mode == .playback { session.playback.scan() }
+      if mode == .playback && session.ownsWorkspace { session.playback.scan() }
     }
     .onDisappear { session.close() }
     .interactiveDismissDisabled(session.protectsTake)
@@ -75,31 +85,79 @@ struct LoopWorkspace3: View {
       }
   }
 
+  private func tab(_ pane: LoopSession3.Pane, _ title: String, _ icon: String, active: Bool) -> some View {
+    let current = pane == session.pane
+    return Button { session.pane = pane } label: {
+      HStack(spacing: 8) {
+        Image(systemName: icon).font(.system(size: 15, weight: .medium))
+        Text(title).font(.system(size: 14, weight: .semibold, design: .rounded))
+        if active { Circle().fill(skin.audioTint).frame(width: 6, height: 6) }
+      }
+      .padding(.horizontal, 9).frame(height: 56).contentShape(Rectangle())
+      .foregroundStyle(current ? skin.audioTint : skin.audioHint)
+      .overlay(alignment: .bottom) {
+        if current {
+          Capsule().fill(skin.audioTint).frame(height: 3).matchedGeometryEffect(id: "pane", in: tabs)
+        }
+      }
+    }.buttonStyle(.plain).accessibilityAddTraits(current ? .isSelected : [])
+      .accessibilityValue(active ? tr("使用中", "Active") : "")
+  }
   private var header: some View {
-    HStack(spacing: 10) {
-      ViewThatFits(in: .horizontal) {
-        Label(tr("音频路由", "Audio routing"), systemImage: "point.3.connected.trianglepath.dotted")
-          .font(.title2.bold()).fixedSize()
-        Image(systemName: "point.3.connected.trianglepath.dotted").accessibilityLabel(tr("音频路由", "Audio routing"))
+    HStack(spacing: 4) {
+      tab(.canvas, tr("音频路由", "Routing"), "point.3.connected.trianglepath.dotted", active: session.locked || !session.takes.isEmpty)
+      tab(.playback, tr("应用混音", "App mixer"), "slider.horizontal.3", active: session.playback.active)
+      Spacer(minLength: 4)
+      if command.canUndo || command.canRedo {
+        AudioTool3(icon: "arrow.uturn.backward", title: command.undoTitle) { command.step(false) }.disabled(!command.canUndo)
+        AudioTool3(icon: "arrow.uturn.forward", title: command.redoTitle) { command.step(true) }.disabled(!command.canRedo)
+        Divider().frame(height: 16).padding(.horizontal, 5)
       }
-      Picker(tr("音频路由", "Audio routing"), selection: $session.pane) {
-        Text(tr("路由画布", "Routing canvas")).tag(LoopSession3.Pane.canvas)
-        Text(tr("快速混音", "Quick mix")).tag(LoopSession3.Pane.quick)
-        Text(tr("应用混音器", "App mixer") + (session.playback.active ? " •" : "")).tag(LoopSession3.Pane.playback)
-      }.labelsHidden().pickerStyle(.segmented).fixedSize()
-      Spacer()
-      pad("", "arrow.uturn.backward") { command.step(false) }
-        .disabled(!command.canUndo).accessibilityLabel(command.undoTitle)
-      pad("", "arrow.uturn.forward") { command.step(true) }
-        .disabled(!command.canRedo).accessibilityLabel(command.redoTitle)
-      if session.pane != .playback { presets }
+      if session.pane == .canvas {
+        if !empty {
+          AudioTool3(icon: "arrow.clockwise", title: tr("刷新设备", "Refresh devices")) {
+            session.refresh()
+            session.listApps()
+          }.disabled(!session.readyToEdit)
+        }
+        if !empty || !session.presetNames.isEmpty { presets }
+      } else if !session.playback.apps.isEmpty {
+        if session.playback.states.count > 1 {
+          Button(tr("全部还原", "Restore all")) { session.playback.stopAll() }
+            .buttonStyle(.plain).foregroundStyle(skin.audioTint)
+        }
+        AudioTool3(icon: "arrow.clockwise", title: tr("刷新", "Refresh")) {
+          session.refresh()
+          session.playback.scan()
+        }.disabled(session.playback.scanning)
+      }
       if let done {
-        pad(tr("完成", "Done"), "", true) { done() }.disabled(session.protectsTake)
+        Button(tr("完成", "Done"), action: done).buttonStyle(.plain)
+          .font(.headline).foregroundStyle(skin.audioTint).padding(.leading, 12)
+          .disabled(session.protectsTake)
       }
-    }
+    }.padding(.horizontal, 18).frame(height: 56)
+  }
+
+  private func showSources() {
+    session.refresh()
+    session.listApps()
+    chooseApp = true
+  }
+  private var addButton: some View {
+    Button(action: showSources) {
+      Label(tr("添加音源", "Add source"), systemImage: "plus")
+    }.buttonStyle(AudioAction3(color: skin.audioTint)).disabled(!session.readyToEdit)
+  }
+  private func addBus() {
+    let names = Set(session.graph.buses.map(\.name))
+    let number = (2...9).first { !names.contains("Mix \($0)") } ?? 2
+    let next = LoopBus3(name: "Mix \(number)")
+    session.edit { $0.graph.buses.append(next) }
+    busID = next.id
   }
   private var presets: some View {
-      Menu(tr("预设", "Presets")) {
+      Menu {
         Button(tr("另存为…", "Save as…")) { name = ""; save = true }
         ForEach(session.presetNames, id: \.self) { value in
           Button(value) { session.loadPreset(value) }
@@ -113,122 +171,10 @@ struct LoopWorkspace3: View {
         }
         Divider()
         Button(tr("清空接线", "New patch")) { session.edit { $0 = LoopPatch3() } }
-      }.fixedSize().disabled(!session.readyToEdit)
-  }
-  private var devices: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack {
-        Picker(tr("输入", "Input"), selection: Binding(get: { session.graph.device }, set: { id in
-          session.edit { next in
-            for p in next.sources where p.inputIndex != nil { next.remove(p) }
-            next.graph.device = id
-          }
-        })) {
-          Text(tr("未选择", "None")).tag("")
-          ForEach(session.inputs) { port in Text(port.description).tag(port.id) }
-          if !session.graph.device.isEmpty && !session.inputs.contains(where: { $0.id == session.graph.device }) {
-            Text(tr("已离线", "Offline")).tag(session.graph.device)
-          }
-        }
-        Picker(tr("监听", "Monitor"), selection: Binding(get: { session.graph.output },
-          set: { id in session.edit { patch in
-            patch.graph.output = id
-            if id.isEmpty { for i in patch.graph.buses.indices { patch.graph.buses[i].monitor = false } }
-          } })) {
-          Text(tr("不监听", "None")).tag("")
-          ForEach(session.outputs.filter { $0.channels >= 2 }) { port in Text(port.name).tag(port.id) }
-          if !session.graph.output.isEmpty && !session.outputs.contains(where: { $0.id == session.graph.output }) {
-            Text(tr("已离线", "Offline")).tag(session.graph.output)
-          }
-        }
-        pad("", "arrow.clockwise", false, 28) { session.refresh() }
-          .accessibilityLabel(tr("刷新设备", "Refresh devices"))
-      }
-      HStack {
-        Menu(tr("接入通道", "Add input")) {
-          if let port = session.inputs.first(where: { $0.id == session.graph.device }) {
-            ForEach(0..<min(96, port.channels), id: \.self) { index in
-              Button(session.label(.input(index))) { session.add([.input(index)], to: bus) }
-            }
-          } else { Text(tr("请先选择输入", "Choose an input device first")) }
-        }.fixedSize()
-        pad(tr("添加应用", "Add app"), "plus", false, 28) {
-          session.listApps()
-          chooseApp = true
-        }.popover(isPresented: $chooseApp) {
-          ScrollView {
-            VStack(alignment: .leading) {
-              Text(tr("选择正在运行的应用", "Choose a running app")).font(.headline)
-              ForEach(session.apps, id: \.id) { app in
-                Button(app.name) {
-                  session.add([.application(app.id,0), .application(app.id,1)], to: bus)
-                  chooseApp = false
-                }
-              }
-            }.padding()
-          }.frame(width: 270, height: 300)
-        }.disabled(session.edits.patch.wholeSystem)
-        pad(tr("系统声音", "System audio"), "speaker.wave.2", false, 28) {
-          session.add([.system(0), .system(1)], to: bus)
-        }.disabled(!session.edits.patch.apps.isEmpty)
-        Spacer()
-        Picker(tr("接到", "To"), selection: Binding(get: { bus }, set: { busID = $0 })) {
-          ForEach(session.graph.buses) { b in Text(b.name).tag(b.id) }
-        }.frame(maxWidth: 160)
-        pad(tr("总线", "Bus"), "plus", false, 28) {
-          let names = Set(session.graph.buses.map(\.name))
-          let number = (1...9).first { !names.contains("Mix \($0)") } ?? 1
-          let next = LoopBus3(name: "Mix \(number)")
-          session.edit { $0.graph.buses.append(next) }
-          busID = next.id
-        }.disabled(session.graph.buses.count >= 8)
-      }
-    }.disabled(!session.readyToEdit)
-  }
-  private var blueprint: some View {
-    VStack(alignment: .leading, spacing: 7) {
-      ZStack {
-        LoopCanvas3(graph: session.graph, sources: ports, label: session.label, selected: $session.selected,
-          levels: session.levels, locked: !session.readyToEdit, patch: session.patch)
-      }.frame(minHeight: 210)
-      if let cable = active { cableRow(cable).reveal3(y: 3) }
-      else {
-        HStack {
-          Text(tr("点选连线可调整音量、声像或断开。", "Select a cable for gain, pan or disconnect."))
-            .font(.callout).foregroundStyle(.secondary)
-          Spacer()
-          if !ports.isEmpty {
-            Menu(tr("移除音源", "Remove source")) {
-              ForEach(ports, id: \.self) { source in
-                Button(session.label(source)) { session.edit { $0.remove(source) } }
-              }
-            }.fixedSize().disabled(!session.readyToEdit)
-          }
-        }.frame(height: 34)
-      }
-    }.motion3(session.selected, .selection)
-  }
-  private var mixer: some View {
-    ScrollView {
-      LazyVStack(alignment: .leading, spacing: 8) {
-        if session.graph.cables.isEmpty {
-          Text(tr("通过上方按钮添加音源。", "Add a source above to mix it.")).padding()
-        } else {
-          Text(tr("音源 · 所有已连接总线", "Sources · All connected buses")).font(.headline)
-          Text(tr("应用的左右声道联动。只改变 Bunla 的录音和监听，不改变其他应用的播放音量。",
-            "App channels move together. Only Bunla recording and monitoring change. App playback stays the same."))
-            .font(.caption).foregroundStyle(.secondary)
-          ForEach(session.graph.connectedSources, id: \.self) { source in
-            LoopSourceStrip3(session: session, source: source, compact: false)
-              .padding(8).background(skin.surface, in: RoundedRectangle(cornerRadius: skin.radius))
-          }
-          Text(tr("单条连线 · 增益与声像", "Connections · Gain and pan")).font(.headline).padding(.top, 6)
-        }
-        ForEach(session.graph.cables) { cable in
-          cableRow(cable).padding(8).background(skin.surface, in: RoundedRectangle(cornerRadius: skin.radius))
-        }
-      }
-    }.frame(minHeight: 210)
+      } label: {
+        Image(systemName: "folder").frame(width: 28, height: 30)
+      }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .accessibilityLabel(tr("预设", "Presets")).help(tr("预设", "Presets")).disabled(!session.readyToEdit)
   }
   private func cableRow(_ cable: LoopCable3) -> some View {
     func edit(_ change: (inout LoopCable3) -> Void) {
@@ -236,11 +182,11 @@ struct LoopWorkspace3: View {
         if let i = patch.graph.cables.firstIndex(where: { $0.id == cable.id }) { change(&patch.graph.cables[i]) }
       }
     }
-    let destination = session.graph.buses.first { $0.id == cable.bus }?.name ?? ""
+    let destination = session.graph.buses.first { $0.id == cable.bus }?.displayName ?? ""
     return HStack(spacing: 8) {
       if session.graph.mix(for: cable.source).muted {
         Image(systemName: "speaker.slash.fill").foregroundStyle(skin.accent)
-          .help(tr("音源已静音。在快速混音中取消静音。", "Source muted. Unmute it in Quick mix."))
+          .help(tr("音源已静音。在音源上取消静音。", "Unmute the source on its card."))
           .accessibilityLabel(tr("音源已静音", "Source muted"))
       }
       Text(session.label(cable.source) + " → " + destination).font(.callout.bold()).lineLimit(1)
@@ -265,53 +211,14 @@ struct LoopWorkspace3: View {
         Button(tr("移除音源", "Remove source")) { session.edit { $0.remove(cable.source) } }
           .disabled(!session.readyToEdit)
       } label: { Image(systemName: "ellipsis.circle") }.fixedSize()
+      AudioTool3(icon: "xmark", title: tr("关闭", "Close")) { session.selected = nil }
     }.frame(height: 34).disabled(!session.canMix)
-  }
-  private var outputs: some View {
-    ScrollView {
-      VStack(spacing: 6) {
-        ForEach(Array(session.graph.buses.enumerated()), id: \.element.id) { index, b in
-          busRow(index, b)
-        }
-      }
-    }.frame(height: CGFloat(min(2, session.graph.buses.count)) * 42)
-  }
-  private func busRow(_ index: Int, _ b: LoopBus3) -> some View {
-    func edit(_ change: (inout LoopBus3) -> Void) {
-      session.edit { patch in
-        if let i = patch.graph.buses.firstIndex(where: { $0.id == b.id }) { change(&patch.graph.buses[i]) }
-      }
-    }
-    let peak = session.levels.indices.contains(index) ? session.levels[index] : 0
-    return HStack(spacing: 10) {
-      Text(b.name).bold().lineLimit(1).frame(width: 68, alignment: .leading)
-      ProgressView(value: min(1, max(0, (20 * log10(max(0.001, peak)) + 60) / 60)))
-        .tint(peak > 0.98 ? .red : skin.accent).accessibilityLabel(b.name)
-      Slider(value: Binding(get: { b.gainDB }, set: { v in edit { $0.gainDB = v } }), in: -60...12,
-        onEditingChanged: session.drag).frame(width: 110).accessibilityLabel(tr("总线增益", "Bus gain"))
-      Text(String(format: "%+.1f dB", b.gainDB)).monospacedDigit().frame(width: 70)
-      pad("", b.muted ? "speaker.slash.fill" : "speaker.wave.2", b.muted, 28) { edit { $0.muted.toggle() } }
-        .accessibilityLabel(tr("静音", "Mute"))
-      Toggle(tr("录音", "Record"), isOn: Binding(get: { b.record }, set: { value in edit { $0.record = value } }))
-        .disabled(!session.readyToEdit)
-      Toggle(tr("监听", "Monitor"), isOn: Binding(get: { b.monitor }, set: { value in edit { $0.monitor = value } }))
-        .disabled(!session.readyToEdit || session.graph.output.isEmpty && !b.monitor)
-      pad("", "minus.circle", false, 27) { session.edit { $0.removeBus(b.id) } }
-        .disabled(!session.readyToEdit || session.graph.buses.count == 1)
-        .accessibilityLabel(tr("移除总线", "Remove bus"))
-    }.frame(height: 36).disabled(!session.canMix)
   }
   private var footer: some View {
     VStack(alignment: .leading, spacing: 6) {
-      if session.playback.active {
-        Button { session.pane = .playback } label: {
-          Label(tr("应用正在改道播放，点此管理或还原输出。", "Playback redirected. Manage or restore outputs."), systemImage: "speaker.wave.2.fill")
-        }.buttonStyle(.plain).foregroundStyle(skin.accent)
-      }
       if session.playback.active && !session.takes.isEmpty && desk != nil {
         Text(tr("写入工程前，请先还原应用输出。", "Restore app outputs before adding takes to the project.")).font(.caption)
       }
-      if !session.message.isEmpty { Text(tr(session.message)).font(.callout).foregroundStyle(skin.accent) }
       HStack(spacing: 10) {
         if !session.takes.isEmpty {
           Menu(tr("导出 WAV", "Export WAV")) {
@@ -326,22 +233,31 @@ struct LoopWorkspace3: View {
             }.disabled(session.playback.active)
           }
         } else {
-          let streaming = session.sharedBus != nil && session.edits.patch.recordings == 0
-          Text(streaming ? String(format: "%.1f s", session.elapsed) :
-            String(format: "%06.2f / %.1f s", session.elapsed, session.seconds(desk)))
-            .font(.callout.monospacedDigit()).frame(width: 150, alignment: .leading)
-          Text(scope).font(.caption).foregroundStyle(.secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true)
-          Spacer()
+          let seconds = Int(session.elapsed)
+          HStack(spacing: 9) {
+            if session.locked { Circle().fill(skin.track(1)).frame(width: 8, height: 8) }
+            Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
+              .font(.system(size: 17, weight: .medium, design: .rounded).monospacedDigit())
+              .help(String(format: "%.1f / %.1f s", session.elapsed, session.seconds(desk)))
+            Text(scope).font(.callout).foregroundStyle(skin.audioHint).fixedSize(horizontal: false, vertical: true)
+          }
+          Spacer(minLength: 4)
           if !session.locked {
-            pad(tr("虚拟总线", "Virtual bus"), "waveform.and.mic", false, 34) {
+            Button {
               if session.busInstalled { session.listApps() }
               publish = true
-            }.popover(isPresented: $publish) { VirtualSendPanel3(session: session, desk: desk) }
+            } label: {
+              Label(tr("虚拟总线", "Virtual bus"), systemImage: "waveform.and.mic")
+                .font(.callout.weight(.medium)).fixedSize().padding(.horizontal, 8)
+            }.buttonStyle(.plain).popover(isPresented: $publish) { VirtualSendPanel3(session: session, desk: desk) }
           }
-          pad(session.locked ? tr("停止", "Stop") : tr("启动", "Start"),
-            session.locked ? "stop.fill" : "play.fill", true, 36) {
+          Button {
               if session.locked { session.stop() } else { session.start(desk) }
-            }.disabled(session.phase == .stopping || session.graph.cables.isEmpty)
+          } label: {
+            Label(session.locked ? tr("停止", "Stop") : tr("启动", "Start"),
+              systemImage: session.locked ? "stop.fill" : "play.fill").fixedSize()
+          }.buttonStyle(AudioAction3(color: session.locked ? skin.track(1) : skin.audioTint))
+            .disabled(session.phase == .stopping || session.graph.cables.isEmpty)
             .accessibilityIdentifier("audio.transport")
         }
       }
@@ -352,24 +268,24 @@ struct LoopWorkspace3: View {
     let action = patch.recordings > 0 ? tr("本地录音", "Local recording") : tr("仅监听", "Monitor only")
     if waiting { return tr("正在切换设备…", "Switching audio devices…") }
     if let bus = session.graph.buses.first(where: { $0.id == session.sharedBus }) {
-      return (patch.recordings > 0 ? action + " · " : "") + bus.name + " → Bunla Virtual Bus"
+      return (patch.recordings > 0 ? action + " · " : "") + bus.displayName + " → Bunla Virtual Bus"
     }
     if patch.wholeSystem { return action + tr(" · 包括全系统声音、通知和通话。", " · All system audio, including alerts and calls.") }
     if patch.monitored { return action + tr(" · 用耳机监听，约 80 毫秒缓冲。", " · Use headphones. Approx. 80 ms monitor buffer.") }
-    return action + tr(" · 只调整本软件内的混音。", " · Levels affect the Bunla Studio mix only.")
+    return action
   }
 }
 
 /// Source trim precedes every cable. Cable trims, pan and individual mutes remain independent.
 struct LoopSourceStrip3: View {
+  @Environment(\.studioSkin) private var skin
   @ObservedObject var session: LoopSession3
   let source: LoopSource3
-  let compact: Bool
 
   private var destinations: String {
     let links = session.graph.cables.filter { $0.source.mixKey == source.mixKey }
     let ids = Set(links.map(\.bus))
-    let names = session.graph.buses.filter { ids.contains($0.id) }.map(\.name)
+    let names = session.graph.buses.filter { ids.contains($0.id) }.map(\.displayName)
     let stereo = source.inputIndex == nil && Set(links.map(\.source)).count == 2
     return (stereo ? "L + R  →  " : "→  ") + names.joined(separator: ", ")
   }
@@ -385,21 +301,285 @@ struct LoopSourceStrip3: View {
         Text(name).font(.callout.bold()).lineLimit(1).truncationMode(.middle)
         Text(routes).font(.caption).foregroundStyle(.secondary).lineLimit(1)
       }.frame(maxWidth: .infinity, alignment: .leading).help(name + " " + routes)
-      Slider(value: Binding(
-        get: { session.graph.mix(for: source).gainDB },
-        set: { value in session.editSource(source) { $0.gainDB = value } }
-      ), in: -60...12, onEditingChanged: session.drag)
-        .frame(width: compact ? 88 : 184)
-        .accessibilityLabel(name + " · " + tr("所有总线的音源增益", "Source gain on all buses"))
-        .accessibilityValue(level)
+      AudioFader3(value: mix.gainDB, range: -60...12, tint: skin.track(4),
+        title: name + " · " + tr("所有总线的音源增益", "Source gain on all buses"), readout: level,
+        change: { value in session.editSource(source) { $0.gainDB = value } }, drag: session.drag).frame(width: 100)
       Button(level) { session.editSource(source) { $0.gainDB = 0 } }
         .buttonStyle(.plain).font(.callout.monospacedDigit()).frame(width: 69)
         .help(tr("重置音源增益至 0 dB", "Reset source gain to 0 dB"))
         .accessibilityLabel(name + " · " + tr("重置音源增益", "Reset source gain"))
-      pad("", mix.muted ? "speaker.slash.fill" : "speaker.wave.2", mix.muted, 28) {
+      AudioTool3(icon: mix.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", title: mute, highlighted: mix.muted) {
         session.editSource(source) { $0.muted.toggle() }
       }.help(mute).accessibilityLabel(name + " · " + mute)
     }.disabled(!session.canMix)
+  }
+}
+struct AudioSources3: View {
+  @ObservedObject var session: LoopSession3
+  @Binding var destination: UUID?
+  @State private var query = ""
+  @State private var replacement: (device: String, channel: Int)?
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.studioSkin) private var skin
+  private var bus: UUID {
+    session.graph.buses.first(where: { $0.id == destination })?.id ?? session.graph.buses[0].id
+  }
+  private func add(_ sources: [LoopSource3]) {
+    session.add(sources, to: bus)
+    session.selected = nil
+    dismiss()
+  }
+  private func takeInput(_ device: String, _ channel: Int) {
+    session.addInput(device: device, channel: channel, to: bus)
+    dismiss()
+  }
+  private func matches(_ title: String) -> Bool { query.isEmpty || title.localizedCaseInsensitiveContains(query) }
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      HStack {
+        Text(tr("添加音源", "Add source")).font(.title3.bold())
+        Spacer()
+        if session.graph.buses.count > 1 {
+          Picker(tr("接到", "To"), selection: Binding(get: { bus }, set: { destination = $0 })) {
+            ForEach(session.graph.buses) { Text($0.displayName).tag($0.id) }
+          }.frame(width: 146)
+        }
+        AudioTool3(icon: "xmark", title: tr("关闭", "Close")) { dismiss() }.keyboardShortcut(.cancelAction)
+      }
+      TextField(tr("查找设备或应用", "Find a device or app"), text: $query).textFieldStyle(.roundedBorder)
+      ScrollView {
+        LazyVStack(alignment: .leading, spacing: 8) {
+          ForEach(session.inputs.filter { matches($0.name) }) { port in
+            Menu {
+              ForEach(0..<min(port.channels, 96), id: \.self) { i in
+                let label = port.labels.indices.contains(i) ? port.labels[i] : ""
+                Button("IN \(i + 1)" + (label.isEmpty ? "" : " · " + label)) {
+                  if session.graph.device != port.id && session.edits.patch.sources.contains(where: { $0.inputIndex != nil }) {
+                    replacement = (port.id, i)
+                  } else { takeInput(port.id, i) }
+                }
+              }
+            } label: {
+              Label(port.description, systemImage: "mic.fill").frame(maxWidth: .infinity, alignment: .leading)
+            }.menuStyle(.borderlessButton).padding(.vertical, 5)
+          }
+          if matches(tr("系统声音", "System audio")) {
+            Button { add([.system(0), .system(1)]) } label: {
+              Label(tr("系统声音（包括通知和通话）", "System audio including notifications and calls"),
+                systemImage: "speaker.wave.2.fill")
+            }.disabled(!session.edits.patch.apps.isEmpty).padding(.vertical, 5)
+          }
+          Divider()
+          if session.edits.patch.wholeSystem {
+            Text(tr("移除系统声音后可添加单个应用。", "Remove system audio to add individual apps."))
+          } else {
+            let rows = session.apps.filter { matches($0.name) }
+            if rows.isEmpty { Text(tr("未找到应用", "No matching apps")).foregroundStyle(skin.audioHint) }
+            ForEach(rows, id: \.id) { app in
+              Button { add([.application(app.id, 0), .application(app.id, 1)]) } label: {
+                HStack {
+                  AudioGlyph3(symbol: "music.note", color: skin.audioTint, size: 24, app: app.id)
+                  Text(app.name)
+                  Spacer()
+                  Image(systemName: "plus").foregroundStyle(skin.audioHint)
+                }.padding(.vertical, 3).contentShape(Rectangle())
+              }
+            }
+          }
+        }.buttonStyle(.plain).padding(.trailing, 6)
+      }
+    }.padding(18).frame(width: 390, height: 385)
+      .foregroundStyle(skin.text).background(skin.audioSurface).preferredColorScheme(skin.scheme)
+      .confirmationDialog(tr("更换声卡并移除原声卡的接线？", "Switch interface and remove the previous input cables?"),
+        isPresented: Binding(get: { replacement != nil }, set: { if !$0 { replacement = nil } }),
+        titleVisibility: .visible, presenting: replacement) { option in
+          Button(tr("更换声卡", "Switch interface"), role: .destructive) { takeInput(option.device, option.channel) }
+          Button(tr("取消", "Cancel"), role: .cancel) {}
+        }
+  }
+}
+
+extension LoopBus3 {
+  var displayName: String {
+    if name == "Mix" { return tr("主混音", "Main mix") }
+    if name.hasPrefix("Mix "), let number = Int(name.dropFirst(4)) { return tr("混音 ", "Mix ") + String(number) }
+    return name
+  }
+}
+
+extension StudioSkin {
+  /// Opaque surfaces keep the patch legible over both the arranger and the standalone window.
+  var audioSurface: LinearGradient {
+    LinearGradient(colors: [panel, base], startPoint: .topLeading, endPoint: .bottomTrailing)
+  }
+  var audioTint: Color { track(2) }
+  var audioHint: Color { muted.opacity(isLight ? 1 : 0.76) }
+}
+
+/// One keyboard and pointer gesture maps to the same audio command as the native sliders.
+struct AudioFader3: View {
+  let value: Double
+  let range: ClosedRange<Double>
+  let tint: Color
+  let title: String
+  let readout: String
+  let change: (Double) -> Void
+  let drag: (Bool) -> Void
+  var increment: Double? = nil
+  @Environment(\.studioSkin) private var skin
+  @Environment(\.isEnabled) private var enabled
+  @FocusState private var focused: Bool
+  @State private var moving = false
+  @State private var hovering = false
+
+  private var span: Double { range.upperBound - range.lowerBound }
+  private func step(_ up: Bool) {
+    guard enabled else { return }
+    let delta = (increment ?? (span == 1 ? 0.01 : 0.5)) * (up ? 1 : -1)
+    change(min(range.upperBound, max(range.lowerBound, value + delta)))
+  }
+  private func finish() {
+    guard moving else { return }
+    moving = false
+    drag(false)
+  }
+  var body: some View {
+    GeometryReader { bounds in
+      let width = max(1, bounds.size.width - 14)
+      let offset = width * max(0, min(1, (value - range.lowerBound) / span))
+      ZStack(alignment: .leading) {
+        Capsule().fill(skin.grid.opacity(0.13)).frame(height: 5)
+        Capsule().fill(tint.gradient).frame(width: offset + 7, height: 5)
+        if range.contains(0), range.lowerBound < 0 {
+          Capsule().fill(skin.text.opacity(0.55)).frame(width: 1.5, height: 9)
+            .offset(x: 6 - width * range.lowerBound / span)
+        }
+        Circle().fill(.white).shadow(color: .black.opacity(0.32), radius: 2, y: 1)
+          .overlay { Circle().stroke(.black.opacity(0.12), lineWidth: 0.6) }
+          .frame(width: 14, height: 14).scaleEffect(moving || hovering ? 1.14 : 1)
+          .offset(x: offset)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+      .gesture(DragGesture(minimumDistance: 0).onChanged { event in
+        guard enabled else { return }
+        if !moving { moving = true; drag(true) }
+        change(range.lowerBound + span * min(1, max(0, (event.location.x - 7) / width)))
+      }.onEnded { _ in finish() })
+    }
+    .frame(minWidth: 54, idealWidth: 145, maxWidth: .infinity).frame(height: 26)
+    .onHover { hovering = $0 }.focusable().focusEffectDisabled().focused($focused)
+    .overlay { if focused { Capsule().stroke(tint, lineWidth: 1).allowsHitTesting(false) } }
+    .onKeyPress(.leftArrow) { step(false); return .handled }
+    .onKeyPress(.rightArrow) { step(true); return .handled }
+    .accessibilityElement().accessibilityLabel(title).accessibilityValue(readout)
+    .accessibilityAdjustableAction { step($0 == .increment) }
+    .onDisappear { finish() }
+  }
+}
+
+struct AudioGlyph3: View {
+  let symbol: String
+  let color: Color
+  var size: CGFloat = 36
+  var app: String?
+  @Environment(\.studioSkin) private var skin
+  @State private var icon: NSImage?
+
+  var body: some View {
+    Group {
+      if let icon {
+        Image(nsImage: icon).resizable().interpolation(.high)
+      } else {
+        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+        shape.fill(LinearGradient(colors: [color, color.opacity(0.78)],
+          startPoint: .topLeading, endPoint: .bottomTrailing))
+          .overlay { shape.stroke(.white.opacity(0.26), lineWidth: 0.8) }
+          .overlay {
+            Image(systemName: symbol).font(.system(size: size * 0.48, weight: .semibold))
+              .foregroundStyle(skin.onAccent)
+          }
+      }
+    }
+    .frame(width: size, height: size).shadow(color: .black.opacity(0.14), radius: 3, y: 2)
+    .accessibilityHidden(true)
+    .onChange(of: app, initial: true) { _, id in
+      icon = id.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.icon }
+    }
+  }
+}
+
+struct AudioTool3: View {
+  let icon: String
+  let title: String
+  var highlighted = false
+  let action: () -> Void
+  @Environment(\.studioSkin) private var skin
+  @Environment(\.isEnabled) private var enabled
+  @State private var over = false
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: icon).font(.system(size: 14, weight: .medium))
+        .foregroundStyle(highlighted ? skin.audioTint : skin.text)
+        .frame(width: 30, height: 30)
+        .background(skin.grid.opacity(over && enabled ? 0.1 : 0), in: RoundedRectangle(cornerRadius: 8))
+        .contentShape(Rectangle())
+    }.buttonStyle(.plain).onHover { over = $0 }.opacity(enabled ? 1 : 0.37)
+      .help(title).accessibilityLabel(title)
+  }
+}
+
+struct AudioAction3: ButtonStyle {
+  let color: Color
+  @Environment(\.studioSkin) private var skin
+  @Environment(\.isEnabled) private var enabled
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.font(.system(size: 13, weight: .bold, design: .rounded))
+      .padding(.horizontal, 17).frame(height: 34).foregroundStyle(skin.onAccent)
+      .background(color.gradient, in: Capsule())
+      .overlay { Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1) }
+      .scaleEffect(configuration.isPressed ? 0.97 : 1)
+      .opacity(enabled ? 1 : 0.46).motion3(configuration.isPressed)
+  }
+}
+
+/// The only idle content, with an illustration of a stereo pair feeding a mix.
+struct AudioWelcome3<Control: View>: View {
+  let listening: Bool
+  @ViewBuilder var control: () -> Control
+  @Environment(\.studioSkin) private var skin
+  var body: some View {
+    VStack(spacing: 13) {
+      ZStack {
+        let left = skin.track(4), right = skin.audioTint
+        ForEach([0, 1], id: \.self) { i in
+          let direction: CGFloat = i == 0 ? -1 : 1
+          let path = Path { p in
+            p.move(to: CGPoint(x: 27, y: 43 + direction * 10))
+            p.addCurve(to: CGPoint(x: 171, y: 43 - direction * 9),
+              control1: CGPoint(x: 94, y: 43 + direction * 66),
+              control2: CGPoint(x: 104, y: 43 - direction * 66))
+          }
+          path.stroke(skin.base, lineWidth: 7)
+          path.stroke(i == 0 ? left : right, lineWidth: 3)
+        }
+        HStack {
+          AudioGlyph3(symbol: listening ? "music.note" : "mic.fill", color: left, size: 52)
+            .rotationEffect(.degrees(-9))
+          Spacer()
+          AudioGlyph3(symbol: listening ? "headphones" : "waveform", color: right, size: 52)
+            .rotationEffect(.degrees(9))
+        }
+      }.frame(width: 198, height: 86).accessibilityHidden(true)
+      Text(listening ? tr("还没有应用在播放", "No apps playing") : tr("从一个音源开始", "Start with a sound"))
+        .font(.system(size: 22, weight: .bold, design: .rounded))
+      Text(listening ? tr("在其他应用中播放声音，然后刷新。", "Play something in another app, then refresh.") :
+        tr("接入麦克风、声卡或应用，再开始录音。", "Choose a microphone, interface or app to record."))
+        .font(.body).foregroundStyle(skin.audioHint)
+      control().padding(.top, 7)
+    }.multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(RadialGradient(colors: [skin.outline.opacity(0.11), .clear], center: .center,
+        startRadius: 5, endRadius: 290))
   }
 }
 #endif
