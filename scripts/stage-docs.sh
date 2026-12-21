@@ -12,6 +12,8 @@ cp LICENSE NOTICE THIRD_PARTY_NOTICES.md "$docs/"
 cp Art/*.txt "$docs/Art/"
 # Package only the documented files. In particular, omit any local runtime-path.
 mkdir -p "$docs/docs"/{pdf,audio,images} "$docs/bunla-studio"/{agents,references,scripts} "$docs/Examples"
+mkdir -p "$docs/website/studio"
+cp website/studio/Formats.md "$docs/website/studio/"
 cp README.md CONTRIBUTING.md RELEASE_NOTES.md "$docs/"
 cp docs/Family-Music.md docs/Getting-Started.zh-CN.md docs/RELEASING.md "$docs/docs/"
 cp docs/Interaction-Motion.md docs/Studio-Guide.md "$docs/docs/"

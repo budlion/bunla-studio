@@ -10,6 +10,8 @@ The integrated browser candidate on December 21, 2026 included the [entry refine
 
 The [Mac tests](Validation-Mac-Updates.md) cover the embedded full version, update state, rejected files and manual installation of unsigned previews. The production readback used the existing Preview 1 CDN package. Both the website client and the Swift probe verified its 98,214,370 bytes and digest. The Swift probe used temporary storage, confirmed quarantine and did not run the downloaded app.
 
+The first offline kit check caught a missing format guide linked from the release notes. The kit now includes that document. The isolated bundle check was rerun before restarting the full gate.
+
 ## Repeat
 
 Run the full merge gate with `BANDROOM_GATE_VERSION=3.2.0-preview.2` and the merge base on main. Run the [website suite](../website/README.md), including the two-origin launcher and offline tests. After publication run `bash Tests/mac-update-cdn.sh 3.2.0-preview.2` and check both trial buttons on a phone-sized viewport. Retain the published ZIP digests and compare the studio service worker with the tested build.
