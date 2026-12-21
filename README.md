@@ -1,11 +1,9 @@
 [![Bunla Studio — Play a phrase. Make it your own.](docs/images/Listening-Room.svg)](https://bunla-studio.app/?lang=en)
 
 <p align="center">
-  <a href="https://bunla-studio.app/?lang=en#download"><strong>Download for Mac</strong></a> &nbsp; · &nbsp;
-  <a href="https://bunla-studio.app/?lang=en#playground">Play a bar</a> &nbsp; · &nbsp;
-  <a href="https://bunla-studio.app/duet.html?lang=en">Try a duet</a> &nbsp; · &nbsp;
-  <a href="docs/Studio-Guide.md">Guide</a> &nbsp; · &nbsp;
-  <a href="docs/Getting-Started.zh-CN.md">Simplified Chinese</a>
+  <a href="https://bunla-studio.app/?lang=en#download"><strong>Download&nbsp;for&nbsp;Mac</strong></a> &nbsp;·&nbsp;
+  <a href="https://bunla-studio.app/?lang=en#playground">Play&nbsp;a&nbsp;bar</a> &nbsp;·&nbsp;
+  <a href="https://bunla-studio.app/duet.html?lang=en">Try&nbsp;a&nbsp;duet</a>
 </p>
 
 Bunla Studio is an open-source music workstation for Mac, iPad and iPhone. Play an instrument, record a take and arrange the parts on a timeline. Your recordings, lessons and mixes stay on your device.
@@ -17,7 +15,7 @@ Pick a cover to open the listening room. Listen for the eight bass notes that ke
 <p align="center">
   <a href="https://bunla-studio.app/?lang=en&amp;side=A&amp;take=full"><img width="31%" alt="Jiangyue · Chinese instruments and strings" src="docs/images/Jiangyue.webp"></a>&nbsp;
   <a href="https://bunla-studio.app/?lang=en&amp;side=B&amp;take=full"><img width="31%" alt="Twin Echoes · two electric guitars" src="docs/images/Twin.webp"></a>&nbsp;
-  <a href="https://bunla-studio.app/?lang=en&amp;side=C&amp;take=full"><img width="31%" alt="Three Violins · baroque chamber ensemble" src="docs/images/Classical.webp"></a>
+  <a href="https://bunla-studio.app/?lang=en&amp;side=C&amp;take=full"><img width="27%" alt="Three Violins · baroque chamber ensemble" src="docs/images/Classical.webp"></a>
 </p>
 
 - **[Jiangyue](https://bunla-studio.app/?lang=en&side=A&take=full)** · 1:38 &nbsp; The erhu holds a long note above a ripple of guzheng. [17 tracks](Examples/Canon-Jiangyue.json)
@@ -37,11 +35,11 @@ Download a score and choose **All tools → Open project**. [Session notes](docs
 ## From a live take to a mix
 
 <p>
-  <a href="https://bunla-studio.app/?lang=en#screens"><img width="49%" src="docs/images/Concert-Harp.webp" alt="Concert harp in Play instruments"></a>
-  <a href="docs/Studio-Guide.md#edit-a-pedal-blueprint"><img width="49%" src="docs/images/Guitar.webp" alt="Electric guitar strings and fretboard"></a>
+  <a href="https://bunla-studio.app/?lang=en#instruments"><img width="44%" src="docs/images/Concert-Harp.webp" alt="Concert harp in Play instruments"></a>
+  <a href="https://bunla-studio.app/?lang=en#instruments"><img width="53.5%" src="docs/images/Guitar.webp" alt="Electric guitar strings and fretboard"></a>
 </p>
 
-**Play** a concert harp, bend a guzheng note or plug in a MIDI keyboard. [Watch the strings](https://bunla-studio.app/?lang=en#string-film) · [Explore instruments](https://bunla-studio.app/?lang=en#screens)
+**Play** a concert harp, bend a guzheng note or plug in a MIDI keyboard. [Watch the strings](https://bunla-studio.app/?lang=en#string-film) · [Explore instruments](https://bunla-studio.app/?lang=en#instruments)
 
 **Record** from a mic or interface. [Turn a solo into notes](docs/Studio-Guide.md#turn-a-recorded-melody-into-notes) and correct the pitches against the original take. On Mac, [capture app audio alongside an interface](docs/Studio-Guide.md#patch-an-app-and-an-interface-on-mac).
 
@@ -70,6 +68,6 @@ open Bunla.xcodeproj
 
 Choose **Bunla** for Mac or **BunlaMobile** for iOS, then press **⌘R**. For an iPhone or iPad, select a signing team in Xcode and a device running iOS 17 or later. [Local build instructions](docs/Studio-Guide.md#build-on-a-local-mac)
 
-**Guides** &nbsp; [English PDF](docs/pdf/Bunla-Studio-Guide-en.pdf) · [Simplified Chinese PDF](docs/pdf/Bunla-Studio-Guide-zh-CN.pdf) · [Features and limits](docs/Feature-Delivery.md) · [Test report](docs/Validation-Studio-3.2.md)
+**Guides** &nbsp; [English](docs/Studio-Guide.md) · [Simplified Chinese](docs/Getting-Started.zh-CN.md) · [English PDF](docs/pdf/Bunla-Studio-Guide-en.pdf) · [Simplified Chinese PDF](docs/pdf/Bunla-Studio-Guide-zh-CN.pdf) · [Features and limits](docs/Feature-Delivery.md) · [Test report](docs/Validation-Studio-3.2.md)
 
 **Project** &nbsp; [Architecture](docs/Architecture-3.2.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](https://github.com/budlion/bunla-studio/issues/1) · [Apache 2.0](LICENSE) · [Credits](NOTICE) · [Third-party licenses](THIRD_PARTY_NOTICES.md)
