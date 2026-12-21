@@ -2,11 +2,115 @@ import SwiftUI
 import Combine
 
 @MainActor enum ArchitectureCheck {
+  private static func entry(_ check: (Bool, String) throws -> Void) throws {
+    let domain = "studio.test.language." + UUID().uuidString
+    let prefs = UserDefaults(suiteName: domain)!
+    defer { prefs.removePersistentDomain(forName: domain) }
+    for tag in ["zh", "zh-Hans-CN", "zh-Hant-TW", "zh_HK"] {
+      try check(!StudioLanguage.initialEnglish(in: prefs, language: tag), "Chinese device language " + tag)
+    }
+    try check(StudioLanguage.initialEnglish(in: prefs, language: "fr-FR")
+      && StudioLanguage.initialEnglish(in: prefs, language: nil)
+      && prefs.persistentDomain(forName: domain)?["english"] == nil,
+      "Automatic English fallback does not write an explicit preference")
+    for choice in [true, false] {
+      prefs.set(choice, forKey: "english")
+      try check(StudioLanguage.initialEnglish(in: prefs, language: choice ? "zh-CN" : "en-US") == choice,
+        "Explicit language overrides the device")
+    }
+    for query in ["练一句", "钢琴 练习", "练耳", "ear practice", "Piano Echo", "listen", "Jade Steps"] {
+      try check(ToolGroup3.play.matches(query, expanded: false).contains(.earPractice),
+        "Ear practice search " + query)
+    }
+    let host = Studio(restore: false)
+    let desk = Desk3(exercise: try Opus.demo())
+    host.desk = desk
+    let view = StudioView3(s: host, d: desk)
+    desk.change { $0.mute.toggle() }
+    desk.tab = 2
+    desk.at = 2
+    let source = desk.score, focus = desk.focus, control = desk.controlRevision
+    host.select(1, 1)
+    host.mode = 1
+    host.rec = true
+    host.limit = host.song.bars * 16
+    host.held[17] = Note(t: 1, n: 60, s: 0, d: 1, v: 82)
+    host.stop()
+    let take = host.lastTake?.id, stage = host.stageRevision, undo = host.undoStack.count
+    try check(take != nil && desk.part.instrument == 7, "Pending take and non-piano arrangement")
+    view.openDirectory()
+    let request = StudioRequest3.tool(.earPractice)
+    desk.playing = true
+    view.chooseTool(request)
+    try check(desk.playing && desk.sheet == .tools && host.producing, "Playing arrangement keeps its transport")
+    desk.playing = false
+    desk.progress = 0
+    view.chooseTool(request)
+    desk.progress = 0.6
+    try check(desk.rendering && desk.sheet == .tools && host.producing, "An active render is preserved")
+    desk.progress = nil
+    try check(!desk.rendering && view.menuTarget?.policy.allows(.earPractice) == true,
+      "Ending a render enables ear practice again")
+    host.rec = true
+    view.chooseTool(request)
+    try check(host.rec && host.practice == nil && desk.sheet == .tools, "A recording cannot be interrupted")
+    host.rec = false
+    host.running = true
+    view.chooseTool(request)
+    try check(host.running && desk.sheet == .tools, "A playing performance is preserved")
+    host.running = false
+    let permission = host.voicePermissionHandler()
+    view.chooseTool(request)
+    try check(desk.sheet == .tools && host.producing, "A pending microphone request blocks practice")
+    permission(false)
+    view.chooseTool(request)
+    try check(!host.producing && host.track == 0 && host.full && host.mode == 0 && desk.sheet == nil
+      && host.practice?.length == 4 && host.practice?.playback == nil && !host.running && !host.rec,
+      "Directory opens piano practice directly and waits for Listen")
+    host.practice?.rewrite(rest: true)
+    host.closePractice()
+    try check(!host.producing && host.practice?.hasUnexportedEnding == true
+      && host.finishPerformance(leaving: false) && host.practice?.ending == .rest,
+      "An unexported ending survives return and backgrounding")
+    host.practice?.didExport()
+    host.practice?.slow = true
+    try check(host.practice?.hasUnexportedEnding == true, "A changed tempo requires a new MIDI export")
+    host.practice?.didExport()
+    host.closePractice()
+    try check(host.producing && host.practice == nil && host.track == 1 && host.bar == 1
+      && !host.full && host.mode == 1 && desk.sheet == nil, "Direct return restores the Stage controls")
+    view.perform(.tool(.learn))
+    let open = view.earPracticeFromLearning
+    desk.sheet = .capture
+    open?()
+    try check(host.producing && desk.sheet == .capture, "A stale lesson cannot dismiss recording")
+    desk.sheet = .learn
+    view.earPracticeFromLearning?()
+    try check(host.practice?.origin?.learning == true && desk.sheet == nil, "Learning opens ear practice")
+    host.practice?.rewrite(rest: true)
+    host.exportAnswer()
+    host.closePractice(discardEnding: true)
+    try check(host.exporting && host.practice?.hasUnexportedEnding == true && !host.producing,
+      "A pending MIDI export preserves the answer and prevents exit")
+    host.exporting = false
+    host.closePractice(discardEnding: true)
+    try check(host.producing && desk.sheet == .learn && host.practice == nil,
+      "Explicit discard returns to Learning")
+    try check(desk.focus == focus && desk.controlRevision == control && desk.score == source && desk.tab == 2
+      && desk.at == 2 && host.lastTake?.id == take && host.stageRevision == stage && host.undoStack.count == undo,
+      "Both paths preserve project selection, history and uninserted performance")
+    desk.sheet = nil
+    host.openInstruments(0)
+    host.openPractice()
+    host.closePractice()
+    try check(!host.producing && host.practice == nil && host.track == 0, "Stage practice stays on the piano")
+  }
   static func run() throws {
     func check(_ pass: Bool, _ label: String) throws {
       guard pass else { throw OpusError("Architecture failed · " + label) }
       print("PASS architecture", label)
     }
+    try entry(check)
     let host = Studio(restore: false)
     let desk = Desk3(exercise: Opus())
     host.desk = desk
@@ -76,7 +180,7 @@ import Combine
             "Every app-owned menu item uses the chosen language")
           try check(StudioTool3.allCases.allSatisfy { tool in
             let blocked = context == .blocked || menus.contains(tool) ||
-              (context == .performance && [.instruments, .save].contains(tool)) ||
+              (context == .performance && [.instruments, .earPractice, .save].contains(tool)) ||
               (tool == .take && !hasTake) || (tool == .compare && instrument == 0)
             return policy.allows(tool) == !blocked
           }, "All tool states \(context) instrument \(instrument) take \(hasTake)")

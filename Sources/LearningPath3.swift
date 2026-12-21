@@ -30,6 +30,7 @@ struct LearningPath3: View {
   let device: String
   var related: Lesson3 = .place
   var close: (() -> Void)? = nil
+  var openEarPractice: (() -> Void)? = nil
   @Environment(\.studioSkin) private var skin
   @Environment(\.dismiss) private var dismiss
   @AppStorage("studio.learn.v1.done") private var done = ""

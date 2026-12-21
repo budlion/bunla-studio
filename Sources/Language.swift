@@ -4,7 +4,15 @@ import Observation
 /// UI-only language. Keep file contents, automation keys and script identifiers stable.
 @Observable final class StudioLanguage {
   static let shared = StudioLanguage()
-  var english = UserDefaults.standard.object(forKey: "english") as? Bool ?? true {
+  /// Registration is process-local. A saved choice wins and the device default
+  /// can follow the next launch's language until the user makes a choice.
+  static func initialEnglish(in defaults: UserDefaults = .standard,
+                             language: String? = Locale.preferredLanguages.first) -> Bool {
+    let chinese = language.map { Locale(identifier: $0).language.languageCode?.identifier == "zh" } ?? false
+    defaults.register(defaults: ["english": !chinese])
+    return defaults.bool(forKey: "english")
+  }
+  var english = StudioLanguage.initialEnglish() {
     didSet { UserDefaults.standard.set(english, forKey: "english") }
   }
 

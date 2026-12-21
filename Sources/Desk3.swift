@@ -12,7 +12,13 @@ enum Sheet3: String, Identifiable {
 @Observable private final class DeskPresentation3 {
   var tab = 0
   var sheet: Sheet3?
-  var progress: Double?
+  // Command availability only needs the two edges of a render.
+  private(set) var rendering = false
+  var progress: Double? {
+    didSet {
+      if (oldValue == nil) != (progress == nil) { rendering = progress != nil }
+    }
+  }
 }
 
 final class Desk3: ObservableObject {
@@ -43,6 +49,7 @@ final class Desk3: ObservableObject {
   @Published var hint = "选择音轨与位置，双击轨名可重命名"
   @Published var error = ""
   // Offline rendering redraws its readout, not the entire arrangement.
+  var rendering: Bool { presentation.rendering }
   var progress: Double? {
     get { presentation.progress }
     set { if newValue != presentation.progress { presentation.progress = newValue } }

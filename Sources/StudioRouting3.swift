@@ -5,7 +5,7 @@ enum StudioRequest3 {
 }
 
 enum StudioDestination3: Equatable {
-  case panel(Sheet3), editor(Int), instruments, strudel, settings, audioImport, open, save, submenu
+  case panel(Sheet3), editor(Int), instruments, earPractice, strudel, settings, audioImport, open, save, submenu
 }
 
 extension StudioTool3 {
@@ -25,6 +25,7 @@ extension StudioTool3 {
     case .script: return .panel(.script)
     case .arrange: return .panel(.assistant)
     case .instruments: return .instruments
+    case .earPractice: return .earPractice
     case .strudel: return .strudel
     case .settings: return .settings
     case .importAudio: return .audioImport
@@ -44,6 +45,7 @@ struct StudioRouting3 {
   let count: Int
   let index: Int
   let hasTake: Bool
+  var practiceReady = true
 
   var canBrowse: Bool { surface != .blocked }
   func allows(_ tool: StudioTool3) -> Bool { rejection(.tool(tool)) == nil }
@@ -52,7 +54,10 @@ struct StudioRouting3 {
     guard canBrowse else { return blocked }
     if case .tool(let tool) = request {
       if tool.destination == .submenu { return tr("请选择子菜单中的操作", "Choose a submenu action") }
-      if surface == .performance && (tool == .instruments || tool == .save) { return blocked }
+      if surface == .performance && [.instruments, .earPractice, .save].contains(tool) { return blocked }
+      if tool == .earPractice && !practiceReady {
+        return tr("请先停止播放或录音，并完成当前操作。", "Stop playback or recording and finish the current task first.")
+      }
       return tool.unavailable(instrument: instrument, hasTake: hasTake)
     }
     guard surface != .performance else { return blocked }
@@ -73,9 +78,9 @@ enum StudioEntry3: Equatable {
 }
 
 extension Desk3 {
-  func routing(_ surface: StudioRouting3.Surface, hasTake: Bool) -> StudioRouting3 {
+  func routing(_ surface: StudioRouting3.Surface, hasTake: Bool, stageReady: Bool = true) -> StudioRouting3 {
     StudioRouting3(surface: surface, instrument: part.instrument, count: score.parts.count,
-      index: index, hasTake: hasTake)
+      index: index, hasTake: hasTake, practiceReady: stageReady && !playing && !rendering && !isGrouping)
   }
 }
 

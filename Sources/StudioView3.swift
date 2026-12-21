@@ -529,16 +529,19 @@ struct StudioView3: View {
     name = n == 1 ? d.score.title : d.part.name
     rename = n
   }
+  private var learningPath: some View {
+    LearningPath3(device: d.device, related: .related(tab: d.tab, instrument: d.part.instrument),
+      close: { d.sheet = nil }, openEarPractice: earPracticeFromLearning)
+  }
   // Mac utility panels share one transition. Recording, confirmation,
   // export and other modal workflows keep the system sheet lifecycle.
   @ViewBuilder private func cardContents(_ which: Sheet3) -> some View {
     switch which {
     case .tools:
-      ToolDirectory3(d: d, hasTake: s.lastTake != nil, select: chooseTool)
+      ToolDirectory3(d: d, hasTake: s.lastTake != nil, stageReady: s.readyForPractice, select: chooseTool)
         .frame(maxWidth: 1040, maxHeight: 840)
     case .learn:
-      LearningPath3(device: d.device, related: .related(tab: d.tab, instrument: d.part.instrument),
-        close: { d.sheet = nil }).frame(maxWidth: 820, maxHeight: 640)
+      learningPath.frame(maxWidth: 820, maxHeight: 640)
     case .loop:
       LoopEditor3(d: d).frame(maxWidth: 425).background(skin.panel)
     case .script:
@@ -573,7 +576,7 @@ struct StudioView3: View {
     case .versions: Versions3(d: d)
     case .script: Script3(d: d)
     case .rigCompare: RigCompare3(d: d)
-    case .learn: LearningPath3(device: d.device, related: .related(tab: d.tab, instrument: d.part.instrument))
+    case .learn: learningPath
     case .assistant: IdeaDesk3(s: s, d: d)
     case .loop: LoopEditor3(d: d)
     }
