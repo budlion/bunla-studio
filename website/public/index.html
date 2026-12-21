@@ -18,9 +18,10 @@
   <link rel="alternate" hreflang="zh-CN" href="https://bunla-studio.app/?lang=zh">
   <link rel="preload" as="font" type="font/woff2" href="assets/jakarta-latin.woff2" crossorigin>
   <link rel="stylesheet" href="type.css?v=1">
-  <link rel="stylesheet" href="room.css?v=8">
+  <link rel="stylesheet" href="room.css?v=9">
+  <link rel="stylesheet" href="web-studio.css?v=1">
   <link rel="stylesheet" href="collection.css?v=1">
-  <script type="module" src="room.js?v=8"></script>
+  <script type="module" src="room.js?v=9"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -45,16 +46,25 @@
   <nav id="main-nav" aria-label="页面导航">
     <a href="#listen"><span data-en="Listen">听音室</span></a>
     <a href="#screens"><span data-en="Screens">界面</span></a>
-    <a href="#playground"><span data-en="Play a bar">四拍练习</span></a>
-    <a href="#studio"><span data-en="Studio">工作台</span></a>
+    <a class="play-link" href="#playground"><span data-en="Play a bar">四拍练习</span></a>
+    <a href="#studio"><span data-en="Lessons">编曲课</span></a>
     <a href="#features"><span data-en="Features">功能索引</span></a>
     <a class="guide" href="Bunla-Studio-Guide-zh-CN.pdf"><span data-en="Guide">使用手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-    <a class="nav-files" href="#download"><span data-en="Downloads">下载</span></a>
+    <a href="#download"><span data-en="Download">下载</span></a>
   </nav>
   <div class="tools">
     <button type="button" id="lang" aria-label="Switch to English"><svg class="icon" aria-hidden="true"><use href="#globe"/></svg> <span>EN</span></button>
-    <a class="play-link" href="#playground"><svg class="icon" aria-hidden="true"><use href="#play"/></svg> <span data-en="Play a bar">试着弹</span></a>
-    <a class="get-link" href="#download"><svg class="icon" aria-hidden="true"><use href="#down"/></svg> <span data-en="Download">下载</span></a>
+    <a class="studio-badge" data-studio href="./studio.html?lang=zh">
+      <svg viewBox="0 0 28 22" width="28" height="22" aria-hidden="true">
+        <rect width="28" height="22" rx="5" fill="currentColor"/>
+        <rect x="3" y="4" width="6" height="15" rx="1.4" fill="#ffda78"/>
+        <rect x="11" y="4" width="6" height="15" rx="1.4" fill="#ffabc7"/>
+        <rect x="19" y="4" width="6" height="15" rx="1.4" fill="#fff"/>
+        <path d="M10 4v8M18 4v8" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+      </svg>
+      <span class="wide" data-en="Try Web Studio">在线试玩</span>
+      <span class="short" data-en="Try Web">试玩</span>
+    </a>
   </div>
 </header>
 <main>
@@ -62,13 +72,13 @@
     <div class="intro">
       <div class="room-entry">
         <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Listening room">编曲听音室</span></p>
-        <a class="web-link" href="./studio.html?lang=zh"><span data-en="Web Studio">网页版编曲</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        <a class="duet-link" id="start-duet" href="duet.html"><span data-en="Play a duet">一起弹二重奏</span> <span aria-hidden="true">→</span></a>
       </div>
       <h1 id="headline"><span data-en="One canon,">同一首卡农，</span><br><span data-en="three ensembles">三种编配</span><b><span data-en=".">。</span></b></h1>
       <p class="lead"><span data-en="One melody for guzheng, guitar and violin.">听古筝、电吉他和小提琴演绎同一段旋律。</span> <span data-en="Make your own arrangement in Bunla Studio.">在 Bunla Studio 里，编出自己的版本。</span></p>
       <div class="hero-actions">
         <a class="mac-action" href="/download/v3.2.0-preview.1/Bunla-Studio-3.2.0-preview.1-macOS-arm64-unsigned.zip" download aria-describedby="hero-spec"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span data-en="Download for Mac">下载 Mac 预览版</span></a>
-        <a class="duet-link" id="start-duet" href="duet.html"><span data-en="Play a duet">一起弹二重奏</span> <span aria-hidden="true">→</span></a>
+        <a class="web-link" data-studio href="./studio.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span data-en="Web Studio">网页版编曲</span></a>
       </div>
       <p class="spec" id="hero-spec"><span data-en="Apple silicon · macOS 14+ · 98 MB · Unsigned preview">Apple 芯片 · macOS 14+ · 98 MB · 未签名</span></p>
     </div>
@@ -110,6 +120,17 @@
       <audio id="song" src="audio/Jiangyue.mp3" preload="none"></audio>
       <noscript><p><a href="audio/Jiangyue-full.mp3">江月 · Jiangyue</a> / <a href="audio/Twin-full.mp3">双弦回声 · Twin Echoes</a> / <a href="audio/Classical-full.mp3">三把小提琴 · Three Violins</a></p></noscript>
     </div>
+  </section>
+  <section id="web-studio" aria-labelledby="web-title">
+    <a class="wrap web-invite" data-studio href="./studio.html?lang=zh" aria-labelledby="web-title web-action" aria-describedby="web-lesson">
+      <img src="assets/mini-keys.svg" width="612" height="288" loading="lazy" alt="">
+      <div>
+        <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg><span data-en="Web Studio · No installation">网页版编曲 · 免安装</span></p>
+        <h2 id="web-title"><span data-en="Your turn at the keys">这次，换你来编曲。</span></h2>
+        <p id="web-lesson" class="lead"><span data-en="In the eight-bar Canon, the guzheng picks up the piano’s melody in bar five. Try that line on the erhu. Which sound would you keep?">打开八小节的《卡农》。听到第五小节，古筝接过了钢琴的旋律。把古筝换成二胡试试，你更喜欢哪一种？</span></p>
+        <span id="web-action"><span data-en="Play in your browser">在浏览器里弹一弹</span><span aria-hidden="true">→</span></span>
+      </div>
+    </a>
   </section>
   <section class="gallery" id="screens" aria-labelledby="gallery-title">
     <div class="wrap showcase">
