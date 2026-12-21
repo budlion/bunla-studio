@@ -20,9 +20,9 @@ Closing Stage and backgrounding release held notes and the input connection. Pre
 - An Apple silicon macOS type check of all Swift sources with warnings treated as errors passed. Code review identified two additional cases before installation. An automatic reconnect must keep its saved channel in sync with the picker. A display-name change with the same ID must leave the connection intact. Both changes are in the tested build.
 - Xcode compiled the Release device target with the existing development profile. The bundle passed strict signature verification and the profile covered the test iPad. Wireless installation on the paired iPad Pro 13-inch (M4) reported version 3.2.0, build 33. Launch succeeded and the same app process was running on a later check.
 
-## Remaining physical check
+## Player feedback and repeatable device check
 
-The previous build's manual connection was reported working by the player. The installed candidate's automatic selection, audible response and remembered preference still require a live Stage check. Only installation and launch were confirmed on the iPad. The host did not find a stored MIDI preference during the initial check.
+After the update the player reported no remaining issues and approved a patch release. The host independently confirmed installation and launch. This feedback covers the reported use case. Individual reconnect paths below remain a manual checklist. The host did not find a stored MIDI preference during the initial check.
 
 1. With the KeyLab connected, open **Play instruments** and choose piano. Play a chord. Check the active input in **MIDI**. Expect the music port and all channels on first use.
 2. Return to the production desk, then open Stage again. Play without touching **MIDI**. Repeat after switching apps and after a cold launch.
