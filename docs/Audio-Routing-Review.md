@@ -2,6 +2,10 @@
 
 Architecture and feasibility review · 21 December 2026 · Baseline a7d999b · Studio 3.2
 
+## Follow-up after 3.2.1
+
+The [new discussion](https://github.com/budlion/bunla-studio/issues/20#issuecomment-7914522641) moves two deferred paths into a developer preview. [Bunla Audio](Bunla-Audio.md) covers controls and rollback. The original review below describes the shipped baseline. Neither system extension installation nor a change to project data is part of this iteration.
+
 ## Decision
 
 Keep instrument recording and reversible audio-to-note conversion in the production desk. Incubate routing as an optional Mac workspace with its own graph, session lifecycle and preview label. A standalone window can launch without loading a song. The embedded entry uses the same implementation. Only one process can own the routing session in a login. The first version controls sound inside the Bunla Studio mix. Changing the original volume in another app, installing a system-wide virtual microphone and supplying a virtual driver are separate, unshipped capabilities.

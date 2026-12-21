@@ -97,6 +97,37 @@ extension LoopSource3 {
   }
 }
 
+/// A deliberate, one-session send. Never written into a preset or undo history.
+struct LoopPublish3: Equatable {
+  let bus: UUID
+  let excluding: String
+
+  func validate(_ patch: LoopPatch3, inputs: [AudioPort3]) throws {
+    let graph = patch.graph
+    let cables = graph.cables.filter { $0.bus == bus }
+    guard graph.buses.contains(where: { $0.id == bus }), !cables.isEmpty else {
+      throw OpusError(tr("请先为要共享的总线接线。", "Connect a source to the bus before sharing."))
+    }
+    guard !excluding.isEmpty, !patch.wholeSystem, graph.device != VirtualBus3.uid,
+      graph.output != VirtualBus3.uid,
+      !cables.contains(where: { $0.source.app == excluding }) else {
+      throw OpusError(tr("请从共享总线移除接收应用，断开系统声音或虚拟回送。",
+        "Disconnect system audio, the virtual return or the receiving app from this mix."))
+    }
+    for cable in cables {
+      guard let i = cable.source.inputIndex else { continue }
+      guard let port = inputs.first(where: { $0.id == graph.device }), (0..<port.channels).contains(i)
+        else { throw Failure.invalid }
+      let label = port.labels.indices.contains(i) ? port.labels[i] : ""
+      let name = (port.name + label).lowercased().filter { !$0.isWhitespace && $0 != "-" }
+      if ["loopback", "stereomix", "回环", "回送"].contains(where: name.contains) {
+        throw OpusError(tr("请把声卡回环接到单独的监听总线。",
+          "Move the interface return to a separate local bus."))
+      }
+    }
+  }
+}
+
 struct LoopPatch3: Codable, Equatable {
   var graph = LoopGraph3()
   var sources: [LoopSource3] = []
@@ -142,9 +173,11 @@ struct LoopPatch3: Codable, Equatable {
     }
   }
 
-  func ready(inputs: [AudioPort3], outputs: [AudioPort3], available: Set<String>) throws {
+  func ready(inputs: [AudioPort3], outputs: [AudioPort3], available: Set<String>,
+    publication: LoopPublish3? = nil) throws {
     try validate()
-    guard !graph.cables.isEmpty, graph.buses.contains(where: { $0.record || $0.monitor }),
+    try publication?.validate(self, inputs: inputs)
+    guard !graph.cables.isEmpty, graph.buses.contains(where: { $0.record || $0.monitor || $0.id == publication?.bus }),
       graph.buses.allSatisfy({ bus in
         !(bus.monitor || bus.record) || graph.cables.contains(where: { $0.bus == bus.id })
       }) else { throw OpusError(tr("请给每条启用的总线连接音源。", "Connect a source to each active bus.")) }

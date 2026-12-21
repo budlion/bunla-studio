@@ -1,5 +1,18 @@
 #if os(macOS)
 import SwiftUI
+import ServiceManagement
+
+/// Every active row has its own history, even when another app is selected in the window.
+private struct PlaybackHistoryButtons3: View {
+  @ObservedObject var rack: PlaybackRack3
+  let name: String
+  var body: some View {
+    Button { rack.history(false) } label: { Image(systemName: "arrow.uturn.backward") }
+      .disabled(!rack.canUndo).accessibilityLabel(name + " · " + tr("撤销", "Undo"))
+    Button { rack.history(true) } label: { Image(systemName: "arrow.uturn.forward") }
+      .disabled(!rack.canRedo).accessibilityLabel(name + " · " + tr("重做", "Redo"))
+  }
+}
 
 /// Standalone startup allocates no arranger, project store or Stage engine.
 struct AudioCompanion3: App {
@@ -33,7 +46,7 @@ struct AudioCompanion3: App {
           .keyboardShortcut("q")
       }
     }
-    MenuBarExtra("Bunla Audio", systemImage: session.live ? "waveform.circle.fill" : "waveform.circle") {
+    MenuBarExtra("Bunla Audio", systemImage: session.busy ? "waveform.circle.fill" : "waveform.circle") {
       AudioQuickMenu3(session: session).environment(\.studioSkin, skin)
     }.menuBarExtraStyle(.window)
   }
@@ -53,7 +66,7 @@ struct AudioCompanion3: App {
 
   func requestQuit() -> NSApplication.TerminateReply {
     guard let session, session.protectsTake else { return .terminateNow }
-    if session.locked {
+    if session.busy {
       session.message = tr("请先停止音频路由，再处理录音后退出。", "Stop audio routing and review any takes before quitting.")
     } else if embedded {
       session.message = tr("请先将录音写入工程，或逐个导出 WAV 后点「清除」，再退出。",
@@ -93,20 +106,73 @@ private struct LoopCloseGuard3: NSViewRepresentable {
   }
 }
 
-private struct AudioQuickMenu3: View {
+struct AudioQuickMenu3: View {
   @ObservedObject var session: LoopSession3
   @Environment(\.studioSkin) private var skin
   @Environment(\.openWindow) private var open
+  @State private var login = SMAppService.Status.notRegistered
+  @State private var warning = ""
+  private var standalone: Bool {
+    Bundle.main.bundleIdentifier == "studio.rebuilt.bandroom3.audio"
+      && Bundle.main.object(forInfoDictionaryKey: "BunlaAudioOnly") as? Bool == true
+  }
+  private var studio: URL? {
+    NSWorkspace.shared.urlForApplication(withBundleIdentifier: "studio.rebuilt.bandroom3")
+  }
+  private func show(_ pane: LoopSession3.Pane) {
+    session.pane = pane
+    open(id: "bandroom.audio")
+    NSApp.activate()
+  }
+  private func loginChanged(_ enabled: Bool) {
+    guard standalone else { return }
+    warning = ""
+    do {
+      if enabled { try SMAppService.mainApp.register() }
+      else { try SMAppService.mainApp.unregister() }
+    } catch { warning = error.localizedDescription }
+    login = SMAppService.mainApp.status
+  }
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
         Text("Bunla Audio").font(.headline)
         Spacer()
+        if session.busy { pad(tr("全部停止", "Stop all"), "stop.fill", true) { session.stopAll() } }
+        Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
+          .accessibilityLabel(tr("退出 Bunla Audio", "Quit Bunla Audio"))
+      }
+      if session.playback.active {
+        Label(tr("应用播放", "App playback"), systemImage: "speaker.wave.2.fill").font(.headline)
+        ScrollView {
+          VStack(spacing: 8) {
+            ForEach(session.playback.states.keys.sorted(), id: \.self) { id in
+              if let rack = session.playback.rack(id) {
+                let name = session.playback.name(id)
+                HStack {
+                  Button(name) { session.playback.select(id); show(.playback) }.lineLimit(1)
+                  Spacer()
+                  PlaybackHistoryButtons3(rack: rack, name: name)
+                  Button(tr("还原", "Restore")) { session.playback.stop(id) }
+                }
+                PlaybackFader3(rack: rack, title: name).disabled(rack.transitioning)
+              }
+            }
+          }
+        }.frame(height: min(168, CGFloat(session.playback.states.count) * 80))
+      }
+      HStack {
+        Label(tr("快速混音", "Quick mix"), systemImage: "slider.horizontal.3").font(.headline)
+        Spacer()
         Button { session.history(false) } label: { Image(systemName: "arrow.uturn.backward") }
           .disabled(!session.target.canUndo).accessibilityLabel(session.target.undoTitle)
         Button { session.history(true) } label: { Image(systemName: "arrow.uturn.forward") }
           .disabled(!session.target.canRedo).accessibilityLabel(session.target.redoTitle)
-        if session.locked { pad(tr("停止", "Stop"), "stop.fill", true) { session.stop() } }
+        Menu(tr("预设", "Presets")) {
+          ForEach(session.presetNames, id: \.self) { title in
+            Button(title) { session.loadPreset(title); show(.canvas) }
+          }
+        }.fixedSize().disabled(!session.readyToEdit || session.presetNames.isEmpty)
       }
       Text(tr("音源影响所有已接总线。只调整 Bunla 的混音，不改变其他应用播放音量。",
         "Source levels affect all connected buses in Bunla only. App playback stays the same."))
@@ -142,10 +208,23 @@ private struct AudioQuickMenu3: View {
             if session.levels.indices.contains(index) { ProgressView(value: session.levels[index]).tint(skin.accent) }
           }
         }.padding(.trailing, 5)
-      }.frame(height: min(390, 74 + CGFloat(sources.count + session.graph.buses.count) * 51))
-      Button(tr("打开音频路由", "Open audio routing")) {
-        open(id: "bandroom.audio")
-        NSApp.activate()
+      }.frame(height: min(session.playback.active ? 150 : 270, 74 + CGFloat(sources.count + session.graph.buses.count) * 51))
+      HStack {
+        Button(tr("音频路由", "Audio routing")) { show(.canvas) }
+        Button(tr("应用混音器", "App mixer")) { show(.playback) }
+        Spacer()
+        if standalone, let studio {
+          Button(tr("打开 Studio", "Open Studio")) { NSWorkspace.shared.open(studio) }
+        }
+      }
+      if standalone {
+        Toggle(tr("登录时打开 Bunla Audio", "Open Bunla Audio at login"), isOn: Binding(
+          get: { login == .enabled || login == .requiresApproval }, set: loginChanged))
+          .onAppear { login = SMAppService.mainApp.status }
+        if login == .requiresApproval {
+          Button(tr("在登录项中允许", "Allow in Login Items")) { SMAppService.openSystemSettingsLoginItems() }
+        }
+        if !warning.isEmpty { Text(warning).font(.caption).fixedSize(horizontal: false, vertical: true) }
       }
     }.padding(16).frame(width: 388).background(skin.panel).preferredColorScheme(skin.scheme)
       .onDisappear { session.drag(false) }

@@ -26,7 +26,56 @@ enum LoopMixerCheck3 {
     return (left, right)
   }
 
+  private static func virtualFeed(_ check: (Bool, String) throws -> Void) throws {
+    let clock = Clock(), mic = LoopSource3.input(0), track = LoopSource3.application("test.lesson", 1)
+    let call = LoopBus3(name: "Call", record: false)
+    let reference = LoopBus3(name: "Cue", monitor: true, record: false)
+    var graph = LoopGraph3()
+    graph.buses = [call, reference]
+    graph.cables = [
+      LoopCable3(source: mic, bus: call.id, pan: -1),
+      LoopCable3(source: track, bus: call.id, pan: 1),
+      LoopCable3(source: track, bus: reference.id, pan: -1)
+    ]
+    let mix = try LoopMixer3(graph: graph, seconds: 1, bytes: 0, publishedBus: call.id, clock: { clock.now() })
+    func receive() -> [Float] {
+      var l = [Float](repeating: .nan, count: 2), r = l
+      l.withUnsafeMutableBufferPointer { left in
+        r.withUnsafeMutableBufferPointer { right in mix.publish(left: left, right: right) }
+      }
+      return l + r
+    }
+    try check(receive() == [0,0,0,0], "No shared audio before explicit start")
+    mix.begin(at: stamp(0))
+    push(mix, mic, 0, [0.125,0.25])
+    push(mix, track, 0, [-0.25,-0.5])
+    clock.frame = 3840
+    let local = monitor(mix, 2)
+    try check(local.0 == [-0.25,-0.5] && local.1 == [0,0] && receive() == [0.125,0.25,-0.25,-0.5],
+      "Virtual feed has an independent stereo cursor and excludes the monitor")
+    push(mix, mic, 2, [0.4,0.3])
+    graph.buses[0].muted = true
+    mix.update(graph)
+    try check(receive() == [0,0,0,0], "Virtual feed honors bus mute")
+    graph.buses[0].muted = false
+    mix.update(graph)
+    push(mix, mic, 4, [0.4,0.3])
+    clock.frame = 5000
+    mix.stopReceiving()
+    try check(receive() == [0,0,0,0], "Stop immediately silences a pending virtual feed")
+    let takes = try mix.close()
+    try check(takes.isEmpty, "Publishing without a recording creates no WAV")
+    graph.buses.removeLast()
+    graph.cables.removeLast()
+    let only = try LoopMixer3(graph: graph, seconds: 900, bytes: 0, publishedBus: call.id, clock: { clock.now() })
+    only.begin(at: stamp(0))
+    clock.frame = 901 * 48000
+    try check(!only.status().full && (try? LoopMixer3(graph: graph, seconds: 900, bytes: 0, publishedBus: UUID())) == nil,
+      "Virtual-only streaming stays live past the recording limit and rejects unknown buses")
+  }
+
   static func run(_ check: (Bool, String) throws -> Void) throws {
+    try virtualFeed(check)
     let mic = LoopSource3.input(0), app = LoopSource3.application("test.music", 1)
     let a = LoopBus3(name: "Print", monitor: true)
     let b = LoopBus3(name: "Reference")

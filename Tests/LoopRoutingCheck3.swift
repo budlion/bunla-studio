@@ -34,6 +34,26 @@ struct LoopRoutingCheck3 {
     try check(ready(bad), "Record-only patches do not require a monitor device")
     bad.graph.buses[0].record = false
     try check(!ready(bad), "At least one destination must be active")
+    let send = LoopPublish3(bus: id, excluding: "test.call")
+    try send.validate(patch, inputs: [input])
+    try check((try? send.validate(bad, inputs: [input])) != nil
+      && (try? bad.ready(inputs: [input], outputs: [], available: [], publication: send)) != nil,
+      "Virtual send is an independent explicit destination")
+    var returns = input
+    returns.labels = ["Mic", "Loopback Mix 2"]
+    try check((try? send.validate(patch, inputs: [returns])) == nil,
+      "Hardware mix returns cannot be published")
+    bad.connect(.application("test.call", 0), to: id)
+    try check((try? send.validate(bad, inputs: [input])) == nil,
+      "The receiving application cannot be in its own mix")
+    bad = patch
+    bad.connect(.system(0), to: id)
+    try check((try? send.validate(bad, inputs: [input])) == nil,
+      "Shared audio rejects whole-system returns")
+    bad = patch
+    bad.graph.device = VirtualBus3.uid
+    try check((try? send.validate(bad, inputs: [input])) == nil,
+      "The published input cannot be a source")
     bad = patch
     bad.graph.device = "missing"
     try check(!ready(bad), "A missing input cannot fall back to a default device")

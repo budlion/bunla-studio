@@ -99,9 +99,9 @@ private struct Biquad3 {
     d2 = x * b2 - y * a2
     return y
   }
-  static func shelf(_ hz: Double, _ db: Double, _ high: Bool) -> Biquad3 {
+  static func shelf(_ hz: Double, _ db: Double, _ high: Bool, sampleRate: Double) -> Biquad3 {
     let a = pow(10, db / 40)
-    let w = 2 * Double.pi * hz / 44100
+    let w = 2 * Double.pi * hz / sampleRate
     let c = cos(w) * (high ? 1 : -1)
     let s = sqrt(2 * a) * sin(w)
     let m = a + 1
@@ -111,9 +111,9 @@ private struct Biquad3 {
       a * (m + p * c + s), sign * a * (p + m * c), a * (m + p * c - s),
       m - p * c + s, -sign * (p - m * c), m - p * c - s)
   }
-  static func bell(_ hz: Double, _ db: Double) -> Biquad3 {
+  static func bell(_ hz: Double, _ db: Double, sampleRate: Double) -> Biquad3 {
     let a = pow(10, db / 40)
-    let w = 2 * Double.pi * hz / 44100
+    let w = 2 * Double.pi * hz / sampleRate
     let k = sin(w) / 1.6
     return Biquad3(1 + k * a, -2 * cos(w), 1 - k * a, 1 + k / a, -2 * cos(w), 1 - k / a)
   }
@@ -122,10 +122,10 @@ private struct Biquad3 {
 struct Equalizer3 {
   private var low, mid, high: Biquad3
   let enabled: Bool
-  init(_ l: Double, _ m: Double, _ h: Double) {
-    low = .shelf(160, l, false)
-    mid = .bell(1200, m)
-    high = .shelf(6000, h, true)
+  init(_ l: Double, _ m: Double, _ h: Double, sampleRate: Double = 44100) {
+    low = .shelf(160, l, false, sampleRate: sampleRate)
+    mid = .bell(1200, m, sampleRate: sampleRate)
+    high = .shelf(6000, h, true, sampleRate: sampleRate)
     enabled = l != 0 || m != 0 || h != 0
   }
   @inline(__always) mutating func run(_ l: Double, _ r: Double) -> SIMD2<Double> {

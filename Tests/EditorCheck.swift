@@ -194,6 +194,51 @@ import SwiftUI
         try png.write(to: URL(filePath: label + ".png"))
       }
     }
+    let routing = LoopSession3(testPresetURL: URL(filePath: "Routing-fixture.json"))
+    let port = AudioPort3(id: "test-headphones", name: "Studio headphones", channels: 2)
+    routing.previewDevices([port])
+    routing.add([.application("test.lesson", 0), .application("test.lesson", 1)], to: routing.graph.buses[0].id)
+    let oldCommand = routing.focusedTarget
+    routing.pane = .playback
+    oldCommand.step(false)
+    try check(routing.graph.cables.count == 2, "A stale canvas shortcut leaves playback untouched")
+    routing.playback.populate([("test.lesson", "Guitar lesson"), ("test.music", "Backing track")])
+    guard let rack = routing.playback.selected else { throw Failure.invalid }
+    rack.edit { value in
+      value.outputUID = port.id
+      value.inserts = [.eq, .compressor]
+      value.gain = 0.68
+      value.eq.lowDB = 2
+    }
+    let appUndo = routing.focusedTarget
+    routing.playback.select("test.music")
+    appUndo.step(false)
+    try check(rack.profile.gain == 0.68, "Changing app invalidates the previous app command")
+    routing.playback.select("test.lesson")
+    rack.edit { $0.muted = true }
+    routing.focusedTarget.step(false)
+    try check(!rack.profile.muted && !routing.busy && routing.graph.cables.count == 2,
+      "Undo app mute without reconnecting or touching the canvas")
+    routing.focusedTarget.step(true)
+    try check(rack.profile.muted && !routing.busy, "Redo changes data only")
+    rack.edit { $0.muted = false }
+    try check((try? PlaybackDesk3.check(id: rack.bundleID, output: port.id,
+      outputs: [port], capturing: routing.edits.patch)) == nil, "A captured app cannot be redirected a second time")
+    try check((try? PlaybackDesk3.check(id: rack.bundleID, output: "missing",
+      outputs: [port], capturing: nil)) == nil, "An absent playback output cannot fall back to speakers")
+    for width in [764, 1050] {
+      StudioLanguage.shared.english = width == 1050
+      let size = CGSize(width: width, height: width == 764 ? 600 : 760)
+      for pane in [LoopSession3.Pane.playback, .canvas] {
+        let fixture = LoopSession3(testPresetURL: URL(filePath: "Routing-fixture.json"))
+        fixture.previewDevices([port])
+        fixture.playback.populate([("test.lesson", "Guitar lesson"), ("test.music", "Backing track")])
+        fixture.add([.application("test.lesson", 0), .application("test.lesson", 1)], to: fixture.graph.buses[0].id)
+        fixture.pane = pane
+        let title = pane == .playback ? "AppMixer" : "Routing"
+        try render(LoopWorkspace3(session: fixture, done: {}), "Editor\(title)-\(width)", size)
+      }
+    }
     let practice = try scaleGuide()
     let prior = practice.score, revision = practice.revision
     let layouts: [(Int, ScaleGuide3)] = [(390, .manual(2, .majorFive)), (680, .follow), (1024, .manual(9, .minorFive))]
@@ -467,6 +512,8 @@ import SwiftUI
   static func main() throws {
     let app = NSApplication.shared
     try LoopRoutingCheck3.run(check)
+    try PlaybackRackCheck.run()
+    try AppPlaybackCheck3.run(check)
     try AppAudioCheck3.run(check)
     try LoopMixerCheck3.run(check)
     try LoopHardwareCheck3.run(check)

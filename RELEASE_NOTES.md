@@ -1,5 +1,12 @@
 # Bunla Studio release notes
 
+## Unreleased
+
+- Open **Record → Audio → Audio routing** on Mac. **Routing canvas** and **Quick mix** keep working without an installed driver.
+- The **App mixer** developer preview on macOS 14.2 or later can route a supported playing app to a selected stereo output. Set its volume, mute it or reorder EQ and compression. Restore the original output before unplugging headphones.
+- **Virtual bus** sends a selected stereo mix to a separate optional audio device. Select the receiving app to check for return audio. The driver is built separately and is never installed on launch.
+- The optional Bunla Audio menu can recall patches, adjust active playback and stop routing. Opening at login is opt-in. See the [developer walkthrough](docs/Bunla-Audio.md) for limits and removal.
+
 ## 3.2.1
 
 - On iPad and iPhone, **Play instruments** connects to the first available hardware MIDI input for notes. Returning to the stage restores the last working port and channel, even after a restart. Tap **Disconnect** to pause automatic connection until you connect manually.

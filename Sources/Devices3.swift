@@ -257,7 +257,11 @@ struct AudioPort3: Identifiable {
           }
           return value?.takeRetainedValue() as String?
         }
-        guard let uid = text(kAudioDevicePropertyDeviceUID), !uid.isEmpty else { return nil }
+        // Never route the ordinary agent, track, monitor or capture path into
+        // Bunla's own publish endpoint or a private app playback aggregate.
+        guard let uid = text(kAudioDevicePropertyDeviceUID), !uid.isEmpty,
+          uid != "app.bunla-studio.virtualbus.v1", !uid.hasPrefix("app.bunla-studio.playback.")
+        else { return nil }
         address.mSelector = kAudioDevicePropertyNominalSampleRate
         var rate = Float64(0)
         size = UInt32(MemoryLayout<Float64>.size)

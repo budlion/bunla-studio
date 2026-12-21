@@ -127,6 +127,9 @@ final class LoopMixer3: @unchecked Sendable {
   private var closedAt: Int?
   private var stopAt: Int?
   private var cue: Int?
+  private var publishCue: Int?
+  private var discardPublishedBefore = 0
+  private let publishedBus: UUID?
   private var received = false
 
   private static func gains(_ graph: LoopGraph3) -> [Stereo]? {
@@ -146,12 +149,14 @@ final class LoopMixer3: @unchecked Sendable {
   }
 
   init(graph: LoopGraph3, seconds: Double, bytes: Int,
-    clock: @escaping @Sendable () -> UInt64 = { mach_absolute_time() }) throws
+    publishedBus: UUID? = nil, clock: @escaping @Sendable () -> UInt64 = { mach_absolute_time() }) throws
   {
     guard (0.1...900).contains(seconds), bytes >= 0, (1...8).contains(graph.buses.count),
       (1...128).contains(graph.cables.count), Set(graph.buses.map(\.id)).count == graph.buses.count,
       Set(graph.cables.map(\.id)).count == graph.cables.count,
-      graph.buses.contains(where: { $0.monitor || $0.record }), let gains = Self.gains(graph)
+      publishedBus.map({ id in graph.buses.contains { $0.id == id }
+        && graph.cables.contains { $0.bus == id } }) ?? true,
+      graph.buses.contains(where: { $0.monitor || $0.record || $0.id == publishedBus }), let gains = Self.gains(graph)
     else { throw OpusError("Invalid routing, gain or recording duration.") }
     let armed = graph.buses.filter(\.record).count
     let frames = Int((seconds * Double(Self.rate)).rounded(.down))
@@ -173,7 +178,9 @@ final class LoopMixer3: @unchecked Sendable {
     }
     self.graph = graph
     self.clock = clock
-    self.capacity = limit
+    // A live send needs only the bounded history, never a take-sized allocation.
+    self.publishedBus = publishedBus
+    self.capacity = armed == 0 && publishedBus != nil ? Int.max / 4 : limit
     self.lanes = lanes
     self.routes = routes
     self.feeds = feeds
@@ -193,6 +200,12 @@ final class LoopMixer3: @unchecked Sendable {
     defer { lock.unlock() }
     guard closedAt == nil else { return }
     for i in routes.indices {
+      if let publishedBus, routes[i].lane.bus.id == publishedBus,
+         gains[i] == .zero, routes[i].target != .zero, let origin {
+        // Never re-emit a muted source already in the alignment buffer.
+        // Drop the pending mix on this bus only. The local recording is unaffected.
+        discardPublishedBefore = max(discardPublishedBefore, routes[i].lane.end, frame(clock(), from: origin))
+      }
       routes[i].target = gains[i]
       if gains[i] == .zero || origin == nil { routes[i].gain = gains[i] }
     }
@@ -237,6 +250,14 @@ final class LoopMixer3: @unchecked Sendable {
   }
 
   func listen(left: UnsafeMutableBufferPointer<Float>, right: UnsafeMutableBufferPointer<Float>) {
+    read(left: left, right: right, sharing: false)
+  }
+
+  func publish(left: UnsafeMutableBufferPointer<Float>, right: UnsafeMutableBufferPointer<Float>) {
+    read(left: left, right: right, sharing: true)
+  }
+
+  private func read(left: UnsafeMutableBufferPointer<Float>, right: UnsafeMutableBufferPointer<Float>, sharing: Bool) {
     left.update(repeating: 0)
     right.update(repeating: 0)
     guard left.count == right.count, !left.isEmpty, lock.try() else { return }
@@ -245,19 +266,21 @@ final class LoopMixer3: @unchecked Sendable {
     guard stopAt == nil else { return }
     let target = frame(clock(), from: origin) - Self.delay
     guard target >= 0, target < capacity else { return }
-    let start = max(cue ?? target, target - max(left.count, 480))
+    let cursor = sharing ? publishCue : cue
+    let start = max(cursor ?? target, target - max(left.count, 480))
     guard start < capacity else { return }
     let stop = min(capacity, start + left.count)
     for j in start..<stop {
+      if sharing && j < discardPublishedBefore { continue }
       var sample = Stereo.zero
-      for lane in lanes where lane.bus.monitor && j >= lane.first && j < lane.end {
+      for lane in lanes where (sharing ? lane.bus.id == publishedBus : lane.bus.monitor) && j >= lane.first && j < lane.end {
         sample += lane.ring[j & (Self.history - 1)]
       }
       let out = Self.limited(sample)
       left[j-start] = out.x
       right[j-start] = out.y
     }
-    cue = stop
+    if sharing { publishCue = stop } else { cue = stop }
   }
 
   func status() -> (elapsed: Double, levels: [Float], full: Bool) {

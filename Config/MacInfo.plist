@@ -29,7 +29,7 @@
   <key>CFBundleDisplayName</key>
   <string>Bunla Studio</string>
   <key>NSAudioCaptureUsageDescription</key>
-  <string>Capture the selected application or system audio in Bunla Studio. Only audio is saved.</string>
+  <string>Route a chosen app to your headphones or capture selected audio for a mix. Recording starts only when you choose it.</string>
   <key>LSRequiresNativeExecution</key>
   <true/>
 </dict>

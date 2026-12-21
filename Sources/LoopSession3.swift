@@ -1,5 +1,6 @@
 #if os(macOS)
 import AVFoundation
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -39,6 +40,13 @@ extension Desk3 {
 /// bounded mixer, never the document, history, preferences or UI.
 @MainActor final class LoopSession3: ObservableObject {
   enum Phase { case idle, starting, running, stopping }
+  enum Pane { case canvas, quick, playback }
+  @Published var pane = Pane.canvas
+  @Published private(set) var sharedBus: UUID?
+  @Published private(set) var busInstalled = false
+  let playback = PlaybackDesk3()
+  private var forwarding: AnyCancellable?
+  private let publisher = VirtualBus3()
   @Published private(set) var phase = Phase.idle
   @Published private(set) var ownsWorkspace = false
   @Published private(set) var inputs = [AudioPort3]()
@@ -62,9 +70,19 @@ extension Desk3 {
   var graph: LoopGraph3 { edits.patch.graph }
   var locked: Bool { phase != .idle }
   var live: Bool { phase == .running }
-  var protectsTake: Bool { locked || !takes.isEmpty }
-  var readyToEdit: Bool { ownsWorkspace && !closing && !protectsTake }
+  var busy: Bool { locked || playback.active }
+  var protectsTake: Bool { busy || !takes.isEmpty }
+  var readyToEdit: Bool { ownsWorkspace && !closing && !locked && takes.isEmpty }
   var canMix: Bool { ownsWorkspace && !closing && (live || readyToEdit) }
+  var focusedTarget: EditTarget3 {
+    let expectedPane = pane
+    let current = expectedPane == .playback ? playback.target : target
+    return EditTarget3(undoTitle: current.undoTitle, redoTitle: current.redoTitle, canUndo: current.canUndo,
+      canRedo: current.canRedo, step: { [weak self] redo in
+        guard let self, ownsWorkspace, pane == expectedPane else { return }
+        current.step(redo)
+      })
+  }
   var target: EditTarget3 {
     EditTarget3(undoTitle: tr("撤销路由调整", "Undo routing edit"),
       redoTitle: tr("重做路由调整", "Redo routing edit"),
@@ -72,10 +90,43 @@ extension Desk3 {
       canRedo: canMix && edits.canStep(true, live: live),
       step: { [weak self] in self?.history($0) })
   }
-  init() {}
+  init() {
+    forwarding = playback.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+  }
+
+  func redirect(_ rack: PlaybackRack3) {
+    guard ownsWorkspace, !closing, rack === playback.selected, !rack.outputLocked else { return }
+    do {
+      try PlaybackDesk3.check(id: rack.bundleID, output: rack.profile.outputUID, outputs: outputs,
+        capturing: locked ? edits.patch : nil)
+      try claimAudio()
+      playback.onIdle = { [weak self] in self?.releaseAudio() }
+      playback.start(rack)
+    } catch { playback.notice = error.localizedDescription }
+  }
+
+  private func claimAudio() throws {
+    if lease == nil { lease = try CaptureLease3(english: StudioLanguage.shared.english) }
+  }
+
+  private func releaseAudio() {
+    guard !busy else { return }
+    lease = nil
+    if closing { close() }
+  }
+
+  func stopAll() {
+    playback.stopAll()
+    stop()
+  }
   #if BANDROOM_TESTING
     private var overrideURL: URL?
-    init(testPresetURL: URL, phase: Phase = .idle, takes: [LoopTake3] = [], selection: PhraseSelection3? = nil) {
+    func previewDevices(_ ports: [AudioPort3], virtual: Bool = true) {
+      outputs = ports
+      busInstalled = virtual
+    }
+    convenience init(testPresetURL: URL, phase: Phase = .idle, takes: [LoopTake3] = [], selection: PhraseSelection3? = nil) {
+      self.init()
       self.phase = phase
       self.takes = takes
       self.selection = selection
@@ -149,9 +200,9 @@ extension Desk3 {
     let token = UUID()
     scan = token
     Task {
-      let ports = await Task.detached { (AudioPort3.list(), AudioPort3.list(outputs: true)) }.value
+      let ports = await Task.detached { (AudioPort3.list(), AudioPort3.list(outputs: true), VirtualBus3.installed) }.value
       guard scan == token && readyToEdit else { return }
-      (inputs, outputs) = ports
+      (inputs, outputs, busInstalled) = ports
     }
   }
   func listApps() {
@@ -228,17 +279,25 @@ extension Desk3 {
     let count = edits.patch.recordings
     return count == 0 ? 900 : min(duration, Double(max(0, budget(desk) / count - 44)) / 192000)
   }
-  func start(_ desk: Desk3?) {
+  func start(_ desk: Desk3?, publication: LoopPublish3? = nil) {
     guard readyToEdit else { return }
     drag(false)
     do {
       let patch = edits.patch
-      if !patch.apps.isEmpty { listApps() }
-      try patch.ready(inputs: inputs, outputs: outputs, available: Set(apps.map(\.id)))
+      if !patch.apps.isEmpty || publication != nil { listApps() }
+      if let publication {
+        guard busInstalled, apps.contains(where: { $0.id == publication.excluding }) else {
+          throw OpusError(tr("请检查虚拟总线和接收应用，然后刷新。",
+            "Check the virtual device and receiving app, then refresh."))
+        }
+      }
+      try playback.checkCapture(patch)
+      try patch.ready(inputs: inputs, outputs: outputs, available: Set(apps.map(\.id)), publication: publication)
       guard (desk?.score.parts.count ?? 0) + patch.recordings <= Opus.trackLimit else {
         throw OpusError(tr("音轨数超限。", "Not enough tracks available."))
       }
-      lease = try CaptureLease3(english: StudioLanguage.shared.english)
+      try claimAudio()
+      sharedBus = publication?.bus
       desk?.stop()
       selection = desk.map(PhraseSelection3.init)
       let duration = seconds(desk)
@@ -257,7 +316,7 @@ extension Desk3 {
           }
           try Task.checkCancellation()
           let mix = try await Task.detached {
-            try LoopMixer3(graph: patch.graph, seconds: duration, bytes: capacity)
+            try LoopMixer3(graph: patch.graph, seconds: duration, bytes: capacity, publishedBus: publication?.bus)
           }.value
           try Task.checkCancellation()
           mixer = mix
@@ -284,6 +343,12 @@ extension Desk3 {
             try hardware.start(patch.graph, mixer: mix, failed: failure)
           }.value
           try Task.checkCancellation()
+          if publication != nil {
+            try await Task.detached { [publisher] in
+              try publisher.start(render: { l, r in mix.publish(left: l, right: r) }, failed: failure)
+            }.value
+            try Task.checkCancellation()
+          }
           mix.begin(at: mach_absolute_time())
           phase = .running
           polling = Task { [weak self] in
@@ -313,6 +378,10 @@ extension Desk3 {
       await starting?.value
       starting = nil
       polling = nil
+      if sharedBus != nil {
+        await Task.detached { [publisher] in publisher.stop() }.value
+        sharedBus = nil
+      }
       for stream in streams { await stream.stop() }
       streams = []
       await Task.detached { [hardware] in hardware.stop() }.value
@@ -326,22 +395,29 @@ extension Desk3 {
       if !reason.isEmpty { message = reason }
       levels = []
       mixer = nil
-      lease = nil
       phase = .idle
-      if closing { close() }
+      releaseAudio()
     }
   }
   func close() {
     closing = true
     scan = UUID()
     drag(false)
-    if locked { stop(); return }
+    if busy {
+      // Keep the lease until the last HAL callback has been drained, including
+      // closure of a host while a permission dialog is still pending.
+      if playback.active { playback.onIdle = { [self] in releaseAudio() } }
+      stopAll()
+      return
+    }
+    playback.onIdle = nil
+    playback.clear()
     workspace = nil
     ownsWorkspace = false
   }
   func discard() { takes = []; selection = nil; message = "" }
   func insert(_ desk: Desk3) -> Bool {
-    guard let selection else { return false }
+    guard !playback.active, let selection else { return false }
     do { try desk.insertRoutes(takes, selection: selection); discard(); return true }
     catch { message = error.localizedDescription; return false }
   }

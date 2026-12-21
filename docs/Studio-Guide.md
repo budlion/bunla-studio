@@ -275,12 +275,18 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 ## Patch an app and an interface on Mac
 
-Open **Record → Audio → Loopback** in Studio, or launch the separate **Bunla Audio** preview. Only one routing window and one active capture session can own audio per Mac login. Close the other window and retry if it is in use. Standalone mode opens without an arrangement and includes a small menu bar mixer.
+Open **Record → Audio → Audio routing** in Studio, or launch the separate **Bunla Audio** preview. Only one window can own routing per login. Close the other window and retry if it is busy. The standalone menu bar can recall a patch or stop all routes.
 
 1. Select the interface. **Add input** lists its reported channels. Pick the driver return by its name. A device without a return cannot supply one here. **Add app** lists running applications. Connect a chosen app or **System audio**, which can include alerts and calls. The latter and individual apps are mutually exclusive. Review every connected source, including muted ones, before starting.
-2. The first connection goes to Mix. Add another stereo bus for a separate stem. Drag a port to a destination, or select the two ends in order. Select a cable to change gain or pan. Its menu can disconnect the cable, reset it or remove its source. **Quick mix** shows one row per connection. Left and right start hard-panned. The wiring and quick controls change the same patch.
+2. On **Routing canvas** the first connection goes to Mix. Add another stereo bus for a separate stem. Drag a port to a destination, or select the two ends in order. Select a cable to change gain or pan. Its menu can disconnect the cable, reset it or remove its source. **Quick mix** shows one row per connection. Left and right start hard-panned. The wiring and quick controls change the same patch.
 
-In **Quick mix → Sources · All connected buses**, drag one source to change both sides of a captured app or system feed on every bus. Each hardware input stays independent. Click the dB value to return to unity. A source mute leaves cable mutes and pan in place. A drag takes one undo step. Bunla Audio also has source controls in its menu bar panel.
+In **Quick mix**, one fader changes both channels of an app across all captured buses. Hardware channels stay independent. Click the dB value for unity gain. A drag takes one undo step.
+
+### Change what you hear
+
+In the Mac developer preview on macOS 14.2 or later, play a lesson and open **App mixer → Refresh**. Choose the playing app and a stereo output. Lower its fader, then **Route audio**. In **Effects rack**, add EQ and compression. Move them to compare the order or bypass both. Undo affects the selected app. These settings survive a restart. Routing requires a fresh start.
+
+Choose **Restore output** before switching devices or adding a take. Pause private audio first. Stopping a route or unplugging headphones may restore speakers. Some helper processes are unavailable. Capture and redirection cannot use the same app at once.
 
 > **Important**  System audio can include alerts and calls. Check the list of connected sources before recording. To capture one app, choose it individually instead of selecting the entire system mix.
 
@@ -292,7 +298,11 @@ In **Quick mix → Sources · All connected buses**, drag one source to change b
 
 ### Check the recorded file
 
-This Mac preview mixes a captured copy. It leaves the original application's playback and volume intact. It does not install a virtual audio device. On iPhone and iPad, use **Record → Audio** with the current input route. App capture and the standalone mixer are Mac-only.
+Quick mix changes the captured copy. App playback effects stay out of recordings. On iPhone and iPad, use **Record → Audio** with the current input route.
+
+### Share one bus on Mac
+
+The optional **Bunla Virtual Bus** driver is separate from the developer preview. With it installed, select that input in the receiving app and refresh devices. Connect the mic and backing app to one bus. Keep the caller, interface returns and system mix out. Clear **Record** on unwanted tracks. Choose **Virtual bus**, the send bus and the receiving app under **Exclude return**. Check the sources and choose **Start and share**. Other authorized apps can also hear this input. Use **Stop** to end sharing. No preset starts it.
 
 > **Tip**  Export an individual bus and play its WAV before clearing the take. If the recording sounds doubled, check whether both the interface and Studio are monitoring the same input.
 

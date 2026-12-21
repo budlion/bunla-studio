@@ -9,7 +9,8 @@ struct LoopWorkspace3: View {
   var done: (() -> Void)?
   var accepted: (() -> Void)?
   @Environment(\.studioSkin) private var skin
-  @State private var quick = false
+  @State private var publish = false
+  private var command: EditTarget3 { session.focusedTarget }
   @State private var save = false
   @State private var name = ""
   @State private var confirmDiscard = false
@@ -28,11 +29,15 @@ struct LoopWorkspace3: View {
     VStack(alignment: .leading, spacing: 12) {
       header
       if session.ownsWorkspace {
-        devices
-        if quick { mixer.reveal3(x: 6, y: 0) }
-        else { blueprint.reveal3(x: -6, y: 0) }
-        outputs
-        footer
+        if session.pane == .playback {
+          AppMixerPanel3(session: session).reveal3(x: 6, y: 0)
+        } else {
+          devices
+          if session.pane == .quick { mixer.reveal3(x: 6, y: 0) }
+          else { blueprint.reveal3(x: -6, y: 0) }
+          outputs
+          footer
+        }
       } else {
         Spacer()
         Label(session.message, systemImage: "waveform.badge.exclamationmark")
@@ -40,14 +45,21 @@ struct LoopWorkspace3: View {
         Spacer()
       }
     }
-    .motion3(quick, .selection).padding(18)
+    .motion3(session.pane, .selection).padding(18)
     .frame(minWidth: 764, idealWidth: 1050, maxWidth: .infinity, minHeight: 600, idealHeight: 760, maxHeight: .infinity)
     .background(skin.panel).tint(skin.accent).preferredColorScheme(skin.scheme)
-    .focusedSceneValue(\.graphEdits3, session.target)
-    .onAppear { if !session.ownsWorkspace { session.open() } }
-    .onChange(of: quick) { _, _ in session.drag(false) }
+    .focusedSceneValue(\.graphEdits3, command)
+    .onAppear {
+      if !session.ownsWorkspace { session.open() }
+      if session.pane == .playback && session.ownsWorkspace && session.playback.apps.isEmpty { session.playback.scan() }
+    }
+    .onChange(of: session.pane) { _, mode in
+      session.drag(false)
+      session.playback.selected?.drag(false)
+      if mode == .playback { session.playback.scan() }
+    }
     .onDisappear { session.close() }
-    .interactiveDismissDisabled(session.locked || !session.takes.isEmpty)
+    .interactiveDismissDisabled(session.protectsTake)
     .alert(tr("保存接线", "Save patch"), isPresented: $save) {
       TextField(tr("预设名称", "Preset name"), text: $name)
       Button(tr("取消", "Cancel"), role: .cancel) {}
@@ -65,17 +77,28 @@ struct LoopWorkspace3: View {
 
   private var header: some View {
     HStack(spacing: 10) {
-      Label(tr("音频路由", "Audio routing"), systemImage: "point.3.connected.trianglepath.dotted")
-        .font(.title2.bold())
-      Picker("", selection: $quick) {
-        Text(tr("蓝图", "Blueprint")).tag(false)
-        Text(tr("快速混音", "Quick mix")).tag(true)
-      }.labelsHidden().pickerStyle(.segmented).frame(width: 208)
+      ViewThatFits(in: .horizontal) {
+        Label(tr("音频路由", "Audio routing"), systemImage: "point.3.connected.trianglepath.dotted")
+          .font(.title2.bold()).fixedSize()
+        Image(systemName: "point.3.connected.trianglepath.dotted").accessibilityLabel(tr("音频路由", "Audio routing"))
+      }
+      Picker(tr("音频路由", "Audio routing"), selection: $session.pane) {
+        Text(tr("路由画布", "Routing canvas")).tag(LoopSession3.Pane.canvas)
+        Text(tr("快速混音", "Quick mix")).tag(LoopSession3.Pane.quick)
+        Text(tr("应用混音器", "App mixer") + (session.playback.active ? " •" : "")).tag(LoopSession3.Pane.playback)
+      }.labelsHidden().pickerStyle(.segmented).fixedSize()
       Spacer()
-      pad("", "arrow.uturn.backward") { session.history(false) }
-        .disabled(!session.target.canUndo).accessibilityLabel(session.target.undoTitle)
-      pad("", "arrow.uturn.forward") { session.history(true) }
-        .disabled(!session.target.canRedo).accessibilityLabel(session.target.redoTitle)
+      pad("", "arrow.uturn.backward") { command.step(false) }
+        .disabled(!command.canUndo).accessibilityLabel(command.undoTitle)
+      pad("", "arrow.uturn.forward") { command.step(true) }
+        .disabled(!command.canRedo).accessibilityLabel(command.redoTitle)
+      if session.pane != .playback { presets }
+      if let done {
+        pad(tr("完成", "Done"), "", true) { done() }.disabled(session.protectsTake)
+      }
+    }
+  }
+  private var presets: some View {
       Menu(tr("预设", "Presets")) {
         Button(tr("另存为…", "Save as…")) { name = ""; save = true }
         ForEach(session.presetNames, id: \.self) { value in
@@ -91,11 +114,6 @@ struct LoopWorkspace3: View {
         Divider()
         Button(tr("清空接线", "New patch")) { session.edit { $0 = LoopPatch3() } }
       }.fixedSize().disabled(!session.readyToEdit)
-      if let done {
-        pad(tr("完成", "Done"), "", true) { done() }
-          .disabled(session.locked || !session.takes.isEmpty)
-      }
-    }
   }
   private var devices: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -285,6 +303,14 @@ struct LoopWorkspace3: View {
   }
   private var footer: some View {
     VStack(alignment: .leading, spacing: 6) {
+      if session.playback.active {
+        Button { session.pane = .playback } label: {
+          Label(tr("应用正在改道播放，点此管理或还原输出。", "Playback redirected. Manage or restore outputs."), systemImage: "speaker.wave.2.fill")
+        }.buttonStyle(.plain).foregroundStyle(skin.accent)
+      }
+      if session.playback.active && !session.takes.isEmpty && desk != nil {
+        Text(tr("写入工程前，请先还原应用输出。", "Restore app outputs before adding takes to the project.")).font(.caption)
+      }
       if !session.message.isEmpty { Text(tr(session.message)).font(.callout).foregroundStyle(skin.accent) }
       HStack(spacing: 10) {
         if !session.takes.isEmpty {
@@ -296,14 +322,22 @@ struct LoopWorkspace3: View {
           pad(tr("清除", "Clear"), "trash") { confirmDiscard = true }
           if let desk {
             pad(tr("写入工程", "Add to project"), "plus", true) {
-              if session.insert(desk) { accepted?() }
-            }
+              if !session.playback.active && session.insert(desk) { accepted?() }
+            }.disabled(session.playback.active)
           }
         } else {
-          Text(String(format: "%06.2f / %.1f s", session.elapsed, session.seconds(desk)))
+          let streaming = session.sharedBus != nil && session.edits.patch.recordings == 0
+          Text(streaming ? String(format: "%.1f s", session.elapsed) :
+            String(format: "%06.2f / %.1f s", session.elapsed, session.seconds(desk)))
             .font(.callout.monospacedDigit()).frame(width: 150, alignment: .leading)
           Text(scope).font(.caption).foregroundStyle(.secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true)
           Spacer()
+          if !session.locked {
+            pad(tr("虚拟总线", "Virtual bus"), "waveform.and.mic", false, 34) {
+              if session.busInstalled { session.listApps() }
+              publish = true
+            }.popover(isPresented: $publish) { VirtualSendPanel3(session: session, desk: desk) }
+          }
           pad(session.locked ? tr("停止", "Stop") : tr("启动", "Start"),
             session.locked ? "stop.fill" : "play.fill", true, 36) {
               if session.locked { session.stop() } else { session.start(desk) }
@@ -317,6 +351,9 @@ struct LoopWorkspace3: View {
     let patch = session.edits.patch
     let action = patch.recordings > 0 ? tr("本地录音", "Local recording") : tr("仅监听", "Monitor only")
     if waiting { return tr("正在切换设备…", "Switching audio devices…") }
+    if let bus = session.graph.buses.first(where: { $0.id == session.sharedBus }) {
+      return (patch.recordings > 0 ? action + " · " : "") + bus.name + " → Bunla Virtual Bus"
+    }
     if patch.wholeSystem { return action + tr(" · 包括全系统声音、通知和通话。", " · All system audio, including alerts and calls.") }
     if patch.monitored { return action + tr(" · 用耳机监听，约 80 毫秒缓冲。", " · Use headphones. Approx. 80 ms monitor buffer.") }
     return action + tr(" · 只调整本软件内的混音。", " · Levels affect the Bunla Studio mix only.")

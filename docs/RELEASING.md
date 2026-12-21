@@ -68,6 +68,8 @@ For 3.2 previews, the documentation archive includes [the command architecture](
 
 For a separate local Mac preview, run `bash Tests/audio-companion.sh`, then `bash scripts/audio-companion.sh "/path/to/Bunla.app" "/new/path/Bunla Audio.app"` on an unsigned arm64 Release build with the companion entry. The helper checks native execution and refuses to overwrite a bundle. The companion carries the original executable and icon resources with a distinct bundle ID. Keep it beside the license and notices. Check independent startup, menu bar controls and mutual exclusion with the embedded workspace. The three standard release archives remain unchanged. Keep the companion out of stable distribution until physical capture and signing tests are complete.
 
+For the isolated, locally signed menu-bar preview, use `bash scripts/package-audio.sh 3.2.2-dev.1 /absolute/new-directory`. This builds the arm64 companion, includes its guide, verifies the extracted resource seal and generates SHA256SUMS. See [Bunla Audio](Bunla-Audio.md). The optional virtual device has an independent build. Run `bash Tests/VirtualBusCheck.sh` without installing it. Keep both components out of the stable feed until their physical, login, recovery and signing checks pass.
+
 The merge gate checks the standalone companion bundle before the app tests. Each test suite uses a private Swift module cache. It discards completed build products and keeps screenshots and live logs for review.
 
 The offline kit includes the Bunla Studio guides, the three Canon projects and their score scripts, excerpt audio, feature coverage and verification cases. Check a score export with the packaged executable before releasing a new recording.
