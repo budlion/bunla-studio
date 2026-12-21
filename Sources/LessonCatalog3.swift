@@ -1,19 +1,19 @@
 /// Stable progress keys and display order. Resolve the copy at read time so
 /// changing the Studio language also updates a lesson already in progress.
 enum Lesson3: String, CaseIterable, Identifiable {
-  case listen, select, place, undo
-  case mix, pan, tempo, automation
-  case tone, reverb, pedals, compare
-  case strudel, plugins, record, master
+  case listen, select, tone, tempo
+  case undo, place, record, mix
+  case pan, reverb, automation, master
+  case pedals, compare, strudel, plugins
 
   var id: String { rawValue }
 
   var level: Int {
     switch self {
-    case .listen, .select, .place, .undo: return 1
-    case .mix, .pan, .tempo, .automation: return 2
-    case .tone, .reverb, .pedals, .compare: return 3
-    case .strudel, .plugins, .record, .master: return 4
+    case .listen, .select, .tone, .tempo: return 1
+    case .undo, .place, .record, .mix: return 2
+    case .pan, .reverb, .automation, .master: return 3
+    case .pedals, .compare, .strudel, .plugins: return 4
     }
   }
 
@@ -32,8 +32,8 @@ enum Lesson3: String, CaseIterable, Identifiable {
     case .pedals: return tr("调吉他效果器", "Adjust a guitar pedal")
     case .compare: return tr("对比两套效果", "Compare two rigs")
     case .strudel: return tr("用 Strudel 加一轨", "Add a Strudel track")
-    case .plugins: return tr("试试 Chamber Pulse", "Try Chamber Pulse")
-    case .record: return tr("跟录四小节", "Record four bars")
+    case .plugins: return tr("选一版钢琴乐句", "Choose a piano phrase")
+    case .record: return tr("弹一句回应", "Play an answer")
     case .master: return tr("调整合奏音量", "Set the overall level")
     }
   }
@@ -60,7 +60,7 @@ enum Lesson3: String, CaseIterable, Identifiable {
     case .automation:
       return tr("给钢琴的音量曲线加一个控制点。", "Add one point to the piano volume curve.")
     case .tone:
-      return tr("给钢琴换一种音色，再听同一段旋律。", "Change the piano voice and listen to the same melody.")
+      return tr("给钢琴换一种音色。哪一种更适合这段旋律？", "Change the piano voice. Which sound suits this melody?")
     case .reverb:
       return tr("调一下钢琴送到混响 A 的音量。", "Change how much piano goes to reverb A.")
     case .pedals:
@@ -72,11 +72,11 @@ enum Lesson3: String, CaseIterable, Identifiable {
       return tr("预览一段 Strudel 节奏，把它写入一条新音轨。",
         "Preview a Strudel rhythm and add it as a new track.")
     case .plugins:
-      return tr("听完 Chamber Pulse 处理的乐句，再采纳这一版。",
-        "Listen to the full Chamber Pulse variation, then keep it.")
+      return tr("完整听一遍 Chamber Pulse，再选择保留原版或变奏。",
+        "Listen to Chamber Pulse in full. Keep the original or the variation.")
     case .record:
-      return tr("在四小节伴奏中弹几个音，试听后插入新轨。",
-        "Play a few notes over the four bars, listen back and insert your take as a new track.")
+      return tr("跟着四小节伴奏弹一个音或一段旋律。听完跟录，插入新轨。",
+        "Play one note or a melody over four bars. Listen to your take in full and insert it as a new track.")
     case .master:
       return tr("降低母带增益，让整段合奏轻一点。",
         "Lower the master gain to make the whole mix a little quieter.")
@@ -89,11 +89,11 @@ enum Lesson3: String, CaseIterable, Identifiable {
       return tr("点播放，跟着数一、二、三、四。等播放线走进第 2 小节。",
         "Press Play and count one, two, three, four. Watch the playhead cross into bar 2.")
     case .select:
-      return tr("先点吉他的轨名，再点 S。再点一次就能恢复合奏。",
-        "Tap the Guitar track name, then S. Tap S again to bring the piano back.")
+      return tr("先点吉他的轨名，再点 S。点播放，跟着拨弦声轻轻打拍。",
+        "Tap the Guitar track name, then S. Press Play and tap along with the plucks.")
     case .place:
-      return tr("找到上方的 1.3，在下方的 C4 或 D4 行点一下。",
-        "Find 1.3 above the grid. Tap below it on the C4 or D4 row.")
+      return tr("点 C4 或 D4，也可以在网格的 1.3 处自己选音。撤销后再试另一个音。",
+        "Tap C4 or D4, or pick a note at 1.3 on the grid. Undo to try another note.")
     case .undo:
       return tr("点一次「撤销」，看看刚加的音符是否消失。",
         "Press Undo once and watch for the extra note to disappear.")
@@ -109,8 +109,8 @@ enum Lesson3: String, CaseIterable, Identifiable {
       return tr("选「音量」，在曲线区点一下。位置越高，音量越大。",
         "Choose Volume and tap inside the graph. Higher points mean louder notes.")
     case .tone:
-      return tr("打开「音色」菜单，试试「柔音钢琴」。",
-        "Open the Voice menu and try Felt Piano.")
+      return tr("打开「音色」菜单，试试「柔音钢琴」。交替点「听原版」和「播放」听听差别。",
+        "Try Felt Piano in the Voice menu. Compare Original and Play.")
     case .reverb:
       return tr("在钢琴通道向上拖 A 旋钮。看不到时，先打开「详情」。",
         "Drag the A knob up on the piano channel. Open Details if the knob is hidden.")
@@ -123,11 +123,11 @@ enum Lesson3: String, CaseIterable, Identifiable {
       return tr("试试 s(\"bd ~ sd ~\")。点「预览」，试听后点「写入新轨」。",
         "Try s(\"bd ~ sd ~\"). Press Preview, then Listen and Add tracks.")
     case .plugins:
-      return tr("试听 Chamber Pulse，留意每隔一个音的变化。等播放结束再采纳。",
-        "Play Chamber Pulse and listen to every other note. Let it finish before keeping the take.")
+      return tr("点「播放」听原版，再生成 Chamber Pulse。点「试听变奏」听到最后，两版都可以选。",
+        "Press Play for the original. Prepare Chamber Pulse, then tap Listen to variation. Wait until the music ends.")
     case .record:
-      return tr("听完一小节预备拍，用屏幕琴键或 MIDI 弹几个音。完整试听后点「插入新轨」。",
-        "After the count-in, play a few notes on screen or via MIDI. Listen in full, then tap Insert track.")
+      return tr("听完一小节预备拍，用屏幕琴键或 MIDI 弹一个音。完整试听后点「插入新轨」。",
+        "After the count-in, play a note on screen or via MIDI. Listen in full, then tap Insert track.")
     case .master:
       return tr("向左拖动「增益 dB」滑块，试试 −3 dB。",
         "Drag the Gain dB slider left. Try about −3 dB.")
@@ -174,8 +174,8 @@ enum Lesson3: String, CaseIterable, Identifiable {
       return tr("bd 是底鼓，sd 是军鼓，~ 留空一拍。空拍也能让节奏更鲜明。",
         "Here bd plays a kick, sd plays a snare and ~ leaves a beat silent. The gaps help define the rhythm.")
     case .plugins:
-      return tr("第 2、第 4 个音会变轻、变短。听听重音落在了哪里。",
-        "Notes 2 and 4 get softer and shorter. Listen for which notes stand out now.")
+      return tr("变奏中第 2、第 4 个音更轻、更短。你喜欢哪一版的节奏？",
+        "Notes 2 and 4 are softer and shorter in the variation. Which rhythm do you prefer?")
     case .record:
       return tr("预备拍帮你找到第一拍。录成独立音轨后，伴奏和新乐句可以分开调。",
         "The count-in gives you beat one. A new track lets you adjust your part without changing the backing.")

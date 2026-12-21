@@ -14,9 +14,19 @@ extension IdeasCheck {
     }
 
     let previous = LearningProgress3("listen,select,place")
-    try check(previous.storage == "listen,select,place" && previous.next == .undo,
+    try check(previous.storage == "listen,select,place" && previous.next == .tone,
       "historical completion of Add a note still counts")
     try expect(.waiting, "a fresh exercise starts with an open third beat")
+    for pitch in [60, 62] {
+      let scratch = task.desk()
+      task.addAnswer(pitch, in: scratch)
+      task.addAnswer(pitch, in: scratch)
+      let note = scratch.part.notes.last
+      try check(task.achieved(in: scratch) && note?.start == 2 && note?.pitch == pitch && scratch.undo.count == 1,
+        "one accessible beat-three answer at pitch \(pitch), even after a double tap")
+      scratch.history(false)
+      try check(scratch.score == task.baseline, "one undo removes the shortcut answer")
+    }
     for start in [0.0, 1.75, 3.0] {
       add(62, at: start)
       try expect(.wrongBeat, "a note starting at \(start) does not fill beat three")
@@ -33,6 +43,9 @@ extension IdeasCheck {
     try expect(.filled, "undo restores the complete original part")
     d.change { $0.notes.removeFirst() }
     try expect(.originalChanged, "deleting an original note invalidates the answer")
+    let damaged = d.score
+    task.addAnswer(60, in: d)
+    try check(d.score == damaged, "the shortcut cannot cover up a missing original note")
     d.history(false)
     d.history(false)
     try expect(.waiting, "undoing the answer clears the current result")
@@ -48,9 +61,51 @@ extension IdeasCheck {
     try check(completions == 1, "corrections, undo and redo award completion only once")
   }
 
+  private static func checkOriginal(_ task: LessonAttempt3) throws {
+    let d = task.desk()
+    var result = LessonAttempt3.Assessment()
+    func plan() throws -> Candidate3 {
+      try ArrangementHost3.plan(ArrangementPlugin3.example(), source: d.score, scope: task.scope(d.revision))
+    }
+    let stale = try plan()
+    for choice in [LessonAttempt3.Assessment.Choice.original, .variation] {
+      try rejects("no \(choice) without a complete audition") {
+        _ = try result.choose(choice, for: task, in: d, candidate: stale, auditioned: nil)
+      }
+    }
+    d.change { $0.notes[0].velocity = 59 }
+    d.history(false)
+    try rejects("an edit followed by undo invalidates the old audition") {
+      _ = try result.choose(.original, for: task, in: d, candidate: stale, auditioned: stale.id)
+    }
+    let candidate = try plan()
+    try rejects("hearing a different version cannot unlock Keep original") {
+      _ = try result.choose(.original, for: task, in: d, candidate: candidate, auditioned: stale.id)
+    }
+    try check(!result.update(task, in: d) && !result.earned && !result.passed, "an unchanged score earns nothing")
+    let revision = d.revision, undo = d.undo, redo = d.redo
+    try check(try result.choose(.original, for: task, in: d, candidate: candidate, auditioned: candidate.id),
+      "an explicit vote for the original earns completion")
+    try check(result.passed && d.score == task.baseline && d.revision == revision && d.undo == undo && d.redo == redo,
+      "Keep original preserves the entire score and command history")
+    try check(!result.update(task, in: d) && result.passed, "the same choice cannot award a second checkmark")
+    d.history(true)
+    try check(!result.update(task, in: d) && !result.passed && result.earned, "editing invalidates the current choice")
+    d.history(false)
+    try check(!result.update(task, in: d) && !result.passed, "returning to the baseline is not a new choice")
+  }
+
   static func learningChecks() throws {
+    let expected = ["listen", "select", "tone", "tempo", "undo", "place", "record", "mix",
+      "pan", "reverb", "automation", "master", "pedals", "compare", "strudel", "plugins"]
+    try check(Lesson3.allCases.map(\.id) == expected && Lesson3.allCases.enumerated().allSatisfy {
+      $0.element.level == 1 + $0.offset / 4
+    }, "four groups of four, from listening to independent musical choices")
+    let migrated = LearningProgress3("listen,select,place,undo,mix,pan,tempo,automation,tone,reverb,pedals,compare")
+    try check(migrated.completed.count == 12 && migrated.next == .record
+      && LearningProgress3(migrated.storage).completed == migrated.completed, "resume earlier progress without losing IDs")
     let progress = LearningProgress3("obsolete,select,listen,listen")
-    try check(progress.storage == "listen,select" && progress.next == .place, "resume across removed or repeated lessons")
+    try check(progress.storage == "listen,select" && progress.next == .tone, "resume across removed or repeated lessons")
     try check(LearningProgress3(Lesson3.allCases.map(\.id).joined(separator: ",")).next == nil, "all lessons complete")
     try check(Lesson3.related(tab: 5, instrument: 1) == .pedals && Lesson3.related(tab: 2, instrument: 0) == .mix,
       "route the current Studio tool to practice")
@@ -59,7 +114,9 @@ extension IdeasCheck {
     for lesson in Lesson3.allCases {
       let task = LessonAttempt3(lesson)
       let d = task.desk()
+      var result = LessonAttempt3.Assessment()
       _ = try d.score.checked()
+      try check(!result.update(task, in: d) && !result.passed && !result.earned, "no initial credit for \(lesson.id)")
       try check(!task.achieved(in: d) && !task.achieved(in: independent), "no automatic pass for \(lesson.id)")
       switch lesson {
       case .listen:
@@ -91,14 +148,21 @@ extension IdeasCheck {
         d.install(try request.projects(d.score)[1])
       case .strudel:
         let candidate = try Strudel3.read(Data(#"s("bd ~ sd ~")"#.utf8), cycles: 1, into: d.score)
+        let layers = try Strudel3.read(Data(#"stack(note("c4 e4").s("piano"), s("bd ~ sd ~"))"#.utf8),
+          cycles: 1, into: d.score)
+        d.install(layers)
+        try check(d.score.parts.count == 4 && task.achieved(in: d), "a layered Strudel answer counts")
+        d.history(false)
         d.install(candidate)
       case .plugins:
+        try checkOriginal(task)
         d.change { $0.notes[0].velocity = 56 }
         try check(!task.achieved(in: d), "an arbitrary piano edit is not Chamber Pulse")
         d.history(false)
         let candidate = try ArrangementHost3.plan(ArrangementPlugin3.example(), source: d.score,
           scope: task.scope(d.revision))
-        try d.adopt(candidate, auditioned: candidate.id)
+        try check(try result.choose(.variation, for: task, in: d, candidate: candidate, auditioned: candidate.id)
+          && d.undo.count == 1, "Keep variation is an explicit one-step edit")
       case .record:
         let recorder = try PhraseRecording3(selection: PhraseSelection3(d), instrument: 0, playbackStart: 1)
         recorder.touch(1, pitch: 60, at: recorder.origin)
@@ -107,6 +171,27 @@ extension IdeasCheck {
       case .master: d.update { $0.master.gainDB = -3 }
       }
       try check(d.error.isEmpty && task.achieved(in: d), "goal reached \(lesson.id)")
+      let credit = result.update(task, in: d)
+      try check(credit == (lesson != .plugins) && result.passed && result.earned, "one checkmark for \(lesson.id)")
+      if lesson == .listen {
+        d.stop()
+        try check(!result.update(task, in: d) && result.passed, "stopping playback preserves listening credit")
+      } else {
+        d.history(lesson == .undo)
+        try check(!result.update(task, in: d) && !result.passed && result.earned,
+          "history reopens \(lesson.id) without losing earned credit")
+        d.history(lesson != .undo)
+        try check(!result.update(task, in: d) && result.passed && result.earned,
+          "history restores \(lesson.id) without awarding duplicate credit")
+      }
+      if lesson == .record {
+        let recorder = try PhraseRecording3(selection: PhraseSelection3(d), instrument: 0, playbackStart: 1)
+        recorder.touch(2, pitch: 64, at: recorder.origin)
+        let take = try recorder.finish(at: recorder.end)
+        try d.insertPhrase(take, auditioned: take.id)
+        try check(!result.update(task, in: d) && result.passed && d.score.parts.count == 4,
+          "a second recorded answer keeps the first achievement")
+      }
       let retry = LessonAttempt3(lesson)
       try check(!retry.achieved(in: d) && !retry.achieved(in: retry.desk()), "fresh retry \(lesson.id)")
       d.save(version: true, now: true)
