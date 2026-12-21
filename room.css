@@ -223,6 +223,23 @@ h1 b { color: var(--accent); font-weight: inherit }
 .hint .icon { width: 18px; height: 18px }
 .error { font-size: 14px; color: #ffb8d3; margin-top: .5em }
 .error a { text-decoration: underline }
+#open-score { font-size: 13px; color: var(--faint); line-height: 1.55; text-wrap: pretty }
+#open-score a { color: var(--mint); text-decoration: underline; text-underline-offset: 3px }
+.duet-link {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px;
+  color: var(--mint); font-size: 15px; line-height: 1.45; font-weight: 600;
+}
+.duet-link span:last-child { font-size: 1.35em }
+#start-duet { margin-top: 7px }
+.duet-next {
+  grid-column: 1 / -1; margin-top: 32px; border-top: 1px solid var(--line); padding-top: 18px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  column-gap: 16px; color: var(--faint);
+}
+@media (max-width: 740px) {
+  .duet-next { margin-top: 20px; font-size: 15px }
+  .duet-link { font-size: 14px }
+}
 /* The four-beat desk */
 .band { background: var(--panel); border-block: 1px solid var(--line) }
 .practice, .studio, .download .wrap { padding-block: clamp(64px, 6vw, 92px) }

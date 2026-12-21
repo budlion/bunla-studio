@@ -1,22 +1,10 @@
+import { initialLanguage, setLanguage, getSprite, notes, syllables, firstBar } from "./music.js?v=1";
 import { waves } from "./waveforms.js?v=3";
 
 const one = (selector) => document.querySelector(selector);
 const all = (selector) => Array.from(document.querySelectorAll(selector));
 const label = (el, text) => el.setAttribute("aria-label", text);
 const press = (el, pressed) => el.setAttribute("aria-pressed", String(pressed));
-// A shared link can override the reader's preference for this visit.
-// Only the language button writes a new preference.
-function initialLanguage() {
-  const requested = new URL(location.href).searchParams.get("lang");
-  if (requested === "en" || requested === "zh") return requested;
-  try {
-    for (const key of ["bunla.language", "bandroom.language"]) {
-      const saved = localStorage.getItem(key);
-      if (saved === "en" || saved === "zh") return saved;
-    }
-  } catch { /* The room also works with storage disabled. */ }
-  return /^zh(?:-|$)/i.test(navigator.language) ? "zh" : "en";
-}
 let english = initialLanguage() === "en";
 const t = (zh, en) => english ? en : zh;
 const bilingual = all("[data-en]").map(el => [el, el.textContent, el.dataset.en]);
@@ -190,15 +178,10 @@ for (const button of cues) {
   };
 }
 
-// One octave, rendered in Bunla Studio. Each MP3 contains 13 notes two seconds apart.
-const notes = ["C4","C♯4","D4","D♯4","E4","F4","F♯4","G4","G♯4","A4","A♯4","B4","C5"];
-const syllables = ["Do","Do♯","Re","Re♯","Mi","Fa","Fa♯","Sol","Sol♯","La","La♯","Si","Do"];
 const shortcuts = "AWSEDFTGYHUJK";
-const firstBar = [0, 4, null, 7];
 const phraseButton = one("#phrase");
 const status = one("#playStatus");
 const bar = firstBar.slice();
-const sprites = new Map();
 const sources = new Set();
 const timers = new Set();
 let voice = "piano";
@@ -242,6 +225,11 @@ const beats = bar.map((_, i) => {
 });
 
 function drawBeats() {
+  // Carry the notes in the fragment, never in a network request.
+  const duet = "duet.html?lang=" + t("zh", "en");
+  const phrase = bar.map(n => n ?? "r").join(".");
+  one("#start-duet").href = duet;
+  one("#continue-duet").href = duet + "#bar=" + phrase + "&voice=" + voice;
   beats.forEach((beat, i) => {
     const name = bar[i] === null ? t("休止", "Rest") : syllables[bar[i]];
     beat.querySelector("span").textContent = bar[i] === null ? "?" : name;
@@ -272,23 +260,6 @@ function stopKeys() {
   drawBeats();
 }
 
-async function fetchSprite(tone) {
-  const response = await fetch("audio/" + tone + ".mp3");
-  if (!response.ok) throw new Error("Unavailable instrument");
-  return context.decodeAudioData(await response.arrayBuffer());
-}
-
-function getSprite(tone) {
-  if (!sprites.has(tone)) {
-    const audio = fetchSprite(tone).catch(error => {
-      sprites.delete(tone);
-      throw error;
-    });
-    sprites.set(tone, audio);
-  }
-  return sprites.get(tone);
-}
-
 function later(delay, fn) {
   const timer = setTimeout(() => { timers.delete(timer); fn(); }, delay);
   timers.add(timer);
@@ -306,7 +277,7 @@ async function perform(part, wholeBar) {
   try {
     context ??= new AudioContext();
     later(300, () => message(["正在准备琴声…", "Loading the instrument…"]));
-    const [, buffer] = await Promise.all([context.resume(), getSprite(voice)]);
+    const [, buffer] = await Promise.all([context.resume(), getSprite(context, voice)]);
     if (id !== requestId) return;
     for (const timer of timers) clearTimeout(timer);
     timers.clear();
@@ -520,11 +491,7 @@ function translate() {
 
 one("#lang").onclick = () => {
   english = !english;
-  const lang = english ? "en" : "zh";
-  try { localStorage.setItem("bunla.language", lang); } catch { /* optional */ }
-  const url = new URL(location.href);
-  url.searchParams.set("lang", lang);
-  history.replaceState(null, "", url);
+  setLanguage(english ? "en" : "zh");
   translate();
 };
 translate();

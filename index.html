@@ -16,8 +16,8 @@
   <link rel="icon" href="assets/rabbit-small.png" type="image/png" sizes="32x32">
   <link rel="alternate" hreflang="en" href="https://budlion.github.io/bunla-studio/?lang=en">
   <link rel="alternate" hreflang="zh-CN" href="https://budlion.github.io/bunla-studio/?lang=zh">
-  <link rel="stylesheet" href="room.css?v=3">
-  <script type="module" src="room.js?v=3"></script>
+  <link rel="stylesheet" href="room.css?v=4">
+  <script type="module" src="room.js?v=4"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -59,6 +59,7 @@
       <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="The listening room">编曲听音室</span> <i></i> VOL. 03</p>
       <h1 id="headline"><span data-en="One canon,">同一首卡农，</span><br><span data-en="three ensembles">三种编配</span><b><span data-en=".">。</span></b></h1>
       <p class="lead"><span data-en="Follow Pachelbel’s eight bass notes under the guzheng and erhu, a pair of electric guitars, then three solo violins.">古筝和二胡接句，两把电吉他对答，三把小提琴依次进入。换了三组乐器，你还能跟上那八个反复出现的低音吗？</span></p>
+      <a class="duet-link" id="start-duet" href="duet.html"><span data-en="Playing together? Make a little duet">和孩子一起写一首小小二重奏</span> <span aria-hidden="true">→</span></a>
     </div>
     <button id="record" type="button" aria-label="播放江月">
       <span class="disc" aria-hidden="true"><span class="label"></span></span>
@@ -88,8 +89,9 @@
       <p id="listen-for" class="hint" aria-live="polite"><svg class="icon" aria-hidden="true"><use href="#ear"/></svg> <span></span></p>
       <div class="session-files">
         <button type="button" id="edition"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span></span></button>
-        <a id="score-file" download href="examples/Canon-Jiangyue.json"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span>下载 17 轨工程</span></a>
+        <a id="score-file" download href="examples/Canon-Jiangyue.json" aria-describedby="open-score"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span>下载 17 轨工程</span></a>
       </div>
+      <p id="open-score"><span data-en="To edit this JSON in Bunla Studio, save your work first. Choose All tools → Open project.">先保存手头的工程，再在 Bunla Studio 中点「全部工具 → 打开工程」，选择下载的 JSON 文件。</span> <a href="#download" data-en="Preview builds">预览版</a></p>
       <p class="error" id="playError" role="status" hidden><span data-en="Playback failed.">暂时无法播放。</span> <a href="audio/Jiangyue.mp3"><span data-en="Open the audio file">打开音频文件</span></a></p>
       <audio id="song" src="audio/Jiangyue.mp3" preload="none"></audio>
       <noscript><p><a href="audio/Jiangyue-full.mp3">江月 · Jiangyue</a> / <a href="audio/Twin-full.mp3">双弦回声 · Twin Echoes</a> / <a href="audio/Classical-full.mp3">三把小提琴 · Three Violins</a></p></noscript>
@@ -122,6 +124,10 @@
         <p class="hint"><span data-en="Choose a beat, then play a key.">选一拍，再点琴键换音。</span> <span class="shortcut"><span data-en="A through K play the white keys.">电脑键盘 A 到 K 对应白键。</span></span></p>
         <p id="playStatus" role="status" class="error" hidden></p>
       </div>
+      <div class="duet-next">
+        <span data-en="You play the call. Who’ll play the reply?">你弹一句，谁来接下一句？</span>
+        <a class="duet-link" id="continue-duet" href="duet.html"><span data-en="Use these four beats in a duet">用这四拍写一首二重奏</span> <span aria-hidden="true">→</span></a>
+      </div>
     </div>
   </section>
   <section class="wrap" id="string-film" aria-labelledby="film-title">
@@ -142,7 +148,7 @@
       <p class="error" id="film-error" role="status" hidden><span data-en="Can’t play the film here.">暂时无法播放。</span> <a href="assets/Bunla-Studio-Resonant-Strings.mp4"><span data-en="Open the MP4">打开视频文件</span></a></p>
       <a class="film-score" href="examples/Bunla-Three-Replies.bandroom" download>
         <svg class="icon" aria-hidden="true"><use href="#down"/></svg> <span data-en="Download the six-bar project">下载六小节工程</span>
-      </a> <small data-en="Edit in the 3.2 preview">用 3.2 预览版编辑</small>
+      </a> <small data-en="Studio 3.2 · All tools → Open project">制作台 3.2 · 全部工具 → 打开工程</small>
     </div>
   </section>
   <section class="wrap studio" id="studio" aria-labelledby="studio-title">

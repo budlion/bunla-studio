@@ -74,10 +74,12 @@ async function checkLanguages(browser, base) {
 async function run() {
   if (!target) await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = target || ("http://127.0.0.1:" + server.address().port + prefix);
-  const browser = await chromium.launch({ executablePath:process.env.BROWSER_PATH, args:["--mute-audio"] });
+  // Keep media and Web Audio clocks running without relying on a physical output device.
+  const browser = await chromium.launch({ executablePath:process.env.BROWSER_PATH, args:["--mute-audio","--disable-audio-output"] });
   if (output) fs.mkdirSync(output, { recursive:true });
   try {
     console.log("Testing", base, "in Chromium", browser.version());
+    await require("./duet.cjs")(browser, base, output);
     await checkLanguages(browser, base);
     const page = await browser.newPage({locale:"zh-CN", reducedMotion:"reduce"});
     page.setDefaultTimeout(10000);
@@ -182,6 +184,10 @@ async function run() {
         await page.mouse.move(2,2);
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         await layout();
+        assert.ok(await page.locator("#start-duet").evaluate(a => {
+          const rect = a.getBoundingClientRect();
+          return rect.top >= 0 && rect.bottom <= innerHeight && rect.height >= 44;
+        }), "Duet link in first viewport at " + width);
         assert.ok(await page.locator("[data-track]").evaluateAll(buttons => buttons.every(button => {
           const box = button.getBoundingClientRect();
           return box.height >= 44 && [...button.children].every(child => {

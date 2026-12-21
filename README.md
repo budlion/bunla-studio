@@ -16,7 +16,17 @@ Each link opens paused. Choose A, B or C to hear an arrangement. Switch between 
 
 Below the record, try a different third beat on piano, guzheng or electric guitar. The separate [Three replies study](https://budlion.github.io/bunla-studio/#string-film) pairs a 15-second film with its [six-bar project](examples/Bunla-Three-Replies.bandroom).
 
-The site lives on the `gh-pages` branch, separate from the native project. It uses HTML, CSS, ES modules and Web Audio. It has no build step, remote fonts, analytics, sign-in or microphone access. Reloading clears the four notes.
+The site lives on the `gh-pages` branch, separate from the native project. It uses HTML, CSS, ES modules and Web Audio. It has no build step, remote fonts, analytics, sign-in or microphone access.
+
+## A little duet
+
+[Play in English](https://budlion.github.io/bunla-studio/duet.html?lang=en) · [简体中文](https://budlion.github.io/bunla-studio/duet.html?lang=zh)
+
+Take turns on one screen. Clap on beat three, try Do or Fa and compare with the original. A rest works too. Pass the screen to a second player to finish the reply. Play both phrases, then change the second instrument and listen for what stayed the same. **Choose without sound** lets you finish without audio. Press Play to enable sound. Escape stops playback and the arrow buttons undo and redo changes. The family and teacher notes include a listening prompt for the Three replies film.
+
+The link under the listening room headline starts with a piano. **Use these four beats in a duet** below the keyboard carries the current bar and its instrument. The address fragment can include that starting bar, for example [a guitar call](https://budlion.github.io/bunla-studio/duet.html?lang=en#bar=12.8.10.7&voice=guitar). The four values are semitone offsets from middle C (0 through 12) or `r` for a rest. The fragment travels with a copied link and stays out of HTTP requests. The instrument can be piano, guzheng or guitar. Both pages use the same relative MP3 files, loaded only on demand.
+
+**Save duet · JSON** downloads `Bunla-Duet.json` with two editable parts in 4/4 at 100 BPM. The reply starts on the fifth beat. Save any other work in Bunla Studio, then choose **All tools → Open project** and select the file. The browser uses short audio samples, so playback in Studio can sound different. This is a score file. It contains no recorded audio. Reloading the listening room resets the keyboard. Reloading a duet restores its starting bar and discards later changes. Save the score before leaving.
 
 ## Language selection
 
@@ -51,6 +61,8 @@ node checks/site.cjs https://budlion.github.io/bunla-studio/
 ```
 
 Set `BROWSER_PATH` to use an existing Chrome executable. The suite mutes the browser and checks actual playback position, decoded sample peaks, note offsets and timing. It also covers browser language defaults, saved choices, URL overrides, blocked storage, two languages across eight viewport sizes, seeking, switching instruments, touch, keyboard shortcuts, seven galleries, bilingual feature lookup, advanced disclosures, the touch menu, dialog dismissal and local failure recovery. See [the test cases](checks/site.cjs).
+
+The [duet checks](checks/duet.cjs) run with the same command. They cover four stages in both languages at 320, 390, 768 and 1140 pixels, transfer from the keyboard, accidental notes, rests, instrument changes, undo, redo, silent use and audio recovery. When `SCREENSHOTS` is set, that directory also receives five downloaded scores. Open them in Studio or render them with the native CLI to verify the handoff.
 
 Before publishing, listen on headphones and phone speakers. Check that all three arrangements start at the beginning and changing languages keeps the audio moving. Try the [classical full track](https://budlion.github.io/bunla-studio/?side=C&take=full) on a narrow phone screen. Check that filling beat three closes the two-beat gap between Mi and Sol. Verify the preview and build links, and keep the limitations next to each download.
 
