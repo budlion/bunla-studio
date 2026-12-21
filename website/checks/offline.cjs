@@ -72,6 +72,8 @@ function fixture() {
   }
   fs.writeFileSync(path.join(studio,"engine","engine.wasm"),Buffer.from("0061736d01000000","hex"));
   fs.writeFileSync(path.join(studio,"style.css"),"body {color:white}");
+  fs.writeFileSync(path.join(studio,"engine","core.js"),"export const rev=1");
+  fs.writeFileSync(path.join(studio,"engine","export.js"),'import {rev} from "./core.js";postMessage([1,rev])');
   run(dir,"scripts/offline.py","build");
   return dir;
 }
@@ -134,19 +136,39 @@ async function lifecycle(browser) {
     await ready(page);
     await page.fill("textarea","An unsaved score");
     fs.writeFileSync(app,fs.readFileSync(app,"utf8").replace("rev=1","rev=2"));
+    fs.writeFileSync(path.join(dir,"studio","engine","core.js"),"export const rev=2");
+    fs.writeFileSync(path.join(dir,"studio","engine","export.js"),'import {rev} from "./core.js";postMessage([2,rev])');
     assert.throws(()=>run(dir,"scripts/offline.py","check"),/Stale Studio cache manifest/);
     run(dir,"scripts/offline.py","build");
     fs.writeFileSync(css,"bad edge response");
     assert.equal(await update(page,"redundant"),"redundant");
+    assert.match(await page.evaluate(()=>fetch("./app.js").then(r=>r.text())),/rev=1/);
     fs.writeFileSync(css,initial);
-    assert.equal(await update(page,"installed"),"installed");
+    assert.equal(await update(page,"activated"),"activated");
     await ready(page,"update");
     assert.equal(await page.inputValue("textarea"),"An unsaved score");
     assert.equal(await page.evaluate(()=>rev),1);
     const second = await context.newPage();
     await second.goto(addr);
-    await ready(second,"update");
-    assert.equal(await second.evaluate(()=>rev),1);
+    await ready(second);
+    assert.equal(await second.evaluate(()=>rev),2);
+    // Check routing after the browser recycles the worker, with no network
+    // fallback for lazy modules in either document.
+    const cdp=await context.newCDPSession(page);
+    await cdp.send("ServiceWorker.enable");
+    await cdp.send("ServiceWorker.stopAllWorkers");
+    await cdp.detach();
+    await context.setOffline(true);
+    assert.match(await page.evaluate(()=>fetch("./app.js").then(r=>r.text())),/rev=1/);
+    assert.equal(await page.inputValue("textarea"),"An unsaved score");
+    const modules=p=>p.evaluate(()=>new Promise((resolve,reject)=>{
+      const worker=new Worker("./engine/export.js",{type:"module"});
+      worker.onmessage=e=>{worker.terminate();resolve(e.data);};
+      worker.onerror=e=>reject(Error(e.message));
+    }));
+    assert.deepEqual(await modules(page),[1,1]);
+    assert.deepEqual(await modules(second),[2,2]);
+    await context.setOffline(false);
     await second.close();
     await page.close();
     page = await context.newPage();
@@ -154,10 +176,132 @@ async function lifecycle(browser) {
     await ready(page);
     assert.equal(await page.evaluate(()=>rev),2);
     assert.deepEqual(await page.evaluate(async()=>[
-      (await caches.keys()).length,
+      (await caches.keys()).filter(k=>k.startsWith("bunla-web:")&&!k.includes("another-studio")).length,
       await (await (await caches.open("bunla-web:another-studio:1")).match("/unrelated")).text()
     ]),[2,"keep"]);
     console.log("PASS cold failure, repair, offline refresh, locale URLs, missing bytes, stale worker, two-tab update and cache isolation");
+  } finally {
+    await context.close();
+    await close(server);
+  }
+}
+
+async function versions(browser) {
+  const dir = path.join(tmp, "versions"), studio = path.join(dir, "studio");
+  fs.cpSync(path.join(source,"studio"),studio,{recursive:true});
+  fs.mkdirSync(path.join(dir,"scripts"));
+  fs.copyFileSync(path.join(source,"scripts","offline.py"),path.join(dir,"scripts","offline.py"));
+  const app = path.join(studio,"app.js"), worker = path.join(studio,"sw.js");
+  const code = fs.readFileSync(app,"utf8"), updater = fs.readFileSync(worker,"utf8");
+  function publish(n) {
+    fs.writeFileSync(app,code+"\nwindow.rev="+n+";\n");
+    run(dir,"scripts/offline.py","build");
+  }
+  // Simulate a previously installed cache-first worker with neither the new
+  // sessions metadata nor an activation command in its page.
+  fs.writeFileSync(worker,`
+const base=self.registration.scope;
+const name="bunla-web:"+encodeURIComponent(base)+":legacy";
+self.addEventListener("install",e=>e.waitUntil(caches.open(name).then(c=>c.add("./app.js"))));
+self.addEventListener("activate", e=>e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", e=>e.respondWith((async()=>{
+  const url=new URL(e.request.url);
+  url.search="";
+  return await (await caches.open(name)).match(url.href===base?base+"index.html":url.href)||fetch(e.request);
+})()));
+`);
+  fs.writeFileSync(app,'window.rev=0;navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});');
+  const server=await listen(dir);
+  const addr="http://127.0.0.1:"+server.address().port+prefix+"?lang=en";
+  const context=await browser.newContext();
+  const errors=[];
+  context.on("page",page=>page.on("pageerror",e=>errors.push(e.message)));
+  try {
+    const page=await context.newPage();
+    page.setDefaultTimeout(16000);
+    const click=action=>page.locator('[data-act="'+action+'"]').first().click();
+    const version=n=>page.waitForFunction(n=>window.rev===n,n);
+    const offered=p=>p.waitForSelector('[data-act=offline][data-state=update]');
+    await page.goto(addr);
+    await page.waitForFunction(()=>navigator.serviceWorker.controller);
+    fs.writeFileSync(worker,updater);
+    publish(1);
+    assert.equal(await update(page,"activated"),"activated");
+    await version(0);
+    assert.match(await page.evaluate(()=>fetch("./app.js").then(r=>r.text())),/window.rev=0/);
+    await page.reload();
+    await version(1);
+    await studioReady(page);
+    publish(2);
+    await page.reload();
+    await version(2);
+    await studioReady(page);
+    assert.equal(page.url(),addr);
+    console.log("PASS legacy worker migration and unattended single-tab refresh");
+
+    const second=await context.newPage();
+    await second.goto(addr.replace("lang=en","lang=zh"));
+    await studioReady(second);
+    publish(3);
+    await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+    await Promise.all([offered(page),offered(second)]);
+    await version(2);
+    assert.equal(await second.evaluate(()=>rev),2);
+    await second.click('[data-act=offline]');
+    assert.equal(await second.textContent('[data-act=update]'),"立即更新");
+    assert.equal(await second.textContent('[data-act=retry]'),"检查更新");
+    await second.close();
+
+    await click("faster");
+    await page.waitForFunction(()=>document.querySelector("#saved").textContent==="Saved locally");
+    const tempo=await page.inputValue("#bpm");
+    await click("tab:code");
+    await page.fill("#pattern",'note("d4 e4")');
+    await click("play");
+    await page.waitForSelector("body.playing");
+    await click("offline");
+    assert.match(await page.textContent("#build"),/Build [0-9a-f]{8} → [0-9a-f]{8}/);
+    await click("update");
+    await page.waitForSelector(".dialog-warning");
+    await page.waitForSelector("body.playing");
+    await click("close");
+    await click("play");
+    await click("offline");
+    await click("update");
+    await version(3);
+    await studioReady(page);
+    assert.equal(await page.inputValue("#bpm"),tempo);
+    await click("tab:code");
+    assert.equal(await page.inputValue("#pattern"),'note("d4 e4")');
+    console.log("PASS two active tabs, bilingual update actions, playback guard, saved project and Pattern draft");
+
+    await click("record");
+    await page.waitForSelector("body.recording");
+    publish(4);
+    await page.waitForTimeout(1100);
+    await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
+    await offered(page);
+    await page.waitForSelector("body.recording");
+    await version(3);
+    await click("play");
+    await click("tab:code");
+    await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error("full");};});
+    await page.fill("#pattern","unsaved pattern");
+    await click("offline");
+    const prior=await page.textContent("#build");
+    publish(5);
+    await click("retry");
+    await page.waitForFunction(prior=>{
+      const status=document.querySelector("#build").textContent;
+      return status.includes("Update ready")&&status!==prior;
+    },prior);
+    await click("update");
+    await page.waitForSelector(".dialog-warning");
+    assert.equal(await page.inputValue("#pattern"),"unsaved pattern");
+    await version(3);
+    assert.match(await page.evaluate(()=>fetch("./app.js").then(r=>r.text())),/window.rev=3/);
+    assert.deepEqual(errors,[]);
+    console.log("PASS recording guard, focus, manual check, unsaved draft and pinned older build");
   } finally {
     await context.close();
     await close(server);
@@ -353,6 +497,7 @@ async function main() {
   const browser = await chromium.launch(chromiumOptions);
   try {
     await lifecycle(browser);
+    await versions(browser);
     if (!process.argv.includes("--fixture")) await integration();
     const index = process.argv.indexOf("--html");
     if (index !== -1) await portable(browser,process.argv[index+1]);

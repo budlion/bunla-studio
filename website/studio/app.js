@@ -21,7 +21,8 @@ const state={score:demo('canon'),sel:0,bar:0,beat:0,tab:'keys',octave:4,wide:fal
 let recordRoom=0,overflow=false,draftUnsaved=false,mixFrame=0;
 const tr=()=>state.score.tracks[state.sel];
 const focused=()=>({score:state.score,sel:state.sel,bar:state.bar,beat:state.beat,octave:state.octave});
-let timer,saveNo=0,turn=0,activeKeys=new Map(),recorded=[],preview=false,exporting=false,stopOffline=()=>{};
+let timer,saveNo=0,turn=0,activeKeys=new Map(),recorded=[],preview=false,exporting=false;
+let checkUpdates=()=>{},releaseInfo={},interacted=false;
 let rollDrag=null, audioProblem=false, lastPosition=0;
 let surface=null, surfaceKey='', highlights=new Set();
 const desk=mixDesk({audio,state,history,change,step,seek,select:selected,render,release:releaseLive,stop,play:()=>state.playing?stop():start(),failure,analyze});
@@ -106,8 +107,9 @@ function drawStatus(){
   $('#track-count').textContent=state.score.tracks.length+t(' tracks',' 轨');
   if(document.activeElement!==$('#bpm'))$('#bpm').value=state.score.bpm;
   const offline=$('[data-act="offline"]');
-  offline.innerHTML=icon('cloud')+'<span>'+offlineText(state.offline)+'</span>';
-  offline.setAttribute('aria-label',offlineText(state.offline));offline.dataset.state=state.offline;
+  offline.title=offlineText(state.offline)+t(' · Offline use and updates',' · 离线使用与更新');
+  offline.innerHTML=icon(state.offline==='update'?'loop':'cloud')+'<span>'+offlineText(state.offline)+'</span>';
+  offline.setAttribute('aria-label',offline.title);offline.dataset.state=state.offline;
   for(const [a,on] of [['metro',state.metro],['loop',state.loop],['record',state.recording]]){
     $$('[data-act="'+a+'"]').forEach(b=>b.setAttribute('aria-pressed',String(on)));
   }
@@ -525,10 +527,13 @@ async function exportAs(kind){
 function offlineGuide(){
   const portable=!!globalThis.BUNLA_ASSETS;
   const text=portable?t('This portable copy includes its own instruments and engine. Keep the HTML file and export your projects separately.','此便携版已内置音色和引擎。请保存好 HTML 文件，另行导出你的工程。'):
-    state.offline==='update'?t('Export a backup, then close every Web Studio tab and reopen to update.','请先导出备份，关闭所有网页版窗口后重新打开以更新。'):
     t('Wait for “Offline ready” before disconnecting. Bookmark this address. You can also install from the browser menu or use Share → Add to Home Screen on iPad and iPhone.','联网时等到显示“已可离线”，将此页加入书签。也可通过浏览器菜单安装，iPad 和 iPhone 可点分享 → 添加到主屏幕。');
-  dialog(offlineText(state.offline),para(text)+para(t('Songs stay in this browser. Clearing site data or using private browsing can remove them. Keep a Web JSON backup.','曲目存在当前浏览器中。清理站点数据或退出隐私浏览可能丢失工程。请保留网页版 JSON 备份。'))+
-    (portable?'':row(btn('install','download',t('Install','安装'),undefined,'mint'),btn('retry','loop',t('Check again','重新检查')))));
+  const actions=portable||state.offline==='onlineOnly'?'':'<section id="updates">'+
+    '<p id="build" role="status"></p><div id="new-build" hidden>'+
+    para(t('Update this tab to use the new version. Saved music and your Pattern draft stay here. Undo history resets. Other tabs stay open.','更新将重新加载当前页面。已保存的工程和脚本草稿会保留，撤销记录会清空。其他页面不受影响。'))+
+    row(btn('update','loop',t('Update now','立即更新'),undefined,'mint'),btn('close',null,t('Later','稍后')))+'</div></section>';
+  dialog(offlineText(state.offline),actions+para(text)+para(t('Songs stay in this browser. Clearing site data or using private browsing can remove them. Keep a Web JSON backup.','曲目存在当前浏览器中。清理站点数据或退出隐私浏览可能丢失工程。请保留网页版 JSON 备份。'))+
+    (actions?row(btn('retry','loop',t('Check for updates','检查更新')),btn('install','download',t('Install','安装'))):''));
   if(!portable&&location.protocol==='https:'){
     modal.insertAdjacentHTML('beforeend',para(t('Taking Studio to a different computer? Download a copy while online.',
       '带去另一台电脑？联网时可下载一份离线版。'))+
@@ -536,6 +541,37 @@ function offlineGuide(){
       '</a><a download href="../downloads/Bunla-Studio-Web.zip">'+t('Local server ZIP','本地服务器 ZIP')+'</a></div>');
   }
   modal.dataset.offline='true';
+  showRelease();
+}
+function showRelease(){
+  if(!modal.open||!modal.dataset.offline)return;
+  $('#modal-title').textContent=offlineText(state.offline);
+  if(!$('#updates'))return;
+  const {version,pageVersion,result}=releaseInfo,update=state.offline==='update';
+  const short=v=>v.slice(0,8);
+  const id=version?t('Build ','版本 ')+short(pageVersion||version)+(update?' → '+short(version):''):'';
+  const summary=state.offline==='error'?t('Reconnect and check again.','联网后请重新检查。'):
+    ({checking:t('Checking for updates…','正在检查更新…'),offline:t('Offline','当前离线'),
+      failed:t('Could not check or install the update. Try again later.','检查或安装更新失败，请稍后重试。'),
+      current:update?t('Update ready','更新已就绪'):t('Up to date','已是最新版本')})[result];
+  $('#build').textContent=[id,summary].filter(Boolean).join(' · ');
+  $('#new-build').hidden=!update;
+}
+function busy(){
+  return state.playing||state.recording||activeKeys.size||exporting||rollDrag||lib.pending||state.save==='saving';
+}
+async function updateNow(){
+  if(state.offline!=='update')return;
+  if(busy())return toast(t('Finish playback, recording and saving first.','请先结束播放或录制，并等待保存完成。'));
+  try{
+    if(draftUnsaved||!['done','ready'].includes(state.save)||
+      (localStorage.getItem('bunla.pattern')??PATTERNS.melody)!==state.code)throw Error('draft');
+    const saved=await lib.run('readonly',store=>store.get('draft'));
+    if((saved?.id??null)!==lib.revision)throw Error('conflict');
+  }catch{
+    return toast(t('This tab has unsaved or conflicting work. Export Web JSON and your Pattern draft before reloading.','当前页面有未保存的内容或版本冲突。请先导出网页版 JSON 和脚本草稿，再手动刷新。'));
+  }
+  if(!busy()&&modal.open&&modal.dataset.offline&&state.offline==='update')location.reload();
 }
 function checkPattern(){
   const output=$('#code-message');if(!output)return;
@@ -579,7 +615,7 @@ function noteEdit(fn){
 
 async function action(act){
   const [id,arg]=act.split(':'),i=Number(arg);
-  if(['projects','title','export','add','track','bars','offline','help','code-help'].includes(id))stop();
+  if(['projects','title','export','add','track','bars','help','code-help'].includes(id))stop();
   switch(id){
     case 'automate':modal.close();desk.automate(i);break;
     case 'fx':modal.close();desk.fx(arg===undefined?state.sel:i);break;
@@ -644,8 +680,11 @@ async function action(act){
       modal.close();edit((_,s)=>{if(id==='clear')s.tracks[i].notes=[];else removeTrack(s,i);},
         {sel:state.sel-(id==='remove'&&state.sel>i?1:0),center:true});break;
     case 'language':$('#toast').hidden=true;releaseLive();setLanguage(lang==='en'?'zh':'en');render(true,true);break;
-    case 'offline':offlineGuide();break;
-    case 'retry':modal.close();stopOffline();observe();break;
+    case 'offline':
+      if(state.recording)return toast(t('Stop recording before opening updates.','请先停止录制，再查看更新。'));
+      offlineGuide();break;
+    case 'retry':return checkUpdates();
+    case 'update':return updateNow();
     case 'install':{
       const result=await installOffline();
       if(result==='manual')dialog(t('Install from your browser','从浏览器安装'),para(t('Look for Install app or Add to Home Screen in the browser menu. Once the indicator says Offline ready, a bookmark also works.','请在浏览器菜单中选择安装应用或添加到主屏幕。显示“已可离线”后，也可以通过书签进入。')));
@@ -833,10 +872,18 @@ window.addEventListener('beforeunload',e=>{
 for(const width of [570,960])matchMedia('(min-width:'+width+'px)').addEventListener('change',()=>{
   if(state.tab==='keys'&&$('#editor'))renderEditor();
 });
-function observe(){stopOffline=startOffline(s=>{
-  state.offline=s;drawStatus();
-  if(modal.open&&modal.dataset.offline)$('#modal-title').textContent=offlineText(s);
-});}
+// A single interaction reserves this tab for the musician, even after an
+// autosave. Keep the undo stack, focus and any unfinished gestures intact.
+for(const type of ['pointerdown','keydown','input','click','drop']){
+  document.addEventListener(type,()=>{interacted=true;},{once:true,capture:true});
+}
+function observe(){
+  checkUpdates=startOffline((s,details={})=>{
+    state.offline=s;releaseInfo=details;
+    drawStatus();showRelease();
+  },()=>!interacted&&!busy()&&!saveNo&&!draftUnsaved&&state.save!=='failed'&&
+    !document.querySelector('dialog[open],input:focus,textarea:focus,select:focus'));
+}
 async function boot(){
   try{state.code=localStorage.getItem('bunla.pattern')??state.code;}catch{}
   try{

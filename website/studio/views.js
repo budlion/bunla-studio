@@ -8,7 +8,7 @@ export function trackName(track){
 }
 export function offlineText(s) {
   if(location.protocol==='file:') return t('Portable','便携版');
-  return ({ready:t('Offline ready','已可离线'),onlineOnly:t('Online only','仅在线'),checking:t('Preparing','准备中'),update:t('Update ready','有更新'),error:t('Retry offline','重新缓存')})[s] || t('Offline','离线');
+  return ({ready:t('Offline ready','已可离线'),onlineOnly:t('Online only','仅在线'),checking:t('Preparing','准备中'),update:t('Update ready','有新版本'),error:t('Retry offline','重新缓存')})[s] || t('Offline','离线');
 }
 export function appFrame() {
   return `<header class="top strip">
@@ -16,7 +16,7 @@ export function appFrame() {
     ${btn('projects','folder',t('Project','工程'),t('Projects & import','工程与导入'),'soft withtext')}
     <div class="project-title"><button data-act="title" id="title" title="${t('Rename project','重命名工程')}"></button><span id="saved"></span></div>
     <div class="history">${btn('undo','undo','',t('Undo','撤销')+' · ⌘ Z')}${btn('redo','redo','',t('Redo','重做')+' · ⇧ ⌘ Z')}</div>
-    ${btn('offline','cloud','',t('Use offline','离线使用'),'online')}
+    ${btn('offline','cloud','',t('Offline use and updates','离线使用与更新'),'online','aria-live="polite"')}
     ${btn('language','globe',t('中文','EN'),t('Switch to Chinese','切换为英文'),'language')}
     ${btn('export','upload',t('Export','导出'),undefined,'gold withtext')}
   </header>

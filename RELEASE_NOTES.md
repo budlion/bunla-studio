@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web Studio checks for updates when you reconnect. Keep playing in open tabs and choose **Update now** from the cloud menu after saving. A failed download leaves the previous offline editor available.
+
 - Open **Parallel Canon in D** in Web Studio to try the effects blueprint. Route 13 pedal types, compare A and B, change a cable's level or mute one branch.
 - Mix with channel EQ, two independent rooms, sidechains, master compression and limiting. Analyze an exported mix for integrated loudness and true peak.
 - Draw or type seven automation lanes, then transfer settings to the Mac app using v3 JSON. Convolution and Audio Units still require the native project.
