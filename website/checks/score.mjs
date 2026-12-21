@@ -113,7 +113,7 @@ test("Native import warns about audio, tempo changes, effects and non-kit sounds
   const native = toNative(demo("rock"));
   native.parts[0].instrument = 39; // Jazz guitar still uses the basic guitar.
   native.parts[1].sample = "recording";
-  native.parts[2].curves = {expression:[]};
+  native.parts[2].rigCues = [{beat:1,rig:native.parts[2].rig}]; // Timed rig changes stay native.
   native.bars[1].endBPM = 90;
   const result = decoded(native);
   assert.deepEqual(result.warnings.sort(),["audio","effects","substitute","timing"]);

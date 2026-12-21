@@ -203,7 +203,7 @@
 }
 @container fxg (max-width:680px){
   .fxg-head,.fxg-toolbar,.fxg-foot{padding:8px;gap:5px}
-  .fxg-head h2,.fxg-count,.fxg-settings span,.fxg-bypass span{display:none}
+  .fxg-head h2,.fxg-count,.fxg-transport span,.fxg-settings span,.fxg-bypass span{display:none}
   .fxg .fxg-back,.fxg .fxg-test{padding:0 8px}
   .fxg-head button,.fxg-toolbar button,.fxg-toolbar select{height:39px;font-size:13px}
   .fxg-history button{width:34px;min-width:34px;height:35px}
@@ -245,3 +245,7 @@
   .fxg-node,.fxg-wires .fxg-signal{transition:opacity .25s}
 }
 @keyframes fxg-appear{from{opacity:0}to{opacity:1}}
+@container fxg (max-width:400px){
+  .fxg-head .fxg-test span{display:none}
+  .fxg-head .fxg-test,.fxg-head .fxg-transport,.fxg-head .fxg-bypass{width:36px;min-width:36px;padding:0}
+}

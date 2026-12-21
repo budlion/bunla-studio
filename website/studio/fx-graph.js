@@ -117,7 +117,7 @@ function audible(rig){
   return false;
 }
 
-export function mountGraph({host,rig,voice,t,commit,preview,test,close,undo,redo,canUndo,canRedo}){
+export function mountGraph({host,rig,voice,t,play,commit,preview,test,close,undo,redo,canUndo,canRedo}){
   const root=document.createElement('section');
   root.className='fxg';
   const title=t('Effects blueprint','效果器蓝图');
@@ -147,6 +147,7 @@ export function mountGraph({host,rig,voice,t,commit,preview,test,close,undo,redo
       <h2>${icon('graph',21)}<span>${title}</span></h2>
       <span class="fxg-count"></span>
       <i class="fxg-spacer"></i>
+      ${play?button('transport','play',t('Play mix','播放混音'),true,'fxg-transport'):''}
       ${button('test','play',t('Test','试听'),true,'fxg-test')}
       ${button('bypass','power',t('Bypass','旁通'),true,'fxg-bypass')}
       <div class="fxg-history">${button('undo','undo',t('Undo','撤销'))}${button('redo','redo',t('Redo','重做'))}</div>
@@ -495,6 +496,7 @@ export function mountGraph({host,rig,voice,t,commit,preview,test,close,undo,redo
     const [key,arg]=action.split(':');
     switch(key){
       case 'back':close();break;
+      case 'transport':play?.();break;
       case 'test':test(normalizeRig(state));break;
       case 'undo':undo();history();break;
       case 'redo':redo();history();break;
@@ -762,6 +764,14 @@ export function mountGraph({host,rig,voice,t,commit,preview,test,close,undo,redo
   orient();render();
   resizeObserver.observe(view);
   return {
+    update(beat,playing){
+      const el=control('transport');
+      if(!el||el.getAttribute('aria-pressed')===String(playing))return;
+      const text=playing?t('Stop mix','停止混音'):t('Play mix','播放混音');
+      el.title=text;el.setAttribute('aria-pressed',String(playing));el.setAttribute('aria-label',text);
+      el.querySelector('span').textContent=text;
+      el.querySelector('path').setAttribute('d',playing?'M6 6h12v12H6z':paths.play);
+    },
     destroy(){
       if(dead)return;
       dead=true;

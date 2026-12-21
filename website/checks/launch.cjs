@@ -33,6 +33,12 @@ const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.woff
       await p.waitForURL(root+'studio/?lang='+lang+(lang==='en'?'&stage=1':''));
       if(lang==='en')await p.waitForSelector('#instrument-host[data-voice=guzheng] canvas');
       await p.waitForSelector('body[data-audio=wasm]');assert.equal(await p.textContent('#title'),'Canon in D');
+      for(const [mode,selector] of [['mix','[data-pane=mix]'],['fx','#fx-layer[open] [data-fx=back]']]){
+        await p.goto(site+'?lang='+lang);
+        await p.tap('[data-desk='+mode+']');
+        await p.waitForURL(root+'studio/?lang='+lang+'&'+mode+'=1');
+        await p.waitForSelector(selector);
+      }
       await p.goto(site+'duet.html?lang='+lang);
       for(const selector of ["#silent","#pick5","#keep","#picknull","#keep","#open-studio"])await p.tap(selector);
       await p.waitForURL(root+'studio/?lang='+lang);

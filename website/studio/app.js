@@ -1,6 +1,8 @@
 import {btn,icon,escape as esc,t,noteName,lang,setLanguage,$,$$,clamp,color,label,groups} from './ui.js';
 import {appFrame,offlineText,arrangement,editor,tabs,drumName,trackName,keyShortcut,highlight} from './views.js';
-import {validate,fromJSON,fromMidi,toNative,toMidi,describe,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
+import {analyzeMix} from './analysis.js';
+import {mixDesk} from './mix-desk.js';
+import {trimCurves,removeTrack,duplicateTrack,validate,fromJSON,fromMidi,toNative,toMidi,describe,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
 import {PATTERNS,parsePattern,patternVoice,fromPattern,toPattern} from './pattern.js';
 import {demo} from './presets.js';
 import {instruments} from './engine/instruments.js';
@@ -22,6 +24,7 @@ const focused=()=>({score:state.score,sel:state.sel,bar:state.bar,octave:state.o
 let timer,saveNo=0,turn=0,activeKeys=new Map(),recorded=[],preview=false,exporting=false,stopOffline=()=>{};
 let rollDrag=null, audioProblem=false, lastPosition=0;
 let surface=null, surfaceKey='', highlights=new Set();
+const desk=mixDesk({audio,state,history,change,step,select:selected,render,release:releaseLive,stop,play:()=>state.playing?stop():start(),failure,analyze});
 const midi=midiInput({
   down:(id,pitch,velocity)=>keyDown(id,pitch,1,velocity),up:keyUp,
   drums:()=>tr().voice==='drums',
@@ -55,6 +58,7 @@ shortScreen.addEventListener('change',()=>{
   if(shortScreen.matches&&surface&&!state.wide)zoomStage();
 });
 function stageSize(){
+  desk.layout(workspace);
   workspace.classList.toggle('with-stage',state.tab==='stage');
   workspace.classList.toggle('stage-focus',state.tab==='stage'&&state.wide);
 }
@@ -112,11 +116,12 @@ function drawStatus(){
   play.title=(state.playing?t('Stop','停止'):t('Play','播放'))+' · Space';play.setAttribute('aria-label',play.title);
   $('body').classList.toggle('playing',state.playing);
   $('body').classList.toggle('recording',state.recording);
+  desk.update();
   $('#bpm').disabled=state.recording;
 }
 function render(full=false,center=false){
   if(full){
-    closeStage();
+    desk.detach();closeStage();
     document.documentElement.lang=lang==='zh'?'zh-CN':'en';
     workspace.innerHTML=appFrame();
   }
@@ -141,9 +146,12 @@ function renderEditor(center=false){
   if(current&&surface&&surfaceKey===key&&$('#instrument-host'))return;
   closeStage();
   const oldY=$('.roll-scroll')?.scrollTop,oldX=$('.roll-scroll')?.scrollLeft,oldMix=$('.mix-view')?.scrollLeft;
+  desk.detach();
   $('#tabs').innerHTML=tabs(state);
   $('#editor').style.setProperty('--tone',color[tr().voice]);
-  $('#editor').innerHTML=editor(state);
+  if(state.tab==='mix'){
+    $('#editor').replaceChildren();desk.mount($('#editor'));
+  }else $('#editor').innerHTML=editor(state);
   if(current){
     surfaceKey=key;
     surface=attachStage($('#instrument-host'),tr().voice,state.octave,keyDown,keyUp);
@@ -167,6 +175,7 @@ function revealBeat(){
   if(x<pane.scrollLeft||x>pane.scrollLeft+visible-9)pane.scrollLeft=Math.max(0,x-visible*.1);
 }
 function updateClock(){
+  desk.update();
   const {beat,score,bar}=state,sec=Math.floor(beat*60/score.bpm);
   const ticks=Math.min(score.bars*16-1,Math.floor(beat*4+1e-5));
   $('#clock').textContent=number(1+Math.floor(ticks/16))+'.'+(1+Math.floor(ticks%16/4))+'.'+(1+ticks%4);
@@ -211,11 +220,13 @@ function install(s){
   state.bar=clamp(s.bar,0,score.bars-1);
   state.note=-1;
   if(s.rewind||state.beat>=score.bars*4)state.beat=state.bar*4;
-  if(state.playing && !preview){
+  if(state.playing && !preview && !s.mixOnly){
     try{audio.update(score);}catch(e){stop();toast(explain(e));}
   }
   if(preview)stop();
-  save();render(false,!!s.center);
+  save();
+  if(s.keepMixer&&state.tab==='mix'){renderTracks();drawStatus();updateClock();}
+  else render(false,!!s.center);
 }
 function step(forward){
   if(state.recording)stop();
@@ -309,7 +320,7 @@ async function prepareAudio(){
 function hear(pitch,velocity=state.velocity){
   if(audioProblem)prepareAudio();
   const channel=tr();
-  audio.audition(channel.voice,pitch,velocity,{...channel,solo:false,mute:false}).catch(failure);
+  audio.audition(channel.voice,pitch,velocity,{...channel,solo:false,mute:false},state.score,state.sel,state.beat).catch(failure);
 }
 function keyDown(id,pitch,scale=1,rawVelocity){
   if(activeKeys.has(id))return;
@@ -318,7 +329,7 @@ function keyDown(id,pitch,scale=1,rawVelocity){
   const velocity=clamp(Math.round(rawVelocity??(state.tab==='stage'?state.strength:state.velocity)*scale),1,127);
   activeKeys.set(id,{pitch,start,velocity});showTouches();
   $$('[data-key="'+pitch+'"]').forEach(el=>el.classList.add('pressed'));
-  audio.keyDown(id,tr().voice,pitch,velocity,{...tr(),solo:false,mute:false}).catch(failure);
+  audio.keyDown(id,tr().voice,pitch,velocity,{...tr(),solo:false,mute:false},state.score,state.sel,state.beat).catch(failure);
 }
 function keyUp(id){
   const value=activeKeys.get(id);if(!value)return;
@@ -387,6 +398,7 @@ function projects(){
     '<h3>'+t('Try a piece','试试这些曲子')+'</h3>'+row(
       btn('lesson:duet','piano',t('Your turn','轮到你了')),
       btn('lesson:canon','guzheng',t('Canon in D','D 大调卡农')),
+      btn('lesson:parallel','blueprint',t('Parallel Canon in D','D 大调卡农 · 并联效果')),
       btn('lesson:rock','guitar',t('After school','放学后')))+
     para(t('Versions live in this browser. Export Web JSON for a backup before clearing site data.','版本保存在此浏览器中。清理站点数据前，请导出网页版 JSON 备份。')));
 }
@@ -429,7 +441,7 @@ const nameField=(title,text)=>'<label class="field">'+title+'<input id="name" ma
 function trackSettings(i){
   const track=state.score.tracks[i];
   dialog(trackName(track),nameField(t('Track name','音轨名称'),track.name)+
-    row(btn('rename:'+i,'check',t('Rename','重命名'),undefined,'mint'),btn('duplicate:'+i,'copy',t('Duplicate','复制音轨')),
+    row(btn('automate:'+i,'mixer',t('Automation','自动化')),btn('fx:'+i,'blueprint',t('Effects blueprint','效果器蓝图')),btn('rename:'+i,'check',t('Rename','重命名'),undefined,'mint'),btn('duplicate:'+i,'copy',t('Duplicate','复制音轨')),
       btn('clear:'+i,'grid',t('Clear notes','清空音符')),btn('remove:'+i,'trash',t('Delete track','删除音轨'),undefined,'danger',state.score.tracks.length===1?'disabled':'')));
 }
 function resizeBars(bars){
@@ -438,13 +450,27 @@ function resizeBars(bars){
   const resize=()=>edit((track,next)=>{
     next.bars=bars;
     for(const tr of next.tracks){
+      trimCurves(tr,bars*4);
       tr.notes=tr.notes.filter(n=>n.start+1/3840<=bars*4);
       for(const n of tr.notes)n.duration=Math.min(n.duration,bars*4-n.start);
     }
   },{center:true});
-  if(state.score.tracks.some(t=>t.notes.some(n=>n.start+n.duration>bars*4)))
-    yes(t('Trim the ending?','截短结尾？'),para(t('Notes beyond the last bar will be trimmed. You can undo this edit.','超出最后一小节的音符会被截短或移除。可撤销。')),t('Trim','截短'),resize);
+  if(state.score.tracks.some(t=>t.notes.some(n=>n.start+n.duration>bars*4)||
+      Object.values(t.curves??{}).some(points=>points.at(-1)?.beat>bars*4)))
+    yes(t('Trim the ending?','截短结尾？'),para(t('Notes and automation beyond the last bar will be trimmed. You can undo this edit.','超出最后一小节的音符和自动化曲线会被截短或移除。可撤销。')),t('Trim','截短'),resize);
   else resize();
+}
+async function analyze(){
+  if(exporting)return toast(t('A mix is already rendering','已有混音正在渲染'));
+  if(state.recording||preview)stop();
+  const score=state.score;
+  exporting=true;
+  try{
+    await analyzeMix({audio,score,dialog,modal,apply:master=>{
+      if(score!==state.score)return toast(t('The mix changed. Measure again.','混音已更改，请重新测量。'));
+      change({...score,master});
+    }});
+  }finally{exporting=false;}
 }
 function outputs(){
   dialog(t('Export a copy','导出副本'),row(
@@ -537,6 +563,8 @@ async function action(act){
   const [id,arg]=act.split(':'),i=Number(arg);
   if(['projects','title','export','add','track','bars','offline','help','code-help'].includes(id))stop();
   switch(id){
+    case 'automate':modal.close();desk.automate(i);break;
+    case 'fx':modal.close();desk.fx(arg===undefined?state.sel:i);break;
     case 'stage-zoom':zoomStage();break;
     case 'midi':
       if(!navigator.requestMIDIAccess)return toast(t('Web MIDI is unavailable in this browser. Use the touch controls or computer keys.','此浏览器不支持网页 MIDI，可用触控或电脑键盘演奏。'));
@@ -571,7 +599,7 @@ async function action(act){
         btn('restore:'+i,'folder',score.title+' · '+new Date(date).toLocaleString(lang)))):para(t('Choose Save a version to keep a copy here.','选择“保存版本”可在此保留副本。')));
       break;
     case 'restore':loadScore(versions[i]);break;
-    case 'lesson':loadScore({score:demo(arg)},arg==='duet'?'notes':arg==='rock'?'mix':'keys');break;
+    case 'lesson':loadScore({score:demo(arg)},arg==='duet'?'notes':['rock','parallel'].includes(arg)?'mix':'keys');break;
     case 'title':
       dialog(t('Rename project','重命名工程'),nameField(t('Project name','工程名称'),state.score.title)+row(btn('rename','check',t('Save','保存'),undefined,'mint')));break;
     case 'rename':{
@@ -589,13 +617,13 @@ async function action(act){
       return audio.audition(arg,arg==='drums'?38:clamp(62,lo,hi),94,{volume:.65,reverb:.13}).catch(failure);
     }
     case 'new':
-      modal.close();if(state.tab!=='stage')state.tab='keys';
+      modal.close();if(!['stage','mix'].includes(state.tab))state.tab='keys';
       edit((_,s)=>s.tracks.push(makeTrack(arg)),{sel:state.score.tracks.length,center:true,octave:octaveFor(arg)});break;
     case 'duplicate':
       if(state.score.tracks.length>=MAX_TRACKS)return toast(explain('tracks'));
-      modal.close();edit((_,s)=>s.tracks.splice(i+1,0,structuredClone(s.tracks[i])),{sel:i+1,center:true});break;
+      modal.close();edit((_,s)=>duplicateTrack(s,i),{sel:i+1,center:true});break;
     case 'remove':case 'clear':
-      modal.close();edit((_,s)=>{if(id==='clear')s.tracks[i].notes=[];else if(s.tracks.length>1)s.tracks.splice(i,1);},
+      modal.close();edit((_,s)=>{if(id==='clear')s.tracks[i].notes=[];else removeTrack(s,i);},
         {sel:state.sel-(id==='remove'&&state.sel>i?1:0),center:true});break;
     case 'language':$('#toast').hidden=true;releaseLive();setLanguage(lang==='en'?'zh':'en');render(true,true);break;
     case 'offline':offlineGuide();break;
@@ -713,6 +741,7 @@ function setCode(text){
   if($('#high')){$('#high').innerHTML=highlight(text);checkPattern();}
 }
 document.addEventListener('input',({target:el})=>{
+  if(el.closest('#fx-layer,.mix-desk #editor'))return;
   if(el.id==='pattern')return setCode(el.value);
   if(el.type!=='range')return;
   if(el.id==='stage-strength')state.strength=el.valueAsNumber;
@@ -731,6 +760,7 @@ document.addEventListener('scroll',({target})=>{
   if(target.id==='pattern')$('#high')?.scrollTo(target.scrollLeft,target.scrollTop);
 },true);
 document.addEventListener('change',({target:el})=>{
+  if(el.closest('#fx-layer,.mix-desk #editor'))return;
   if(el.dataset.mix){
     const field=el.dataset.mix,i=Number(el.dataset.index);
     edit((_,s)=>s.tracks[i][field]=el.valueAsNumber/100);
@@ -756,7 +786,7 @@ let keyboardFocus=false;
 document.addEventListener('pointerdown',()=>keyboardFocus=false);
 document.addEventListener('keydown',e=>{
   if(e.key==='Tab')keyboardFocus=true;
-  if(e.isComposing||e.defaultPrevented)return;
+  if(e.isComposing||e.defaultPrevented||desk.key(e))return;
   if(modal.open){
     if(e.key==='Enter'&&e.target.tagName==='INPUT')modal.querySelector('.mint')?.click();
     return;
@@ -770,7 +800,7 @@ document.addEventListener('keydown',e=>{
   if(mod&&(letter==='z'||letter==='y')){e.preventDefault();step(e.shiftKey||letter==='y');}
   else if(e.code==='Space'&&e.target.matches('button:focus-visible')&&keyboardFocus)return;
   else if(e.code==='Space'){e.preventDefault();if(!e.repeat)request('play');}
-  else if(e.key==='Escape'){if(state.tab==='stage'&&state.wide&&!state.playing)zoomStage();else stop();}
+  else if(e.key==='Escape'){if(state.tab==='mix'&&desk.isWide()&&!state.playing)desk.expand();else if(state.tab==='stage'&&state.wide&&!state.playing)zoomStage();else stop();}
   else if(e.key==='Home'){e.preventDefault();seek(0);}
   else if(state.tab==='notes'&&['Delete','Backspace'].includes(e.key)){e.preventDefault();request('delete');}
   else if(pitch!==undefined&&!e.repeat){e.preventDefault();keyDown('k'+e.code,pitch);}
@@ -795,7 +825,13 @@ async function boot(){
     const draft=await lib.open();
     if(draft){state.score=validate(draft);state.save='done';}
   }catch{state.save='failed';}
-  if(new URLSearchParams(location.search).get('stage')==='1'){
+  const params=new URLSearchParams(location.search);
+  if(params.get('mix')==='1'||params.get('fx')==='1'){
+    if(params.get('fx')==='1'&&state.save==='ready')state.score=demo('parallel');
+    state.tab='mix';
+    state.sel=Math.max(0,state.score.tracks.findIndex(track=>track.voice==='guitar'));
+    state.octave=octaveFor(tr().voice);
+  }else if(params.get('stage')==='1'){
     state.tab='stage';state.wide=shortScreen.matches;
     state.sel=Math.max(0,state.score.tracks.findIndex(track=>track.voice==='guzheng'));
     state.octave=octaveFor(tr().voice);
@@ -804,6 +840,7 @@ async function boot(){
   try{
     const duet=sessionStorage.getItem('bunla.web.handoff');
     if(duet){loadScore(fromJSON(duet));sessionStorage.removeItem('bunla.web.handoff');}
+    else if(params.get('fx')==='1')desk.fx(state.sel);
   }catch{}
 }
 boot();

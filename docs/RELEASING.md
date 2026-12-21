@@ -66,7 +66,7 @@ The offline kit includes the Bunla Studio guides, the three Canon projects and t
 
 ## Web Studio
 
-Web Studio ships in the Website and downloads workflow. Generate both offline copies during the build. After a Worker routing change, use Wrangler to dry-run and deploy the updated main website Worker. Verify the live Studio URL, offline refresh, both browser downloads and the native release links. The companion distribution Worker is independent.
+Web Studio ships in the Website and downloads workflow. Generate both offline copies during the build. Check the meter worker in the standalone HTML with the network disconnected. For mixer changes also render the bundled Parallel Canon fixture through the packaged Mac executable using `node Tests/web-mixer-native.mjs`. After a Worker routing change, use Wrangler to dry-run and deploy the updated main website Worker. Verify the live Studio URL, offline refresh, both browser downloads and the native release links. The companion distribution Worker is independent.
 
 ## Updating the Mac preview
 
