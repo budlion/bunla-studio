@@ -223,9 +223,9 @@ function instructions() {
   $("example").href = room + "#string-film";
   $("worksheet").textContent = t("Print the four games (one-page PDF)", "打印四个音乐游戏（英文单页 PDF）");
   $("privacy").textContent = t(
-    "No account or microphone needed. The address may include the opening four beats. This page remembers your language. Opening Web Studio passes your duet through this tab’s temporary storage.",
-    "无需账号或麦克风。网址可能包含最初的四拍。此页会记住你的语言。选择网页版编曲时，这首二重奏会通过当前标签页的临时存储传递。");
-  $("studio-fallback").href = "./studio/?lang=" + lang;
+    "No account or microphone needed. The address may include the opening four beats. This page remembers your language. Opening Web Studio passes the duet to the editor in this tab. The editor may open on GitHub Pages.",
+    "无需账号或麦克风。网址可能包含最初的四拍。此页会记住你的语言。选择网页版编曲时，二重奏会在当前标签页中传给编辑器。编辑器可能在 GitHub Pages 上打开。");
+  $("studio-fallback").href = "./studio.html?lang=" + lang;
   $("studio-fallback").textContent = t("Open Web Studio after saving →","保存后打开网页版编曲 →");
   $("open-score").textContent = t(
     "This JSON keeps both parts, including rests and instruments. With a grown-up, save other work in Bunla Studio first. Choose All tools → Open project and select Bunla-Duet.json. Playback may sound different.",
@@ -340,8 +340,13 @@ function score() {
 function openStudio() {
   stop();
   try {
-    sessionStorage.setItem("bunla.web.handoff", JSON.stringify(score()));
-    location.assign("./studio/?lang=" + lang);
+    const music = JSON.stringify(score());
+    if (location.hostname === "bunla-studio.app") {
+      location.assign("./studio.html?lang=" + lang + "#duet=" + encodeURIComponent(music));
+    } else {
+      sessionStorage.setItem("bunla.web.handoff", music);
+      location.assign("./studio.html?lang=" + lang);
+    }
   } catch {
     // A private or storage-restricted browser may still allow a file download.
     $("error").textContent = t(

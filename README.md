@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://bunla-studio.app/?lang=en#download"><strong>Download&nbsp;for&nbsp;Mac</strong></a> &nbsp;·&nbsp;
-  <a href="https://bunla-studio.app/studio/?lang=en"><strong>Web&nbsp;Studio</strong></a> &nbsp;·&nbsp;
+  <a href="https://bunla-studio.app/studio.html?lang=en"><strong>Web&nbsp;Studio</strong></a> &nbsp;·&nbsp;
   <a href="https://bunla-studio.app/?lang=en#playground">Play&nbsp;a&nbsp;bar</a> &nbsp;·&nbsp;
   <a href="https://bunla-studio.app/duet.html?lang=en">Try&nbsp;a&nbsp;duet</a>
 </p>

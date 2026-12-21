@@ -1,6 +1,6 @@
 # Bunla Studio Web
 
-[Open Web Studio](https://bunla-studio.app/studio/?lang=en) · [Offline instructions](Offline.md) · [File formats](Formats.md) · [Audio engine](engine/README.md)
+[Open Web Studio](https://bunla-studio.app/studio.html?lang=en) · [Offline instructions](Offline.md) · [File formats](Formats.md) · [Audio engine](engine/README.md)
 
 ## Try an arrangement
 

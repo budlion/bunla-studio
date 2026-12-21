@@ -4,7 +4,7 @@ Bunla Studio keeps your project library, lessons, drafts, plug-ins and chosen sk
 
 [Home](../README.md) · [Simplified Chinese](Getting-Started.zh-CN.md) · [Release notes](../RELEASE_NOTES.md) · [Development roadmap](https://github.com/budlion/bunla-studio/issues/1)
 
-**Browser edition.** [Start Web Studio](https://bunla-studio.app/studio/?lang=en). On the listening room page choose **Web Studio**, or finish a duet and edit a copy. Wait for **Offline ready** before disconnecting. The cloud menu also offers a single HTML file and a local server ZIP. Export Web JSON to transfer your mix between browsers or sites. Choose Bunla v3 JSON to continue on Mac. Audio tracks, plug-ins and tempo changes can be simplified on import. Keep the original project. The browser records keyboard notes only.
+**Browser edition.** [Start Web Studio](https://bunla-studio.app/studio.html?lang=en). On the listening room page choose **Web Studio**, or finish a duet and edit a copy. Wait for **Offline ready** before disconnecting. The cloud menu also offers a single HTML file and a local server ZIP. Export Web JSON to transfer your mix between browsers or sites. Choose Bunla v3 JSON to continue on Mac. Audio tracks, plug-ins and tempo changes can be simplified on import. Keep the original project. The browser records keyboard notes only.
 
 Press **Space** to play or stop a project on the Mac. Choose **Project → Settings → Language** in Studio. The production desk and the performance desk keep separate projects. On a wide window, the number under BUNLA shows the installed app version.
 
