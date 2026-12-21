@@ -24,6 +24,8 @@ Run the [family activities](Family-Music.md) separately. Record whether partners
 
 The first local run of `60a844b` stopped at the Stage callback check. Sampling found the offline engine waiting for a system audio lock while a layout fixture was discovering the default output. An independent 44.1 kHz offline engine started with both normal and isolated preferences. The callback test now finishes both offline renders before constructing the Stage contact fixture. A 180-second timeout fails the callback run on a stalled host. Look for two `AVAudioEngine manual render OK` lines followed by `PLAY-01`. No production audio path changes.
 
+The follow-up gate on `20cdc36` completed those callbacks, then failed the Xcode 27.2 soft-deprecation check on the practice directory comparison. The updated test uses a library folder containing spaces, Unicode and a literal percent sign. Run `bash Tests/current-api.sh --with-ios` on both SDKs before packaging.
+
 ## Bunla Studio checks
 
 Read the [delivery matrix](Feature-Delivery.md) before testing. The [Canon sessions](Canon-Sessions.md) provide reproducible input. Use `python3 -I Tests/CanonSessions.py` for the score manifest. Add `--binary "$BUNLA_BIN"` to rebuild all three 48 kHz WAV files from the scripts and scores. Verify that the pairs match and that no source file changed.

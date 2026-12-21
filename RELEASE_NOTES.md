@@ -3,6 +3,7 @@
 ## Unreleased
 
 - [Play a two-bar duet](https://budlion.github.io/bunla-studio/duet.html?lang=en) with a partner. Export both parts to a project that Preview 1 can open. Take the [printable music games](docs/Family-Music.md) to a lesson.
+- The practice library reads local paths with spaces and percent signs using the current Foundation file URL API.
 - The current source build adds a skippable invitation, a quiet option in the native duet, separate practice copies and a direct way into piano ear practice from Learn or All tools. A custom ear-practice ending can be exported before leaving.
 - The sixteen lessons start with listening. Hear the guitar and a new piano voice before moving on. Choose an original or an auditioned variation. Earlier checks and language preferences carry over. New installs use Chinese when it is the first preferred language, English otherwise.
 

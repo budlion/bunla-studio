@@ -5,7 +5,7 @@ extension IdeasCheck {
     let root = URL(filePath: FileManager.default.currentDirectoryPath)
       .appending(path: "first-piece-" + UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }
-    let folder = root.appending(path: "practice")
+    let folder = root.appending(path: "Piano practice · 100%")
     let library = PracticeLibrary3(vault: Vault3(folder))
     let userVault = Vault3(root.appending(path: "personal"))
     let session = DuetSession3()

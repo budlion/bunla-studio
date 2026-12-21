@@ -15,7 +15,8 @@ struct PracticeLibrary3 {
   }
 
   func read(_ file: URL) throws -> Opus {
-    guard file.deletingLastPathComponent().standardizedFileURL.path == vault.folder.standardizedFileURL.path,
+    guard file.deletingLastPathComponent().standardizedFileURL.path(percentEncoded: false)
+        == vault.folder.standardizedFileURL.path(percentEncoded: false),
       file.pathExtension == "json" else { throw Failure.invalid }
     var copy = try Opus.read(Files3.read(file))
     copy.id = UUID()
