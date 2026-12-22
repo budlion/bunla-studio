@@ -74,6 +74,8 @@ The merge gate checks the standalone companion bundle before the app tests. Each
 
 The offline kit includes the Bunla Studio guides, the three Canon projects and their score scripts, excerpt audio, feature coverage and verification cases. Check a score export with the packaged executable before releasing a new recording.
 
+Open the Bunla Audio verification report inside the staged folder. Check the Start button screenshot with networking disabled. The offline kit test compares its bytes to the original.
+
 ## Print and verify the manuals
 
 Update the two Markdown guides together. Both editions follow the same chapter sequence. A level-two heading starts a task page. Use level-three headings to split a long operation, bold the control names and use a block quote beginning with **Tip** or **Important** for an action that readers might otherwise miss. Keep the archived Bandroom editions with their original release.

@@ -294,9 +294,9 @@ Choose **Restore** before changing devices or adding a take. Pause private audio
 
 ## Monitor and save a routed recording
 
-In the standalone Bunla Audio preview, the round button at the lower right shows a triangle for **Start** and a square for **Stop**. Hover over it to see the action name. The title bar uses a translucent material above both desks. Turn on Reduce Transparency or Increase Contrast in macOS for a solid background.
+In Bunla Audio, the round button at the lower right changes from **Start** (triangle) to **Stop** (square). Hover for its name. Both desks have a translucent title bar. For solid color, enable Reduce Transparency or Increase Contrast in macOS.
 
-1. Choose **Record** on each bus you want to keep. In Bunla Audio, choose **Monitor** on a bus and change the shared stereo output at the bottom. In Studio, use the bus headphone menu. To avoid feedback, choose monitoring and app playback outputs separate from all input devices. Check external routing too. If an interface goes offline, reconnect it and refresh or choose another. Bunla does not substitute an input. For live playing, prefer direct monitoring on the interface. Software monitoring adds an 80 ms alignment buffer.
+1. Arm each wanted bus with **Record**. Choose **Monitor** and the shared output below, or use the bus headphone menu in Studio. Keep monitor and app outputs separate from inputs. Check external wiring too. Reconnect and refresh a missing interface or choose another. Prefer direct monitoring for live play. Software adds an 80 ms buffer.
 2. **Start** requests only the applicable permissions. Allow the microphone for physical inputs and Screen & System Audio Recording for apps. A macOS relaunch may be required. Only audio is retained. Monitor levels, gain, mute and pan while running. Stop to rewire. Undo and redo stay local to the patch. Saving or loading a named preset never starts capture.
 3. **Stop**. Export each 48 kHz stereo WAV separately and check it. Choose **Done** in Bunla Audio or **Clear** in Studio. Studio can also **Add to project** in one edit. Monitor-only buses save no file. Limits are eight buses, 128 cables and 96 MiB per session, subject to project space and time.
 
