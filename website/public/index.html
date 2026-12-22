@@ -18,10 +18,10 @@
   <link rel="alternate" hreflang="zh-CN" href="https://bunla-studio.app/?lang=zh">
   <link rel="preload" as="font" type="font/woff2" href="assets/jakarta-latin.woff2" crossorigin>
   <link rel="stylesheet" href="type.css?v=1">
-  <link rel="stylesheet" href="room.css?v=10">
+  <link rel="stylesheet" href="room.css?v=11">
   <link rel="stylesheet" href="web-studio.css?v=6">
   <link rel="stylesheet" href="collection.css?v=1">
-  <script type="module" src="room.js?v=13"></script>
+  <script type="module" src="room.js?v=14"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -52,6 +52,7 @@
     <a href="#studio"><span data-en="Lessons">编曲课</span></a>
     <a href="#features"><span data-en="Features">功能索引</span></a>
     <a class="guide" href="Bunla-Studio-Guide-zh-CN.pdf"><span data-en="Guide">使用手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+    <a class="audio-nav" data-audio-page href="audio.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> Bunla Audio</a>
     <a href="#download"><span data-en="Download">下载</span></a>
   </nav>
   <div class="tools">
@@ -372,7 +373,10 @@
       <h2 id="audio-title"><span data-en="Your guitar on one track.">吉他一轨，</span> <span data-en="The band on another.">伴奏一轨。</span></h2>
       <p><span data-en="Open Record → Audio → Audio routing. Send your guitar and a backing app to separate buses. Play a verse, then mute the backing track and listen to your timing.">打开「录音 → 音频 → 音频路由」，把吉他和播放伴奏的应用分别接到两条总线上。录一段主歌，关掉伴奏，听听自己的节拍。</span></p>
       <p><span data-en="Just practicing? Open Bunla Audio on its own. In App mixer, turn the lesson down in your headphones while you play along.">只想跟着练习？单独打开 Bunla Audio，在「应用混音」里调低耳机中的课程音量，再跟着弹。</span></p>
-      <a class="audio-preview-link" href="https://github.com/budlion/bunla-studio/releases/tag/audio-v3.2.2-dev.6"><span data-en="Bunla Audio · Mac preview">Bunla Audio · Mac 独立预览版</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+      <div class="audio-links">
+        <a class="audio-preview-link" data-audio-page href="audio.html?lang=zh"><span data-en="Explore Bunla Audio">探索 Bunla Audio</span> <span aria-hidden="true">→</span></a>
+        <a class="audio-release" href="https://github.com/budlion/bunla-studio/releases/tag/audio-v3.2.4-beta.1"><span data-en="Mac downloads">下载 Mac 版</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
       <small><span data-en="Separate download for Apple silicon. App mixer requires macOS 14.2+. See the Audio release notes for installation details.">单独下载，仅支持 Apple 芯片。应用混音需 macOS 14.2 或更高版本。安装说明见 Audio 版本页。</span></small>
     </div>
     <figure>
