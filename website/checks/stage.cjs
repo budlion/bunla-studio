@@ -91,6 +91,38 @@ module.exports=async function checkStage({browser,base,qa}) {
     await click('redo');assert.deepEqual(await exportScore(),guitarTake);
     await click('undo');
     console.log('PASS six open guitar strings in one sweep, exported and restored as a single take');
+    await click('rewind');await click('timing');
+    assert.equal(await page.locator('[data-act=timing]').getAttribute('aria-pressed'),'true');
+    await click('record');
+    await page.waitForFunction(()=>document.body.classList.contains('recording')&&document.querySelector('#clock').textContent!=='01.1.1');
+    assert.ok(await page.locator('[data-act=timing]').isDisabled());
+    await page.waitForTimeout(150);
+    await page.locator('#instrument-host canvas[role=application]').evaluate(canvas=>{
+      const box=canvas.getBoundingClientRect(),start=performance.now()-100;
+      for(const [type,y,offset] of [['pointerdown',.09,0],['pointermove',.91,100],['pointerup',.91,100]]){
+        const event=new PointerEvent(type,{pointerId:55,clientX:box.x+.76*box.width,clientY:box.y+y*box.height});
+        Object.defineProperty(event,'timeStamp',{value:start+offset});
+        canvas.dispatchEvent(event);
+      }
+    });
+    await click('record');
+    const free=await exportScore();
+    const starts=free.tracks[0].notes.map(n=>n.start);
+    assert.equal(new Set(starts).size,6);
+    assert.ok(Math.abs((starts.at(-1)-starts[0])*60/free.bpm-.1)<.005);
+    await click('export');await click('out:take');await click('close');
+    assert.deepEqual(await exportScore(),free);
+    await click('export');await click('out:take');
+    const downloadTake=page.waitForEvent('download');await click('ok');
+    const separate=JSON.parse(fs.readFileSync(await (await downloadTake).path()));
+    assert.equal(separate.parts.length,1);
+    assert.deepEqual(separate.parts[0].notes.map(n=>n.start),starts);
+    await click('undo');await click('export');
+    assert.equal(await page.locator('[data-act="out:take"]').count(),0);
+    await click('close');await click('redo');await click('export');
+    assert.equal(await page.locator('[data-act="out:take"]').count(),1);
+    await click('close');await click('undo');await click('timing');
+    console.log('PASS As played sweep spans 100 ms, one-track v3, cancellation and history');
     await click('add');await click('new:drums');
     await page.waitForSelector('#instrument-host[data-voice=drums] [data-midi]');
     await click('stage-zoom');

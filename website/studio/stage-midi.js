@@ -4,31 +4,31 @@ import {DRUMS} from './score.js';
 export function midiInput({down,up,drums,update}) {
   let access=null,serial=0;
   const held=new Map(),pedals=new Set(),ports=new Map();
-  function release(id){
+  function release(id,time){
     if(!held.has(id))return;
-    held.delete(id);up(id);
+    held.delete(id);up(id,time);
   }
   function reset(channel=null,keepPedal=false){
     for(const [id,key] of held)if(!channel||key.channel===channel)release(id);
     if(!keepPedal){if(channel)pedals.delete(channel);else pedals.clear();}
   }
-  function read(port,data){
+  function read(port,data,time){
     if(document.hidden||!document.hasFocus()||document.querySelector('dialog[open]'))return;
     const [message,n,value]=data;
     if(!Number.isInteger(n)||!Number.isInteger(value)||n>127||value>127)return;
     const kind=message&240,channel=port+':'+(message&15),id='midi:'+channel+':'+n;
     if(kind===144&&value>0){
       if(drums()&&!DRUMS.includes(n))return;
-      release(id);
-      held.set(id,{channel,latched:false});down(id,n,value);
+      release(id,time);
+      held.set(id,{channel,latched:false});down(id,n,value,time);
     }else if(kind===128||kind===144){
       if(pedals.has(channel)&&held.has(id)&&!drums())held.get(id).latched=true;
-      else release(id);
+      else release(id,time);
     }else if(kind===176){
       if(n===64&&value>=64)pedals.add(channel);
       if(n===121||(n===64&&value<64)){
         pedals.delete(channel);
-        for(const [id,key] of held)if(key.channel===channel&&key.latched)release(id);
+        for(const [id,key] of held)if(key.channel===channel&&key.latched)release(id,time);
       }
       if(n===120||n===123)reset(channel);
     }
@@ -41,7 +41,7 @@ export function midiInput({down,up,drums,update}) {
       for(let ch=0;ch<16;ch++)reset(port.id+':'+ch);
     }
     for(const port of available)if(!ports.has(port)){
-      const listener=event=>read(port.id,event.data);
+      const listener=event=>read(port.id,event.data,event.timeStamp);
       ports.set(port,listener);port.addEventListener('midimessage',listener);
     }
     update(ports.size);

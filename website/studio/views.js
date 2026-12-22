@@ -128,6 +128,11 @@ function mixField(k,v,i,name) {
   const text=({volume:t('Volume','音量'),pan:t('Pan','声像'),reverb:t('Reverb','混响'),drive:t('Drive','过载')})[k];
   return `<label class="parameter"><span>${text}</span>${slider(k,v,i,name+' '+text)}<output>${Math.round(v*100)}</output></label>`;
 }
+export function timingButton({asPlayed,recording}){
+  return btn('timing',null,asPlayed?t('As played','自由节奏'):'1/16',
+    t('Record as played instead of snapping to sixteenths','保留演奏时间，不按十六分音符对齐'),
+    'timing','aria-pressed="'+!!asPlayed+'" '+(recording?'disabled':''));
+}
 function playView(state,tr) {
   const {octave,sel,recording}=state;
   return `<div class="play-view">
@@ -137,6 +142,7 @@ function playView(state,tr) {
       ${mixField('reverb',tr.reverb,sel,trackName(tr))}
       <div class="flexible"></div>
       <div class="tip" id="key-tip">${recording?t('Recording · Play a phrase, then stop','录制中 · 弹完一句后按停止'):t('Play a key or press A S D F. Record to keep it.','点击琴键或按 A S D F，点录制保留演奏。')}</div>
+      ${timingButton(state)}
       ${btn('record','record',recording?t('Finish','完成'):t('Record','录制'),undefined,'arm','aria-pressed="'+recording+'"')}
     </div>
     ${keyboard(state)}
@@ -160,7 +166,7 @@ function stageView(state,tr){
       ${btn('stage-zoom',wide?'shrink':'expand','',enlarge,'soft stage-zoom','aria-pressed="'+wide+'"')}
     </div>
     <div id="instrument-host" role="group" aria-label="${esc(label(tr.voice))}" aria-describedby="stage-hint" data-voice="${tr.voice}"></div>
-    <div class="stage-foot"><output id="stage-note" aria-live="off">—</output><span id="stage-hint"></span>${btn('fx','blueprint','FX',t('Effects blueprint','效果器蓝图'),'stage-fx')}</div>
+    <div class="stage-foot"><output id="stage-note" aria-live="off">—</output><span id="stage-hint"></span>${timingButton(state)}${btn('fx','blueprint','FX',t('Effects blueprint','效果器蓝图'),'stage-fx')}</div>
   </div>`;
 }
 function notesView(state,tr){

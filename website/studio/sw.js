@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "1e69d134c017fb74ab1d367ee71eee5f2745b9caf834c112e5528b7619190285",
+    "app.js": "17e791e04db5780c6b86ae687eefe1c2490b702b6b758a033643fb07d2935d21",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "canon-data.js": "3e1f0c578d8b94e513dcd23757e6343d82b149af5853e67ff13d8459a10eecec",
@@ -39,15 +39,16 @@ const build = {
     "score.js": "587e6f8b6e19a9eab3cd20c7909b114195348705b11eab0d4520e2e3dfc6b841",
     "stage-drums.js": "97807e1cd71ddbd2170d1993f144f994415ae378ae00798e91b83f713be1e9d4",
     "stage-keys.js": "7544efa2dda20f5f64d0d26f81db74ea396df3dad431dee094e18ef74991b4b2",
-    "stage-midi.js": "53f06ed0f3f70a3c41564b430ba119d7d55a00a6f1b1dca24799d25cf153906c",
-    "stage-strings.js": "f4e862acdb9d5e23134c01fe275270c1e6c831a5d1fd8225cc613412b8f4adf5",
+    "stage-midi.js": "860163779ac94a77912b7e32b9df245b35388c1fdbc13a56456841cf30cfa12a",
+    "stage-strings.js": "24374f645cf3792462e9304b36466cada72981bba12fbd8367d5940106428157",
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
-    "stage.js": "675be137911820711234621569a6a43253bdb07268348ca7f1d19082441ae0c7",
-    "style.css": "488d476d06cde53c94e5638a3d5d146b1fe11c50323f3a5c52cc49ec4443ce31",
+    "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
+    "style.css": "7bcdc1d33506433f61658e27bda021460ee3304cece839a5ca5f121ba8cc9a50",
+    "takes.js": "493a9a4233aaa055524bb576606b8663a8bb5edfcc0e481910869ba6f30ed955",
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
-    "views.js": "cb218ac2facb8de2569ced7ce9eb4ceeb722626189171aa9718984ebe903e0f2"
+    "views.js": "d493b09fb135ec9cf9738e03013159bdd3774858e05419a2e18c9e8c7356f057"
   },
-  "version": "c391b2735e50af25c9b19bf5"
+  "version": "534cc577c8cfd40159fb0740"
 };
 // END GENERATED
 
