@@ -27,7 +27,7 @@ export function newAnswer({start,end}){
   const held=new Map(),notes=[];
   const snap=beat=>Math.round(beat*4)/4;
   function down(id,pitch,velocity,beat){
-    if(snap(beat)<start||beat>=end||held.has(id))return;
+    if(beat<start||beat>=end||held.has(id))return;
     if(notes.length>=128)return false;
     const note={pitch,velocity,start:Math.min(end-.25,snap(beat)),duration:.25};
     held.set(id,note);

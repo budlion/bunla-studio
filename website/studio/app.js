@@ -780,8 +780,15 @@ async function action(act){
           toast(t('The project changed. Reopen the exercise.','工程已更改，请重新打开练习。'));
           return false;
         }
-        const bar=startBeat/4;
-        if(!change(score,{sel:index,bar,rewind:true,center:true,octave:Math.floor(events[0].pitch/12),reply:false}))return false;
+        const focus={sel:index,bar:startBeat/4,octave:Math.floor(events[0].pitch/12),reply:false};
+        if(!change(score,{...focus,rewind:true,center:true}))return false;
+        // Repeating the same answer is a navigation change, not another edit.
+        if(state.score===before){
+          Object.assign(state,focus,{beat:startBeat,note:-1});
+          renderTracks(true);
+        }
+        state.replyHint=false;
+        state.clipboard=null;
         rememberTake(state.score,index,events,startBeat);
         tab('notes');
         return true;

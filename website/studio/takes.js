@@ -7,19 +7,19 @@ import {makeTrack,ScoreError,validate} from './score.js';
 export function recordClock(score,origin,free,now=performance.now()){
   const clock=clockFor(score,1),end=score.bars*4,min=1/3840;
   const seconds=frameAtBeat(clock,origin);
-  let epoch=now,started=false;
+  let epoch=now,synced=false;
   function position(time){
     const stamp=Number.isFinite(time)?time:performance.now();
     return beatAtFrame(clock,seconds+Math.max(0,stamp-epoch)/1000);
   }
   return {
     sync(beat,time=performance.now()){
-      // A device may take time to wake. Never move a clock under a held key.
-      if(!started)epoch=time-1000*(frameAtBeat(clock,beat)-seconds);
-      started=true;
+      // Only the first audio callback establishes the transport clock.
+      // A tap while the device is waking must not lock in the startup delay.
+      if(!synced)epoch=time-1000*(frameAtBeat(clock,beat)-seconds);
+      synced=true;
     },
     attack(time,beat){
-      started=true;
       return free?Math.max(origin,Math.min(end-2*min,position(time))):Math.max(origin,Math.min(end-.25,Math.round(beat*4)/4));
     },
     duration(start,time,beat){

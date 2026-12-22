@@ -120,6 +120,29 @@ module.exports=async function checkLessons({browser,base,qa}){
       assert.equal(await page.textContent('#title'),score.title);
       await tap('undo');
       assert.equal(await page.title(),original);
+      if(lang==='zh'){
+        // Repeat exactly one downbeat. The second acceptance should move
+        // the selection back to the answer without duplicating history.
+        for(let pass=0;pass<2;pass++){
+          if(pass){await tap('select:0');await tap('bar:0');}
+          await tap('tab:learn');await tap('practice:duet');
+          await page.evaluate(()=>{
+            const panel=document.querySelector('#practice');
+            const observer=new MutationObserver(()=>{
+              if(!panel.classList.contains('answering'))return;
+              observer.disconnect();
+              panel.querySelector('[data-tone]').click();
+              panel.querySelector('[data-study=stop]').click();
+            });
+            observer.observe(panel,{attributes:true,attributeFilter:['class']});
+          });
+          await press('turn');await press('keep');
+          assert.equal(await page.textContent('#clock'),'02.1.1');
+          assert.equal(await page.locator('.lane.active').getAttribute('data-lane'),'1');
+        }
+        await tap('undo');
+        assert.ok(await get('undo').isDisabled());
+      }
       assert.deepEqual(errors,[]);
       console.log('PASS Learn · missing beat, listening games, answer, A/B and reversible copy',lang);
     }finally{await page.close();}

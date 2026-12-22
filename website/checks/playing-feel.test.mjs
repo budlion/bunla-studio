@@ -32,6 +32,14 @@ test('sixteenths remain the default and held notes never exceed the piece',()=>{
   assert.ok(clock.duration(last,5100)>=1/3840);
   assert.equal(clock.attack(-8),8);
 });
+test('a tap while audio wakes does not add a second of drift to the take',()=>{
+  const clock=recordClock({bars:2,bpm:120},0,true,0);
+  const start=clock.attack(50,0);
+  assert.ok(clock.duration(start,100,0)>0);
+  clock.sync(0,1000);
+  clock.sync(.5,1300);
+  assert.equal(clock.attack(1500,1),1);
+});
 test('only new notes cross into the part file, with rests intact and no mix dependencies',()=>{
   const song=demo('twin'), original=structuredClone(song);
   const events=[{pitch:61,start:4.5,duration:.5,velocity:80},{pitch:63,start:8.25,duration:.5,velocity:97}];

@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "3138ebab22d9d425aead8d15c26b8bc3fa75ee8e865b9adcb19755f4fc4f4c85",
+    "app.js": "b05662d328ccd7aebc446cb1b42e43e3e06da609a048ec71959c2b749e1d61c6",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "canon-data.js": "3e1f0c578d8b94e513dcd23757e6343d82b149af5853e67ff13d8459a10eecec",
@@ -25,7 +25,7 @@ const build = {
     "icons/192.png": "839ddef49644297059d00c9b29a4966924212026090f68fc4812f392dc4d1d01",
     "icons/512.png": "e25b68963457e8350adf7887545178366b8bc722773a4166e58bd3a9091f125f",
     "index.html": "888aa2416dd76f673a81e59dc842a014f84edde3f7150c144b47d2b035716218",
-    "lessons.js": "3b59e670dad488d6a805d647f9916ca6651de33b0b5be87014750644cf478e06",
+    "lessons.js": "76e224ac312d2cbaca2d93f6d5b4420ba5b226c4dca4ca664c3c958b4b58ba54",
     "library.js": "ee05b9a4f6a3ee5a00d93454e9fed87a0ad848b49752249e4c277acceec28e36",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
@@ -46,11 +46,11 @@ const build = {
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
     "style.css": "225cbb02b4a677ce2e2eaca31476e7beefc175819bac526d43872eb5bedbacb8",
-    "takes.js": "493a9a4233aaa055524bb576606b8663a8bb5edfcc0e481910869ba6f30ed955",
+    "takes.js": "16c6ebdf7db25a9f098566c822f1294c8e43b48adaa9adefe57d5157753459d7",
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
     "views.js": "5ac4498774bb136f8ad55b2e43a89b6535dca934bb5594a1f9718137a0848c53"
   },
-  "version": "461a6c028529a598c4a14c0e"
+  "version": "726ee80dc34df776d7e2265d"
 };
 // END GENERATED
 

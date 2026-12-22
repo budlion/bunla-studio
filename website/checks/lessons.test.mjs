@@ -25,6 +25,8 @@ test('A four-beat reply preserves rests, filters warm-ups and releases held keys
   const duet=study('duet'), capture=newAnswer(duet);
   capture.down('early',60,90,2);
   capture.up('early',5);
+  capture.down('almost',60,99,3.9);
+  capture.up('almost',3.92);
   capture.down('a',67,99,4.48);
   capture.up('a',5.26);
   capture.down('b',62,40,7.99);
