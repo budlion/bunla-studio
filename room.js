@@ -7,7 +7,7 @@ const press = (el, pressed) => el.setAttribute("aria-pressed", String(pressed));
 const queryLang = new URL(location.href).searchParams.get("lang");
 let english = false;
 try {
-  english = localStorage.getItem("bandroom.language") === "en";
+  english = (localStorage.getItem("bunla.language") ?? localStorage.getItem("bandroom.language")) === "en";
 } catch { /* The room also works with storage disabled. */ }
 if (["en", "zh"].includes(queryLang)) english = queryLang === "en";
 const t = (zh, en) => english ? en : zh;
@@ -120,7 +120,7 @@ song.onplay = song.onpause = updateTransport;
 song.onended = () => { updateTransport(); displayTime(0); };
 song.onerror = () => { one("#playError").hidden = false; updateTransport(); };
 
-// One octave, rendered in Bandroom. Each MP3 contains 13 notes two seconds apart.
+// One octave, rendered in Bunla. Each MP3 contains 13 notes two seconds apart.
 const notes = ["C4","C♯4","D4","D♯4","E4","F4","F♯4","G4","G♯4","A4","A♯4","B4","C5"];
 const syllables = ["Do","Do♯","Re","Re♯","Mi","Fa","Fa♯","Sol","Sol♯","La","La♯","Si","Do"];
 const shortcuts = "AWSEDFTGYHUJK";
@@ -416,7 +416,12 @@ for (const link of all("[data-jump]")) {
 
 function translate() {
   document.documentElement.lang = t("zh-CN", "en");
-  document.title = "Bandroom Studio · " + t("同一首卡农，换支乐队", "One canon, two ensembles");
+  for (const mark of all(".wordmark")) label(mark, t("Bunla 班拉", "Bunla Studio"));
+  one('meta[name="description"]').content = t(
+    "听古筝与双吉他演奏两版卡农，在一小节里试出自己的旋律。班拉 Bunla 是一款开源的音乐编曲软件。",
+    "Hear two arrangements of Canon in D, then play a bar on piano, guzheng or guitar with Bunla Studio."
+  );
+  document.title = t("班拉 Bunla · ", "Bunla Studio · ") + t("同一首卡农，换支乐队", "One canon, two ensembles");
   one("#lang span").textContent = t("EN", "中文");
   label(one("#lang"), t("Switch to English", "切换到中文"));
   for (const [element, zh, en] of bilingual) element.textContent = t(zh, en);
@@ -441,7 +446,7 @@ function translate() {
 one("#lang").onclick = () => {
   english = !english;
   const lang = english ? "en" : "zh";
-  try { localStorage.setItem("bandroom.language", lang); } catch { /* optional */ }
+  try { localStorage.setItem("bunla.language", lang); } catch { /* optional */ }
   const url = new URL(location.href);
   url.searchParams.set("lang", lang);
   history.replaceState(null, "", url);

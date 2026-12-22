@@ -1,4 +1,6 @@
-# Bandroom Studio listening room
+# Bunla Studio listening room
+
+Bunla uses the Candy Purple palette from the app. The player, keyboard and navigation share its dark violet background, gold selection and mint playback controls. Links still use the existing GitHub Pages path. Product screenshots and listening samples were captured before the name changed.
 
 [Open the listening room](https://budlion.github.io/bandroom-studio/) · [English](https://budlion.github.io/bandroom-studio/?lang=en) · [Application source](https://github.com/budlion/bandroom-studio/tree/main)
 
@@ -11,7 +13,7 @@ The site lives on the `gh-pages` branch, separate from the native project. It us
 - **Music** — Give listeners one detail to follow in each 30-second recording. Switching sides starts the new arrangement at its own beginning. The two performances have different tempos.
 - **Teaching** — Leave beat three open. Try several answers or keep the silence. The browser exercise is independent of the application’s four-bar curriculum.
 - **Design** — Use two illustrated sleeves for the same record and a playable keyboard with fixed-do labels. Keep the mobile shortcut for playing. Place the installation files after the musical examples.
-- **Release review** — Use screenshots from Bandroom with a visible development label on the learning center. Link to successful 3.2 builds on main and the current guides. The unsigned Mac archive requires Apple silicon and macOS 14+. The mobile archive targets the arm64 simulator. Give the sign-in requirement and the seven-day retention period next to the link.
+- **Release review** — Use screenshots from Bunla with a visible development label on the learning center. Link to successful 3.2 builds on main and the current guides. The unsigned Mac archive requires Apple silicon and macOS 14+. The mobile archive targets the arm64 simulator. Give the sign-in requirement and the seven-day retention period next to the link.
 
 ## Feature index and navigation
 
@@ -46,8 +48,8 @@ GitHub Pages publishes the root of `gh-pages` with `.nojekyll`. Only push review
 
 [Apache License 2.0](LICENSE) · [Notice](NOTICE) · [Third-party licenses and recording credits](THIRD_PARTY_NOTICES.md)
 
-The record sleeves are original illustrations generated for this site. The app screenshots show actual Bandroom controls. The two Canon excerpts come from the [application audio examples](https://github.com/budlion/bandroom-studio/tree/main/docs/audio). The waveform display uses 110 RMS windows for each excerpt.
+The record sleeves are original illustrations generated for this site. The app screenshots show actual Bunla controls. The two Canon excerpts come from the [application audio examples](https://github.com/budlion/bandroom-studio/tree/main/docs/audio). The waveform display uses 110 RMS windows for each excerpt.
 
-The keyboard samples were rendered locally in Bandroom Studio at 120 BPM. Each of the three mono MP3s contains MIDI notes 60–72 in chromatic order, one onset every two seconds. The site plays a 1.65-second slice at each offset and schedules the exercise at 100 BPM. The guzheng uses Bandroom’s recorded bank. The [recording credits](Art/RecordingCredits.txt) and [instrument bank license](Art/FluidR3-License.txt) accompany the derivatives.
+The keyboard samples were rendered locally in Bunla Studio at 120 BPM. Each of the three mono MP3s contains MIDI notes 60–72 in chromatic order, one onset every two seconds. The site plays a 1.65-second slice at each offset and schedules the exercise at 100 BPM. The guzheng uses Bunla’s recorded bank. The [recording credits](Art/RecordingCredits.txt) and [instrument bank license](Art/FluidR3-License.txt) accompany the derivatives.
 
 The site uses the same headphone rabbit as the Mac app. When the default icon changes, copy `icon_128x128.png` and `icon_32x32.png` from `Icons.xcassets/AppIcon.appiconset` on main into `assets/rabbit.png` and `assets/rabbit-small.png`. The smaller drawing omits the floating note.

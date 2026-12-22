@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f5ec">
-  <title>Bandroom Studio · 同一首卡农，换支乐队</title>
-  <meta name="description" content="听古筝与双吉他演奏两版卡农，在一小节里试出自己的旋律。Bandroom Studio 是一款开源的音乐编曲软件。">
-  <meta property="og:title" content="Bandroom Studio · One canon, two ensembles">
+  <meta name="theme-color" content="#232044">
+  <title>班拉 Bunla · 同一首卡农，换支乐队</title>
+  <meta name="description" content="听古筝与双吉他演奏两版卡农，在一小节里试出自己的旋律。班拉 Bunla 是一款开源的音乐编曲软件。">
+  <meta property="og:title" content="Bunla Studio · One canon, two ensembles">
   <meta property="og:description" content="Listen to Pachelbel on guzheng and electric guitar, then play a bar of your own.">
   <meta property="og:url" content="https://budlion.github.io/bandroom-studio/">
   <meta property="og:image" content="https://budlion.github.io/bandroom-studio/assets/jiangyue.webp">
@@ -33,7 +33,7 @@
 </svg>
 <a class="skip" href="#listen"><span data-en="Skip to music">跳至试听</span></a>
 <header class="wrap masthead">
-  <a class="wordmark" href="#top" id="top"><img src="assets/rabbit.png" width="36" height="36" alt="">Bandroom Studio</a>
+  <a class="wordmark" aria-label="Bunla 班拉" href="#top" id="top"><img src="assets/rabbit.png" width="36" height="36" alt=""><span class="letters" aria-hidden="true"><b>B</b><b>U</b><b>N</b><b>L</b><b>A</b></span><span class="locale" data-en="Studio">班拉</span></a>
   <button id="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="打开菜单">
     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
   </button>
@@ -74,7 +74,7 @@
         <button id="toggle" aria-label="播放江月"><svg class="icon" aria-hidden="true"><use href="#play"/></svg> <svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
         <div class="wave">
           <svg viewBox="0 0 440 60" preserveAspectRatio="none" aria-hidden="true">
-            <defs><linearGradient id="progress"><stop offset="0" stop-color="var(--red)"/><stop offset="0" stop-color="currentColor"/></linearGradient></defs>
+            <defs><linearGradient id="progress"><stop offset="0" stop-color="var(--mint)"/><stop offset="0" stop-color="currentColor"/></linearGradient></defs>
             <path id="peaks" stroke="url(#progress)" stroke-width="2.55" stroke-linecap="round"/>
           </svg>
           <input id="seek" type="range" aria-label="播放进度" min="0" max="30" value="0" step="0.1">
@@ -107,7 +107,7 @@
               <button data-voice="guzheng" aria-pressed="false"><span data-en="Guzheng">古筝</span></button>
               <button data-voice="guitar" aria-pressed="false"><span data-en="Guitar">电吉他</span></button>
             </div>
-            <em>Bandroom</em>
+            <em>Bunla</em>
           </div>
           <div id="keys"></div>
         </div>
@@ -119,7 +119,7 @@
   <section class="wrap studio" id="studio" aria-labelledby="studio-title">
     <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Inside the studio">走进工作台</span></p>
     <h2 id="studio-title"><span data-en="From a phrase to a full band">从一句旋律到一支乐队</span></h2>
-    <p class="lead"><span data-en="Bandroom Studio is an open-source music workstation. We used it to render both arrangements and every note on the keyboard above.">Bandroom Studio 是一款开源编曲软件。刚才听到的两版卡农和弹过的琴声，都由它渲染。</span></p>
+    <p class="lead"><span data-en="Bunla Studio is an open-source music workstation. We used it to render both arrangements and every note on the keyboard above.">班拉 Bunla 是一款开源编曲软件。刚才听到的两版卡农和弹过的琴声，都由它渲染。</span></p>
     <div class="walk">
       <div class="chapters">
         <div class="chapter">
@@ -172,7 +172,7 @@
     <div class="wrap">
       <div class="index-head">
         <div>
-          <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> BANDROOM STUDIO · 3.2</p>
+          <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> BUNLA STUDIO · 3.2</p>
           <h2 id="features-title"><span data-en="Feature index">功能索引</span></h2>
         </div>
         <label class="search">
@@ -229,8 +229,8 @@
     <div class="wrap">
       <div>
         <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Downloads and guides">下载与手册</span></p>
-        <h2 id="get-title">Bandroom Studio <small>3.2</small></h2>
-        <p><span data-en="Sign in to GitHub and open a successful 3.2 build. Under Artifacts, download the Bandroom Studio bundle. Each preview is available for seven days.">登录 GitHub，打开成功的 3.2 构建，在 Artifacts 下取用 Bandroom Studio 包。每次预览构建保留七天。</span></p>
+        <h2 id="get-title"><span data-en="Bunla Studio">班拉 Bunla</span> <small>3.2</small></h2>
+        <p><span data-en="Sign in to GitHub and open a successful 3.2 build. Under Artifacts, download the Mac preview bundle. Each preview is available for seven days.">登录 GitHub，打开成功的 3.2 构建，在 Artifacts 下取用 Mac 预览包。每次预览构建保留七天。</span></p>
         <p><a class="guide" href="https://github.com/budlion/bandroom-studio/blob/main/docs/Getting-Started.zh-CN.md"><span data-en="User guide">使用手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           <a href="https://github.com/budlion/bandroom-studio/blob/main/docs/RELEASING.md#verify-a-preview"><span data-en="Verify a preview">核对预览包</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></p>
       </div>
@@ -239,14 +239,14 @@
           <p><span data-en="Apple silicon only, macOS 14+. Open the macOS-arm64 ZIP. The app is unsigned and unnotarized. macOS may block it.">仅支持 Apple 芯片 Mac，需 macOS 14 或更高版本。解压 macOS-arm64 文件。应用未签名、未公证，系统可能阻止打开。</span></p></div>
         <div><a href="https://github.com/budlion/bandroom-studio/tree/main#build-and-run"><span data-en="Build for Mac, iPhone or iPad">构建 Mac、iPhone 或 iPad 版</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           <p><span data-en="Open the project in Xcode. The arm64 iOS Simulator ZIP is for testing. Sign a device build for iOS or iPadOS 17+.">用 Xcode 打开工程。包内的 iOS 版本仅适用于 arm64 模拟器。iOS 或 iPadOS 17 以上的真机需要单独签名构建。</span></p></div>
-        <div><a href="https://github.com/budlion/bandroom-studio/tree/main/bandroom-studio"><span data-en="Scripts and agent skill">脚本与 Agent Skill</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        <div><a href="https://github.com/budlion/bandroom-studio/blob/main/docs/Agent-Capabilities.md"><span data-en="Scripts and agent skill">脚本与 Agent Skill</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
           <p><span data-en="Try a pattern from the examples folder. The Mac command line runs in a native arm64 terminal.">从示例目录里选一段节奏试试。Mac 命令行使用原生 arm64 终端。</span></p></div>
       </div>
     </div>
   </section>
 </main>
 <footer class="wrap">
-  <a class="wordmark" href="#top"><img src="assets/rabbit.png" alt="" width="27" height="27">Bandroom Studio</a>
+  <a class="wordmark" aria-label="Bunla 班拉" href="#top"><img src="assets/rabbit.png" alt="" width="27" height="27"><span class="letters" aria-hidden="true"><b>B</b><b>U</b><b>N</b><b>L</b><b>A</b></span><span class="locale" data-en="Studio">班拉</span></a>
   <a href="https://github.com/budlion/bandroom-studio">GitHub <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
   <a href="https://github.com/budlion/bandroom-studio/blob/gh-pages/THIRD_PARTY_NOTICES.md"><span data-en="Music and credits">音乐与素材署名</span></a>
   <a href="https://github.com/budlion/bandroom-studio/blob/gh-pages/LICENSE">Apache 2.0</a>

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Bandroom Studio's own source code is covered by the [Apache License, Version 2.0](LICENSE).
+Bunla Studio's own source code is covered by the [Apache License, Version 2.0](LICENSE).
 The following files retain their upstream terms. When distributing the app or
 a standalone runtime, include [LICENSE](LICENSE), [NOTICE](NOTICE), this file
 and the license and credit files in `Art/` alongside the corresponding assets.

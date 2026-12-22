@@ -87,6 +87,12 @@ async function run() {
     assert.equal(await page.locator("#song").evaluate(el => el.paused), true);
     for (const lang of ["zh", "en"]) {
       if (lang === "en") await click("#lang");
+      assert.match(await page.title(), lang === "en" ? /^Bunla Studio/ : /^班拉 Bunla/);
+      assert.equal(await page.locator("#top").getAttribute("aria-label"), lang === "en" ? "Bunla Studio" : "Bunla 班拉");
+      assert.doesNotMatch(await page.locator("body").innerText(), /bandroom/i);
+      assert.equal(await page.locator('meta[name="theme-color"]').getAttribute("content"), "#232044");
+      assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(35, 32, 68)");
+      assert.equal(await page.locator("#toggle").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(138, 241, 213)");
       const download = page.locator("#download");
       const details = await download.innerText();
       assert.match(details, /arm64/);
