@@ -18,8 +18,8 @@ import tempfile
 import zipfile
 
 repo = Path.cwd()
-script = repo / "scripts/notarize-mac.sh"
-code = script.read_text().split("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
+script = repo / "scripts/mac_artifact.py"
+code = script.read_text()
 helper = {"__name__": "fixture"}
 exec(compile(code, str(script), "exec"), helper)
 
