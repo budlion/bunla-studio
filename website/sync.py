@@ -19,6 +19,7 @@ CLIENT = f'BunlaStudio-Release/1.0 (+https://github.com/{REPO})'
 CDN = 'https://download.bunla-studio.app'
 CHUNK = 8 * 1024 * 1024
 NOTARIZATION = 'macOS-notarization.json'
+AUDIO_TEMPLATE = 'audio-v3.2.4-beta.1'
 TEAM_ID = '5H73P267XH'
 VERSION = re.compile(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?', re.ASCII)
 
@@ -158,10 +159,11 @@ def output_assets(release, blobs, local=None):
     blobs.update(pending)
     return result
 
-def audio_preview(releases,channels=None):
-    """Point first-time installs at the verified feed. Keep the legacy dev fallback."""
-    if channels and 'audio-preview' in channels:
-        return channels['audio-preview']['version']
+def audio_release(releases,channels=None):
+    """Offer stable first. Keep previews in their own feed for beta users."""
+    for key in ('audio-stable','audio-preview'):
+        if channels and key in channels:
+            return channels[key]['version']
     candidates = {}
     for row in releases:
         tag = row['tag_name']
@@ -173,17 +175,25 @@ def audio_preview(releases,channels=None):
     return candidates[max(candidates)] if candidates else None
 
 def render_audio(html, audio):
-    """Only link the Installer for the specific release whose package was checked."""
-    tag = 'audio-v3.2.4-beta.1'
-    if not audio or audio == tag:
+    """The checked beta Installer belongs only to that exact release."""
+    if not audio or audio == AUDIO_TEMPLATE:
         return html
-    check(audio.startswith('audio-v') and release_match(audio), 'Invalid Audio tag')
-    root = 'https://github.com/budlion/bunla-studio/releases/'
-    installer = root+'download/'+tag+'/Bunla-Audio-3.2.4-beta.1-macOS-arm64-r2.pkg'
+    match = release_match(audio)
+    check(audio.startswith('audio-v') and match, 'Invalid Audio tag')
+    root = 'https://github.com/'+REPO+'/releases/'
+    installer = root+'download/'+AUDIO_TEMPLATE+'/Bunla-Audio-3.2.4-beta.1-macOS-arm64-r2.pkg'
     check(installer in html, 'Audio installer link missing')
-    # Do not carry the current build's feature disclaimer over to a future build.
+    # The legacy dev fallback can lack a notarization manifest. Only the stable
+    # channel always has a verified, signed ZIP from output_assets().
+    link = root+'tag/'+audio
+    if not match[4]:
+        link = root+'download/'+audio+'/'+audio_package(audio)
+        html = html.replace('data-stable hidden','data-stable')
+        html = html.replace('Mac Beta','Mac').replace('Console preview','Console').replace('新版调音台预览','调音台')
+    elif not match[4].startswith('beta.'):
+        html = html.replace('Mac Beta','Mac Preview')
     html = html.replace(' · not in 3.2.4-beta.1','').replace(' · 3.2.4-beta.1 尚未包含','')
-    return html.replace(installer, root+'tag/'+tag).replace('3.2.4-beta.1', audio.removeprefix('audio-v'))
+    return html.replace(installer,link).replace('3.2.4-beta.1',audio.removeprefix('audio-v'))
 
 def render(html, release, audio=None):
     tag=release['version']
@@ -214,8 +224,8 @@ def render(html, release, audio=None):
     for path in release['files']:
         check('href="/download'+path+'"' in html, 'Missing link '+path)
     if audio:
-        previous = '/releases/tag/audio-v3.2.4-beta.1'
-        check(html.count(previous)==1,'Missing Audio preview link')
+        previous = '/releases/tag/'+AUDIO_TEMPLATE
+        check(html.count(previous)==1,'Missing Audio release link')
         html=html.replace(previous,'/releases/tag/'+audio)
     return html
 
@@ -392,7 +402,7 @@ if __name__=='__main__':
         pages=json.loads(gh('api','--paginate','--slurp','repos/'+REPO+'/releases?per_page=100'))
         releases=[r for group in pages for r in group]
         channels={c:output_assets(r,blobs) for c,r in select(releases).items()}
-        audio=audio_preview(releases,channels)
+        audio=audio_release(releases,channels)
     plan=build(channels,blobs,audio)
     print('Website',len(plan['files']),'files',[(c,r['version']) for c,r in channels.items()])
     if '--publish' in sys.argv:

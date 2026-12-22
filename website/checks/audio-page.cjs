@@ -41,7 +41,17 @@ module.exports = async function audioPage(browser, base, output) {
         assert.ok(page.url().endsWith("audio.html?lang="+lang));
       }
       if (output) await page.screenshot({path:path.join(output,"Audio-"+lang+".png"),animations:"disabled"});
-      assert.match(await page.locator(".get").getAttribute("href"), /\/releases\/(download|tag)\/audio-v/);
+      const version = await page.locator(".notes-link").textContent();
+      const stable = !version.includes("-");
+      const root = "https://github.com/budlion/bunla-studio/releases/";
+      const download = await page.locator(".get").getAttribute("href");
+      assert.equal(await page.locator(".notes-link").getAttribute("href"), root+"tag/audio-v"+version);
+      assert.equal(await page.locator("#mixer [data-stable]").isVisible(), stable);
+      if (stable) {
+        assert.equal(download, root+"download/audio-v"+version+"/Bunla-Audio-"+version+"-macOS-arm64.zip");
+        assert.equal(await page.locator(".identity span").textContent(),"Mac");
+        assert.match(await page.locator("#mixer [data-stable]").innerText(),lang==="en" ? /volume keys/ : /音量键/);
+      } else assert.match(download, /\/releases\/(download|tag)\/audio-v/);
       await click('#main-nav a[href="#mixer"]');
       await page.locator(".console-zoom img").evaluate(img => img.decode());
       assert.equal(await page.locator(".console-zoom img").evaluate(i=>i.naturalWidth),1220);

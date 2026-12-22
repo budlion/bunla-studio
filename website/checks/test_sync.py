@@ -19,7 +19,12 @@ class SiteSync(unittest.TestCase):
 
     def test_audio_page_uses_only_the_known_installer(self):
         page=(sync.ROOT/'public/audio.html').read_text()
-        self.assertIn('macOS-arm64-r2.pkg',sync.render_audio(page,'audio-v3.2.4-beta.1'))
+        beta=sync.render_audio(page,'audio-v3.2.4-beta.1')
+        self.assertIn('macOS-arm64-r2.pkg',beta)
+        self.assertIn('Mac Beta',beta)
+        self.assertIn('data-stable hidden',beta)
+        self.assertIn('not in 3.2.4-beta.1',beta)
+        self.assertIn('3.2.4-beta.1 尚未包含',beta)
         updated=sync.render_audio(page,'audio-v3.2.5-beta.2')
         self.assertNotIn('.pkg"',updated)
         self.assertNotIn('3.2.4-beta.1',updated)
@@ -27,6 +32,20 @@ class SiteSync(unittest.TestCase):
         self.assertNotIn('尚未包含',updated)
         self.assertIn('/releases/tag/audio-v3.2.5-beta.2"',updated)
         with self.assertRaises(ValueError):sync.render_audio(page,'audio-v3.2.5/other')
+
+    def test_audio_stable_download_wins_over_preview(self):
+        tag='audio-v3.2.5'
+        preview={'audio-preview':{'version':'audio-v3.3.0-beta.1'}}
+        channels={**preview,'audio-stable':{'version':tag}}
+        self.assertEqual(sync.audio_release([],channels),tag)
+        self.assertEqual(sync.audio_release([],preview),'audio-v3.3.0-beta.1')
+        page=sync.render_audio((sync.ROOT/'public/audio.html').read_text(),tag)
+        self.assertIn('/releases/download/'+tag+'/Bunla-Audio-3.2.5-macOS-arm64.zip"',page)
+        self.assertIn('/releases/tag/'+tag+'">3.2.5</a>',page)
+        self.assertIn('Console · simulated audio',page)
+        self.assertIn('调音台 · 模拟音源',page)
+        self.assertNotIn('data-stable hidden',page)
+        self.assertNotRegex(page,r'Mac Beta|Console preview|调音台预览|尚未包含|3\.2\.4|\.pkg"')
 
     def test_audio_preview_excludes_drafts_and_incomplete_uploads(self):
         def preview(version):
@@ -36,8 +55,8 @@ class SiteSync(unittest.TestCase):
         rows=[dict(preview('3.2.5-dev.1'),draft=True),
               dict(preview('3.2.4-dev.1'),prerelease=False),preview('3.2.3-dev.11')]
         rows[-1]['assets'][0]['state']='starter'
-        self.assertIsNone(sync.audio_preview(rows))
-        self.assertEqual(sync.audio_preview(rows+[preview('3.2.3-dev.10'),preview('3.2.3-dev.9')]),
+        self.assertIsNone(sync.audio_release(rows))
+        self.assertEqual(sync.audio_release(rows+[preview('3.2.3-dev.10'),preview('3.2.3-dev.9')]),
                          'audio-v3.2.3-dev.10')
 
     def test_optional_audio_channels_rank_separately(self):
@@ -53,8 +72,8 @@ class SiteSync(unittest.TestCase):
         rows = [studio,legacy,pending,dict(audio('3.3.2'),draft=True),audio('3.4.0-dev.01'),
                 audio('3.3.3-other.1'),dict(audio('3.3.3-dev.1'),prerelease=False)]
         self.assertEqual(sync.select(rows),{'stable':studio})
-        self.assertEqual(sync.audio_preview(rows),'audio-v3.3.0-dev.1')
-        self.assertEqual(sync.audio_preview(rows,{'audio-preview':{'version':'audio-v3.3.1-beta.1'}}),
+        self.assertEqual(sync.audio_release(rows),'audio-v3.3.0-dev.1')
+        self.assertEqual(sync.audio_release(rows,{'audio-preview':{'version':'audio-v3.3.1-beta.1'}}),
                          'audio-v3.3.1-beta.1')
         for label in ['beta','dev','preview','rc']:
             rows += [audio('3.2.3-'+label+'.10'),audio('3.2.3-'+label+'.9')]
@@ -147,6 +166,9 @@ class SiteSync(unittest.TestCase):
         self.assertIs(release['notarized'],True)
         html=sync.render((sync.ROOT/'public/index.html').read_text(),release)
         self.assertEqual(html.count('/download/v3.2.3/'+name),2)
+        home=sync.render((sync.ROOT/'public/index.html').read_text(),release,'audio-v3.2.5')
+        self.assertIn('/releases/tag/audio-v3.2.5"',home)
+        self.assertNotIn('audio-v3.2.4-beta.1',home)
         self.assertIn('Notarized by Apple',html)
         self.assertIn('通过 Apple 公证',html)
         self.assertNotRegex(html,r'(?i)unsigned|未签名|下载 Mac 预览版')
