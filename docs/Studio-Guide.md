@@ -30,7 +30,7 @@ Use **Add track** to search 40 sampled and synthesized sounds in English or Chin
 
 ### Answer a phrase
 
-Open **Learn → Four beats**. Listen, then take the guzheng part. Try **Three Violins** next. Two violins enter at bars 3 and 5. Join at bar 7 with **H G F D S A S D**. Compare A and B, then **Keep a copy** or close without changing your piece.
+Try **Learn → Four beats** or **Three Violins**. Enter at bar 7 in the Canon with **H G F D S A S D**. Compare A and B. **Keep a copy** saves the previous draft in **My versions**. Close to leave it unchanged.
 
 ### Play on Stage
 

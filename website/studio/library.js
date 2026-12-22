@@ -30,15 +30,23 @@ export class Library {
       tx.oncomplete=()=>resolve(request?.result);
     });
   }
-  write(score) {
-    this.pending++;
+  write(score,{preserve=null}={}) {
     const id=newId();
     const value=structuredClone(score);
+    const previous=preserve&&structuredClone(preserve);
+    this.pending++;
     const job=this.jobs.then(()=>this.run('readwrite',(store,fail)=>{
       const request=store.get('draft');
       request.onsuccess=()=>{
         if((request.result?.id??null)!==this.revision) return fail('conflict');
-        store.put({id,score:value,date:Date.now()},'draft');
+        // Keep an accepted rehearsal and the project it displaces in the
+        // same transaction. A failed snapshot must leave the draft intact.
+        const date=Date.now();
+        if(previous){
+          const key=newId();
+          store.add({id:key,score:previous,date,snapshot:true},key);
+        }
+        store.put({id,score:value,date},'draft');
       };
     })).then(()=>{this.revision=id;}).finally(()=>{this.pending--;});
     this.jobs=job.catch(()=>{});

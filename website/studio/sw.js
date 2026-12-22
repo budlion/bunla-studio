@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "b05662d328ccd7aebc446cb1b42e43e3e06da609a048ec71959c2b749e1d61c6",
+    "app.js": "8e94a224c04d3c48ae40fa7b163be751e3a01a4ac03b4e2f4c7147f5ba1beb09",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "canon-data.js": "3e1f0c578d8b94e513dcd23757e6343d82b149af5853e67ff13d8459a10eecec",
@@ -26,7 +26,7 @@ const build = {
     "icons/512.png": "e25b68963457e8350adf7887545178366b8bc722773a4166e58bd3a9091f125f",
     "index.html": "888aa2416dd76f673a81e59dc842a014f84edde3f7150c144b47d2b035716218",
     "lessons.js": "76e224ac312d2cbaca2d93f6d5b4420ba5b226c4dca4ca664c3c958b4b58ba54",
-    "library.js": "ee05b9a4f6a3ee5a00d93454e9fed87a0ad848b49752249e4c277acceec28e36",
+    "library.js": "ff94edce543b8ff3cb1ec9619b7066f08d10543d888e688fad5ef3833a3a37fd",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
     "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
@@ -36,7 +36,7 @@ const build = {
     "pattern.js": "426c9faee4336c60d08def2c44e23d9b2d616c874c49dc32a2776344524d7e7b",
     "presets.js": "f9a7083cc12bdefb05f1fca7f80e0c5baf3a2212e406fb96556672d521acef03",
     "rabbit.png": "a4d2145a33c6a9622a4f26f60c44c903408770804fd1156486a71374152b088a",
-    "rehearsal.js": "7e7e2fa68d519cd4fe903f717fd425247a0c8b10f93d12b1cbccf5954fe6dc88",
+    "rehearsal.js": "d4f9e4ab3ced548c3bd2973231d0598aa44cee48daaa968a98b5485764074886",
     "scenes.js": "428492ccd7bc046533a407a115038303f0eeef93dd9c13c4df8d5c96b76ba70f",
     "score.js": "587e6f8b6e19a9eab3cd20c7909b114195348705b11eab0d4520e2e3dfc6b841",
     "stage-drums.js": "97807e1cd71ddbd2170d1993f144f994415ae378ae00798e91b83f713be1e9d4",
@@ -50,7 +50,7 @@ const build = {
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
     "views.js": "5ac4498774bb136f8ad55b2e43a89b6535dca934bb5594a1f9718137a0848c53"
   },
-  "version": "726ee80dc34df776d7e2265d"
+  "version": "27e3440a40cae625d782169d"
 };
 // END GENERATED
 

@@ -25,7 +25,7 @@ Select **Learn → Find the missing beat** and open the duet. The guzheng reply 
 
 1. Choose **Learn → Four beats** to answer the piano, or **Three Violins** for the opening of the Canon. Choose **Listen**. The same melody enters at bars 3, 5 and 7.
 2. Choose **My turn**. Take the third entrance when you see **Play now**. One F♯5 is enough to start. Use a pad, the letter below it or an optional MIDI keyboard. You can play the whole line with **H G F D S A S D**.
-3. Stop and switch between **A · Original** and **B · Mine**. The other parts keep playing. **Keep a copy** opens your answer in Notes. Undo returns to your previous piece. Closing the exercise discards the rehearsal without changing the score.
+3. Stop and switch between **A · Original** and **B · Mine**. The other parts keep playing. **Keep a copy** opens your answer in Notes. Undo returns to your previous piece. After a reload, open **Project → My versions** to recover your prior draft. If saving fails, keep the exercise open and retry. Closing the exercise discards the rehearsal without changing the score.
 4. For a listening game, switch the pipa in and out at bar 5 of **Jiangyue**. Then play the rhythm guitars in **Twin Echoes** at bar 13, first together and then on their own. These comparisons leave your mixer alone.
 
 ## Choose a sound
@@ -98,7 +98,7 @@ Use the native app for recording microphones or interfaces, advanced MIDI routin
 
 在 **学习** 中打开二重奏，会选中第 2 小节的古筝。点 **听两句**，再点空格子补音。需要时点 **提示**。试试撤销，再听一次。
 
-从 **四拍接龙** 开始，或在 **三把小提琴** 中听第 3、5、7 小节的三次进入。点 **轮到我了**，看到「现在弹」时用触屏、电脑按键或 MIDI 弹奏。按 **H G F D S A S D** 可以弹完整句。停止后可对比原曲和回应。点 **保留副本** 打开音符页，撤销可回到之前的作品。直接关闭练习不会改动工程。还可以比较《江月》第 5 小节有无琵琶的区别，或分辨《双弦回声》第 13 小节的两把节奏吉他。
+从 **四拍接龙** 开始，或在 **三把小提琴** 中听第 3、5、7 小节的三次进入。点 **轮到我了**，看到「现在弹」时用触屏、电脑按键或 MIDI 弹奏。按 **H G F D S A S D** 可以弹完整句。停止后可对比原曲和回应。点 **保留副本** 打开音符页，撤销可回到之前的作品。刷新后，打开 **工程 → 我的版本** 可找回原草稿。保存失败时请保持练习窗口打开，稍后重试。直接关闭练习不会改动工程。还可以比较《江月》第 5 小节有无琵琶的区别，或分辨《双弦回声》第 13 小节的两把节奏吉他。
 
 ### 搜索和试听音色
 

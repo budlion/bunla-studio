@@ -236,7 +236,7 @@ function edit(fn,opts){
   fn(next.tracks[state.sel],next);
   return change(next,opts);
 }
-function install(s){
+function install(s,{persisted=false}={}){
   cancelAnimationFrame(mixFrame);
   const {score}=s;
   if(s.sel!==state.sel||tr().voice!==score.tracks[s.sel]?.voice)releaseLive();
@@ -252,7 +252,10 @@ function install(s){
     try{audio.update(score);}catch(e){stop();toast(explain(e));}
   }
   if(preview)stop();
-  save();
+  if(persisted){
+    consumeInvitation();
+    state.save='done';
+  }else save();
   if(s.keepMixer&&state.tab==='mix'){renderTracks();drawStatus();updateClock();}
   else render(false,!!s.center);
 }
@@ -775,21 +778,38 @@ async function action(act){
     case 'practice':{
       stop();
       const before=state.score;
-      rehearse(arg,{audio,dialog,modal,accept(score,index,events,startBeat){
+      rehearse(arg,{audio,dialog,modal,async accept(score,index,events,startBeat){
         if(state.score!==before){
           toast(t('The project changed. Reopen the exercise.','工程已更改，请重新打开练习。'));
           return false;
         }
         const focus={sel:index,bar:startBeat/4,octave:Math.floor(events[0].pitch/12),reply:false};
-        if(!change(score,{...focus,rewind:true,center:true}))return false;
+        let result,take;
+        try{
+          result=validate(score);
+          take=takeScore(result,index,events,startBeat);
+        }catch(e){toast(explain(e));return false;}
         // Repeating the same answer is a navigation change, not another edit.
-        if(state.score===before){
+        if(JSON.stringify(result)===JSON.stringify(before)){
           Object.assign(state,focus,{beat:startBeat,note:-1});
           renderTracks(true);
+        }else{
+          const prior=focused();
+          const preserve=state.save==='ready'?null:before;
+          try{
+            await lib.write(result,{preserve});
+          }catch(e){
+            toast(e.message==='conflict'
+              ?t('Another tab changed the project. Your answer is still here.','其他页面已修改工程。你的演奏仍保留在这里。')
+              :t('Could not save a copy. Free some space and try again.','无法保存副本。请腾出存储空间后重试。'));
+            return false;
+          }
+          history.push(prior);
+          install({...prior,score:result,...focus,rewind:true,center:true},{persisted:true});
         }
         state.replyHint=false;
         state.clipboard=null;
-        rememberTake(state.score,index,events,startBeat);
+        state.take=take;
         tab('notes');
         return true;
       }});

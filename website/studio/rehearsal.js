@@ -26,7 +26,7 @@ function lessonBody({id,keys}){
     <div class="phrase-keys">${keys.map((pitch,i)=>'<button data-tone="'+pitch+'">'+noteName(pitch)+'<kbd>'+shortcuts[i]+'</kbd></button>').join('')}</div>
     <div class="study-compare" hidden>
       <div class="study-buttons">${button('original',t('A · Original','A · 原曲'))}${button('take',t('B · Mine','B · 我的'))}${button('keep',t('Keep a copy','保留副本'),'gold')}</div>
-      <small>${t('Keep opens a copy in Notes. Undo returns to your piece.','保留后会在音符页打开副本。撤销可回到之前的工程。')}</small>
+      <small>${t('Keep opens Notes. Find your previous draft in My versions.','保留后打开音符页，原有草稿可在「我的版本」中找回。')}</small>
     </div>`:'';
   return [title,`<section id="practice">
     <p>${task}</p>
@@ -43,6 +43,8 @@ export function rehearse(id,{audio,modal,dialog,accept}){
   const control=key=>$('[data-study="'+key+'"]',panel);
   const feedback=$('.study-feedback',panel),tone=pitch=>$('[data-tone="'+pitch+'"]',panel);
   const handlers=new AbortController(),options={signal:handlers.signal};
+  let saving=false;
+  modal.addEventListener('cancel',event=>{if(saving)event.preventDefault();},options);
   const held=new Map(),track=score.tracks[index];
   let mode='',beat=0,capture=null,take=[],run=0,lastCue=-1;
   const midi=midiInput({down,up,drums:()=>false,dialog:modal,update:count=>{
@@ -147,6 +149,7 @@ export function rehearse(id,{audio,modal,dialog,accept}){
     }catch{if(run===current){stop();error();}}
   }
   panel.addEventListener('click',async event=>{
+    if(saving)return;
     const pad=event.target.closest('[data-tone]');
     if(pad&&event.detail===0){down('tap',+pad.dataset.tone);up('tap');}
     const action=event.target.closest('[data-study]')?.dataset.study;
@@ -161,7 +164,18 @@ export function rehearse(id,{audio,modal,dialog,accept}){
       stop();
       const result=arrangementFor(lesson,'take',take);
       result.title+=t(' · My answer',' · 我的回应');
-      if(take.length&&accept(result,index,take,start))modal.close();
+      if(!take.length)return;
+      saving=true;
+      const close=modal.querySelector('[data-act="close"]');
+      close.disabled=true;
+      panel.inert=true;
+      try{
+        if(await accept(result,index,take,start))modal.close();
+      }finally{
+        panel.inert=false;
+        close.disabled=false;
+        saving=false;
+      }
       return;
     }
     await play(action);
