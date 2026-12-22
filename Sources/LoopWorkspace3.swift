@@ -753,15 +753,46 @@ extension View {
   }
 }
 
-/// Let the native frame and both desks show one opaque window color.
-/// An extra translucent fill can differ by a pixel even with the same RGB.
-private struct AudioWindowSurface3: NSViewRepresentable {
+/// Only the native title bar samples the desktop. Keep meters and patch cables
+/// on the solid skin, and blend into that exact color at the content boundary.
+struct AudioWindowSurface3: NSViewRepresentable {
   let skin: StudioSkin
+  @Environment(\.accessibilityReduceTransparency) private var opaque
+  @Environment(\.colorSchemeContrast) private var contrast
   final class Host: NSView {
     var skin = StudioSkin.initial
+    let backdrop = NSVisualEffectView()
+    private let tint = CAGradientLayer()
+    override init(frame: NSRect) {
+      super.init(frame: frame)
+      backdrop.material = .titlebar
+      backdrop.blendingMode = .behindWindow
+      backdrop.state = .followsWindowActiveState
+      backdrop.wantsLayer = true
+      addSubview(backdrop)
+      tint.locations = [0, 0.08, 0.65, 1]
+      backdrop.layer?.addSublayer(tint)
+    }
+    required init?(coder: NSCoder) { nil }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
       apply()
+    }
+    override func layout() {
+      super.layout()
+      guard let window else { return }
+      let content = convert(window.contentLayoutRect, from: nil)
+      let top = max(0, bounds.maxY - content.maxY)
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      backdrop.frame = NSRect(x: 0, y: bounds.maxY - top, width: bounds.width, height: top)
+      tint.frame = backdrop.bounds
+      tint.startPoint = CGPoint(x: 0.5, y: backdrop.isFlipped ? 1 : 0)
+      tint.endPoint = CGPoint(x: 0.5, y: backdrop.isFlipped ? 0 : 1)
+      let color = NSColor(skin.base)
+      tint.colors = [1, 1, 0.67, 0.52].map { color.withAlphaComponent($0).cgColor }
+      CATransaction.commit()
     }
     func apply() {
       guard let window else { return }
@@ -769,11 +800,13 @@ private struct AudioWindowSurface3: NSViewRepresentable {
       if window.backgroundColor != color { window.backgroundColor = color }
       if !window.titlebarAppearsTransparent { window.titlebarAppearsTransparent = true }
       if window.titlebarSeparatorStyle != .none { window.titlebarSeparatorStyle = .none }
+      needsLayout = true
     }
   }
   func makeNSView(context: Context) -> Host { Host() }
   func updateNSView(_ view: Host, context: Context) {
     view.skin = skin
+    view.backdrop.isHidden = opaque || contrast == .increased
     view.apply()
   }
 }

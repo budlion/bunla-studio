@@ -294,7 +294,7 @@ Choose **Restore** before changing devices or adding a take. Pause private audio
 
 ## Monitor and save a routed recording
 
-In the standalone Bunla Audio preview, the round button at the lower right shows a triangle for **Start** and a square for **Stop**. Hover over it to see the action name.
+In the standalone Bunla Audio preview, the round button at the lower right shows a triangle for **Start** and a square for **Stop**. Hover over it to see the action name. The title bar uses a translucent material above both desks. Turn on Reduce Transparency or Increase Contrast in macOS for a solid background.
 
 1. Choose **Record** on each bus you want to keep. In Bunla Audio, choose **Monitor** on a bus and change the shared stereo output at the bottom. In Studio, use the bus headphone menu. To avoid feedback, choose monitoring and app playback outputs separate from all input devices. Check external routing too. If an interface goes offline, reconnect it and refresh or choose another. Bunla does not substitute an input. For live playing, prefer direct monitoring on the interface. Software monitoring adds an 80 ms alignment buffer.
 2. **Start** requests only the applicable permissions. Allow the microphone for physical inputs and Screen & System Audio Recording for apps. A macOS relaunch may be required. Only audio is retained. Monitor levels, gain, mute and pan while running. Stop to rewire. Undo and redo stay local to the patch. Saving or loading a named preset never starts capture.

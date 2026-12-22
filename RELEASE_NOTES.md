@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- In the standalone Bunla Audio preview, a round Start button turns into Stop in the same spot. The button uses Liquid Glass on macOS 26 and later. Hover for the action name.
+- In the standalone Bunla Audio preview, a round Start button turns into Stop in the same spot. The button uses Liquid Glass on macOS 26 and later. Hover for the action name. A translucent title bar blends into the solid canvas on both desks.
 
 ## 3.2.2
 

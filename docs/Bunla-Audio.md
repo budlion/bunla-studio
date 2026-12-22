@@ -4,7 +4,7 @@ Developer preview for Apple silicon. No driver comes with the app. Use the Studi
 
 Click the title at the top left to switch between **Audio routing** and **App mixer** without losing the patch. The line below counts sources and buses or listed apps. Use **…** for undo and redo in the current view. In the standalone window, press **⌘1** for routing or **⌘2** for the mixer. In Studio, the back arrow returns to Record once you stop audio and handle pending takes.
 
-In the standalone window, a gold note follows a bus with signal or an active, unmuted player with its fader above zero. The player symbol indicates routing state. Use the bus meter to judge signal level. Reduce Motion hides the note. Reduce Transparency gives round controls an opaque fill. The title and both workspaces share the background of the selected skin.
+In the standalone window, a gold note follows a bus with signal or an active, unmuted player with its fader above zero. The player symbol indicates routing state. Use the bus meter to judge signal level. Reduce Motion hides the note. Reduce Transparency gives round controls an opaque fill. The title bar softly blurs the desktop through the selected skin. The canvas stays solid. For a solid title bar, use Reduce Transparency or Increase Contrast.
 
 ## Listen to a quieter lesson
 
