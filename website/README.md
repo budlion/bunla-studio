@@ -27,6 +27,8 @@ Share https://bunla-studio.app/studio.html as the launch URL. If a host still ru
 
 ## Production
 
+The standalone Bunla Audio preview has its own GitHub link. Each sync chooses the newest public Audio development preview with an uploaded arm64 ZIP and checksum file. An unfinished upload leaves the preceding preview visible. The companion stays out of the Studio updater.
+
 Website and downloads runs on main for site and shared content changes, on a successful version release through workflow dispatch, and once a day to catch manually published releases. Use the manual run on main to retry. A failed upload leaves the preceding manifest active. Blob keys are SHA-256 digests. The manifest selects a revision, with separate stable and preview channels. A stable Mac release takes priority on the home page. The Mac app reads the update channel metadata, then downloads the versioned ZIP from the Cloudflare distribution host. Each deployment compares that public URL, filename, length and digest with the verified release. The unsigned preview still requires manual installation. Previously published artifacts are immutable. Never remove a version still referenced by a channel.
 
 Only the GitHub-hosted website job on main can request a short-lived GitHub identity for the publisher. Changes to Worker logic require a separate operator deployment. Rebuild the seed with `python3 sync.py --fixture`, put the original verified v3.2.0-preview.1 archives in the seed folder and run `python3 seed.py SEED_FOLDER` to prepare the distribution bootstrap. Preview with `wrangler deploy --dry-run` in each Worker directory. Deploy distribution first, then web. Roll back code via the prior Cloudflare Worker versions or revert website content on main and run the workflow again.

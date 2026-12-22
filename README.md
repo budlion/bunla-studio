@@ -65,7 +65,9 @@ Download a score and choose **All tools → Open project**. [Session notes](docs
 
 [Mac download and offline kit](https://bunla-studio.app/?lang=en#download) · [All releases](https://github.com/budlion/bunla-studio/releases) · [Verify a download](docs/RELEASING.md#verify-a-preview)
 
-**New in 3.2.2** · Record a guitar and a backing track on separate buses. In **Record → Audio → Audio routing**, click the title to switch to **App mixer** and turn down a lesson in your headphones. [Mac audio guide](docs/Studio-Guide.md#patch-an-app-and-an-interface-on-mac) · [Standalone Audio preview](docs/Bunla-Audio.md)
+**Take the third violin** · Open [Web Studio](https://bunla-studio.app/studio.html?lang=en) and choose **Learn → Three Violins**. Listen to the first two entrances, then join at bar seven. Keep your favorite answer and export **Last take · v3**. Use **Project → Insert part from JSON** in Studio to try it over a different backing.
+
+**On Mac** · Record a guitar and a backing track on separate buses. In **Record → Audio → Audio routing**, click the title to switch to **App mixer** and turn down a lesson in your headphones. [Mac audio guide](docs/Studio-Guide.md#patch-an-app-and-an-interface-on-mac) · [Standalone Audio preview](docs/Bunla-Audio.md)
 
 Mac builds since 3.2.1 include a local resource signature. If macOS reports a damaged app, stop and use [Web Studio](https://bunla-studio.app/studio/?lang=en) or build from trusted source below. [Mac distribution checks](docs/RELEASING.md#mac-bundle-integrity)
 

@@ -15,6 +15,18 @@ class SiteSync(unittest.TestCase):
         self.assertEqual(actual['preview']['tag_name'],'v3.2.1-preview.10')
         with self.assertRaises(ValueError):sync.select([dict(rows[1],prerelease=False)])
 
+    def test_audio_preview_excludes_drafts_and_incomplete_uploads(self):
+        def preview(version):
+            return dict(tag_name='audio-v'+version,draft=False,prerelease=True,
+                        assets=[dict(name=name,state='uploaded',size=123) for name in
+                                ('Bunla-Audio-'+version+'-macOS-arm64.zip','SHA256SUMS')])
+        rows=[dict(preview('3.2.5-dev.1'),draft=True),
+              dict(preview('3.2.4-dev.1'),prerelease=False),preview('3.2.3-dev.11')]
+        rows[-1]['assets'][0]['state']='starter'
+        self.assertIsNone(sync.audio_preview(rows))
+        self.assertEqual(sync.audio_preview(rows+[preview('3.2.3-dev.10'),preview('3.2.3-dev.9')]),
+                         'audio-v3.2.3-dev.10')
+
     def test_downloads_and_integrity(self):
         for version in ['3.2.0','3.3.1-rc.1']:
             files={'Bunla-Studio-'+version+'-'+k+'.zip':k.encode() for k in sync.SUFFIXES}
@@ -24,6 +36,9 @@ class SiteSync(unittest.TestCase):
             with patch('sync.gh',side_effect=lambda *args:files[args[-3]]):
                 release=sync.output_assets(info,{})
                 html=sync.render((sync.ROOT/'public/index.html').read_text(),release)
+                updated=sync.render((sync.ROOT/'public/index.html').read_text(),release,'audio-v3.2.3-dev.1')
+                self.assertIn('/releases/tag/audio-v3.2.3-dev.1"',updated)
+                self.assertEqual(updated.count('/download/v'+version+'/'),3)
                 self.assertEqual(html.count('/download/v'+version+'/'),3)
                 self.assertEqual('下载 Mac 预览版' in html,'-' in version)
                 files[next(iter(files))]=b'bad'

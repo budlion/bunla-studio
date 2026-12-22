@@ -73,7 +73,21 @@ def output_assets(release, blobs, local=None):
         files['/'+tag+'/'+name]=dict(name=name,bytes=len(data),sha256=digest,parts=parts)
     return dict(version=tag,files=files,chunkSize=CHUNK)
 
-def render(html, release):
+def audio_preview(releases):
+    """Only promote a published companion with both downloadable files."""
+    candidates = {}
+    for row in releases:
+        tag = row['tag_name']
+        match = re.fullmatch(r'audio-v(\d+)\.(\d+)\.(\d+)-dev\.(\d+)', tag, re.ASCII)
+        if not match or len(tag)>65 or row['draft'] or not row['prerelease']:
+            continue
+        name = 'Bunla-Audio-' + tag.removeprefix('audio-v') + '-macOS-arm64.zip'
+        ready = {a['name'] for a in row.get('assets', []) if a.get('state')=='uploaded' and a.get('size',0)>0}
+        if {name,'SHA256SUMS'} <= ready:
+            candidates[tuple(map(int,match.groups()))] = tag
+    return candidates[max(candidates)] if candidates else None
+
+def render(html, release, audio=None):
     tag=release['version']
     kit,mac=release['files'].values()
     en=tag[1:]
@@ -89,6 +103,10 @@ def render(html, release):
         html=html.replace(before,after)
     for path in release['files']:
         check('href="/download'+path+'"' in html, 'Missing link '+path)
+    if audio:
+        previous = '/releases/tag/audio-v3.2.2-dev.6'
+        check(html.count(previous)==1,'Missing Audio preview link')
+        html=html.replace(previous,'/releases/tag/'+audio)
     return html
 
 def build_studio(out):
@@ -111,7 +129,7 @@ def build_studio(out):
     (packages/'SHA256SUMS').write_text(''.join(
         sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in [portable,archive]))
 
-def build(channels,blobs):
+def build(channels,blobs,audio=None):
     release=channels.get('stable') or channels['preview']
     out=ROOT/'out'
     out.mkdir(exist_ok=True)
@@ -129,7 +147,7 @@ def build(channels,blobs):
     for path in (ROOT.parent/'docs/audio').glob('*.mp3'):
         shutil.copyfile(path,out/'audio'/path.name)
     home=out/'index.html'
-    home.write_text(render(home.read_text(),release))
+    home.write_text(render(home.read_text(),release,audio))
     (out/'SHA256SUMS.txt').write_text(''.join(f['sha256']+'  '+f['name']+'\n' for f in release['files'].values()))
     files={}
     for file in sorted(out.rglob('*')):
@@ -250,13 +268,16 @@ def publish(plan,blobs):
 if __name__=='__main__':
     os.chdir(ROOT)
     blobs={}
+    audio=None
     if '--fixture' in sys.argv:
         seed=json.loads(Path('distribution/release.json').read_text())
         channels={'preview':seed}
     else:
         pages=json.loads(gh('api','--paginate','--slurp','repos/'+REPO+'/releases?per_page=100'))
-        channels={c:output_assets(r,blobs) for c,r in select([r for group in pages for r in group]).items()}
-    plan=build(channels,blobs)
+        releases=[r for group in pages for r in group]
+        channels={c:output_assets(r,blobs) for c,r in select(releases).items()}
+        audio=audio_preview(releases)
+    plan=build(channels,blobs,audio)
     print('Website',len(plan['files']),'files',[(c,r['version']) for c,r in channels.items()])
     if '--publish' in sys.argv:
         check('--fixture' not in sys.argv and os.getenv('GITHUB_REF')=='refs/heads/main','Only main can publish')
