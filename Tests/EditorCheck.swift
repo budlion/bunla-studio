@@ -431,6 +431,13 @@ import SwiftUI
         CGSize(width: 1440, height: 840))
       files.remove()
     }
+    let (target, imported) = try PartImportCheck.run(check)
+    for english in [false, true] {
+      StudioLanguage.shared.english = english
+      try render(PartImportPanel3(d: target, draft: imported),
+        english ? "EditorPartImport-English" : "EditorPartImport-Chinese", CGSize(width: 450, height: 410))
+      try check(StudioTool3.projects.matches(ProjectAction3.insertPart.title), "Find the part importer by its title")
+    }
     let listed = ToolGroup3.allCases.flatMap(\.items)
     try check(listed.count == StudioTool3.allCases.count && Set(listed) == Set(StudioTool3.allCases),
       "Every Studio directory command appears in exactly one group")

@@ -146,6 +146,7 @@ extension StudioView3 {
         case .jiangyue: next = try Opus.demo()
         case .canon: next = Opus.from(.canon())
         case .jade: next = Opus.from(try .jade())
+        case .insertPart: d.request("part"); return
         case .rename: return
         }
         d.replaceProject(next)

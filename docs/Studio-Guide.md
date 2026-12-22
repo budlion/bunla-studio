@@ -233,6 +233,15 @@ Switching to an instrument queues the current project for saving. Backgrounding 
 
 > **Tip**  See [Insert a recorded performance](Take-Transfer.md) for leading rests, changes of meter and the limits on a pending take.
 
+### Bring a Web Studio take into an existing arrangement
+
+1. After recording in Web Studio, choose **Export → Last take · v3**. Save the JSON file where you can reach it from your Mac or iPad.
+2. In the destination project, choose **Project → Insert part from JSON** and select that file. **Open project** opens an entire score.
+3. Choose a bar and press **Listen to part**. You hear the imported instrument alone at the destination tempo. If you waited half a beat before playing, that rest starts on the selected barline.
+4. Choose **Insert track** to add one track or **Cancel** to leave the arrangement untouched. Existing notes, vocal recordings and tempo changes stay intact. Extra bars continue at the last tempo. One undo removes the part and any added bars.
+
+Use a v3 project up to 8 MiB containing a single note track without audio clips, custom samples or Audio Units. Notes and the instrument travel with the part. Source mix and effects stay behind. Solo preview is limited to 90 seconds including the last bar. You can still insert a longer part in full within the project limits. If the project changes during review, choose the file again.
+
 ## Undo and redo
 
 Finish recording or release the control you are dragging. The next undo applies to the active editor. Look at the name of the command in the Mac **Edit** menu before you use it.

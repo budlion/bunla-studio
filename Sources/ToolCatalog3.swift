@@ -58,7 +58,7 @@ enum StudioTool3: String, CaseIterable {
     case .units: return ("音频单元", "Audio Units", "puzzlepiece.extension", "AU 插件 plug-in plugins effects")
     case .space: return ("空间", "Space", "building.columns", "混响 厅堂 发送 reverb room hall sends")
     case .master: return ("母带", "Master", "dial.medium", "输出 测量 声卡 电平 压缩 audio output loudness")
-    case .projects: return ("工程与示范", "Projects and demos", "music.note.house", "新建 空白 改名 复制 示例 江月 玉阶听泉 卡农 new blank rename copy Jade Steps Canon Jiangyue")
+    case .projects: return ("工程与示范", "Projects and demos", "music.note.house", "新建 空白 改名 复制 示例 江月 玉阶听泉 卡农 从 JSON 插入声部 网页 Web insert part from JSON new blank rename copy Jade Steps Canon Jiangyue")
     case .open: return ("打开工程", "Open project", "folder", "导入 JSON MIDI MusicXML ABC import")
     case .save: return ("保存版本", "Save version", "square.and.arrow.down", "备份 backup")
     case .versions: return ("版本库和比较", "Versions and comparison", "clock.arrow.circlepath", "恢复 备份 restore backup")

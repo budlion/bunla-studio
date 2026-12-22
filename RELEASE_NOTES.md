@@ -1,5 +1,9 @@
 # Bunla Studio release notes
 
+## Unreleased
+
+- On Mac and iPad, use **Project → Insert part from JSON** to hear a single v3 note track at the chosen bar and add it in one undoable edit. Leading rests follow the destination tempo, and existing vocal recordings stay in place.
+
 ## 3.2.2
 
 Record an instrument and a backing app on separate buses, then bring the takes into the score together. On Mac, open **Record → Audio → Audio routing**.

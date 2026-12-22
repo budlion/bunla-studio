@@ -63,7 +63,7 @@ struct StudioRouting3 {
     guard surface != .performance else { return blocked }
     switch request {
     case .add(let id) where !cn.indices.contains(id): return tr("乐器不存在", "Unknown instrument")
-    case .add, .duplicate:
+    case .add, .duplicate, .project(.insertPart):
       if count >= Opus.trackLimit { return tr("音轨已达上限", "Track limit reached") }
     case .up where index == 0, .down where index + 1 >= count, .remove where count <= 1:
       return tr("当前音轨不能执行此操作", "This track cannot perform that action")
