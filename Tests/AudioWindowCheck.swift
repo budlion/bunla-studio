@@ -15,6 +15,8 @@ import SwiftUI
         .hasPrefix(URL(fileURLWithPath: home).resolvingSymlinksInPath().path + "/"),
       Bundle.main.bundleIdentifier == "studio.rebuilt.bandroom.audio-window-check"
     else { print("Use Tests/audio-window.sh with a private home"); exit(2) }
+    // Launch Services may retain the fixture domain after a failed List run.
+    UserDefaults.standard.removeObject(forKey: "audio.playback.console.v1")
     UserDefaults.standard.set(StudioSkin.candy.rawValue, forKey: StudioSkin.key)
     StudioLanguage.shared.english = true
     UserDefaults.standard.set(false, forKey: "audio.updates.check")
@@ -91,16 +93,37 @@ import SwiftUI
     }
   }
 
-  private static func click(_ window: NSWindow, at point: CGPoint) async {
+  private static var gestureNumber = 0
+
+  // Keep each gesture on one AppKit event queue, with increasing timestamps.
+  // A prequeued up and synchronous down occasionally lost toolbar and drag events.
+  private static func pointer(_ window: NSWindow, from start: CGPoint, offset: CGPoint, pause: Int) async {
     await focus(window)
-    func event(_ type: NSEvent.EventType) -> NSEvent {
-      NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+    gestureNumber += 1
+    let number = gestureNumber
+    let steps = offset == .zero ? 1 : 5
+    func post(_ step: Int) {
+      let progress = min(1, CGFloat(step) / CGFloat(max(1, steps - 1)))
+      let point = CGPoint(x: start.x + offset.x * progress, y: start.y + offset.y * progress)
+      let type: NSEvent.EventType = step == 0 ? .leftMouseDown : step == steps ? .leftMouseUp : .leftMouseDragged
+      let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-        context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+        context: nil, eventNumber: number, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)!
+      NSApp.postEvent(event, atStart: false)
     }
-    NSApp.postEvent(event(.leftMouseUp), atStart: true)
-    window.sendEvent(event(.leftMouseDown))
-    try? await Task.sleep(for: .milliseconds(450))
+    post(0)
+    for step in 1...steps {
+      let delay = steps == 1 ? 0.035 : 0.020 * Double(step)
+      let timer = Timer(timeInterval: delay, repeats: false) { _ in
+        MainActor.assumeIsolated { post(step) }
+      }
+      RunLoop.main.add(timer, forMode: .common)
+    }
+    try? await Task.sleep(for: .milliseconds(pause))
+  }
+
+  private static func click(_ window: NSWindow, at point: CGPoint, pause: Int = 450) async {
+    await pointer(window, from: point, offset: .zero, pause: pause)
   }
 
   private static func switchWorkspace(_ pane: LoopSession3.Pane, in window: NSWindow,
@@ -120,19 +143,7 @@ import SwiftUI
   }
 
   private static func drag(_ window: NSWindow, from start: CGPoint, offset: CGPoint) async {
-    await focus(window)
-    func event(_ type: NSEvent.EventType, _ progress: CGFloat) -> NSEvent {
-      let point = CGPoint(x: start.x + offset.x * progress, y: start.y + offset.y * progress)
-      return NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
-        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-        context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
-    }
-    NSApp.postEvent(event(.leftMouseUp, 1), atStart: true)
-    for i in (1...4).reversed() {
-      NSApp.postEvent(event(.leftMouseDragged, CGFloat(i) / 4), atStart: true)
-    }
-    window.sendEvent(event(.leftMouseDown, 0))
-    try? await Task.sleep(for: .milliseconds(250))
+    await pointer(window, from: start, offset: offset, pause: 360)
   }
 
   private static func inspectMixer(_ window: NSWindow, _ session: LoopSession3) async {
@@ -219,6 +230,13 @@ import SwiftUI
     require(desk.consoleMode && PlaybackDesk3().consoleMode, "Console toolbar choice persists for the next launch")
     require(desk.selected?.profile == before && desk.limiterEnabled && desk.states.count == voices.count
       && desk.meter(voices[0].id) === processors[0].meter, "Layout switch keeps live routes, rack and master")
+    // Interrupt selection animations repeatedly. Every click must land once.
+    for i in 0..<12 {
+      let console = !i.isMultiple(of: 2)
+      await click(window, at: CGPoint(x: window.frame.width / 2 + (console ? 24 : -24), y: y), pause: 210)
+      require(desk.consoleMode == console && PlaybackDesk3().consoleMode == console,
+        "Rapid layout click \(i + 1) selects and saves the requested view")
+    }
     require((0...100).allSatisfy { i in
       let gain = Double(i) / 100
       return abs(ConsoleScale3.gain(ConsoleScale3.position(gain)) - gain) < 0.000001
@@ -257,6 +275,15 @@ import SwiftUI
       && desk.limiterEnabled && !desk.masterMuted && session.audioSummary.hasSuffix("6 routed")
       && voices.indices.allSatisfy { desk.meter(voices[$0].id) === processors[$0].meter },
       "The compact workspace switch retains the selected strip, master settings and all six live meters")
+    let tabY = (window.frame.height + window.contentLayoutRect.maxY) / 2
+    for i in 0..<12 {
+      let mixer = !i.isMultiple(of: 2)
+      await click(window, at: CGPoint(x: mixer ? 236 : 136, y: tabY), pause: 210)
+      require(session.pane == (mixer ? .playback : .canvas) && session.phase == .idle &&
+        desk.selected === selected && desk.limiterEnabled && desk.states.count == voices.count &&
+        voices.indices.allSatisfy { desk.meter(voices[$0].id) === processors[$0].meter },
+        "Rapid workspace click \(i + 1) switches without replacing any of the six meters")
+    }
     desk.previewRoutes([:])
     for app in voices { desk.rack(app.id)?.outputLocked = false }
     for app in voices { desk.rack(app.id)?.reset() }
@@ -334,12 +361,7 @@ import SwiftUI
     window.makeMain()
     UserDefaults.standard.set(StudioSkin.sky.rawValue, forKey: StudioSkin.key)
     try? await Task.sleep(for: .milliseconds(500))
-    for _ in 0..<12 where !window.isKeyWindow {
-      NSApp.activate()
-      window.makeKeyAndOrderFront(nil)
-      window.makeKey()
-      try? await Task.sleep(for: .milliseconds(150))
-    }
+    await focus(window)
     require(window.isKeyWindow, "Audio window regained focus")
     check(window, skin: .sky, "after the light skin change")
     snapshot(window, "AppMixerLight")

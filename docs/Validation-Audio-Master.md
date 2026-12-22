@@ -35,3 +35,11 @@ The menu concealed the second workspace. Two adjacent title-bar buttons now shar
 Run `bash Tests/audio-window.sh` with an active Mac desktop. The first prototype missed the initial title-bar click. The revised fixture captures the starting view and clicks plain native buttons at 1050 and 780 points. Verify the patch, selection, rack settings, all six simulated meters and a pending take across switches. Inspect the English and Chinese console at 720 points and the title-bar edge in light and dark skins.
 
 The revised window fixture passed all 78 checks on launch and on a second launch. The compact Chinese and English labels fit, the master stayed pinned, and the color comparison passed in both skins. The strict API check passed on macOS and iOS Simulator SDK 27.2. These checks use fixture applications and a simulated system volume. The hardware observations above are separate.
+
+### Fast input regression
+
+Further launches exposed a focus interruption and an intermittent missed switch. In the instrumented fixture the target stayed centered and the window was active. The old test sent mouse down directly to the window with mouse up already queued. Replaying 24 selections through AppKit's event queue with separate gesture IDs and a 35 ms press delivered 120 of 120 selections over five runs at intervals from 155 to 310 ms. A drag in the older fixture also missed its target. The final fixture now delivers drag events in order through the same queue, uses the fixture's own layout preference on startup and reacquires focus before input.
+
+Run `bash Tests/audio-window.sh` in an active desktop session. Twelve rapid layout clicks check the saved preference on a fresh desk. Twelve rapid workspace clicks at 780 points check the selected channel, all six meter identities, the limiter and idle capture. Each sequence starts a new click every 210 ms, shorter than the 260 ms selection animation. No production gesture handler or animation duration changed during this test correction.
+
+Four consecutive launches passed all 102 checks each, including both rapid sequences, fader and pan undo, and restoring a pending take after reopening.
