@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
 const path=require('node:path');
 
 module.exports=async function checkLessons({browser,base,qa}){
@@ -28,7 +29,7 @@ module.exports=async function checkLessons({browser,base,qa}){
       assert.equal(await page.locator('.reply-clue').count(),0);
       await tap('hear-duet');
       await page.waitForFunction(()=>document.querySelector('#clock').textContent.startsWith('01.'));
-      await page.waitForFunction(()=>!document.body.classList.contains('playing'),{timeout:12000});
+      await page.waitForFunction(()=>!document.body.classList.contains('playing'),null,{timeout:12000});
       assert.equal(await page.textContent('#clock'),'02.1.1');
       await tap('reply-hint');
       await page.locator('.reply-clue').waitFor();
@@ -45,8 +46,75 @@ module.exports=async function checkLessons({browser,base,qa}){
       assert.equal(await page.locator('.lane.active').getAttribute('data-lane'),'0');
       assert.equal(await page.textContent('#clock'),'01.1.1');
       assert.equal(await get('reply-hint').count(),0);
+      await tap('undo');
+      await tap('tab:learn');
+      const button=key=>page.locator('[data-study="'+key+'"]');
+      const press=key=>button(key).tap();
+      for(const id of ['jiangyue','twin']){
+        await tap('practice:'+id);
+        for(const key of id==='twin'?['both','left','right']:['both','omit']){
+          await press(key);
+          assert.equal(await button(key).getAttribute('aria-pressed'),'true');
+          assert.match(await page.textContent('.study-cue span'),id==='twin'?/13/:/5/);
+        }
+        await page.keyboard.press('Escape');
+        assert.equal(await page.title(),original);
+        assert.ok(await get('undo').isDisabled());
+      }
+      const id=lang==='en'?'classical':'duet';
+      await tap('practice:'+id);
+      await press('listen');
+      await press('stop');
+      if(id==='classical'){
+        await page.evaluate(()=>{
+          const port=Object.assign(new EventTarget(),{id:'keyboard',state:'connected'});
+          const access=Object.assign(new EventTarget(),{inputs:new Map([['keyboard',port]])});
+          Object.defineProperty(navigator,'requestMIDIAccess',{value:async()=>access,configurable:true});
+          window.playMIDI=(pitch,velocity)=>port.dispatchEvent(Object.assign(new Event('midimessage'),{data:[144,pitch,velocity]}));
+        });
+        await press('midi');
+      }
+      await press('turn');
+      await page.waitForSelector('#practice.answering',{timeout:26000});
+      assert.equal(await page.locator('.phrase-keys .cue').getAttribute('data-tone'),id==='classical'?'78':'67');
+      if(id==='classical'){
+        await page.evaluate(()=>{window.playMIDI(78,104);window.playMIDI(78,0);});
+      }
+      await page.locator('[data-tone]').nth(1).tap();
+      await page.keyboard.press('a');
+      await shot('Play-answer');
+      await press('stop');
+      await press('original');await press('take');
+      assert.equal(await button('take').getAttribute('aria-pressed'),'true');
+      await shot('Compare-answer');
+      await press('keep');
+      assert.equal(await page.locator('.lane.active').getAttribute('data-lane'),id==='classical'?'2':'1');
+      assert.equal(await page.textContent('#clock'),id==='classical'?'07.1.1':'02.1.1');
+      await tap('export');
+      const downloaded=page.waitForEvent('download');
+      await tap('out:web');
+      const score=JSON.parse(fs.readFileSync(await (await downloaded).path()));
+      const start=id==='classical'?24:4;
+      const notes=score.tracks[id==='classical'?2:1].notes.filter(n=>n.start>=start&&n.start<(start===24?32:8));
+      assert.deepEqual(notes.map(n=>n.pitch).sort((a,b)=>a-b),id==='classical'?[69,71,78]:[60,62]);
+      if(id==='classical')assert.equal(notes.find(n=>n.pitch===78).velocity,104);
+      await tap('undo');
+      assert.equal(await page.title(),original);
+      await tap('redo');
+      assert.equal(await page.textContent('#title'),score.title);
+      await tap('tab:learn');
+      await tap('practice:duet');
+      await press('turn');
+      await page.waitForSelector('#practice.answering');
+      await page.keyboard.press('d');
+      await press('stop');
+      await button('keep').waitFor();
+      await tap('close');
+      assert.equal(await page.textContent('#title'),score.title);
+      await tap('undo');
+      assert.equal(await page.title(),original);
       assert.deepEqual(errors,[]);
-      console.log('PASS Learn focuses the reply while Project keeps its normal start',lang);
+      console.log('PASS Learn · missing beat, listening games, answer, A/B and reversible copy',lang);
     }finally{await page.close();}
   }
 };

@@ -13,6 +13,7 @@ import {startOffline,installOffline} from './offline.js';
 
 import {attachStage} from './stage.js';
 import {midiInput} from './stage-midi.js';
+import {rehearse} from './rehearsal.js';
 
 const audio=new Engine(), lib=new Library(), history=new History();
 const modal=$('#modal'),workspace=$('#workspace');
@@ -722,6 +723,21 @@ async function action(act){
       break;
     case 'restore':loadScore(versions[i]);break;
     case 'reply':loadScore({score:demo('duet'),reply:true},'notes');break;
+    case 'practice':{
+      stop();
+      const before=state.score;
+      rehearse(arg,{audio,dialog,modal,accept(score,index,events,startBeat){
+        if(state.score!==before){
+          toast(t('The project changed. Reopen the exercise.','工程已更改，请重新打开练习。'));
+          return false;
+        }
+        const bar=startBeat/4;
+        if(!change(score,{sel:index,bar,rewind:true,center:true,octave:Math.floor(events[0].pitch/12),reply:false}))return false;
+        tab('notes');
+        return true;
+      }});
+      break;
+    }
     case 'hear-duet':return preview?stop():start({small:state.score,barStart:0,endBeat:8});
     case 'reply-hint':state.replyHint=!state.replyHint;renderEditor(true);updateClock();break;
     case 'lesson':loadScore({score:demo(arg)},arg==='duet'?'notes':['rock','parallel','scenes'].includes(arg)?'mix':'keys');break;

@@ -224,6 +224,12 @@ function learnView(state){
   return `<div class="learn-view"><article><h2>${t('Find the missing beat','找到空着的那一拍')}</h2>
   <p>${t('Hear the piano call and the guzheng answer. Clap in the gap. Add a note, listen again and undo.','听钢琴发问、古筝回应。在空拍上拍手，试着加一个音，重听后撤销。')}</p>
   ${btn('reply','notes',t('Open the duet','打开二重奏'),undefined,'mint')}</article>
+  <article><h2>${t('Play the answer','接着弹下一句')}</h2>
+  <p>${t('Hear a phrase. Play it back or invent your own ending.','听一句，再用琴键模仿它，或自己编一个结尾。')}</p>
+  <div class="practice-links">${btn('practice:duet',null,t('Four beats','四拍接龙'),undefined,'mint')}${btn('practice:classical',null,t('Three Violins','三把小提琴'),undefined,'soft')}</div></article>
+  <article><h2>${t('Listen closer','听出变化')}</h2>
+  <p>${t('Take out the pipa or try one guitar at a time. What changes?','暂时拿掉琵琶，或轮流听两把吉他。声音变了吗？')}</p>
+  <div class="practice-links">${btn('practice:jiangyue',null,t('Jiangyue','江月'),undefined,'soft')}${btn('practice:twin',null,t('Twin Echoes','双弦回声'),undefined,'soft')}</div></article>
   <article><h2>${t('Who answers?','谁来接下一句？')}</h2>
   <p>${t('Solo the guzheng with S. Bring back the piano, then swap the strings for a guitar.','点 S 单听古筝，再让钢琴加入。把弦乐换成吉他听听。')}</p>
   ${btn('lesson:canon','guzheng',t('Try eight bars of Canon','试试卡农的八小节练习'),undefined,'soft')}</article>
