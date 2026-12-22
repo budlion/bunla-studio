@@ -282,7 +282,7 @@ struct StudioView3: View {
     }
     .fileImporter(
       isPresented: $d.importing,
-      allowedContentTypes: d.kind == "project" ? [.data] : [.audio, .data]
+      allowedContentTypes: d.kind == "part" ? [.json] : d.kind == "project" ? [.data] : [.audio, .data]
     ) { r in
       d.attempt { d.load(try r.get()) }
     }
@@ -616,6 +616,8 @@ struct StudioView3: View {
     case .insert: InsertPanel3(part: d.part, apply: d.apply)
     case .capture:
       CapturePanel3(desk: d)
+    case .partImport:
+      if let part = d.incomingPart { PartImportPanel3(d: d, draft: part) }
     case .take:
       if let take = s.lastTake {
         TakeInsert3(s: s, d: d, take: take)

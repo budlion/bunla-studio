@@ -59,6 +59,10 @@ struct PerformanceTake3 {
   /// Each note occupies its original number of quarter beats. Mic clips retain
   /// their real duration. Preserve the destination meter, ramps and room buses.
   func adding(to original: Opus, at beat: Double) throws -> Opus {
+    try Self.adding(parts, to: original, at: beat)
+  }
+
+  static func adding(_ parts: [Part3], to original: Opus, at beat: Double) throws -> Opus {
     guard (0..<original.length).contains(beat), let last = original.bars.last else {
       throw OpusError(tr("请选择工程内的起点。", "Choose a position inside the project."))
     }

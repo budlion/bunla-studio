@@ -229,6 +229,7 @@ const server=http.createServer((req,res)=>{
 
     assert.deepEqual(errors,[]);
     await require('./canons.cjs')({browser,base,qa});
+    await require('./lessons.cjs')({browser,base,qa});
     await require('./play-cue.cjs')({browser,base,qa});
     await require('./stage.cjs')({browser,base,qa});
     await require('./mixer.cjs')({browser,base,qa});

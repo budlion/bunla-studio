@@ -25,14 +25,18 @@ Use **Add track** to search 40 sampled and synthesized sounds in English or Chin
 ### Record on the keyboard
 
 1. Select **Add track → Piano**. Press **Home** to return to the first beat. Open **Keys** and try the white keys **A S D F**. The **W** and **E** keys play the black keys between them.
-2. Press **Record** and play four notes. Use the on-screen keys on a phone or tablet. Press **Stop** to write the take to the selected track. Each note starts on the nearest sixteenth.
+2. Keep **1/16** to line up notes, or tap it for **As played** to keep the timing of a strum. Press **Record**, play four notes, then press **Stop** to add them to the track.
 3. Open **Notes** and select bar 1. Tap a blank cell to add a note. Drag an existing note to move it. Adjust the length or velocity, then select **Hear bar**.
+
+### Answer a phrase
+
+Try **Learn → Four beats** or **Three Violins**. Enter at bar 7 in the Canon with **H G F D S A S D**. Compare A and B. **Keep a copy** saves the previous draft in **My versions**. Close to leave it unchanged.
 
 ### Play on Stage
 
-Open [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) beside **Keys**. The link opens the guzheng in Jiangyue on a first visit and preserves existing drafts. Choose **Expand instrument** and switch parts in the track menu. Sweep the guzheng strings, hold a guitar fret while strumming on a touch screen, or try **Two rows** on piano. Look below the instrument for a hint.
+Open [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) beside **Keys**. First visit opens Jiangyue on guzheng. Existing drafts stay intact. Choose **Expand instrument**. Try a sweep across the strings, fret and strum on a touch screen, or switch to piano for **Two rows**.
 
-Press **Record**, play a phrase and press **Stop**. The score keeps pitch, length and velocity on a sixteenth-note grid. Continuous bow and breath changes are lost. For a MIDI keyboard, open the HTTPS site in Chrome or Edge. Choose **Stage → MIDI** and grant access. Velocity and sustain work until you leave Stage.
+**Record** and **Stop** capture pitch, length and velocity. Continuous bow and breath changes are lost. For MIDI, allow **Stage → MIDI** on the HTTPS site in Chrome or Edge. Velocity and sustain work until you leave Stage.
 
 ### Compare two versions
 
@@ -51,7 +55,8 @@ Open **Mixer** and turn down **A** on the guitar. Compare the decay after its la
 - **Web JSON** keeps notes, wiring, mix, scenes and automation curves. On another device, choose **Project → Open file** and select the exported file.
 - **Bunla v3 JSON** transfers compatible parts to the native app. Open a copy and check the instrument assignments and pitch ranges.
 - **Stereo WAV** exports a 48 kHz, 16-bit mix. Mute and Solo affect this file. The metronome stays out of the mix. **MIDI** includes every track.
-- **Pattern draft** saves the source text separately. Export it if you want to keep comments and phrasing.
+- **Last take · v3** saves just your recording or the answer you kept. Download it before you switch projects or reload. See chapter 13 to add it to a native project.
+- **Strudel · Selected track** previews tempo, sound and mix changes. **Pattern draft** saves your source text and comments separately.
 
 ### Prepare for a trip
 
@@ -71,9 +76,9 @@ The Mac build requires **Apple silicon and macOS 14 or later**. The iPhone and i
 
 The examples in the next chapters follow the 3.2 source build. The public 3.2 Preview 1 predates the in-app duet and revised lessons. You can still [play the duet online](https://bunla-studio.app/duet.html?lang=en), save its JSON file and open it in Studio.
 
-### Update the Mac preview
+### Update Studio on Mac
 
-Install 3.2.0 Preview 2 or later manually to enable **Bunla Studio → Check for Updates**. Choose a channel and set the automatic check and download options. Previews default to the preview channel. The app verifies the ZIP size and SHA-256 digest. Extract the ZIP with Finder, save your work and quit before replacing the app. Keep the previous copy until your projects open successfully. The iOS Simulator build has no Mac updater.
+Studio 3.2.3 for Mac is signed with Developer ID and notarized by Apple. From a locally signed copy, choose **Bunla Studio → Check for Updates** and select the stable channel. Save your work, quit, unzip the signed download and move Bunla to Applications. Keep your previous copy until your projects open. Later signed updates check the developer and notarization before installation.
 
 ### Start with a demo
 
@@ -217,21 +222,26 @@ From the Mac performance desk, choose **Studio → Editors → Notes** to return
 
 ## Record four bars with the project
 
-1. In Studio, place the playhead in the first bar of the phrase. Leave four full bars in the project. An active **Loop** takes priority and must span exactly four bars. For example, set a loop over bars 19–22.
-2. Open **Record → 4-bar take**. Pick a sound under **New track** and choose **On-screen keys** or a MIDI input. Use **−** and **+** to change octaves before recording. The screen keys also work with MIDI connected.
-3. Press **Record**. Wait for one bar of clicks at the starting meter and tempo. Notes played during the count-in are ignored. The backing follows the project tempo map. MIDI velocity and sustain affect the recorded notes. Held notes end at the last barline. Use **Stop** to finish early.
-4. Press **Listen** to hear the new part with the backing. Let it finish to enable **Insert track**. **Retry** starts a fresh pass and **Discard** clears the take. Only insertion changes the project. One undo removes the new track.
+1. Allow four full bars from the playhead. An active **Loop** takes priority and must span four bars, such as bars 19–22.
+2. Choose **Record → 4-bar take**, a **New track** sound and either **On-screen keys** or MIDI. Set the octave with **−** or **+**. The screen keys also work with MIDI connected.
+3. Press **Record**. The first bar of clicks sets the starting meter and tempo. Play after it. The backing follows tempo changes. MIDI captures velocity and sustain. Held notes end at the last barline. Press **Stop** to finish early.
+4. Let **Listen** finish to enable **Insert track**. **Retry** starts over. **Discard** clears the take. Only insertion edits the project. The new track joins any solo group. Undo removes it.
 
-If other tracks are soloed, the new track joins the solo group. If the project, selected track, playhead or loop changes, reopen **Record** to start again. Use **MIDI** to overdub an existing track or **Audio** for a microphone or interface. Finish or discard pending recordings there before starting a four-bar take.
+Reopen **Record** after changing the project, track, playhead or loop. Use **MIDI** to overdub or **Audio** for a mic or interface. Finish any pending takes there first.
 
 ### Bring in a performance from the other desk
 
-1. Move the playhead to the entry point. Select **Play instruments**, record a phrase and stop. Return to **Studio**.
-2. Choose **Insert take** at the bottom or **Project → Insert take on new tracks**. Choose **Cursor** or **Bar start**, then **Add tracks**. The original parts stay in place. One undo removes the insert and any extra bars. Play another take only after inserting the one you want. [Timing and recovery](Take-Transfer.md)
+Place the playhead. Choose **Play instruments**, record, stop and return to **Studio**. Choose **Project → Insert take on new tracks**, then **Cursor** or **Bar start** and **Add tracks**. Do this before recording again. One undo removes the new tracks and extra bars.
 
-Switching to an instrument queues the current project for saving. Backgrounding the app flushes pending work even on the performance desk. A manual version remains useful before a long recording session.
+Switching desks queues a save. Going to the background flushes pending work. Save a version before a long session. [Timing and recovery](Take-Transfer.md)
 
-> **Tip**  See [Insert a recorded performance](Take-Transfer.md) for leading rests, changes of meter and the limits on a pending take.
+### Add a Web Studio take on Mac or iPad
+
+1. Choose **Export → Last take · v3** in the browser. In your arrangement choose **Project → Insert part from JSON** and select the file.
+2. Pick a bar. **Listen to part** plays the solo at your project tempo, including leading rests. If the project changes, select the file again.
+3. **Cancel** leaves the song alone. **Insert track** keeps existing audio and tempo changes. Extra bars use the final tempo. Undo removes the new track and extra bars.
+
+Use a single v3 note track up to 8 MiB without clips, custom samples or Audio Units. Only the instrument and notes transfer. Preview lasts up to 90 seconds including the final bar. Longer parts still import in full within project limits.
 
 ## Undo and redo
 
@@ -294,21 +304,23 @@ Choose **Restore** before changing devices or adding a take. Pause private audio
 
 ## Monitor and save a routed recording
 
-1. Choose **Record** on each bus you want to keep. In Bunla Audio, choose **Monitor** on a bus and change the shared stereo output at the bottom. In Studio, use the bus headphone menu. To avoid feedback, choose monitoring and app playback outputs separate from all input devices. Check external routing too. If an interface goes offline, reconnect it and refresh or choose another. Bunla does not substitute an input. For live playing, prefer direct monitoring on the interface. Software monitoring adds an 80 ms alignment buffer.
-2. **Start** requests only the applicable permissions. Allow the microphone for physical inputs and Screen & System Audio Recording for apps. A macOS relaunch may be required. Only audio is retained. Monitor levels, gain, mute and pan while running. Stop to rewire. Undo and redo stay local to the patch. Saving or loading a named preset never starts capture.
-3. **Stop**. Export each 48 kHz stereo WAV separately and check it. Choose **Done** in Bunla Audio or **Clear** in Studio. Studio can also **Add to project** in one edit. Monitor-only buses save no file. Limits are eight buses, 128 cables and 96 MiB per session, subject to project space and time.
+In Bunla Audio, the round button at the lower right changes from **Start** (triangle) to **Stop** (square). Hover for its name. Both desks have a translucent title bar. For solid color, enable Reduce Transparency or Increase Contrast in macOS.
 
-In Bunla Audio, closing the window with the red button or **⌘W** stops capture. Active app routes stay available in the menu bar. Choose **Review takes** there to reopen temporary recordings. They stay pending until you choose **Done** or explicitly discard them. If only takes remain, **Quit** offers **Review takes**, **Cancel** or **Discard takes and quit**. Discarding keeps exported WAVs.
+1. Arm each wanted bus with **Record**. Choose **Monitor** and the shared output below, or use the bus headphone menu in Studio. Keep monitor and app outputs separate from inputs. Check external wiring too. Reconnect and refresh a missing interface or choose another. Prefer direct monitoring for live play. Software adds an 80 ms buffer.
+2. Press **Start**. Allow microphone access for hardware or Screen & System Audio Recording for apps. You may need to relaunch. Only audio is kept. Adjust levels, mute and pan live. Stop before rewiring. Undo stays in the patch. Loading presets never starts capture.
+3. **Stop**, export each stereo 48 kHz WAV and listen before **Done** in Bunla Audio or **Clear** in Studio. **Add to project** inserts the set in one edit. Limits are eight buses, 128 cables and 96 MiB per session.
 
-### Check the recorded file
+Time left reflects armed buses, project space and time after the cursor. At the limit, recording and sharing stop together. Review takes and confirm before sharing again. With **Record** off on every bus, monitoring and sharing have no recording deadline and save no WAV.
 
-Source faders change the captured copy. App playback effects stay out of recordings. On iPhone and iPad, use **Record → Audio** with the current input route.
+Input peaks precede gain and mute. **Silent** means incoming samples are all zero. **No data** means no fresh frames for half a second. Check cables and channels first. For doubled sound, check for simultaneous direct and software monitoring.
+
+**⌘W** stops capture. App routes and **Review takes** remain in the menu bar. With only takes pending, **Quit** offers review, cancel or discard. Exported WAVs survive discard.
+
+Faders affect recordings. App playback effects stay out. On iPad or iPhone use **Record → Audio** with the current route.
 
 ### Share one bus on Mac
 
-The optional **Bunla Virtual Bus** driver is separate from the developer preview. With it installed, select that input in the receiving app and refresh devices. Connect the mic and backing app to one bus. Keep the caller, interface returns and system mix out. Clear **Record** on unwanted tracks. Choose **Virtual bus**, the send bus and the receiving app under **Exclude return**. Check the sources and choose **Start and share**. Other authorized apps can also hear this input. Use **Stop** to end sharing. No preset starts it.
-
-> **Tip**  Export an individual bus and play its WAV before clearing the take. If the recording sounds doubled, check whether both the interface and Studio are monitoring the same input.
+Install the optional **Bunla Virtual Bus** driver separately. Select it in the receiving app and refresh. Connect mic and backing, excluding caller, interface returns and system mix. Choose **Virtual bus**, a bus and **Exclude return** for the receiver. Check sources, then **Start and share**. Other authorized apps can hear this input. **Stop** ends sharing.
 
 ## Edit a pedal blueprint
 
@@ -578,7 +590,7 @@ Run `./scripts/verify.sh --with-ios` for the [CI checks](../.github/workflows/ci
 
 ### Continuous delivery
 
-Open [Actions](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml) and select a successful main-branch run. Its artifacts include a stress report, an unsigned arm64 Mac build for Apple silicon, an arm64 iOS Simulator build and a documentation bundle with the agent skill. See the [release guide](RELEASING.md) for checksum verification and the version-tag workflow. The simulator package cannot run on a physical iPhone.
+[Actions](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml) provides stress reports, local builds, the iOS Simulator and an offline kit. Use [Releases](https://github.com/budlion/bunla-studio/releases) for the notarized Mac ZIP. The simulator build cannot run on a physical iPhone. See the [release guide](RELEASING.md) to check downloads.
 
 ### Licensing
 

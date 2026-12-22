@@ -1,9 +1,10 @@
 import SwiftUI
 
 enum ProjectAction3: CaseIterable {
-  case blank, rename, copyStage, jiangyue, canon, jade
+  case blank, rename, copyStage, insertPart, jiangyue, canon, jade
   var title: String {
     switch self {
+    case .insertPart: return tr("从 JSON 插入声部", "Insert part from JSON")
     case .blank: return tr("新建空白工程", "New blank project")
     case .rename: return tr("工程改名", "Rename project")
     case .copyStage: return tr("从演奏台复制当前作品", "Copy current song from the performance desk")
@@ -339,8 +340,9 @@ struct ToolDirectory3: View {
     if submenu {
       Menu {
         if tool == .projects {
-          ForEach([ProjectAction3.blank, .rename, .copyStage], id: \.self) { action in
+          ForEach([ProjectAction3.blank, .rename, .insertPart, .copyStage], id: \.self) { action in
             Button(action.title) { select(.project(action)) }
+              .disabled(policy.rejection(.project(action)) != nil)
           }
           Demos3(choose: select)
         } else if tool == .tracks {

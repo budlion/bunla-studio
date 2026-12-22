@@ -20,6 +20,8 @@ Use an Apple silicon Mac, a native arm64 terminal, full Xcode selected for comma
 
 Run the macOS checks from the repository root. If you change the family activities, update the printable page and run `bash Tests/offline-kit.sh` to compare both files against the staged kit.
 
+When a guide or verification report links to a new local image, include it in `scripts/stage-docs.sh` and check the staged copy with `bash Tests/offline-kit.sh`. An image can resolve on GitHub and still be missing from a download.
+
 ```sh
 ./scripts/verify.sh
 ```
@@ -98,7 +100,7 @@ An arrangement recipe is data. The host bounds note selection and turns the resu
 
 Read [Studio 3.2 command ownership](docs/Architecture-3.2.md) before adding tools. Include a refusal case, an inverse operation and a scoped redo test. A tool that only navigates needs a check that the score and history stay unchanged. Keep the project marketing version in major.minor form for CI.
 
-Edit the [website source](https://github.com/budlion/bunla-studio/tree/main/website) alongside the app. Test both languages and review screenshots before merging. A version tag publishes after the release checks. Do not push test tags.
+Edit the [website source](https://github.com/budlion/bunla-studio/tree/main/website) alongside the app. Test both languages and review screenshots before merging. Version tags run verification only. Run `bash Tests/notarize-mac.sh` for offline fixtures. The [release operator](docs/RELEASING.md#publish-a-version) signs, notarizes and checks each public Mac ZIP on a trusted Mac. Keep credentials outside CI. A published release triggers website verification and sync.
 
 ## Web Studio
 

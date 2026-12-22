@@ -172,7 +172,7 @@ async function run() {
       assert.equal(await page.locator("#toggle").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(138, 241, 213)");
       const companion = page.locator("#bunla-audio");
       assert.match(await companion.locator("h2").innerText(), lang === "en" ? /guitar/ : /吉他/);
-      assert.match(await companion.locator("a").getAttribute("href"), /\/releases\/tag\/audio-v3\.2\.2-dev\.6$/);
+      assert.match(await companion.locator("a").getAttribute("href"), /^https:\/\/github\.com\/budlion\/bunla-studio\/releases\/tag\/audio-v\d+\.\d+\.\d+-dev\.\d+$/);
       assert.equal(await companion.locator("video").getAttribute("preload"), "none");
       assert.ok(await companion.locator("video").evaluate(v => v.paused && v.muted && v.controls && !v.autoplay));
       const download = page.locator("#download");
@@ -182,9 +182,17 @@ async function run() {
       assert.match(details, lang === "en" ? /Offline scores and guides/ : /离线工程与手册/);
       assert.doesNotMatch(details, /Intel|universal|Rosetta/i);
       const release = "https://github.com/budlion/bunla-studio/releases/";
-      const version = fs.readFileSync(path.join(root,"SHA256SUMS.txt"),"utf8").match(/Bunla-Studio-(.+)-macOS-arm64-unsigned/)[1];
+      const [,version,trust] = fs.readFileSync(path.join(root,"SHA256SUMS.txt"),"utf8")
+        .match(/Bunla-Studio-(.+)-macOS-arm64-(signed|unsigned)\.zip$/m);
       const asset = "/download/v" + version + "/Bunla-Studio-" + version;
-      assert.equal(await download.locator(".files a").first().getAttribute("href"), asset + "-macOS-arm64-unsigned.zip");
+      const mac = asset + "-macOS-arm64-" + trust + ".zip";
+      assert.deepEqual(await page.locator(".mac-action").evaluateAll(links => links.map(a=>a.getAttribute("href"))),[mac,mac]);
+      if (trust==="signed") {
+        assert.match(details, lang==="en" ? /notarized by Apple/ : /通过 Apple 公证/);
+        assert.match(await page.locator("#hero-spec").innerText(),lang==="en" ? /Notarized by Apple/ : /已获 Apple 公证/);
+      } else {
+        assert.match(details, lang==="en" ? /unsigned and unnotarized/ : /未签名、未公证/);
+      }
       assert.equal(await download.locator(".files a").last().getAttribute("href"), asset + "-docs-and-skill.zip");
       assert.equal(await download.locator('a[href*="releases/tag/"]').getAttribute("href"), release + "tag/v" + version);
       assert.ok(await page.locator(".guide").evaluateAll(links => links.every(l => l.href.endsWith(".pdf"))));

@@ -6,6 +6,32 @@ The [routing discussion](https://github.com/budlion/bunla-studio/issues/20#issue
 
 **Decision** — Keep this in developer preview. Two independent tasks need human listening tests. One is changing what the performer hears in an application. The other is checking what a remote listener receives. An amplitude check in an isolated process cannot establish either outcome on a particular Mac.
 
+## Translucent title bar · Unreleased
+
+22 December 2026 · [Tested code](https://github.com/budlion/bunla-studio/commit/db40d90b210eb29c838c8d69ba94a8fc4cbff66f) · Base `e6e4d54` · Apple silicon · Xcode 27.2
+
+The standalone Routing and App mixer windows use an [AppKit backdrop](https://developer.apple.com/documentation/appkit/nsvisualeffectview/blendingmode-swift.enum/behindwindow) behind the native controls. The material follows the active window and tapers into the selected skin. Reduce Transparency and Increase Contrast turn off the backdrop. The embedded sheet has no title bar change.
+
+- UI-22. All 21 assertions in `bash Tests/audio-window.sh` passed. This includes the native title bar bounds, mouse pass-through, lower edge color, light and dark skins, focus and recovery after closing with an unsaved take.
+- UI-23. The current window capture below isolates an 800 × 468 pt window. To measure the underlying material separately, put a blue panel behind the fixture, then change it to orange. At 4 pt below the top center, the desktop sample changed from RGB (46, 56, 79) to (64, 54, 68). At 43 pt both samples remained (35, 32, 68). This supersedes the uniform toolbar pixel check in UI-15. User accessibility settings were left untouched.
+
+## Circular Start and Stop control · Unreleased
+
+22 December 2026 · [Baseline](https://github.com/budlion/bunla-studio/commit/4433a3a006419b7405cbb12c0632d0cfb08f0e8d) · [Tested code](https://github.com/budlion/bunla-studio/commit/2072d67c01f63bafdcd07368bad6ad7bf4d21144) · Apple silicon · macOS 27.2 SDK · Local self-review
+
+The standalone window uses one 44 × 44 pt target for both actions. The tint follows the current skin. The symbol distinguishes Start from Stop even without color. The embedded Studio sheet, recording rules and pending take actions are unchanged.
+
+![Start at the lower right of the native Audio routing window](images/Bunla-Audio-Glass-Start.png)
+
+The 800 × 468 pt capture shows a focused macOS window with simulated inputs, a backing track and a monitor device. No hardware was recorded. The active button uses [SwiftUI Liquid Glass](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views) on macOS 26 and later. Older systems use a tinted material. Reduce Transparency and Increase Contrast select a solid fill.
+
+| Case | Evidence |
+| --- | --- |
+| UI-18 · Size and state | `bash Tests/editor.sh` passed 846 checks. Both actions measured 44 × 44 pt. Checked the triangle and square at 720 pt in Chinese and 880 pt in English, including a light Stop frame. The running state used simulated meters. |
+| UI-19 · Rendering | The first offscreen capture contained only the topmost symbol and rim. Background scenes now use a static tint. The four frames above also check for an opaque canvas. Inspect the window capture for the live material. |
+| UI-20 · Compatibility | `bash Tests/current-api.sh` passed with soft deprecations and warnings treated as errors. Runtime checks on older macOS releases, VoiceOver and physical audio interfaces remain open. |
+| UI-21 · Window focus | `bash Tests/audio-window.sh` intermittently failed to regain focus on both the baseline tree and the candidate. A diagnostic run showed the entire test app was inactive. One retry also failed the launch color check. In a fresh private home, opening the running test app after the mixer playback snapshot brought it forward before the two-window test. The same candidate binary then passed all 16 assertions, including the light skin, close and pending take recovery. Unattended focus remains unreliable. |
+
 ## Native window and inputs · 3.2.2-dev.6
 
 22 December 2026. Local regression run on the changes following `b37b356`. No live sources, driver installation or changes to system audio.

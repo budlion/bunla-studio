@@ -19,7 +19,14 @@ A new editor opens [Twin Echoes](https://bunla-studio.app/studio.html?lang=en&ca
 
 ## Practice a missing beat
 
-Select **Learn → Find the missing beat**. Start playback and clap on the last beat of bar two. Select the guzheng track and bar two. In **Notes**, tap an empty cell on beat four. Choose **Hear bar**, undo the edit and play the bar again.
+Select **Learn → Find the missing beat** and open the duet. The guzheng reply in bar two is already selected. Choose **Hear both**, clap where a note is missing and tap an empty cell. **Hint** reveals the beat if you need it. Listen again, then Undo and hear the gap return. Opening the duet from Project still starts at the piano.
+
+## Take the third violin
+
+1. Choose **Learn → Four beats** to answer the piano, or **Three Violins** for the opening of the Canon. Choose **Listen**. The same melody enters at bars 3, 5 and 7.
+2. Choose **My turn**. Take the third entrance when you see **Play now**. One F♯5 is enough to start. Use a pad, the letter below it or an optional MIDI keyboard. You can play the whole line with **H G F D S A S D**.
+3. Stop and switch between **A · Original** and **B · Mine**. The other parts keep playing. **Keep a copy** opens your answer in Notes. Undo returns to your previous piece. After a reload, open **Project → My versions** to recover your prior draft. If saving fails, keep the exercise open and retry. Closing the exercise discards the rehearsal without changing the score.
+4. For a listening game, switch the pipa in and out at bar 5 of **Jiangyue**. Then play the rhythm guitars in **Twin Echoes** at bar 13, first together and then on their own. These comparisons leave your mixer alone.
 
 ## Choose a sound
 
@@ -33,7 +40,9 @@ The [instrument list](Formats.md#bunla-projects) gives the native range for each
 - **Keys** uses the virtual keys, drum pads or computer keyboard. Try A S D F for white keys and W E for black keys. Hold more than one key to play a chord. Change octave beside the instrument name.
 - **Stage** opens the instrument itself. Expand it with the corner button. Choose a track from the menu in the expanded view, or return to the arrangement with the same button.
 - **Stage → MIDI** connects a MIDI keyboard on demand. Open the HTTPS site with Chrome or Edge and grant MIDI access. The editor receives notes, velocity and sustain. It never sends MIDI. Safari users can play the on-screen instruments. Play notes, use a sustain pedal or unplug the device. Leave Stage or press MIDI again to disconnect. Keyboard and touch controls remain available without permission.
-- **Record** captures key presses, gestures and incoming MIDI notes on the selected track. Timing snaps to sixteenths. Press Stop to commit a take. One undo removes that take. A single pass stops at the end of the piece.
+- **Record** captures key presses, gestures and incoming MIDI notes on the selected track. The default is **1/16**. Tap it in Keys or Stage before recording to switch to **As played** and keep the timing of a brush across the strings. Press Stop to commit a take. One undo removes that take. A single pass stops at the end of the piece.
+- **Export → Last take · v3** saves only your last recorded or accepted notes, including any initial rest. Download it before leaving or reloading. The take is a snapshot from this session. Use **Web JSON** to keep later edits and your backing. In a native build with **Project → Insert part from JSON**, choose a destination bar, listen to the part and insert it as one new track.
+- **Export → Strudel · Selected track** shows the tempo, any substituted instruments and the mix settings that stay in Web JSON. The separate Pattern draft remains available.
 - **Notes** edits one bar at a time. Tap a cell to add a note, drag it to move, select a length or set velocity. Delete removes the selection. Copy and Paste replace notes starting in the destination bar. Change the number of bars in the timeline header.
 - **Mixer** has channel strips, sidechains, two room returns, a master strip and an expandable view. M mutes a part and S solos it. The three-dot button renames, duplicates, clears or deletes a track.
 - **Pattern** previews a supported Strudel pattern on one track. Replace track writes notes to the score. Use Project to import a supported multi-part file. Export a Pattern draft separately to retain the text. The editor never evaluates arbitrary JavaScript.
@@ -85,6 +94,12 @@ Use the native app for recording microphones or interfaces, advanced MIDI routin
 
 首次进入默认打开《双弦回声》，再次进入会优先恢复已有草稿。**工程** 中有三套完整卡农。摇滚版《双弦回声》和国风版《江月》各有 17 轨、37 小节，古典版《三把小提琴》有 5 轨、57 小节。修改起始速度会在 40 至 220 BPM 的范围内按比例缩放全曲速度。网页版用内置音色演奏各声部，音色可能和官网录音不同。
 
+### 听一句，接一句
+
+在 **学习** 中打开二重奏，会选中第 2 小节的古筝。点 **听两句**，再点空格子补音。需要时点 **提示**。试试撤销，再听一次。
+
+从 **四拍接龙** 开始，或在 **三把小提琴** 中听第 3、5、7 小节的三次进入。点 **轮到我了**，看到「现在弹」时用触屏、电脑按键或 MIDI 弹奏。按 **H G F D S A S D** 可以弹完整句。停止后可对比原曲和回应。点 **保留副本** 打开音符页，撤销可回到之前的作品。刷新后，打开 **工程 → 我的版本** 可找回原草稿。保存失败时请保持练习窗口打开，稍后重试。直接关闭练习不会改动工程。还可以比较《江月》第 5 小节有无琵琶的区别，或分辨《双弦回声》第 13 小节的两把节奏吉他。
+
 ### 搜索和试听音色
 
 点击 **添加音轨**，输入中文或英文乐器名。点击三角按钮可以试听，点击名称才会添加音轨。网页版的 40 种音色分为七组。如果要保留原有旋律，请选中一轨，在 **键盘** 中打开键盘上方的乐器菜单。例如，把第 5 小节的古筝换成二胡，听完再撤销，比较两种音色。
@@ -101,6 +116,8 @@ Use the native app for recording microphones or interfaces, advanced MIDI routin
 打开 **工程 → D 大调卡农 · 四种吉他音色**，留意第 3、5、7 小节。点击吉他轨的 **FX**，打开小旗，选择要调整的场景。先选小节和拍，再点 **添加场景**，就能把设置复制到新位置。拍数 2.25 表示第 2 拍后一个十六分音符。**空间** 里的 A 路也可以切换场景，B 路保持固定。用 **听本小节** 检查切换位置。
 
 ### 继续编辑与备份
+
+在琴键或乐器页点 **1/16** 切换为 **自由节奏**，再录制扫弦。选择 **导出 → 本次演奏 · v3**，可单独带走刚录下或保留的回应，开头的休止也会保留。请在切换工程或刷新之前下载。在含此功能的原生版中点 **工程 → 从 JSON 插入声部**，选定小节后试听，再写入新轨。要导出节奏脚本，选择 **导出 → Strudel · 当前轨**，先核对速度和音色变化。
 
 **工程 → 保存版本** 会在本机浏览器中保存一个版本。如果需要在别的设备继续编曲，请导出 **网页版 JSON**，再从另一台设备上的 **工程 → 打开文件** 载入。脚本草稿需要单独导出。
 

@@ -234,7 +234,7 @@ function instructions() {
     "This JSON keeps both parts, including rests and instruments. With a grown-up, save other work in Bunla Studio first. Choose All tools → Open project and select Bunla-Duet.json. Playback may sound different.",
     "JSON 工程会保留两句的音符、休止和乐器。请和大人一起先在 Bunla Studio 中保存手头的工程，再点「全部工具 → 打开工程」，选择 Bunla-Duet.json。回放音色可能略有不同。");
   $("preview").href = room + "#download";
-  $("preview").textContent = t("Bunla Studio preview · unsigned on Mac","Bunla Studio 预览版 · Mac 版未签名");
+  $("preview").textContent = t("Bunla Studio for Mac · Download and installation","Bunla Studio Mac 版 · 下载与安装");
 }
 
 function draw(focus = false) {

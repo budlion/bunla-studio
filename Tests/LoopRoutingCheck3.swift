@@ -161,7 +161,41 @@ struct LoopRoutingCheck3 {
     try multiDeviceEdits(folder: folder, check)
     try sourceMix(patch, folder: folder, check)
     try presets(patch, folder: folder, check)
+    try recordingTime(folder: folder, check)
     try insert(folder: folder, check)
+  }
+
+  @MainActor private static func recordingTime(folder: URL, _ check: (Bool, String) throws -> Void) throws {
+    let session = LoopSession3(testPresetURL: folder.appending(path: "Recording-time.json"))
+    let desk = Desk3(exercise: try Opus().checked())
+    desk.at = 1.25
+    let original = desk.score
+    let previous = StudioLanguage.shared.english
+    defer { StudioLanguage.shared.english = previous }
+    StudioLanguage.shared.english = true
+    let available = session.remainingRecording(desk) ?? 0
+    let timeline = desk.score.clock.duration - desk.score.clock.seconds(desk.at)
+    try check(available > 0 && abs(available - timeline) < 1 / 48000.0
+      && LoopSession3.clockText(session.remainingRecording(nil) ?? 0) == "08:44",
+      "The embedded window starts at the cursor and the standalone window starts with the full budget")
+    session.previewMeters([0.1], elapsed: 0.5, sharing: session.graph.buses[0].id, desk: desk)
+    desk.at = 0
+    try check(session.remainingRecording(desk) == available - 0.5
+      && session.recordingLabel(65) == "Rec & share · 01:05 left",
+      "The active countdown follows the frozen recording window, including a shared send")
+    StudioLanguage.shared.english = false
+    try check(session.recordingLabel(65) == "录音和共享剩余 01:05" && LoopSession3.clockText(0.1) == "不足 1 秒",
+      "The Chinese countdown distinguishes the last partial second from zero")
+    session.previewMeters([])
+    session.edit { $0.graph.buses[0].record = false }
+    try check(session.remainingRecording(desk) == nil && session.sharedBus == nil,
+      "An unarmed patch has no countdown and does not retain a share")
+    session.history(false)
+    try check(session.remainingRecording(desk) != nil && session.sharedBus == nil && !session.live
+      && desk.score == original, "Undo restores the deadline without resuming sharing or changing the score")
+    desk.at = desk.score.length - 1.0 / 3840
+    try check(session.remainingRecording(desk) == 0 && !session.live,
+      "A cursor with less than the minimum take left shows no recording room before permission requests")
   }
 
   @MainActor private static func multiDeviceEdits(folder: URL, _ check: (Bool, String) throws -> Void) throws {

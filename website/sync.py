@@ -18,7 +18,8 @@ UPLOAD = SITE + '/_publisher'
 CLIENT = f'BunlaStudio-Release/1.0 (+https://github.com/{REPO})'
 CDN = 'https://download.bunla-studio.app'
 CHUNK = 8 * 1024 * 1024
-SUFFIXES = ('docs-and-skill', 'macOS-arm64-unsigned')
+NOTARIZATION = 'macOS-notarization.json'
+TEAM_ID = '5H73P267XH'
 VERSION = re.compile(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?')
 
 def check(condition, message):
@@ -47,10 +48,43 @@ def select(releases):
     check(selected,'No eligible GitHub releases')
     return {key:value[1] for key,value in selected.items()}
 
+def mac_archive(release):
+    """Bind the updater's trust flags to the exact final ZIP, including on re-verification."""
+    tag = release['version']
+    check(VERSION.fullmatch(tag), 'Invalid release version')
+    # The bootstrap and previously published unsigned manifests have no trust fields.
+    signed = release.get('signed', False)
+    check(type(signed) is bool and release.get('notarized', False) is signed and
+          ('signed' in release) == ('notarized' in release), 'Invalid Mac trust flags')
+    check(signed or '-' in tag or re.fullmatch(r'v3\.2\.[012]', tag),
+          'Stable Studio releases from 3.2.3 require notarization')
+    name = f"Bunla-Studio-{tag[1:]}-macOS-arm64-{'signed' if signed else 'unsigned'}.zip"
+    path = '/'+tag+'/'+name
+    docs = f'/{tag}/Bunla-Studio-{tag[1:]}-docs-and-skill.zip'
+    check(set(release['files']) == {path,docs}, 'Expected one Mac package and one offline kit')
+    mac = release['files'].get(path)
+    check(mac and mac['name']==name and 0<mac['bytes']<=536870912 and
+          re.fullmatch('[0-9a-f]{64}', mac['sha256']), 'Invalid Apple silicon update')
+    if signed:
+        expected = dict(version=tag[1:], file=name, sha256=mac['sha256'], teamID=TEAM_ID, status='Accepted')
+        check(release.get('notarization') == expected, 'Invalid Mac notarization record')
+    else:
+        check('notarization' not in release, 'Unexpected notarization record')
+    return path, mac
+
 def output_assets(release, blobs, local=None):
     tag = release['tag_name']
+    check(VERSION.fullmatch(tag), 'Invalid release version')
     assets = {a['name']:a for a in release['assets']}
+    check(len(assets)==len(release['assets']), 'Duplicate asset name')
+    names = {p.name for p in (local/tag).iterdir()} if local else set(assets)
+    prefix = 'Bunla-Studio-'+tag[1:]+'-'
+    signed = NOTARIZATION in names
+    mac = prefix+'macOS-arm64-'+('signed' if signed else 'unsigned')+'.zip'
+    check({n for n in names if n.startswith(prefix+'macOS-arm64-') and n.endswith('.zip')} == {mac},
+          'Missing or conflicting Mac package and notarization record')
     def read(name):
+        check(name in names, 'Missing release asset '+name)
         if local:
             return (local/tag/name).read_bytes()
         data = gh('release','download',tag,'-R',REPO,'-p',name,'-O','-')
@@ -58,12 +92,21 @@ def output_assets(release, blobs, local=None):
         check(len(data)==meta['size'] and 'sha256:'+sha256(data).hexdigest()==meta['digest'], 'GitHub digest mismatch '+name)
         return data
     sums = read('SHA256SUMS').decode('ascii').splitlines()
-    files = {}
-    for suffix in SUFFIXES:
-        name='Bunla-Studio-'+tag[1:]+'-'+suffix+'.zip'
+    def verified(name):
         data=read(name)
         digest=sha256(data).hexdigest()
         check([s.split() for s in sums if s.endswith(name)] in ([[digest,name]],[[digest,'./'+name]]),'SHA256SUMS mismatch '+name)
+        return data, digest
+    files = {}
+    result = dict(version=tag, files=files, chunkSize=CHUNK, signed=signed, notarized=signed)
+    if signed:
+        def unique_fields(pairs):
+            check(len(dict(pairs))==len(pairs), 'Duplicate notarization field')
+            return dict(pairs)
+        record, _ = verified(NOTARIZATION)
+        result['notarization'] = json.loads(record, object_pairs_hook=unique_fields)
+    for name in (prefix+'docs-and-skill.zip', mac):
+        data,digest=verified(name)
         parts=[]
         for pos in range(0,len(data),CHUNK):
             block=data[pos:pos+CHUNK]
@@ -71,15 +114,42 @@ def output_assets(release, blobs, local=None):
             parts.append(key)
             blobs[key]=block
         files['/'+tag+'/'+name]=dict(name=name,bytes=len(data),sha256=digest,parts=parts)
-    return dict(version=tag,files=files,chunkSize=CHUNK)
+    mac_archive(result)
+    return result
 
-def render(html, release):
+def audio_preview(releases):
+    """Only promote a published companion with both downloadable files."""
+    candidates = {}
+    for row in releases:
+        tag = row['tag_name']
+        match = re.fullmatch(r'audio-v(\d+)\.(\d+)\.(\d+)-dev\.(\d+)', tag, re.ASCII)
+        if not match or len(tag)>65 or row['draft'] or not row['prerelease']:
+            continue
+        name = 'Bunla-Audio-' + tag.removeprefix('audio-v') + '-macOS-arm64.zip'
+        ready = {a['name'] for a in row.get('assets', []) if a.get('state')=='uploaded' and a.get('size',0)>0}
+        if {name,'SHA256SUMS'} <= ready:
+            candidates[tuple(map(int,match.groups()))] = tag
+    return candidates[max(candidates)] if candidates else None
+
+def render(html, release, audio=None):
     tag=release['version']
-    kit,mac=release['files'].values()
+    _,mac=mac_archive(release)
+    kit=release['files'][f'/{tag}/Bunla-Studio-{tag[1:]}-docs-and-skill.zip']
     en=tag[1:]
     zh=en
+    if release.get('signed'):
+        replacements = [
+            ('-macOS-arm64-unsigned.zip', '-macOS-arm64-signed.zip'),
+            ('· Unsigned"', '· Notarized by Apple"'), ('· 未签名</span>', '· 已获 Apple 公证</span>'),
+            ('Unzip to open. This preview is unsigned and unnotarized. macOS may block it.',
+             'Signed with Developer ID and notarized by Apple. Unzip and move Bunla.app to Applications.'),
+            ('未签名、未公证，macOS 可能阻止打开。', '已签名并通过 Apple 公证。解压后将 Bunla.app 拖到「应用程序」。')
+        ]
+        for before,after in replacements:
+            check(before in html,'Missing Mac trust label '+before)
+            html=html.replace(before,after)
     if '-' not in tag:
-        html=html.replace('下载 Mac 预览版','下载 Mac 版').replace('Unsigned preview','Unsigned').replace('This preview is','This build is')
+        html=html.replace('下载 Mac 预览版','下载 Mac 版').replace('This preview is','This build is')
     else:
         en=en.replace('-preview.', ' Preview ').replace('-rc.',' RC ')
         zh=zh.replace('-preview.', ' 预览版 ').replace('-rc.', ' 候选版 ')
@@ -89,6 +159,10 @@ def render(html, release):
         html=html.replace(before,after)
     for path in release['files']:
         check('href="/download'+path+'"' in html, 'Missing link '+path)
+    if audio:
+        previous = '/releases/tag/audio-v3.2.2-dev.6'
+        check(html.count(previous)==1,'Missing Audio preview link')
+        html=html.replace(previous,'/releases/tag/'+audio)
     return html
 
 def build_studio(out):
@@ -111,7 +185,7 @@ def build_studio(out):
     (packages/'SHA256SUMS').write_text(''.join(
         sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in [portable,archive]))
 
-def build(channels,blobs):
+def build(channels,blobs,audio=None):
     release=channels.get('stable') or channels['preview']
     out=ROOT/'out'
     out.mkdir(exist_ok=True)
@@ -129,7 +203,7 @@ def build(channels,blobs):
     for path in (ROOT.parent/'docs/audio').glob('*.mp3'):
         shutil.copyfile(path,out/'audio'/path.name)
     home=out/'index.html'
-    home.write_text(render(home.read_text(),release))
+    home.write_text(render(home.read_text(),release,audio))
     (out/'SHA256SUMS.txt').write_text(''.join(f['sha256']+'  '+f['name']+'\n' for f in release['files'].values()))
     files={}
     for file in sorted(out.rglob('*')):
@@ -166,7 +240,9 @@ def check_update_feed(info, channel, release):
     """Validate the exact client contract before reading from any download URL."""
     tag = release['version']
     check(info.get('channel') == channel and info.get('version') == tag, 'Wrong update channel or tag')
-    check(info.get('signed') is False and info.get('notarized') is False, 'Unexpected trust level for unsigned release')
+    mac_archive(release)
+    check(all(info.get(flag) is release.get(flag, False) for flag in ('signed', 'notarized')),
+          'Incorrect Mac update trust flags')
     check(info.get('releaseNotes') == 'https://github.com/'+REPO+'/releases/tag/'+tag,'Incorrect release notes')
     expected = {f['name']:dict(name=f['name'], sha256=f['sha256'], bytes=f['bytes'], url=CDN+path)
                 for path, f in release['files'].items()}
@@ -176,9 +252,7 @@ def check_update_feed(info, channel, release):
 
 def verify_mac_cdn(release):
     """Exercise the same immutable URL used by the native app, independently of /download/."""
-    matches = [(path,f) for path,f in release['files'].items() if f['name'].endswith('-macOS-arm64-unsigned.zip')]
-    check(len(matches)==1, 'Missing unique Apple silicon update')
-    path, mac = matches[0]
+    path, mac = mac_archive(release)
     url = CDN+path
     req = urllib.request.Request(url, headers={'User-Agent':CLIENT, 'Accept-Encoding':'identity'})
     digest = sha256()
@@ -250,13 +324,16 @@ def publish(plan,blobs):
 if __name__=='__main__':
     os.chdir(ROOT)
     blobs={}
+    audio=None
     if '--fixture' in sys.argv:
         seed=json.loads(Path('distribution/release.json').read_text())
         channels={'preview':seed}
     else:
         pages=json.loads(gh('api','--paginate','--slurp','repos/'+REPO+'/releases?per_page=100'))
-        channels={c:output_assets(r,blobs) for c,r in select([r for group in pages for r in group]).items()}
-    plan=build(channels,blobs)
+        releases=[r for group in pages for r in group]
+        channels={c:output_assets(r,blobs) for c,r in select(releases).items()}
+        audio=audio_preview(releases)
+    plan=build(channels,blobs,audio)
     print('Website',len(plan['files']),'files',[(c,r['version']) for c,r in channels.items()])
     if '--publish' in sys.argv:
         check('--fixture' not in sys.argv and os.getenv('GITHUB_REF')=='refs/heads/main','Only main can publish')

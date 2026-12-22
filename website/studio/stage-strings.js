@@ -655,8 +655,8 @@ export function mount({host,voice,octave,lo,hi,t,noteName,down,up,hit}){
       if(last?.sustained)up(key);
     }
     excite(f,velocity,direction);
-    if(sustained)down(key,f.midi,velocity);
-    else hit(f.midi,velocity,bow?125:isHarp?780:560);
+    if(sustained)down(key,f.midi,velocity,f.time);
+    else hit(f.midi,velocity,bow?125:isHarp?780:560,f.time);
   }
 
   function point(event){
@@ -691,7 +691,8 @@ export function mount({host,voice,octave,lo,hi,t,noteName,down,up,hit}){
       if(last.i!==i){
         for(let j=last.i+direction;j!==i;j+=direction){
           const k=(board.wires[j].y-last.y)/(y-last.y);
-          press(id,locate(j,last.x+(x-last.x)*k,id),velocity,direction,true);
+          const time=last.time+(f.time-last.time)*k;
+          press(id,{...locate(j,last.x+(x-last.x)*k,id),time},velocity,direction,true);
         }
       }
     }

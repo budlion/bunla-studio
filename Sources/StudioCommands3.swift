@@ -100,6 +100,8 @@ extension StudioView3 {
       Button(s.l("打开工程 · JSON / MIDI / MusicXML / ABC", "Open project · JSON / MIDI / MusicXML / ABC")) {
         perform(.tool(.open))
       }
+      Button(ProjectAction3.insertPart.title) { perform(.project(.insertPart)) }
+        .disabled(d.score.parts.count >= Opus.trackLimit)
       Demos3(choose: perform)
       Divider()
       Button(s.l("插入演奏到新轨", "Insert take on new tracks")) { perform(.tool(.take)) }

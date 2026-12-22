@@ -52,6 +52,7 @@ def main():
     # Use Git spellings even if the local volume ignores case.
     paths = set(files) | {d.as_posix() for name in files for d in Path(name).parents}
     required = {
+        "scripts/notarize-mac.sh", "Tests/notarize-mac.sh", "Config/DeveloperID.entitlements",
         "AGENTS.md", "docs/Studio-Guide.md", "docs/Engineering-Review.md", "docs/Verification.md",
         "docs/Verification-2026-12-18.md", "docs/pdf/Bandroom-Engineering-Review-2026-12-18.pdf",
         "docs/Strudel.md", "scripts/merge-gate.sh", "scripts/stage-docs.sh", "Tests/offline-kit.sh", "scripts/check-docs.py", "scripts/check-bundle.py",

@@ -290,7 +290,15 @@ export function fromPattern(source) {
 }
 
 export function toPattern(input, warnings = []) {
-  const {tracks,bars,bpm} = validate(input);
+  return preparePattern(input,null,warnings).source;
+}
+
+// Use the same bounded read-back for the review sheet and the actual file.
+export function preparePattern(input,index=null,warnings=[]) {
+  const score=validate(input);
+  const {bars,bpm}=score;
+  if(index!==null && (!Number.isInteger(index)||!score.tracks[index]))throw new ScoreError('tracks');
+  const tracks=index===null?score.tracks:[score.tracks[index]];
   const warn = code => { if (!warnings.includes(code)) warnings.push(code); };
   function soundName(track) {
     const instrument = nativeInstrument(track,warn);
@@ -330,5 +338,11 @@ export function toPattern(input, warnings = []) {
         Math.abs(n.start-orig.start) > 1e-7 || Math.abs(n.duration-orig.duration) > 1e-7;
     })) throw new ScoreError("patternTiming");
   }
-  return source;
+  const tempos=[bpm,...(score.tempoMap??[]),...(score.tempoEnds??[])];
+  const changes=[];
+  for(const [i,track] of tracks.entries()){
+    const voice=round.tracks[i].voice;
+    if(track.voice!==voice || track.nativeInstrument!=null)changes.push({track,voice});
+  }
+  return {source,count,bpm,low:Math.min(...tempos),high:Math.max(...tempos),changes,warnings};
 }

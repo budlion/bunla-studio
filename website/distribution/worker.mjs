@@ -1,10 +1,11 @@
-import seed from "./release.json"
+import seed from "./release.json" with { type:"json" }
 import { selectBytes, invalidRange } from "../ranges.mjs"
+import { releaseTrust } from "../release.mjs"
 const home = "https://bunla-studio.app/"
 const download = "https://download.bunla-studio.app"
 function metadata(release,channel) {
   return JSON.stringify({
-    version:release.version,channel,signed:false,notarized:false,
+    version:release.version,channel,...releaseTrust(release,channel),
     releaseNotes:"https://github.com/budlion/bunla-studio/releases/tag/"+release.version,
     downloads:Object.entries(release.files).map(([path,{bytes,name,sha256}])=>({bytes,name,sha256,url:download+path}))
   },null,2)
@@ -62,14 +63,18 @@ export default {
         const live=await env.CONTENT.get("live","json").catch(()=>null)
         const channel=path==="/stable.json"?"stable":"preview"
         const info=live?.channels[channel] || (channel==="preview"?seed:null)
-        return info ? text(request,metadata(info,channel),"application/json") : missing()
+        if (!info) return missing()
+        try { return text(request,metadata(info,channel),"application/json") }
+        catch { return missing() }
       }
     if (url.hostname !== "download.bunla-studio.app") return missing()
     if (path==="/") return Response.redirect(home+"#download",302)
     const version=path.split("/")[1]
     if (!/^v[0-9a-zA-Z.-]{1,64}$/.test(version))return missing()
     const release=version===seed.version?seed:await env.CONTENT.get("release:"+version,"json")
-    if (!release)return missing()
+    if (release?.version!==version)return missing()
+    try { releaseTrust(release,version.includes("-")?"preview":"stable") }
+    catch { return missing() }
     const checksums=Object.values(release.files).map(f=>f.sha256+"  "+f.name+"\n").join("")
     if (path==="/"+release.version+"/SHA256SUMS") return text(request,checksums,"text/plain")
     const file=release.files[path]

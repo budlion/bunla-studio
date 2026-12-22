@@ -1,0 +1,108 @@
+{
+  "version": 3,
+  "id": "83164133-67E2-407D-B2DF-3711945520F4",
+  "title": "A short answer",
+  "bars": [
+    {
+      "bpm": 104,
+      "endBPM": 104,
+      "n": 4,
+      "d": 4,
+      "label": ""
+    }
+  ],
+  "parts": [
+    {
+      "id": "E47DB62F-3A36-4886-A401-0D3533F3DB63",
+      "name": "Violin III",
+      "instrument": 9,
+      "notes": [
+        {
+          "style": "legato",
+          "bend": 0,
+          "lag": 0.015,
+          "pitch": 78,
+          "start": 0.5,
+          "duration": 0.25,
+          "velocity": 110,
+          "id": "8D85D072-BD05-4C42-BA54-34B3924830D1"
+        },
+        {
+          "style": "normal",
+          "bend": 0,
+          "lag": 0,
+          "pitch": 76,
+          "start": 1.25,
+          "duration": 0.75,
+          "velocity": 90,
+          "id": "DC24F0AE-FFED-41C2-A42C-B12C40299827"
+        }
+      ],
+      "clips": [],
+      "curves": {},
+      "ducking": 0,
+      "highDB": 0,
+      "lowDB": 0,
+      "midDB": 0,
+      "mute": false,
+      "pan": 0,
+      "piano": "concert",
+      "rig": {
+        "source": "electric",
+        "bypass": false,
+        "output": 0.5,
+        "pedals": [],
+        "positions": {}
+      },
+      "rigCues": [],
+      "root": 60,
+      "sendA": 0.2,
+      "sendB": 0,
+      "solo": false,
+      "tone": [
+        0.75,
+        0.5,
+        0.5,
+        0.15
+      ],
+      "volume": 0.9,
+      "zones": []
+    }
+  ],
+  "impulses": [
+    "",
+    ""
+  ],
+  "rooms": [],
+  "halls": [
+    {
+      "damping": 0.51,
+      "decay": 0.24,
+      "enabled": true,
+      "legacy": false,
+      "mix": 0.36,
+      "predelay": 0.135
+    },
+    {
+      "damping": 0.64,
+      "decay": 0.66,
+      "enabled": true,
+      "legacy": false,
+      "mix": 0.43,
+      "predelay": 0.39
+    }
+  ],
+  "master": {
+    "gainDB": 0,
+    "threshold": -12,
+    "ceiling": -2,
+    "highDB": 0,
+    "lowDB": 0,
+    "midDB": 0,
+    "ratio": 1.6
+  },
+  "webDefaults": {
+    "master": true,
+    "halls": true
+  }
+}

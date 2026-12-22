@@ -50,7 +50,7 @@ struct LoopWorkspace3: View {
           }
           Divider()
           if windowToolbar {
-            windowTransport.padding(.horizontal, 20).padding(.vertical, 9)
+            windowTransport.padding(.horizontal, 20).padding(.vertical, session.takes.isEmpty ? 4 : 9)
           } else {
             footer.padding(.horizontal, 20).padding(.vertical, 8)
           }
@@ -339,6 +339,24 @@ struct LoopWorkspace3: View {
       .disabled(!session.readyToEdit)
   }
 
+  private var transportTime: some View {
+    let seconds = session.locked ? Int(session.elapsed) : 0
+    return VStack(alignment: .leading, spacing: 0) {
+      Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
+        .font(.system(size: 17, weight: .medium).monospacedDigit())
+      if let remaining = session.remainingRecording(desk) {
+        ZStack(alignment: .leading) {
+          // Reserve both formats so the last partial second cannot move nearby controls.
+          Text(session.recordingLabel(60)).hidden()
+          Text(session.recordingLabel(0.5)).hidden()
+          Text(session.recordingLabel(remaining)).accessibilityIdentifier("audio.timeRemaining")
+        }
+          .font(.system(size: 11, weight: .medium).monospacedDigit())
+          .foregroundStyle(remaining <= 10 ? skin.accent : skin.audioHint)
+      }
+    }.fixedSize()
+  }
+
   private var windowTransport: some View {
     HStack(spacing: 16) {
       if !session.takes.isEmpty {
@@ -365,13 +383,11 @@ struct LoopWorkspace3: View {
           pad(tr("清除", "Clear"), "trash") { confirmDiscard = true }
         }
       } else {
-        let seconds = Int(session.elapsed)
         let records = session.edits.patch.recordings > 0
         HStack(spacing: 8) {
           Image(systemName: records ? "record.circle" : "waveform")
             .foregroundStyle(session.live ? skin.track(1) : skin.audioHint).font(.system(size: 16))
-          Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
-            .font(.system(size: 17, weight: .medium).monospacedDigit())
+          transportTime
         }.fixedSize().help(scope)
         Text(windowStatus).font(.system(size: 12)).foregroundStyle(skin.audioHint)
           .fixedSize(horizontal: false, vertical: true).help(scope)
@@ -387,14 +403,9 @@ struct LoopWorkspace3: View {
           }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
             .popover(isPresented: $publish) { VirtualSendPanel3(session: session, desk: desk) }
         }
-        Button {
+        AudioTransport3(locked: session.locked) {
           if session.locked { session.stop() } else { session.start(nil) }
-        } label: {
-          Label(session.locked ? tr("停止", "Stop") : tr("启动", "Start"),
-            systemImage: session.locked ? "stop.fill" : "play.fill").fixedSize()
-        }.buttonStyle(AudioAction3(color: session.locked ? skin.track(1) : skin.audioTint))
-          .disabled(session.phase == .stopping || session.graph.cables.isEmpty)
-          .accessibilityIdentifier("audio.transport")
+        }.disabled(session.phase == .stopping || session.graph.cables.isEmpty)
       }
     }.frame(minHeight: 34)
   }
@@ -428,12 +439,9 @@ struct LoopWorkspace3: View {
             }.disabled(session.playback.active)
           }
         } else {
-          let seconds = Int(session.elapsed)
           HStack(spacing: 9) {
             if session.locked { Circle().fill(skin.track(1)).frame(width: 8, height: 8) }
-            Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
-              .font(.system(size: 17, weight: .medium, design: .rounded).monospacedDigit())
-              .help(String(format: "%.1f / %.1f s", session.elapsed, session.seconds(desk)))
+            transportTime
             Text(scope).font(.callout).foregroundStyle(skin.audioHint).fixedSize(horizontal: false, vertical: true)
           }
           Spacer(minLength: 4)
@@ -463,7 +471,7 @@ struct LoopWorkspace3: View {
     let action = patch.recordings > 0 ? tr("本地录音", "Local recording") : tr("仅监听", "Monitor only")
     if waiting { return tr("正在切换设备…", "Switching audio devices…") }
     if let bus = session.graph.buses.first(where: { $0.id == session.sharedBus }) {
-      return (patch.recordings > 0 ? action + " · " : "") + bus.displayName + " → Bunla Virtual Bus"
+      return bus.displayName + " → Bunla Virtual Bus"
     }
     if patch.wholeSystem { return action + tr(" · 包括全系统声音、通知和通话。", " · All system audio, including alerts and calls.") }
     if patch.monitored { return action + tr(" · 用耳机监听，约 80 毫秒缓冲。", " · Use headphones. Approx. 80 ms monitor buffer.") }
@@ -758,15 +766,46 @@ extension View {
   }
 }
 
-/// Let the native frame and both desks show one opaque window color.
-/// An extra translucent fill can differ by a pixel even with the same RGB.
-private struct AudioWindowSurface3: NSViewRepresentable {
+/// Only the native title bar samples the desktop. Keep meters and patch cables
+/// on the solid skin, and blend into that exact color at the content boundary.
+struct AudioWindowSurface3: NSViewRepresentable {
   let skin: StudioSkin
+  @Environment(\.accessibilityReduceTransparency) private var opaque
+  @Environment(\.colorSchemeContrast) private var contrast
   final class Host: NSView {
     var skin = StudioSkin.initial
+    let backdrop = NSVisualEffectView()
+    private let tint = CAGradientLayer()
+    override init(frame: NSRect) {
+      super.init(frame: frame)
+      backdrop.material = .titlebar
+      backdrop.blendingMode = .behindWindow
+      backdrop.state = .followsWindowActiveState
+      backdrop.wantsLayer = true
+      addSubview(backdrop)
+      tint.locations = [0, 0.08, 0.65, 1]
+      backdrop.layer?.addSublayer(tint)
+    }
+    required init?(coder: NSCoder) { nil }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
       apply()
+    }
+    override func layout() {
+      super.layout()
+      guard let window else { return }
+      let content = convert(window.contentLayoutRect, from: nil)
+      let top = max(0, bounds.maxY - content.maxY)
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      backdrop.frame = NSRect(x: 0, y: bounds.maxY - top, width: bounds.width, height: top)
+      tint.frame = backdrop.bounds
+      tint.startPoint = CGPoint(x: 0.5, y: backdrop.isFlipped ? 1 : 0)
+      tint.endPoint = CGPoint(x: 0.5, y: backdrop.isFlipped ? 0 : 1)
+      let color = NSColor(skin.base)
+      tint.colors = [1, 1, 0.67, 0.52].map { color.withAlphaComponent($0).cgColor }
+      CATransaction.commit()
     }
     func apply() {
       guard let window else { return }
@@ -774,11 +813,13 @@ private struct AudioWindowSurface3: NSViewRepresentable {
       if window.backgroundColor != color { window.backgroundColor = color }
       if !window.titlebarAppearsTransparent { window.titlebarAppearsTransparent = true }
       if window.titlebarSeparatorStyle != .none { window.titlebarSeparatorStyle = .none }
+      needsLayout = true
     }
   }
   func makeNSView(context: Context) -> Host { Host() }
   func updateNSView(_ view: Host, context: Context) {
     view.skin = skin
+    view.backdrop.isHidden = opaque || contrast == .increased
     view.apply()
   }
 }
@@ -1018,6 +1059,57 @@ struct AudioTool3: View {
       }
     }.buttonStyle(.plain).onHover { over = $0 }.opacity(enabled ? 1 : 0.37)
       .help(title).accessibilityLabel(title)
+  }
+}
+
+/// The standalone window keeps one target in place as the action changes.
+struct AudioTransport3: View {
+  let locked: Bool
+  let action: () -> Void
+  @Environment(\.studioSkin) private var skin
+  @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityReduceTransparency) private var opaque
+  @Environment(\.colorSchemeContrast) private var contrast
+
+  private var title: String { locked ? tr("停止", "Stop") : tr("启动", "Start") }
+  private var tint: Color { locked ? skin.track(1) : skin.audioTint }
+
+  @ViewBuilder private var lens: some View {
+    if opaque || contrast == .increased {
+      Circle().fill(tint)
+    } else if scenePhase == .background {
+      // Offscreen snapshots have no live backdrop for interactive glass.
+      Circle().fill(tint.gradient)
+    } else if #available(macOS 26, *) {
+      Circle().fill(LinearGradient(colors: [.white.opacity(0.32), tint.opacity(0.22), tint.opacity(0.54)],
+        startPoint: .topLeading, endPoint: .bottomTrailing))
+        .glassEffect(.regular.tint(tint.opacity(0.62)).interactive(!reduceMotion), in: Circle())
+    } else {
+      Circle().fill(.regularMaterial).overlay { Circle().fill(tint.opacity(0.84)) }
+    }
+  }
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: locked ? "stop.fill" : "play.fill")
+        .font(.system(size: 17, weight: .semibold))
+        .foregroundStyle(skin.onAccent)
+        .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+        .frame(width: 44, height: 44)
+        .background {
+          lens.overlay {
+            Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.60), .white.opacity(0.06),
+              .white.opacity(0.26)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+          }.padding(1)
+        }
+        .contentShape(Circle())
+        .motion3(locked, .selection)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(title)
+    .accessibilityIdentifier("audio.transport")
+    .help(title)
   }
 }
 

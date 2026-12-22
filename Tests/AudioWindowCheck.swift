@@ -42,7 +42,19 @@ import SwiftUI
     let bar = frame.bounds.height - window.contentLayoutRect.height
     guard bar > 8 && bar + 3 < frame.bounds.height else { print("FAIL missing toolbar bounds"); exit(9) }
     let x = image.pixelsWide / 2
-    let rows = Int(8 * scale)...Int((bar + 3) * scale)
+    func surface(_ view: NSView) -> AudioWindowSurface3.Host? {
+      if let host = view as? AudioWindowSurface3.Host { return host }
+      return view.subviews.lazy.compactMap(surface).first
+    }
+    guard let host = surface(frame) else { print("FAIL missing audio surface"); exit(10) }
+    let glass = host.backdrop
+    let rect = glass.convert(glass.bounds, to: nil)
+    require(glass.material == .titlebar && glass.blendingMode == .behindWindow
+      && abs(rect.minY - window.contentLayoutRect.maxY) < 1
+      && abs(rect.height - bar) < 1 && abs(rect.width - frame.bounds.width) < 1
+      && host.hitTest(.zero) == nil, name + " keeps the material in the native title bar")
+    // The top follows the desktop. Its lower lip must match the opaque canvas.
+    let rows = Int((bar - 2) * scale)...Int((bar + 2) * scale)
     let fill = image.colorAt(x: x, y: rows.lowerBound)
     require(fill != nil && rows.allSatisfy { image.colorAt(x: x, y: $0) == fill },
       name + " has no color seam at the native toolbar edge")
