@@ -92,11 +92,24 @@ module.exports = async function audioPage(browser, base, output) {
   await click("#reset-mix");
   assert.equal(await guitar.inputValue(),"78");
 
-  await page.route("**/audio/piano.mp3",route=>route.abort(),{times:1});
-  await click("#listen-mix");
-  await page.waitForFunction(()=>document.querySelector("#demo-note").textContent.includes("重试"));
+  // Keep interception active for the retry. Removing the route mid-gesture
+  // changes Chromium's network and cache behavior between the two taps.
+  let pianoRequests = 0;
+  await page.route("**/audio/piano.mp3", route =>
+    ++pianoRequests === 1 ? route.abort() : route.continue());
   await page.tap("#listen-mix");
-  await state("playing");
+  await page.waitForFunction(()=>document.querySelector("#demo-note").textContent.includes("重试"));
+  await state("idle");
+  assert.equal(pianoRequests,1);
+  await page.tap("#listen-mix");
+  try {
+    await state("playing");
+  } catch (error) {
+    console.error("Audio retry", {pianoRequests, errors, state:await mixer.getAttribute("data-state"),
+      status:await page.locator("#demo-note").textContent()});
+    throw error;
+  }
+  assert.equal(pianoRequests,2);
   const tracks = await page.evaluate(()=>window.tracks.map(s=>({
     length:s.buffer.duration, peak:s.buffer.getChannelData(0).reduce((m,n)=>Math.max(m,Math.abs(n)),0)
   })));
