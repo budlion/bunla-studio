@@ -76,6 +76,8 @@ The offline kit includes the Bunla Studio guides, the three Canon projects and t
 
 Open the Bunla Audio verification report inside the staged folder. Check the Start button screenshot with networking disabled. The offline kit test compares its bytes to the original.
 
+Follow the [rehearsal report](Validation-Rehearsal.md) to the part import check and open the bundled two-note JSON example offline. The file must resolve inside the kit. The staging script includes only that named fixture from the tests.
+
 ## Print and verify the manuals
 
 Update the two Markdown guides together. Both editions follow the same chapter sequence. A level-two heading starts a task page. Use level-three headings to split a long operation, bold the control names and use a block quote beginning with **Tip** or **Important** for an action that readers might otherwise miss. Keep the archived Bandroom editions with their original release.

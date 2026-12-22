@@ -10,6 +10,10 @@ kit="$root/Offline guide"
 bash scripts/stage-docs.sh "$kit"
 python3 -I Tests/CanonSessions.py
 cmp docs/images/Bunla-Audio-Glass-Start.png "$kit/docs/images/Bunla-Audio-Glass-Start.png"
+for file in Tests/fixtures/web-answer.json docs/images/{Rehearsal-Compare,Web-Part-Import,Audio-Rehearsal,Audio-Recording-Time,Audio-Share-Limit}.png; do
+  cmp "$file" "$kit/$file"
+done
+grep -Fq '(../Tests/fixtures/web-answer.json)' "$kit/docs/Validation-Web-Part-Import.md"
 for file in docs/Family-Music.md docs/pdf/Family-Music{,-zh-CN}.pdf docs/images/Web-Studio-{en,zh}.png docs/images/Bunla-Studio.png docs/pdf/Bunla-Studio-Guide-{en,zh-CN}.pdf Examples/Canon-{Jiangyue,Twin,Classical,Pipa}.json Examples/{CanonSessions,ThreeViolins}.js docs/audio/{Jiangyue,Twin,Classical}.mp3 docs/images/{Jiangyue,Twin,Classical}.webp; do
   cmp "$file" "$kit/$file"
 done

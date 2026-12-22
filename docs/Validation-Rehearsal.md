@@ -2,7 +2,7 @@
 
 22 December 2026 · Development build · Apple silicon, macOS 27.4, SDKs 27.2 and Chrome
 
-[Starting point](https://github.com/budlion/bunla-studio/commit/4433a3a006419b7405cbb12c0632d0cfb08f0e8d) · [Combined code](https://github.com/budlion/bunla-studio/commit/b2e3cc6ab6224cb28ca0a75d0490355e3d45c7fd) · [Web guide](../website/studio/README.md) · [Exchange formats](../website/studio/Formats.md)
+[Starting point](https://github.com/budlion/bunla-studio/commit/4433a3a006419b7405cbb12c0632d0cfb08f0e8d) · [Combined code](https://github.com/budlion/bunla-studio/commit/b2e3cc6ab6224cb28ca0a75d0490355e3d45c7fd) · [Web guide](Studio-Guide.md#answer-a-phrase) · [Exchange formats](../website/studio/Formats.md)
 
 Open **Learn → Three Violins**, listen, then choose **My turn**. At bar 7 play F♯5 with **H**. Stop and compare the two versions. Keep a copy and download **Last take · v3**. On Mac or iPad choose **Project → Insert part from JSON** in another song. Listen at the chosen bar, then insert or cancel.
 
@@ -46,5 +46,7 @@ node checks/offline.cjs --html out/downloads/Bunla-Studio-Web.html
 61 Node tests and four Python tests passed. Both browser suites passed. The Canon library check, engine, FX, scene, tempo and Stage strings, drums and winds checks also passed. At 48 kHz the 24-track test with a live monitor, five effects and seven curves measured 0.765 ms at the 99th percentile per 128 frames in one local run. This measures block processing only. Chrome ran muted. No listening panel or learner pilot took place.
 
 The Release configuration built locally with code signing disabled. Both the Studio bundle and its standalone companion passed `bash Tests/native-mac.sh` for arm64 and native execution. There was no distribution signature, driver installation or public release.
+
+The first CI run found missing local report and screenshot links in the staged documentation. The corrected kit includes the reports, screenshots and the two-note v3 fixture. Run `bash Tests/offline-kit.sh` to check the staged links and compare those assets byte for byte.
 
 The learning team should observe whether a new player can add, replay and undo one note without coaching. Hardware QA still needs two interfaces, drift and unplug tests, a real MIDI keyboard, permission denial and a receiving app. Simultaneous MIDI and interface capture remains deferred to that hardware check. The integration lead still needs the full merge gate before any main-branch update.
