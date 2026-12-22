@@ -1,4 +1,4 @@
-![Bandroom Studio](docs/images/Bandroom.svg)
+![Bunla Studio](docs/images/Bunla.svg)
 
 <p align="center">
   <a href="https://github.com/budlion/bandroom-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess"><strong>Apple silicon builds</strong></a> &nbsp; · &nbsp;
@@ -7,9 +7,11 @@
   <a href="RELEASE_NOTES.md">Release notes</a>
 </p>
 
-Bandroom Studio is a music workstation for Mac, iPad and iPhone. Play a part on a MIDI keyboard, edit the notes and mix it with recorded instruments. The sounds and projects live on your device.
+Bunla Studio is a music workstation for Mac, iPad and iPhone. Play a part on a MIDI keyboard, edit the notes and mix it with recorded instruments. The sounds and projects live on your device.
 
 [![Jiangyue at bar 24. The guzheng, erhu and pipa parts sit above the mixer in the default Candy Purple theme.](docs/images/Session.png)](docs/Studio-Guide.md#play-and-arrange)
+
+*Screenshots and PDF editions from December 19, 2026 and earlier may show the former name, Bandroom.*
 
 ## Learn on a four-bar score
 
@@ -17,7 +19,7 @@ In a build from this branch, **All tools** (⌘K) finds editors by name. Tap the
 
 ## One canon, two arrangements
 
-Both pieces start with the same eight chords from Pachelbel’s Canon in D. Each recording below is a 30-second excerpt rendered in Bandroom.
+Both pieces start with the same eight chords from Pachelbel’s Canon in D. Each recording below is a 30-second excerpt rendered in Bunla.
 
 **[Listen to Jiangyue](https://raw.githubusercontent.com/budlion/bandroom-studio/main/docs/audio/Jiangyue.mp3)** &nbsp; · &nbsp; Guzheng, erhu and chamber strings<br>
 Open **Project → Demos → Jiangyue**. Solo the guzheng, then bring the bowed strings back in. Listen for the space between each pluck and the swell of the strings.
@@ -34,7 +36,7 @@ Use the two rows for a bass line and melody. The octave buttons cover all 88 key
 
 In **Jade Steps**, open **Project → Advanced →** [AI Arrange](docs/Studio-Guide.md#audition-a-phrase-with-ai-arrange) and select bars 49–52. Compare the original with a sparser guzheng part, an erhu reply or both. Nothing changes in the score until you keep a take.
 
-[Audio interfaces and MIDI](docs/Studio-Guide.md#connect-an-audio-interface-or-midi-keyboard) · [Themes](docs/Studio-Guide.md#pick-a-theme) · [Scripting](docs/Studio-Guide.md#write-your-own-part) · [Agent skill](bandroom-studio/SKILL.md)
+[Audio interfaces and MIDI](docs/Studio-Guide.md#connect-an-audio-interface-or-midi-keyboard) · [Themes](docs/Studio-Guide.md#pick-a-theme) · [Scripting](docs/Studio-Guide.md#write-your-own-part) · [Agent skill](bunla-studio/SKILL.md)
 
 **Strudel** · Open **Project → Advanced → Strudel workspace** and try the piano and drums example. Change the last note and listen to two cycles. Add the parts, switch back with ⇧⌘J and update the same tracks. [Supported patterns](docs/Strudel.md) · [Workspace architecture](docs/Architecture-3.2.md)
 
@@ -46,15 +48,15 @@ In **Jade Steps**, open **Project → Advanced →** [AI Arrange](docs/Studio-Gu
 
 ## Build and run
 
-Bandroom 3.2 requires an Apple silicon Mac with macOS 14 or later. Sign in to GitHub and choose the latest successful [3.2 build](https://github.com/budlion/bandroom-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess). Download its Bandroom Studio artifact and open the unsigned `macOS-arm64` archive. [Verify the checksums](docs/RELEASING.md#verify-a-preview) before opening the app. The mobile download is for the arm64 iOS Simulator. To run on an iPhone or iPad, choose your signing team in Xcode and a device running iOS 17 or later.
+Bunla 3.2 requires an Apple silicon Mac with macOS 14 or later. Sign in to GitHub and choose the latest successful [3.2 build](https://github.com/budlion/bandroom-studio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess). Download its Bunla Studio artifact and open the unsigned `macOS-arm64` archive. [Verify the checksums](docs/RELEASING.md#verify-a-preview) before opening the app. The mobile download is for the arm64 iOS Simulator. To run on an iPhone or iPad, choose your signing team in Xcode and a device running iOS 17 or later.
 
 ```sh
 git clone https://github.com/budlion/bandroom-studio.git
 cd bandroom-studio
-open Bandroom.xcodeproj
+open Bunla.xcodeproj
 ```
 
-Choose **Bandroom** for Mac or **BandroomMobile** for iOS. Press **⌘R**. For repeat builds on a Mac, [use the local build script](docs/Studio-Guide.md#build-on-a-local-mac).
+Choose **Bunla** for Mac or **BunlaMobile** for iOS. Press **⌘R**. For repeat builds on a Mac, [use the local build script](docs/Studio-Guide.md#build-on-a-local-mac).
 
 To share a recording, export WAV. Editable projects include the original audio, even the parts trimmed out of the mix.
 
@@ -62,4 +64,4 @@ To share a recording, export WAV. Editable projects include the original audio, 
 
 [Architecture](docs/Architecture-3.2.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](https://github.com/budlion/bandroom-studio/issues/1) · [Builds](https://github.com/budlion/bandroom-studio/actions/workflows/ci.yml) · [Apache 2.0](LICENSE) · [Credits](NOTICE) · [Third-party licenses](THIRD_PARTY_NOTICES.md)
 
-Bandroom Studio is an independent project. The original handbook and its artwork are excluded from this repository.
+Bunla Studio is an independent project. The original handbook and its artwork are excluded from this repository.

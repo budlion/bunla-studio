@@ -47,6 +47,10 @@ import Foundation
     drafts.load(fresh, bar: 4)
     try check(drafts.selected == first && drafts.text == partial && drafts.bar == 1,
       "Workspace reentry does not reset a draft to the cursor")
+    try check(Strudel3.cycleMarker("// Bandroom cycles 3\ns(\"bd\")") == 3 &&
+      Strudel3.cycleMarker("// Bunla cycles 3\ns(\"bd\")") == 3 &&
+      Strudel3.cycleMarker("// Bunla cycles 65\ns(\"bd\")") == nil,
+      "Read both export generations and retain the cycle limit")
     drafts.add("// Bandroom cycles 3\nnote(\"d4\")", name: "Variation")
     try check(drafts.cycles == 3 && drafts.name == "Variation 2",
       "New copies honor cycle markers and keep existing names")
@@ -88,7 +92,7 @@ import Foundation
     let initial = drafts.selected
     drafts.text = partial
     drafts.generated(imported)
-    try check(drafts.selected != initial && drafts.text.hasPrefix("// Bandroom cycles "),
+    try check(drafts.selected != initial && drafts.text.hasPrefix("// Bunla cycles "),
       "Generating from notes creates a new document")
     drafts.original(imported)
     try check(Data(drafts.text.utf8) == source && drafts.items.count == 3 && imported == frozen,
@@ -156,7 +160,7 @@ import Foundation
     let original = shelf.selected
     let path = root.appending(path: "motif.strudel")
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-    let code = "// Bandroom cycles 4\nnote(\"a4\")"
+    let code = "// Bunla cycles 4\nnote(\"a4\")"
     try Data(code.utf8).write(to: path)
     shelf.open(path)
     let imported = shelf.selected

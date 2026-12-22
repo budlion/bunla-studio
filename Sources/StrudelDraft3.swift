@@ -278,13 +278,6 @@ import SwiftUI
     restoring = false
   }
 
-  private static func marker(_ source: String) -> Int? {
-    let prefix = "// Bandroom cycles "
-    guard let line = source.split(whereSeparator: \.isNewline).first, line.hasPrefix(prefix),
-      let n = Int(line.dropFirst(prefix.count)), (1...64).contains(n) else { return nil }
-    return n
-  }
-
   private func body(_ item: Item) -> String? {
     guard let id = item.sourceID, let data = try? Strudel3.bytes(sourceURL(id)) else { return nil }
     return String(data: data, encoding: .utf8)
@@ -334,7 +327,7 @@ import SwiftUI
     let first = Item(
       name: source == nil ? tr("示例 · 钢琴与鼓", "Example · Piano and drums") : tr("导入原文副本", "Imported source copy"),
       bar: project.strudelBinding?.bar ?? cursor,
-      cycles: project.strudelBinding?.cycles ?? Self.marker(seed) ?? 1, origin: Origin(project))
+      cycles: project.strudelBinding?.cycles ?? Strudel3.cycleMarker(seed) ?? 1, origin: Origin(project))
     items = [first]
     restore(first, seed)
     // Merely visiting the workspace does not copy a score to disk.
@@ -396,7 +389,7 @@ import SwiftUI
       unique = String(root.prefix(45)) + " \(n)"
       n += 1
     }
-    let item = Item(name: unique, bar: bar ?? self.bar, cycles: cycles ?? Self.marker(contents) ?? 1,
+    let item = Item(name: unique, bar: bar ?? self.bar, cycles: cycles ?? Strudel3.cycleMarker(contents) ?? 1,
       origin: origin)
     if let inverse = apply(.insert(item, contents, items.count)) { record(inverse) }
   }

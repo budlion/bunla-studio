@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
       if #available(macOS 15, *) { return .title }
       return nil
     }
-    let label = NSTextField(labelWithString: "Bandroom")
+    let label = NSTextField(labelWithString: "Bunla")
     override func loadView() {
       label.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
       label.sizeToFit()
@@ -24,7 +24,7 @@ import UniformTypeIdentifiers
       view = strip
     }
 
-    static func apply(_ skin: StudioSkin, to window: NSWindow) {
+    static func apply(_ skin: StudioSkin, name: String, to window: NSWindow) {
       guard window.styleMask.contains(.titled), !window.isSheet else { return }
       // Both desks can be attached during a transition. Share a single accessory per window.
       let title: StudioTitle3
@@ -34,6 +34,12 @@ import UniformTypeIdentifiers
         title = StudioTitle3()
         title.layoutAttribute = .left
         window.addTitlebarAccessoryViewController(title)
+      }
+      if title.label.stringValue != name {
+        title.label.stringValue = name
+        title.label.sizeToFit()
+        title.view.setFrameSize(NSSize(width: title.label.frame.width + 16, height: 24))
+        title.label.setFrameOrigin(NSPoint(x: 8, y: floor((24 - title.label.frame.height) / 2)))
       }
       let ink = NSColor(skin.titleInk)
       if title.label.textColor != ink { title.label.textColor = ink }
@@ -51,7 +57,9 @@ import UniformTypeIdentifiers
   /// The host may attach after the initial SwiftUI update or change during full screen.
   struct WindowPalette3: NSViewRepresentable {
     let skin: StudioSkin
+    var brandTitle = tr("班拉 Bunla", "Bunla")
     final class Host: NSView {
+      var brandTitle = "Bunla"
       var skin = StudioSkin.initial
       private static var appliedIcon: StudioSkin?
       override func viewDidMoveToWindow() {
@@ -71,11 +79,12 @@ import UniformTypeIdentifiers
         if window.titlebarSeparatorStyle != .none { window.titlebarSeparatorStyle = .none }
         let name: NSAppearance.Name = skin.isLight ? .aqua : .darkAqua
         if window.appearance?.name != name { window.appearance = NSAppearance(named: name) }
-        StudioTitle3.apply(skin, to: window)
+        StudioTitle3.apply(skin, name: brandTitle, to: window)
       }
     }
     func makeNSView(context: Context) -> Host { Host() }
     func updateNSView(_ view: Host, context: Context) {
+      view.brandTitle = brandTitle
       view.skin = skin
       view.syncPalette()
     }

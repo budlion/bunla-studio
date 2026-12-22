@@ -1,4 +1,4 @@
-# Strudel in Bandroom Studio
+# Strudel in Bunla Studio
 
 [简体中文](#简体中文) · [English guide](Studio-Guide.md) · [Canon example](../Examples/Canon.strudel)
 
@@ -43,7 +43,7 @@ If the project uses Audio Units, choose **Pattern** or compare in a copy with th
 
 ## File contract
 
-The reader accepts one finite pattern, optionally preceded by `setcpm(24);` and line comments. One cycle always spans four quarter notes. A new project uses 4/4 and 120 BPM unless `setcpm` supplies cycles per minute. An insertion follows the existing tempo map. Remove a conflicting `setcpm` line or open the file as a new project. The standalone reader defaults to four cycles. A `// Bandroom cycles 8` line sets the file length. An explicit cycle count takes precedence.
+The reader accepts one finite pattern, optionally preceded by `setcpm(24);` and line comments. One cycle always spans four quarter notes. A new project uses 4/4 and 120 BPM unless `setcpm` supplies cycles per minute. An insertion follows the existing tempo map. Remove a conflicting `setcpm` line or open the file as a new project. The standalone reader defaults to four cycles. A `// Bunla cycles 8` line sets the file length. Earlier `// Bandroom cycles 8` headers still work. Exporting the original source preserves its bytes. An explicit cycle count takes precedence.
 
 | Input | Supported here |
 | --- | --- |
@@ -72,7 +72,7 @@ Generated notes require 1–64 bars of constant-tempo 4/4, mapped nonempty track
 
 ## Mac CLI and agent
 
-Set `BR` to the launcher described in the [Skill](../bandroom-studio/SKILL.md). Use new output directories. The UI numbers bars from one and the CLI starts at zero.
+Set `BR` to the launcher described in the [Skill](../bunla-studio/SKILL.md). Use new output directories. The UI numbers bars from one and the CLI starts at zero.
 
 ```sh
 "$BR" studio --from Examples/Canon.strudel --only project --out take
@@ -82,7 +82,7 @@ Set `BR` to the launcher described in the [Skill](../bandroom-studio/SKILL.md). 
 "$BR" studio --from take/project.json --strudel Examples/Canon.strudel --cycles 2 --start-bar 4
 ```
 
-The last command previews a change without writing. Append `--expect SHA256 --only project --out next` using the source project's reported digest and an unchanged pattern. In a reviewed Bandroom JS script use `studio.importStrudel(source, cycles, bar)` to append or `studio.exportStrudel()` to obtain a string. The restricted proposal channel does not accept scripts.
+The last command previews a change without writing. Append `--expect SHA256 --only project --out next` using the source project's reported digest and an unchanged pattern. In a reviewed Bunla JS script use `studio.importStrudel(source, cycles, bar)` to append or `studio.exportStrudel()` to obtain a string. The restricted proposal channel does not accept scripts.
 
 ## Verification and next decisions
 
@@ -124,6 +124,6 @@ Strudel 工作区占满制作台窗口。Mac 的小窗口会自动放大。若�
 
 [语法表](#file-contract)列出 31 个旋律音色名称。古筝、二胡、古琴和琵琶分别写作 `guzheng`、`erhu`、`guqin`、`pipa`，其他播放器可能需要另外指定音源。仅接受 UTF-8，最多 256 KiB、1–64 周期、导入 8,192 个音符，合计不超过 96 轨。暂不运行任意 JS、随机函数、外部采样及实时循环。音符越过选区末尾时请延长选区或缩短音符。导出当前音符要求恒速 4/4、1–64 小节、最多 2,048 个音符，每轨有支持的音色及普通音符，不能包含音频片段、滑音、延迟或特殊奏法。混音、效果器、自动化和采样请用工程 JSON 保留。
 
-命令示例见上节。`--only strudel-source` 返回导入时的原始字节，`--only strudel` 根据当前音符重新生成。脚本和 Agent 调用详见[制作台协议](../bandroom-studio/references/production.md)。官方引擎对照用例覆盖卡农和 18 轨复节拍样例，核对音高、力度、音色标识、起点与时值，音色采样由各播放器决定。完整实时执行还需解决授权、隔离、资源上限、时钟同步和紧急停止。
+命令示例见上节。`--only strudel-source` 返回导入时的原始字节，`--only strudel` 根据当前音符重新生成。脚本和 Agent 调用详见[制作台协议](../bunla-studio/references/production.md)。官方引擎对照用例覆盖卡农和 18 轨复节拍样例，核对音高、力度、音色标识、起点与时值，音色采样由各播放器决定。完整实时执行还需解决授权、隔离、资源上限、时钟同步和紧急停止。
 
 详见[实时运行环境评估](Strudel-Live-Decision.md)，了解文件导入与程序执行的区别。

@@ -1,4 +1,4 @@
-// Bandroom script API. All positions are zero-based sixteenths except for
+// Bunla script API. All positions are zero-based sixteenths except for
 // bar numbers in abc(), section(), loop(), and harmony(), which start at 1.
 // The host provides song, catalog, presets, uuid(), and the abcjs library.
 var band = (function () {

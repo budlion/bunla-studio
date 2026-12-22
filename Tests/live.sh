@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 : "${DEST:?Set DEST to the Tests/run.sh build folder}"
-: "${BANDROOM_BIN:?Set BANDROOM_BIN to the absolute path of the Bandroom binary}"
+: "${BANDROOM_BIN:?Set BANDROOM_BIN to the absolute path of the Bunla binary}"
 source "$(dirname "$0")/support.sh"
 start_test_server ./check --test-server live-host.log
 python3 -I - <<'PY'

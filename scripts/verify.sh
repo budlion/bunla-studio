@@ -16,8 +16,8 @@ if [[ -n "$diagnostics" ]]; then
 fi
 cd "$(dirname "$0")/.."
 bash Tests/native-mac.sh
-if [[ ! -f Bandroom.xcodeproj/project.pbxproj ]]; then
-  echo "Missing Bandroom.xcodeproj. Check out the complete repository." >&2
+if [[ ! -f Bunla.xcodeproj/project.pbxproj ]]; then
+  echo "Missing Bunla.xcodeproj. Check out the complete repository." >&2
   exit 1
 fi
 
@@ -39,23 +39,23 @@ cleanup() {
 trap cleanup EXIT
 export HOME="$scratch/home" CFFIXED_USER_HOME="$scratch/home" TMPDIR="$scratch/tmp/"
 mkdir -p "$HOME/Library/Preferences" "$TMPDIR" "$scratch/tree"
-cp -R Bandroom.xcodeproj Sources Art Config Icons.xcassets Tests Examples "$scratch/tree/"
+cp -R Bunla.xcodeproj Sources Art Config Icons.xcassets Tests Examples "$scratch/tree/"
 cd "$scratch/tree"
 
 xcodebuild -version
 build_release() {
   echo "Building $1 for $2"
-  xcodebuild -quiet -project Bandroom.xcodeproj -scheme "$1" -configuration Release \
+  xcodebuild -quiet -project Bunla.xcodeproj -scheme "$1" -configuration Release \
     -destination "$2" -derivedDataPath "$scratch/build" \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
 }
-build_release Bandroom "platform=macOS,arch=arm64"
-bash Tests/native-mac.sh "$scratch/build/Build/Products/Release/Bandroom.app"
+build_release Bunla "platform=macOS,arch=arm64"
+bash Tests/native-mac.sh "$scratch/build/Build/Products/Release/Bunla.app"
 if [[ "${1:-}" == --with-ios ]]; then
-  build_release BandroomMobile "generic/platform=iOS Simulator"
+  build_release BunlaMobile "generic/platform=iOS Simulator"
 fi
 
-binary="$scratch/build/Build/Products/Release/Bandroom.app/Contents/MacOS/Bandroom"
+binary="$scratch/build/Build/Products/Release/Bunla.app/Contents/MacOS/Bunla"
 echo "Checking Strudel examples, CLI conversions and invalid input"
 python3 -I Tests/StrudelCheck.py "$binary"
 echo "Checking the capability map, rejected requests and matched-level comparisons"
@@ -87,4 +87,4 @@ DEST="$scratch/loop" bash Tests/loop3.sh "$scratch/fixture/project.json"
 echo "Checking polyphony, pedal chains and DSP stability"
 DEST="$scratch/dsp" bash Tests/stress.sh | tee "$scratch/dsp.json"
 bash Tests/current-api.sh "$@"
-echo "All Bandroom Studio checks passed."
+echo "All Bunla Studio checks passed."

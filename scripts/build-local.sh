@@ -9,22 +9,22 @@ case "${1:-mac}" in
 esac
 [[ $# -le 1 && $(uname -s) == Darwin ]] || { echo "Expected a Mac with Xcode" >&2; exit 2; }
 key=$(pwd -P | shasum -a 256 | cut -c1-16)
-cache=${BANDROOM_DERIVED_DATA:-${TMPDIR:?}/Bandroom-$key}
+cache=${BANDROOM_DERIVED_DATA:-${TMPDIR:?}/Bunla-$key}
 umask 077
 mkdir -p "$cache"
 build() {
   local scheme=$1 destination=$2 product=$3
   local start=$SECONDS
-  xcodebuild -quiet -project Bandroom.xcodeproj -scheme "$scheme" -configuration Debug \
+  xcodebuild -quiet -project Bunla.xcodeproj -scheme "$scheme" -configuration Debug \
     -destination "$destination" -derivedDataPath "$cache" \
     CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO build
   test -d "$cache/Build/Products/$product"
   printf '%s built in %ss\n%s\n' "$scheme" "$((SECONDS-start))" "$cache/Build/Products/$product"
 }
 if [[ $target != sim ]]; then
-  build Bandroom "platform=macOS,arch=arm64" Debug/Bandroom.app
-  bash Tests/native-mac.sh "$cache/Build/Products/Debug/Bandroom.app"
+  build Bunla "platform=macOS,arch=arm64" Debug/Bunla.app
+  bash Tests/native-mac.sh "$cache/Build/Products/Debug/Bunla.app"
 fi
 if [[ $target != mac ]]; then
-  build BandroomMobile "generic/platform=iOS Simulator" Debug-iphonesimulator/BandroomMobile.app
+  build BunlaMobile "generic/platform=iOS Simulator" Debug-iphonesimulator/BunlaMobile.app
 fi

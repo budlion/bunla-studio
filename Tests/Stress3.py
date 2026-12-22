@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 Stress3.py /absolute/path/to/Bandroom [results.json]."""
+"""Usage: python3 Stress3.py /absolute/path/to/Bunla [results.json]."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from time import perf_counter
@@ -191,7 +191,7 @@ def remix_export(base):
     for mode in ("mix","project","score"):
         reject("remix_"+mode,src,"--remix","--only",mode)
     reject("remix_stems",src,"--remix","--stems","all")
-    check(digest(src)==original and not list(root.rglob("Bandroom-Remixing-*")),"remix cleanup")
+    check(digest(src)==original and not list(root.rglob("Bunla-Remixing-*")),"remix cleanup")
     result["remix"]={"frames":frames,"residual":residual,"dry_tracks":len(manifest["dry"])}
 
 def reject_read(name, src, *args):
@@ -323,7 +323,7 @@ def suite():
     before=digest(dest/"project.json")
     check(cli("blank","--out",dest).returncode>0 and before==digest(dest/"project.json"),"existing output protected")
     result["concurrency"]={"workers":6,"returncodes":sorted(codes),"winner_sha256":before}
-    check(not list(root.glob("Bandroom-Exporting-*")),"staging cleaned")
+    check(not list(root.glob("Bunla-Exporting-*")),"staging cleaned")
     large=batch(source,"96_tracks",("--expect",digest(source),"--stems","0,95"))
     t=perf_counter()
     r=run(source,"--out","audio96","--only","audio")
@@ -364,7 +364,7 @@ def suite():
         audio(d/"mix.wav",data,hz,bits)
     result["wav_formats"]=["44.1 kHz PCM24","48 kHz PCM16","96 kHz float32"]
 
-with tempfile.TemporaryDirectory(prefix="Bandroom3-") as folder:
+with tempfile.TemporaryDirectory(prefix="Bunla3-") as folder:
     root=Path(folder).resolve()
     home=root/"home"
     (home/"Library/Preferences").mkdir(parents=True)

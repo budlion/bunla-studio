@@ -42,7 +42,15 @@ with tempfile.TemporaryDirectory() as tmp:
     assert [len(p['notes']) for p in song['parts']] == [32, 8, 16]
     assert len(song['bars']) == 8 and all(b['bpm'] == 96 for b in song['bars'])
     assert call(project, mode='strudel-source').read_bytes() == fixture.read_bytes()
-    assert events(call(call(project, mode='strudel'))) == events(project)
+    generated = call(project, mode='strudel')
+    assert generated.read_bytes().startswith(b'// Bunla cycles 8\n')
+    assert events(call(generated)) == events(project)
+    legacy = root / 'legacy.strudel'
+    legacy.write_bytes(fixture.read_bytes().replace(b'// Bunla cycles ', b'// Bandroom cycles ', 1))
+    assert legacy.read_bytes() != fixture.read_bytes()
+    prior = call(legacy)
+    assert events(prior) == events(project)
+    assert call(prior, mode='strudel-source').read_bytes() == legacy.read_bytes()
     print("PASS Strudel Canon • 56 notes, three tracks, original and generated round trips")
     polymeter = call(poly)
     parts = read(polymeter)['parts']

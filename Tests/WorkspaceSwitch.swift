@@ -46,7 +46,7 @@ import QuartzCore
     guard !started else { return }
     started = true
     studio.enMode = true
-    guard let window = NSApp.windows.first(where: { $0.title == "Bandroom" }) else { exit(2) }
+    guard let window = NSApp.windows.first(where: { $0.title == "Bunla" }) else { exit(2) }
     NSApp.setActivationPolicy(.regular)
     NSApp.activate()
     window.makeKeyAndOrderFront(nil)
@@ -63,9 +63,10 @@ import QuartzCore
       // default opaque material. Exercise both desks and the original title.
       @MainActor func checkTitle(_ skin: StudioSkin, _ whereShown: String) {
         let titles = window.titlebarAccessoryViewControllers.compactMap { $0 as? StudioTitle3 }
-        require(window.title == "Bandroom" && window.titleVisibility == .hidden && window.titlebarAppearsTransparent
+        require(window.title == "Bunla" && window.titleVisibility == .hidden && window.titlebarAppearsTransparent
           && window.backgroundColor.usingColorSpace(.sRGB) == NSColor(skin.base).usingColorSpace(.sRGB)
           && titles.count == 1 && titles[0].view.window === window
+          && titles[0].label.stringValue == tr("班拉 Bunla", "Bunla")
           && titles[0].label.textColor?.usingColorSpace(.sRGB) == NSColor(skin.titleInk).usingColorSpace(.sRGB),
           "Window title and background " + whereShown)
       }

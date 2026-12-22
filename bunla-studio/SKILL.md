@@ -1,11 +1,13 @@
 ---
-name: bandroom-studio
-description: 通过 Bandroom 3 原生应用进行摇滚、古典及中西混合编配，编写 ABC、JS 或有限周期的 Strudel，调整吉他效果器蓝图、实录采样、AU 音源、卷积混响、速度与自动化，生成可播放的 WAV、分轨、谱面、MIDI、MusicXML、工程，或用可预览和撤销的事务控制本机制作台。用户请求写曲、改编、试听或操作 Bandroom 时使用。
+name: bunla-studio
+description: 通过班拉 Bunla 3 原生应用进行摇滚、古典及中西混合编配，编写 ABC、JS 或有限周期的 Strudel，调整吉他效果器蓝图、实录采样、AU 音源、卷积混响、速度与自动化，生成可播放的 WAV、分轨、谱面、MIDI、MusicXML、工程，或用可预览和撤销的事务控制本机制作台。用户请求写曲、改编、试听或操作 Bunla 时使用。
 ---
 
-# Bandroom Studio 3
+# Bunla Studio 3
 
-把本目录 scripts/bandroom 的绝对路径记作 BR。公开版文档与 Skill 压缩包不含可执行程序。在 Apple 芯片 Mac 上使用原生 arm64 终端。按仓库 README 编译，或解压 3.2 的 macOS-arm64 包。设置环境变量 BANDROOM_BIN 指向 Bandroom.app/Contents/MacOS/Bandroom 的绝对路径。离线编曲无需打开窗口。
+新导出的 Strudel 文件采用 `// Bunla cycles 8`。导入时兼容旧标记，周期范围为 1 到 64。可先执行 `"$BR" studio --from Examples/Canon.strudel --only strudel-source --out preview`。遇到超范围周期或未知函数时，修正输入后再试。
+
+把本目录 scripts/bunla 的绝对路径记作 BR。公开版文档与 Skill 压缩包不含可执行程序。在 Apple 芯片 Mac 上使用原生 arm64 终端。按仓库 README 编译，或解压 3.2 的 macOS-arm64 包。设置环境变量 BUNLA_BIN（兼容 BANDROOM_BIN） 指向 Bunla.app/Contents/MacOS/Bunla 的绝对路径。离线编曲无需打开窗口。
 
 先用 `"$BR" capabilities` 核对 20 类动作及权限。若命令失败、schema 不为 1 或所需动作不存在，请停止并说明限制。清单不代表当前授权。受邀时只允许选区查询和单次提案，不能采纳、打开硬件或切换完整控制。
 

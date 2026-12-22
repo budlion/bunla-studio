@@ -109,7 +109,7 @@
 
   enum Commands {
     static let help = """
-      Bandroom CLI · macOS
+      Bunla CLI · macOS
         --cli capabilities [TASK_ID]
         --cli catalog
         --cli studio --help

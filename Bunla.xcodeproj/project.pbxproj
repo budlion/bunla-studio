@@ -429,8 +429,8 @@
 		D990F579BC861F2668BFB06D /* Transcribe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transcribe.swift; sourceTree = "<group>"; };
 		D99DD447C8623B468E0D4006 /* Zheng72.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Zheng72.wav; sourceTree = "<group>"; };
 		D9EF395C974ECFCB65022ADE /* TakeInsert3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakeInsert3.swift; sourceTree = "<group>"; };
-		DF1037CABC4A98B2C5B03449 /* Bandroom.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bandroom.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		DFB2E65512C4D105571360C4 /* BandroomMobile.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BandroomMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DF1037CABC4A98B2C5B03449 /* Bunla.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bunla.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DFB2E65512C4D105571360C4 /* BunlaMobile.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BunlaMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E0F068D845A1CA913316BFC3 /* EditCommands3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditCommands3.swift; sourceTree = "<group>"; };
 		E3529CF13853188303667214 /* PhraseSession3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhraseSession3.swift; sourceTree = "<group>"; };
 		E737515EDB226CC0EB5DF972 /* WaveEdit3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveEdit3.swift; sourceTree = "<group>"; };
@@ -453,8 +453,8 @@
 		1A4A0B01F72E948502876497 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				DF1037CABC4A98B2C5B03449 /* Bandroom.app */,
-				DFB2E65512C4D105571360C4 /* BandroomMobile.app */,
+				DF1037CABC4A98B2C5B03449 /* Bunla.app */,
+				DFB2E65512C4D105571360C4 /* BunlaMobile.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -630,9 +630,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		13B0B41605883A49C3A2ED1F /* Bandroom */ = {
+		13B0B41605883A49C3A2ED1F /* Bunla */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = CA5B462BD84163FEBA621687 /* Build configuration list for PBXNativeTarget "Bandroom" */;
+			buildConfigurationList = CA5B462BD84163FEBA621687 /* Build configuration list for PBXNativeTarget "Bunla" */;
 			buildPhases = (
 				4F4325881C5434DAB251ABDD /* Sources */,
 				A32CE655F757B1A47B118B21 /* Resources */,
@@ -641,16 +641,16 @@
 			);
 			dependencies = (
 			);
-			name = Bandroom;
+			name = Bunla;
 			packageProductDependencies = (
 			);
-			productName = Bandroom;
-			productReference = DF1037CABC4A98B2C5B03449 /* Bandroom.app */;
+			productName = Bunla;
+			productReference = DF1037CABC4A98B2C5B03449 /* Bunla.app */;
 			productType = "com.apple.product-type.application";
 		};
-		ACB64315E9CE3F4D41117B6D /* BandroomMobile */ = {
+		ACB64315E9CE3F4D41117B6D /* BunlaMobile */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 28298EF8EBE519DFCDF7ECC6 /* Build configuration list for PBXNativeTarget "BandroomMobile" */;
+			buildConfigurationList = 28298EF8EBE519DFCDF7ECC6 /* Build configuration list for PBXNativeTarget "BunlaMobile" */;
 			buildPhases = (
 				F98B2FD8F75C4645B0B5D641 /* Sources */,
 				C02B2AE6C32BDAC63C8898FD /* Resources */,
@@ -659,11 +659,11 @@
 			);
 			dependencies = (
 			);
-			name = BandroomMobile;
+			name = BunlaMobile;
 			packageProductDependencies = (
 			);
-			productName = BandroomMobile;
-			productReference = DFB2E65512C4D105571360C4 /* BandroomMobile.app */;
+			productName = BunlaMobile;
+			productReference = DFB2E65512C4D105571360C4 /* BunlaMobile.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -677,7 +677,7 @@
 				TargetAttributes = {
 				};
 			};
-			buildConfigurationList = 4686C001A4B5EF9563893E24 /* Build configuration list for PBXProject "Bandroom" */;
+			buildConfigurationList = 4686C001A4B5EF9563893E24 /* Build configuration list for PBXProject "Bunla" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -691,8 +691,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				13B0B41605883A49C3A2ED1F /* Bandroom */,
-				ACB64315E9CE3F4D41117B6D /* BandroomMobile */,
+				13B0B41605883A49C3A2ED1F /* Bunla */,
+				ACB64315E9CE3F4D41117B6D /* BunlaMobile */,
 			);
 		};
 /* End PBXProject section */
@@ -1086,6 +1086,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Bunla;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "录制乐器和人声到当前作品，按需启用输入监听";
 				MARKETING_VERSION = 3.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
@@ -1187,6 +1188,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Bunla;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "录制乐器和人声到当前作品，按需启用输入监听";
 				MARKETING_VERSION = 3.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -1222,7 +1224,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		28298EF8EBE519DFCDF7ECC6 /* Build configuration list for PBXNativeTarget "BandroomMobile" */ = {
+		28298EF8EBE519DFCDF7ECC6 /* Build configuration list for PBXNativeTarget "BunlaMobile" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				D5EF66B12DCCA1DA59B5817D /* Debug */,
@@ -1231,7 +1233,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		4686C001A4B5EF9563893E24 /* Build configuration list for PBXProject "Bandroom" */ = {
+		4686C001A4B5EF9563893E24 /* Build configuration list for PBXProject "Bunla" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				D4E27AACD1206ED8B2E15250 /* Debug */,
@@ -1240,7 +1242,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		CA5B462BD84163FEBA621687 /* Build configuration list for PBXNativeTarget "Bandroom" */ = {
+		CA5B462BD84163FEBA621687 /* Build configuration list for PBXNativeTarget "Bunla" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				00D7BD6F6F673C62DC32C587 /* Debug */,

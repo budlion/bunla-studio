@@ -4,7 +4,7 @@
 
 Studio 3.2 · 以同一首曲子在两个工作区来回切换时，先保证光标、滚动位置和选轨不变，再给变化的区域加过渡。按压时只缩小按钮表面，松手后平滑恢复。打开 Strudel 时保留底下的编曲布局，避免跟着代码窗口反复改变轨道尺寸。蓝图只在缩放期间监听显示器刷新。直接拖动、捏合或接线会接管当前画面。
 
-设计参考 [Apple Motion](https://developer.apple.com/design/human-interface-guidelines/motion) 和 [Explore SwiftUI animation](https://developer.apple.com/videos/play/wwdc2023/10156/)。下表的时长是 Bandroom 的选择。
+设计参考 [Apple Motion](https://developer.apple.com/design/human-interface-guidelines/motion) 和 [Explore SwiftUI animation](https://developer.apple.com/videos/play/wwdc2023/10156/)。下表的时长是 Bunla 的选择。
 
 | 模块 | 用户动作和视觉反馈 | 保持实时的操作 |
 | --- | --- | --- |

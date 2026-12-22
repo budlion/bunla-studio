@@ -909,7 +909,7 @@ import SwiftUI
           .defaultAppStorage(prefs).preferredColorScheme(.dark))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height),
           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = "Bandroom"
+        window.title = "Bunla"
         window.contentView = view
         // Prime native controls, fonts and SwiftUI's first layout. The first and
         // last reference frames must both follow a light-to-dark transition.
@@ -937,7 +937,7 @@ import SwiftUI
             && window.standardWindowButton(.closeButton) != nil,
             label + " native window and title bar " + skin.rawValue)
           let titles = window.titlebarAccessoryViewControllers.compactMap { $0 as? StudioTitle3 }
-          try check(titles.count == 1 && window.titleVisibility == .hidden && window.title == "Bandroom"
+          try check(titles.count == 1 && window.titleVisibility == .hidden && window.title == "Bunla"
             && titles[0].label.stringValue == window.title && titles[0].layoutAttribute == .left
             && titles[0].label.textColor?.usingColorSpace(.sRGB) == NSColor(skin.titleInk).usingColorSpace(.sRGB)
             && titles[0].view.bounds.contains(titles[0].label.frame),

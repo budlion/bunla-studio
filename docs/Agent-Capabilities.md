@@ -1,9 +1,9 @@
-# Agent capabilities in Bandroom Studio
+# Agent capabilities in Bunla Studio
 
-The Mac executable describes the interfaces it ships. The [Skill launcher](../bandroom-studio/scripts/bandroom) forwards its arguments to the same CLI. Set `BANDROOM_BIN` to the absolute path of the matching executable.
+The Mac executable describes the interfaces it ships. The [Skill launcher](../bunla-studio/scripts/bunla) forwards its arguments to the same CLI. Set `BUNLA_BIN` to the absolute path of the matching executable.
 
 ```sh
-BR=./bandroom-studio/scripts/bandroom
+BR=./bunla-studio/scripts/bunla
 "$BR" capabilities
 "$BR" capabilities comparison
 "$BR" studio --classify "a softer answer"
@@ -53,7 +53,7 @@ The last request has two directions, so the result is `clarify`. Discovery never
 Check `capabilities planning` for `studio --plugin`. This development feature accepts a frozen JSON project, a zero-based bar and track selection and one API 1 recipe. The CLI returns a note proposal on stdout. It has no installation or acceptance side effect. There is no live plug-in loader, JavaScript file API or remote way to complete lessons.
 
 ```sh
-"$BR" studio --from blank --js bandroom-studio/references/duet.js --only project --out frozen
+"$BR" studio --from blank --js bunla-studio/references/duet.js --only project --out frozen
 "$BR" studio --from frozen/project.json --scope 0 4 0 --plugin Art/Chamber-Pulse.plugin.json > pulse.json
 "$BR" studio --from frozen/project.json --scope 0 4 0 --proposal pulse.json
 ```
@@ -79,7 +79,7 @@ Each input proposal must be a regular file of at most 1 MiB with 1–512 edits. 
 
 Use `studio --classify "soften"` to inspect the local rule before planning. Only a `recognized` result supplies a direction for `--plan-text`. Empty, unknown, negated and conflicting instructions fail during planning. A positive keyword match is still a suggestion. Confirm the changes before writing an accepted project.
 
-See [verification](Verification.md), [the Skill protocol](../bandroom-studio/references/production.md) and [the contract test](../Tests/CapabilityCheck.py).
+See [verification](Verification.md), [the Skill protocol](../bunla-studio/references/production.md) and [the contract test](../Tests/CapabilityCheck.py).
 
 ## Studio 3.2 control revisions
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 #if os(macOS) && !arch(arm64)
-  #error("Bandroom for Mac requires Apple silicon (arm64).")
+  #error("Bunla for Mac requires Apple silicon (arm64).")
 #endif
 
 @main struct Launcher {
@@ -16,14 +16,14 @@ import SwiftUI
         return
       }
     #endif
-    BandroomApp.main()
+    BunlaApp.main()
   }
 }
-struct BandroomApp: App {
+struct BunlaApp: App {
   @StateObject var studio = Studio()
   var body: some Scene {
     #if os(macOS)
-      Window("Bandroom", id: "studio") { Root3(s: studio).frame(minWidth: 410, minHeight: 395) }
+      Window("Bunla", id: "studio") { Root3(s: studio).frame(minWidth: 410, minHeight: 395) }
         .defaultSize(width: 1380, height: 900)
         .commands { StudioMenus3(); EditCommands3() }
       Settings { StudioPreferences3(s: studio) }

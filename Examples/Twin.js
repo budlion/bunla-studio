@@ -1,4 +1,4 @@
-// Bandroom 3  ·  studio --from canon --js Twin.js
+// Bunla 3  ·  studio --from canon --js Twin.js
 score.title="双弦回声 · D 大调摇滚卡农"
 const lead=studio.part(1)
 lead.name="吉他 I · 主奏与节奏"

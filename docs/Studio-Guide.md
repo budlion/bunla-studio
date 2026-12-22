@@ -1,8 +1,10 @@
-# Bandroom Studio guide
+# Bunla Studio guide
+
+Bunla keeps your project library, lessons, drafts, plug-ins and chosen skin. New installs start in Candy Purple. Screenshots and PDFs from December 19, 2026 and earlier may still show the former name, Bandroom.
 
 [Home](../README.md) · [Simplified Chinese](Getting-Started.zh-CN.md) · [Release notes](../RELEASE_NOTES.md) · [Development roadmap](https://github.com/budlion/bandroom-studio/issues/1)
 
-Press **Space** to play or stop a project on the Mac. Choose **Project → Settings → Language** in Studio. The production desk and the performance desk keep separate projects. On a wide window, the number under BANDROOM shows the installed app version.
+Press **Space** to play or stop a project on the Mac. Choose **Project → Settings → Language** in Studio. The production desk and the performance desk keep separate projects. On a wide window, the number under BUNLA shows the installed app version.
 
 [Play and arrange](#play-and-arrange) · [Record four bars](#record-four-bars-with-the-project) · [Compare rigs](#compare-two-rigs-in-the-mix) · [Strudel](#turn-a-strudel-pattern-into-tracks) · [Audio and MIDI](#connect-an-audio-interface-or-midi-keyboard) · [Themes](#pick-a-theme) · [Terminal](#render-a-project-from-the-terminal) · [Audio engine](#how-the-audio-travels)
 
@@ -10,13 +12,13 @@ Press **Space** to play or stop a project on the Mac. Choose **Project → Setti
 
 Both PDF guides use the same page numbers. Start on page 3 to export your first mix, page 10 to route two guitars, page 12 to blend room and hall reverb, or page 17 to preview and apply agent edits. The architecture report covers project data, timing, signal flow, recovery and test coverage.
 
-Studio 3.2 runs on Apple silicon Macs with macOS 14 or later, and on iOS or iPadOS 17 or later. Use a native arm64 terminal for the Mac command line. Builds made with Xcode 26 keep the audio connection and playback methods available in that SDK. With Xcode 27 and system version 27 or later, Bandroom selects the newer methods automatically. No project conversion or audio setting is required. Existing projects keep the same format. On iPad the Strudel editor restores its selection using the native text cursor. On Mac, paths containing spaces or a percent sign can be passed to the CLI in quotes. The PDF guides and screenshots in the 2026-12-18 repository snapshot show earlier controls. Follow the steps below for the current workspace, recording and previews.
+Studio 3.2 runs on Apple silicon Macs with macOS 14 or later, and on iOS or iPadOS 17 or later. Use a native arm64 terminal for the Mac command line. Builds made with Xcode 26 keep the audio connection and playback methods available in that SDK. With Xcode 27 and system version 27 or later, Bunla selects the newer methods automatically. No project conversion or audio setting is required. Existing projects keep the same format. On iPad the Strudel editor restores its selection using the native text cursor. On Mac, paths containing spaces or a percent sign can be passed to the CLI in quotes. The PDF guides and screenshots in the 2026-12-18 repository snapshot show earlier controls. Follow the steps below for the current workspace, recording and previews.
 
 ## Find a tool
 
 In Studio, open **All tools** (the four squares on a compact screen). Search in either language. For example, “reverb” finds **Space**, “MIDI” finds recording and file tools, and “Strudel” finds the workspace from either page. An unavailable tool explains what it needs. Select a guitar or audio track to compare rigs.
 
-- **Mac** — Open the **Studio** menu or press **⌘K**. Use **Bandroom → Settings** (**⌘,**) for language, themes, tips, track density, mixer width and the current session’s output and WAV settings. The output controls also appear in **Master**.
+- **Mac** — Open the **Studio** menu or press **⌘K**. Use **Bunla → Settings** (**⌘,**) for language, themes, tips, track density, mixer width and the current session’s output and WAV settings. The output controls also appear in **Master**.
 - **iPad and iPhone** — Tap **All tools → Settings** or **Project → Settings**. The directory scrolls and adapts to rotation and Split View. The four squares stay in the top row when the window is short. No external keyboard is required.
 - **Try a tip** — Tap the light bulb beside the track name for one thing to listen for. The suggestion follows the editor. Hide it with **Hide tips** or the × in the directory. To bring it back, turn on **Show tips for the current tool** in Settings.
 - **Advanced** — Use **Advanced** at the top of All tools for Strudel, JavaScript and AI Arrange. Select **Essentials** to return. On Mac a long list has a draggable scrollbar beside the grid. Drag the thumb or use the trackpad. The header and search field stay in place. The Studio menu remains active while the directory is open. The same three tools are under **Project → Advanced**. On Mac this submenu also holds local agent control. Opening the directory does not start an agent.
@@ -171,7 +173,7 @@ Set **Compare at bar**, select a take and press **Listen from this bar**. Switch
 
 If preview is blocked, check mute, solo and faders. Remove Audio Units in a copy of the project. Try a phrase under 85 seconds to allow for the 90-second limit with context. A nearly silent take or one that matches the original audio sample for sample cannot be kept.
 
-On Mac, **Invite a local agent** opens a separate five-minute, one-proposal session. Any process under your account can read the authorized note data while it is open. The session cannot run scripts, play, save or apply. Keep full local control off during this handoff. See the [proposal protocol](../bandroom-studio/references/production.md) and [evaluation plan](https://github.com/budlion/bandroom-studio/issues/7).
+On Mac, **Invite a local agent** opens a separate five-minute, one-proposal session. Any process under your account can read the authorized note data while it is open. The session cannot run scripts, play, save or apply. Keep full local control off during this handoff. See the [proposal protocol](../bunla-studio/references/production.md) and [evaluation plan](https://github.com/budlion/bandroom-studio/issues/7).
 
 ### Check the destination tracks
 
@@ -233,10 +235,10 @@ Use a Mac with the full Xcode toolchain. The Xcode project, sample bank and scri
 ```sh
 git clone https://github.com/budlion/bandroom-studio.git
 cd bandroom-studio
-open Bandroom.xcodeproj
+open Bunla.xcodeproj
 ```
 
-Select **Bandroom** for macOS or **BandroomMobile** for an iPhone or iPad simulator. For a physical device, select your signing team and a unique bundle identifier. XcodeGen is only needed when regenerating the project from [project.yml](../project.yml).
+Select **Bunla** for macOS or **BunlaMobile** for an iPhone or iPad simulator. For a physical device, select your signing team and a unique bundle identifier. XcodeGen is only needed when regenerating the project from [project.yml](../project.yml).
 
 On first launch, click the ruler to choose a start point and press **Space**. Use **Project → Demos** to reopen a demo. Choose **Export → Project JSON** to save an editable copy. To import a performance, return via **Studio** and select **Project → Copy current song from the performance desk**.
 
@@ -251,12 +253,12 @@ This command runs on demand and does not register a GitHub runner. Public pull r
 Run these commands from the repository root on macOS. Each export requires a new destination. Omitting `--out` validates the project and prints a change summary without writing a mix.
 
 ```sh
-xcodebuild -quiet -project Bandroom.xcodeproj -scheme Bandroom \
+xcodebuild -quiet -project Bunla.xcodeproj -scheme Bunla \
   -configuration Release -destination 'platform=macOS' \
   -derivedDataPath "$PWD/build" CODE_SIGNING_ALLOWED=NO build
 
-export BANDROOM_BIN="$PWD/build/Build/Products/Release/Bandroom.app/Contents/MacOS/Bandroom"
-BR="$PWD/bandroom-studio/scripts/bandroom"
+export BUNLA_BIN="$PWD/build/Build/Products/Release/Bunla.app/Contents/MacOS/Bunla"
+BR="$PWD/bunla-studio/scripts/bunla"
 "$BR" studio --from demo
 "$BR" studio --from demo --rate 48000 --bits 24 --out exports/jiangyue
 "$BR" studio --from demo --only mix --tail 3 --out exports/listen
@@ -294,8 +296,8 @@ studio.curve(violin, "expression", [[0, 0.45], [3, 1]], "smooth")
 ```
 
 - [Two guitars and a piano](../Examples/duet.js) uses two different pedal presets and a meter change.
-- [Production scripting reference in Chinese](../bandroom-studio/references/production.md) documents sample layers, wet sends, control points and revision checks. Run `"$BR" studio --help` for CLI options.
-- [Agent skill](../bandroom-studio/SKILL.md) includes examples and a launcher. Offline operation requires no socket. Live control is opt-in and limited to the same macOS user. Read `studioStatus`, preview with `studioPreview`, then submit the same edits and revision with `studioApply`.
+- [Production scripting reference in Chinese](../bunla-studio/references/production.md) documents sample layers, wet sends, control points and revision checks. Run `"$BR" studio --help` for CLI options.
+- [Agent skill](../bunla-studio/SKILL.md) includes examples and a launcher. Offline operation requires no socket. Live control is opt-in and limited to the same macOS user. Read `studioStatus`, preview with `studioPreview`, then submit the same edits and revision with `studioApply`.
 
 ## How the audio travels
 

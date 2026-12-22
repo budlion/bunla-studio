@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 246" width="1200" height="246">
-  <title>Bandroom Studio</title>
+  <title>Bunla Studio</title>
   <desc>A violet record sleeve with the eight chords of Pachelbel’s Canon in D and a gold guitar pick on the label.</desc>
   <defs>
     <linearGradient id="ink" x2=".9" y2=".6">
-      <stop stop-color="#211e40"/><stop offset=".58" stop-color="#423977"/><stop offset="1" stop-color="#8266a0"/>
+      <stop stop-color="#232044"/><stop offset=".58" stop-color="#363361"/><stop offset="1" stop-color="#615299"/>
     </linearGradient>
     <linearGradient id="vinyl" x1=".1" y1=".1" x2=".93" y2=".9">
       <stop stop-color="#09091a"/><stop offset=".29" stop-color="#24203f"/><stop offset=".48" stop-color="#101021"/><stop offset=".7" stop-color="#37315c"/><stop offset=".9" stop-color="#101024"/>
@@ -44,7 +44,7 @@
     <use xlink:href="#star" transform="translate(653 90)" fill="#94efd7"/>
     <use xlink:href="#star" transform="translate(676 69) scale(.53)" fill="#f2a5c0"/>
     <use xlink:href="#star" transform="translate(679 181) scale(.7)" fill="#ffd98a"/>
-    <text x="56" y="132" fill="#fff9ed" font-family="Georgia, 'Times New Roman', serif" font-size="72" font-weight="bold" letter-spacing="-2.5" textLength="558" lengthAdjust="spacingAndGlyphs">Bandroom<tspan fill="#ffdc8a" font-weight="normal" font-style="italic" dx="15">Studio</tspan></text>
+    <text x="56" y="132" fill="#fff9ed" font-family="Georgia, 'Times New Roman', serif" font-size="72" font-weight="bold" letter-spacing="-2.5" textLength="430" lengthAdjust="spacingAndGlyphs">Bunla<tspan fill="#ffdd80" font-weight="normal" font-style="italic" dx="15">Studio</tspan></text>
     <g fill="#ded7ff" font-family="ui-monospace, Menlo, monospace" font-size="20">
       <text x="66" y="189">D</text><text x="142" y="189">A</text><text x="218" y="189">Bm</text><text x="294" y="189">F#m</text><text x="370" y="189">G</text><text x="446" y="189">D</text><text x="522" y="189">G</text><text x="598" y="189">A</text>
     </g>

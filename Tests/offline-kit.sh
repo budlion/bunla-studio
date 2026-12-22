@@ -11,7 +11,7 @@ bash scripts/stage-docs.sh "$kit"
 report=Validation-Studio-3.2.md
 cmp "docs/$report" "$kit/docs/$report"
 grep -Fq "($report)" "$kit/docs/Verification.md"
-[[ ! -e "$kit/bandroom-studio/scripts/runtime-path" ]]
+[[ ! -e "$kit/bunla-studio/scripts/runtime-path" ]]
 mv "$kit/docs/$report" "$root/omitted.md"
 if python3 -I scripts/check-bundle.py "$kit" > "$root/missing.log" 2>&1; then
   echo "Missing offline validation report was accepted" >&2

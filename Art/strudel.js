@@ -1,4 +1,4 @@
-// Bandroom's bounded pattern reader. Imported text is data. Never evaluate it as JavaScript.
+// Bunla's bounded pattern reader. Imported text is data. Never evaluate it as JavaScript.
 // One cycle is four quarter notes, irrespective of the time signature.
 const strudel3 = (() => {
   const voices = new Map([
@@ -171,7 +171,7 @@ const strudel3 = (() => {
     if(take("setcpm")){need("(");bpm=4*number(5,80);need(")");take(";");}
     const root=expr(0);take(";");skip();
     if(i!==text.length)fail("Expected a single pattern or stack");
-    const hint=/^\s*\/\/ Bandroom cycles (\d+)\s*$/m.exec(text);
+    const hint=/^\s*\/\/ (?:Bunla|Bandroom) cycles (\d+)\s*$/m.exec(text);
     const cycles=requested??(hint?Number(hint[1]):4);
     if(!Number.isInteger(cycles)||cycles<1||cycles>64)fail("Choose 1…64 cycles");
     const parts=[];
@@ -276,7 +276,7 @@ const strudel3 = (() => {
       });
       return "stack("+notes.join(",\n  ")+")"+(name?'.s("'+name[0]+'")':"");
     });
-    const s="// Bandroom cycles "+cycles+"\nsetcpm("+(bpm/4)+");\nstack(\n  "+tracks.join(",\n  ")+"\n)\n";
+    const s="// Bunla cycles "+cycles+"\nsetcpm("+(bpm/4)+");\nstack(\n  "+tracks.join(",\n  ")+"\n)\n";
     const round=parse(s);
     for(let i=0;i<round.parts.length;i++){
       const a=round.parts[i],b=project.parts[i],notes=b.notes.slice().sort((a,b)=>a.start-b.start||a.pitch-b.pitch);

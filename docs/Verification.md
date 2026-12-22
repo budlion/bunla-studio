@@ -1,4 +1,4 @@
-# Verifying Bandroom Studio
+# Verifying Bunla Studio
 
 Run the checks on an Apple silicon Mac with a logged-in desktop, full Xcode selected, the iOS Simulator platform and Python 3. Install qpdf to include PDF syntax checks. Without qpdf, the repository check only checks PDF headers. Use a clean checkout with the proposed changes committed and the base commit available locally. The documentation comparison reads the committed diff, while Xcode compiles files on disk.
 
@@ -51,7 +51,7 @@ For individual CLI checks, point `binary` at the executable inside a built macOS
 
 ```sh
 work=$(mktemp -d "${TMPDIR:-/tmp}/bandroom-check.XXXXXXXX")
-binary="/absolute/path/to/Bandroom.app/Contents/MacOS/Bandroom"
+binary="/absolute/path/to/Bunla.app/Contents/MacOS/Bunla"
 test -x "$binary"
 ```
 

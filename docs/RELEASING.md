@@ -1,5 +1,7 @@
 # Builds and release drafts
 
+Build Bunla.app and BunlaMobile.app from Bunla.xcodeproj. Preserve the existing bundle IDs so updates keep local projects and preferences. The offline kit includes bunla-studio/scripts/bunla. Old PDF filenames refer to dated editions.
+
 [GitHub Actions](https://github.com/budlion/bandroom-studio/actions/workflows/ci.yml) runs the [workflow](../.github/workflows/ci.yml) below. Use a green run for the commit you want. Packaging and the test suite can finish at different times.
 
 | Event | Checks | Delivery |
@@ -11,10 +13,10 @@
 ## Verify a preview
 
 1. Select **Build, test and deliver** in the Actions tab. To build the current branch manually, use **Run workflow**.
-2. Open a successful run. Download the artifact named after the Bandroom Studio version. Extract the outer archive to a new folder.
+2. Open a successful run. Download the artifact named after the Bunla Studio version. Extract the outer archive to a new folder.
 3. In that folder, run `shasum -a 256 -c SHA256SUMS`. Expect three successful checks. Compare the hashes with the delivery job summary. Stop if a checksum differs.
 
-The verification run checks the supported deployment targets and the installed SDK versions. Review any compiler notice about unavailable soft deprecation diagnostics. The Mac ZIP contains an unsigned Apple silicon app for macOS 14+. Package on a native arm64 host. The Mac binary must contain exactly one arm64 slice and its Info.plist must set `LSRequiresNativeExecution` to true. The package script checks both before and after archiving. Run `bash Tests/native-mac.sh /path/to/Bandroom.app` on the extracted copy. The mobile ZIP targets an arm64 iOS Simulator only. The documentation ZIP includes both PDF guides, the architecture report, the dated engineering supplement, the agent skill, examples and audio excerpts. Verification logs, stress results and synthetic UI frames are retained for 14 days, including available diagnostics on failure. The aggregate **Merge gate** requires all five jobs to succeed. Select it as a required check in repository rules to enforce it on GitHub. A branch push to main verifies code after the push. Use a pull request or merge queue for checks before the update.
+The verification run checks the supported deployment targets and the installed SDK versions. Review any compiler notice about unavailable soft deprecation diagnostics. The Mac ZIP contains an unsigned Apple silicon app for macOS 14+. Package on a native arm64 host. The Mac binary must contain exactly one arm64 slice and its Info.plist must set `LSRequiresNativeExecution` to true. The package script checks both before and after archiving. Run `bash Tests/native-mac.sh /path/to/Bunla.app` on the extracted copy. The mobile ZIP targets an arm64 iOS Simulator only. The documentation ZIP includes both PDF guides, the architecture report, the dated engineering supplement, the agent skill, examples and audio excerpts. Verification logs, stress results and synthetic UI frames are retained for 14 days, including available diagnostics on failure. The aggregate **Merge gate** requires all five jobs to succeed. Select it as a required check in repository rules to enforce it on GitHub. A branch push to main verifies code after the push. Use a pull request or merge queue for checks before the update.
 
 The test builds have no Developer ID signature, notarization or App Store provisioning. macOS may block an unsigned downloaded app. For local development, [build from source](../README.md#build-and-run) with Xcode. Only load audio, scripts and plug-ins that you trust.
 

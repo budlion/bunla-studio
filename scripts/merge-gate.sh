@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 start=$SECONDS
 current=""
 {
-  printf '# Bandroom Studio verification\n\n'
+  printf '# Bunla Studio verification\n\n'
   printf 'Started %s UTC on %s, %s.\n\n' "$(date -u +'%Y-%m-%d %H:%M:%S')" "$(uname -s)" "$(uname -m)"
   printf 'Compared `%s` to `%s`.\n\n' "$1" "$(git rev-parse --verify HEAD 2>/dev/null || echo unknown)"
   printf '| Check | Status | Seconds | Log |\n| --- | --- | ---: | --- |\n'

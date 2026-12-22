@@ -1,4 +1,4 @@
-# Bandroom Studio changes
+# Bunla Studio changes
 
 Use a branch per independent feature. Start with a reproducible case and note which desk, platform, language and project format it affects. Keep user recordings, signing material and personal paths out of fixtures, screenshots and reports.
 

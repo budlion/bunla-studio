@@ -1,6 +1,9 @@
-# Bandroom Studio release notes
+# Bunla Studio release notes
 
 ## Unreleased
+
+- The app is now Bunla Studio. Existing libraries, plug-ins, preferences and unfinished patterns stay in place. Exports use the Bunla name. Strudel imports accept both cycle headers.
+- 班拉 Bunla 沿用原工程库、插件、偏好和草稿。新导出使用 Bunla 名称，旧版 Strudel 周期标记仍可读取。
 
 ### Studio 3.2 development preview
 
