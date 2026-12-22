@@ -346,6 +346,14 @@ import SwiftUI
         if width == 764 {
           try render(LoopWorkspace3(session: windowSession(pane), done: {}), "Editor\(title)Light", size, skin: .sky)
         }
+        if (width == 720 || width == 880) && pane == .canvas {
+          let live = windowSession(.canvas)
+          live.previewMeters([0.42], inputs: [.input(1): .peak(-9), .input(0): .stalled],
+            elapsed: 516, sharing: live.graph.buses[0].id)
+          try render(LoopWorkspace3(session: live, windowToolbar: true), "EditorAudioCountdown-\(width)", size)
+          try render(VirtualSendPanel3(session: windowSession(.canvas), desk: nil),
+            "EditorAudioSendLimit-\(width)", CGSize(width: 390, height: 340))
+        }
       }
     }
     try render(LoopWorkspace3(session: windowSession(.playback, effects: true), done: {}), "EditorEffects", idleSize)

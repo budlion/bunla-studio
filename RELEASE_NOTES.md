@@ -1,5 +1,9 @@
 # Bunla Studio release notes
 
+## Unreleased
+
+- Mac audio routing shows how much recording time is left and warns when a virtual send will stop with the take. Monitor without a recording deadline by switching off **Record** on all buses. Each connected hardware channel shows the input peak and distinguishes silence from a stalled stream.
+
 ## 3.2.2
 
 Record an instrument and a backing app on separate buses, then bring the takes into the score together. On Mac, open **Record → Audio → Audio routing**.

@@ -13,6 +13,26 @@ final class LoopMixer3: @unchecked Sendable {
   private static let delay = 3840
   private static let minimum = 4800
   private static let header = 44
+  static let maxTakeBytes = 96 * 1024 * 1024
+
+  /// The transport and the recorder use the same whole-frame limit. An
+  /// unarmed patch streams through the ring and has no recording deadline.
+  static func recordingFrames(armed: Int, seconds: Double, bytes: Int) -> Int? {
+    guard armed > 0 else { return nil }
+    guard (0.1...900).contains(seconds), bytes >= 0 else { return 0 }
+    let timeline = Int((seconds * Double(rate)).rounded(.down))
+    let perBus = min(maxTakeBytes, bytes) / armed
+    let frames = min(timeline, (perBus - header) / 4)
+    return frames >= minimum ? frames : 0
+  }
+
+  static func recordingDuration(armed: Int, seconds: Double, bytes: Int) -> Double? {
+    recordingFrames(armed: armed, seconds: seconds, bytes: bytes).map { Double($0) / Double(rate) }
+  }
+
+  enum InputLevel: Equatable {
+    case waiting, stalled, silent, peak(Int)
+  }
 
   /// Preserve channel balance and unity gain up to the last dB of headroom.
   /// Apply only to the complete sum so opposing sources can cancel cleanly.
@@ -114,6 +134,27 @@ final class LoopMixer3: @unchecked Sendable {
   private final class Feed {
     var routes = [Route]()
     var next: Int?
+    var peak: Float = 0
+    var peakEnd = 0
+
+    // One pre-fader value per physical input, even when it feeds several
+    // buses. Keep a short peak hold across the UI's 65 ms polling interval.
+    func measure(_ input: UnsafePointer<Float>, count: Int, end: Int) {
+      var magnitude: Float = 0
+      vDSP_maxmgv(input, 1, &magnitude, vDSP_Length(count))
+      if !magnitude.isFinite { magnitude = 0 }
+      if magnitude > peak || end - peakEnd >= rate / 5 {
+        peak = magnitude
+        peakEnd = end
+      }
+    }
+
+    func level(at now: Int) -> InputLevel {
+      guard let next else { return now < rate / 2 ? .waiting : .stalled }
+      if now - next >= rate / 2 { return .stalled }
+      if peak <= 0 { return .silent }
+      return .peak(Int((20 * log10(peak)).rounded()))
+    }
   }
 
   private let graph: LoopGraph3
@@ -159,9 +200,7 @@ final class LoopMixer3: @unchecked Sendable {
       graph.buses.contains(where: { $0.monitor || $0.record || $0.id == publishedBus }), let gains = Self.gains(graph)
     else { throw OpusError("Invalid routing, gain or recording duration.") }
     let armed = graph.buses.filter(\.record).count
-    let frames = Int((seconds * Double(Self.rate)).rounded(.down))
-    let budget = min(96 * 1024 * 1024, bytes)
-    let limit = armed > 0 ? min(frames, (budget / armed - Self.header) / 4) : frames
+    let limit = Self.recordingFrames(armed: armed, seconds: seconds, bytes: bytes) ?? Int.max / 4
     guard limit >= Self.minimum else { throw OpusError("Insufficient space for a stereo recording.") }
     let lanes = try graph.buses.map { try Lane($0, capacity: limit) }
     var feeds = [LoopSource3: Feed]()
@@ -178,9 +217,8 @@ final class LoopMixer3: @unchecked Sendable {
     }
     self.graph = graph
     self.clock = clock
-    // A live send needs only the bounded history, never a take-sized allocation.
     self.publishedBus = publishedBus
-    self.capacity = armed == 0 && publishedBus != nil ? Int.max / 4 : limit
+    self.capacity = limit
     self.lanes = lanes
     self.routes = routes
     self.feeds = feeds
@@ -238,6 +276,9 @@ final class LoopMixer3: @unchecked Sendable {
     let count = min((stopAt ?? capacity) - first, samples.count - skip)
     guard count > 0 else { return }
     feed.next = first + count
+    if source.inputIndex != nil {
+      feed.measure(base + skip, count: count, end: first + count)
+    }
     received = true
     var done = 0
     while done < count {
@@ -264,16 +305,23 @@ final class LoopMixer3: @unchecked Sendable {
     defer { lock.unlock() }
     guard let origin, closedAt == nil else { return }
     guard stopAt == nil else { return }
-    let target = frame(clock(), from: origin) - Self.delay
-    guard target >= 0, target < capacity else { return }
+    // A delayed reader must not keep publishing while the UI is busy
+    // and the control task has not noticed the recording deadline yet.
+    let now = frame(clock(), from: origin)
+    guard now >= Self.delay, !sharing || now < capacity else { return }
+    let target = now - Self.delay
+    guard target < capacity else { return }
     let cursor = sharing ? publishCue : cue
     // Tolerate one callback of jitter (at least 10 ms) on either side.
     // Cap the end instead of rewinding the cursor. Excess pulls stay silent
     // until the host catches up, without replaying audio or consuming future frames.
     let slack = max(left.count, 480)
-    let start = max(cursor ?? target, target - slack)
+    let previous = cursor ?? target
+    let start = previous < target - Self.history ? target : max(previous, target - slack)
     let horizon = target + min(Self.delay, slack + left.count)
-    let stop = min(capacity, start + left.count, horizon)
+    // A pull can straddle the deadline. Zero-fill the rest of that block.
+    let count = sharing ? min(left.count, capacity - now) : left.count
+    let stop = min(capacity, start + count, horizon)
     guard start < stop else { return }
     for j in start..<stop {
       if sharing && j < discardPublishedBefore { continue }
@@ -288,13 +336,18 @@ final class LoopMixer3: @unchecked Sendable {
     if sharing { publishCue = stop } else { cue = stop }
   }
 
-  func status() -> (elapsed: Double, levels: [Float], full: Bool) {
+  func status() -> (elapsed: Double, levels: [Float], full: Bool, inputs: [LoopSource3: InputLevel]) {
     var levels = [Float](repeating: 0, count: lanes.count)
+    var inputs = [LoopSource3: InputLevel]()
+    inputs.reserveCapacity(feeds.count)
     lock.lock()
     defer { lock.unlock() }
-    guard let origin else { return (0, levels, false) }
-    let n = closedAt ?? min(capacity, max(0, frame(clock(), from: origin)))
+    guard let origin else { return (0, levels, false, inputs) }
+    let n = closedAt ?? stopAt ?? min(capacity, max(0, frame(clock(), from: origin)))
     if closedAt == nil {
+      for (source, feed) in feeds where source.inputIndex != nil {
+        inputs[source] = feed.level(at: n)
+      }
       for (i, lane) in lanes.enumerated() {
         let start = max(0, n - 4800, lane.first)
         let stop = min(n, lane.end)
@@ -314,7 +367,7 @@ final class LoopMixer3: @unchecked Sendable {
         }
       }
     }
-    return (Double(n) / Double(Self.rate), levels, n == capacity)
+    return (Double(n) / Double(Self.rate), levels, n == capacity, inputs)
   }
 
   // Silence monitoring immediately and bound late, time-stamped packets to
@@ -337,8 +390,9 @@ final class LoopMixer3: @unchecked Sendable {
     lock.unlock()
     // No callback can mutate a sealed take. Final conversion and ownership
     // transfer happen outside the critical section, on the caller's worker.
+    guard lanes.contains(where: { $0.bus.record }) else { return [] }
     guard n >= Self.minimum else { throw OpusError("Record at least 0.1 seconds.") }
-    guard received || !lanes.contains(where: { $0.bus.record }) else {
+    guard received else {
       throw OpusError("No audio buffers arrived. Check the selected sources.")
     }
     return try lanes.compactMap { lane in

@@ -55,6 +55,8 @@ extension Desk3 {
   @Published private(set) var edits = LoopEdits3()
   @Published private(set) var levels = [Float]()
   @Published private(set) var elapsed = 0.0
+  private(set) var inputLevels = [LoopSource3: LoopMixer3.InputLevel]()
+  private var activeLimit: Double?
   @Published private(set) var takes = [LoopTake3]()
   @Published private(set) var savedTakes = [UUID: URL]()
   @Published private(set) var checkingExports = false
@@ -166,8 +168,15 @@ extension Desk3 {
     func previewPendingTake() {
       takes = [LoopTake3(name: "Practice", wav: Data([1, 2, 3]), duration: 1)]
     }
-    func previewMeters(_ peaks: [Float]) {
+    func previewMeters(_ peaks: [Float], inputs: [LoopSource3: LoopMixer3.InputLevel] = [:],
+      elapsed: Double = 0, sharing: UUID? = nil, desk: Desk3? = nil) {
       guard overrideURL != nil, mixer == nil else { return }
+      let room = room(desk)
+      activeLimit = peaks.isEmpty ? nil : LoopMixer3.recordingDuration(
+        armed: edits.patch.recordings, seconds: room.seconds, bytes: room.bytes)
+      self.elapsed = elapsed
+      sharedBus = sharing
+      inputLevels = inputs
       levels = peaks
       phase = peaks.isEmpty ? .idle : .running
     }
@@ -388,21 +397,38 @@ extension Desk3 {
       selected = link.id
     } else { add([source], to: bus) }
   }
-  private func budget(_ desk: Desk3?) -> Int {
-    guard let score = desk?.score else { return 96 * 1024 * 1024 }
+  private func room(_ desk: Desk3?) -> (seconds: Double, bytes: Int) {
+    guard edits.patch.recordings > 0, let desk else { return (900, LoopMixer3.maxTakeBytes) }
+    let score = desk.score
+    let clock = score.clock
+    let duration = max(0, min(900, clock.duration - clock.seconds(desk.at)))
     var bytes = score.impulses.reduce(0) { $0 + $1.count }
     for part in score.parts {
       bytes += part.sample?.count ?? 0
       for c in part.clips { bytes += c.audio.count }
       for z in part.zones { bytes += z.audio.count }
     }
-    return min(96 * 1024 * 1024, max(0, 180 * 1024 * 1024 - bytes))
+    return (duration, max(0, 180 * 1024 * 1024 - bytes))
   }
-  func seconds(_ desk: Desk3?) -> Double {
-    let clock = desk?.score.clock
-    let duration = (clock?.duration ?? 900) - (clock?.seconds(desk?.at ?? 0) ?? 0)
-    let count = edits.patch.recordings
-    return count == 0 ? 900 : min(duration, Double(max(0, budget(desk) / count - 44)) / 192000)
+
+  /// Freeze the available time at Start. A playhead move during capture
+  /// cannot increase the allocated take or move the countdown forward.
+  func remainingRecording(_ desk: Desk3?) -> Double? {
+    if let activeLimit { return max(0, activeLimit - elapsed) }
+    let room = room(desk)
+    return LoopMixer3.recordingDuration(armed: edits.patch.recordings, seconds: room.seconds, bytes: room.bytes)
+  }
+
+  static func clockText(_ seconds: Double) -> String {
+    if seconds > 0 && seconds < 1 { return tr("不足 1 秒", "< 1 s") }
+    let whole = Int(seconds)
+    return String(format: "%02d:%02d", whole / 60, whole % 60)
+  }
+
+  func recordingLabel(_ remaining: Double) -> String {
+    let time = Self.clockText(remaining)
+    if sharedBus != nil { return tr("录音和共享剩余 \(time)", "Rec & share · \(time) left") }
+    return tr("剩余 \(time)", "\(time) left")
   }
   func start(_ desk: Desk3?, publication: LoopPublish3? = nil) {
     guard readyToEdit else { return }
@@ -421,12 +447,17 @@ extension Desk3 {
       guard (desk?.score.parts.count ?? 0) + patch.recordings <= Opus.trackLimit else {
         throw OpusError(tr("音轨数超限。", "Not enough tracks available."))
       }
+      let room = room(desk)
+      let limit = LoopMixer3.recordingDuration(armed: patch.recordings, seconds: room.seconds, bytes: room.bytes)
+      guard limit != 0 else {
+        throw OpusError(tr("录音空间不足。请增加小节、释放工程空间或减少录音总线。",
+          "No room to record. Add bars, free project space or arm fewer buses."))
+      }
       try claimAudio()
       sharedBus = publication?.bus
       desk?.stop()
       selection = desk.map(PhraseSelection3.init)
-      let duration = seconds(desk)
-      let capacity = budget(desk)
+      activeLimit = limit
       phase = .starting
       elapsed = 0
       levels = []
@@ -441,7 +472,7 @@ extension Desk3 {
           }
           try Task.checkCancellation()
           let mix = try await Task.detached {
-            try LoopMixer3(graph: patch.graph, seconds: duration, bytes: capacity, publishedBus: publication?.bus)
+            try LoopMixer3(graph: patch.graph, seconds: room.seconds, bytes: room.bytes, publishedBus: publication?.bus)
           }.value
           try Task.checkCancellation()
           mixer = mix
@@ -479,9 +510,10 @@ extension Desk3 {
           polling = Task { [weak self] in
             while !Task.isCancelled {
               let result = mix.status()
+              self?.inputLevels = result.inputs
               self?.elapsed = result.elapsed
               self?.levels = result.levels
-              if result.full { self?.stop(); return }
+              if result.full { self?.stop(atLimit: true); return }
               try? await Task.sleep(for: .milliseconds(65))
             }
           }
@@ -491,9 +523,10 @@ extension Desk3 {
       }
     } catch { message = error.localizedDescription }
   }
-  func stop(_ reason: String = "") {
+  func stop(_ reason: String = "", atLimit: Bool = false) {
     guard phase == .running || phase == .starting else { return }
     let wasRunning = live
+    let wasSharing = sharedBus != nil
     drag(false)
     mixer?.stopReceiving()
     phase = .stopping
@@ -515,9 +548,17 @@ extension Desk3 {
           takes = try await Task.detached {
             try current.close().map { LoopTake3(name: $0.bus.name, wav: $0.wav, duration: $0.duration) }
           }.value
+          if atLimit {
+            message = wasSharing
+              ? tr("录音时间已到，共享已停止。若要再次共享，请重新确认。",
+                "Recording limit reached. Sharing stopped. Confirm a new share to send again.")
+              : tr("已达到录音时限。", "Recording limit reached.")
+          }
         } catch { message = error.localizedDescription }
       }
       if !reason.isEmpty { message = reason }
+      activeLimit = nil
+      inputLevels = [:]
       levels = []
       mixer = nil
       phase = .idle

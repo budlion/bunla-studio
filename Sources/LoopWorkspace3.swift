@@ -339,6 +339,24 @@ struct LoopWorkspace3: View {
       .disabled(!session.readyToEdit)
   }
 
+  private var transportTime: some View {
+    let seconds = session.locked ? Int(session.elapsed) : 0
+    return VStack(alignment: .leading, spacing: 0) {
+      Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
+        .font(.system(size: 17, weight: .medium).monospacedDigit())
+      if let remaining = session.remainingRecording(desk) {
+        ZStack(alignment: .leading) {
+          // Reserve both formats so the last partial second cannot move nearby controls.
+          Text(session.recordingLabel(60)).hidden()
+          Text(session.recordingLabel(0.5)).hidden()
+          Text(session.recordingLabel(remaining)).accessibilityIdentifier("audio.timeRemaining")
+        }
+          .font(.system(size: 11, weight: .medium).monospacedDigit())
+          .foregroundStyle(remaining <= 10 ? skin.accent : skin.audioHint)
+      }
+    }.fixedSize()
+  }
+
   private var windowTransport: some View {
     HStack(spacing: 16) {
       if !session.takes.isEmpty {
@@ -365,13 +383,11 @@ struct LoopWorkspace3: View {
           pad(tr("清除", "Clear"), "trash") { confirmDiscard = true }
         }
       } else {
-        let seconds = Int(session.elapsed)
         let records = session.edits.patch.recordings > 0
         HStack(spacing: 8) {
           Image(systemName: records ? "record.circle" : "waveform")
             .foregroundStyle(session.live ? skin.track(1) : skin.audioHint).font(.system(size: 16))
-          Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
-            .font(.system(size: 17, weight: .medium).monospacedDigit())
+          transportTime
         }.fixedSize().help(scope)
         Text(windowStatus).font(.system(size: 12)).foregroundStyle(skin.audioHint)
           .fixedSize(horizontal: false, vertical: true).help(scope)
@@ -428,12 +444,9 @@ struct LoopWorkspace3: View {
             }.disabled(session.playback.active)
           }
         } else {
-          let seconds = Int(session.elapsed)
           HStack(spacing: 9) {
             if session.locked { Circle().fill(skin.track(1)).frame(width: 8, height: 8) }
-            Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
-              .font(.system(size: 17, weight: .medium, design: .rounded).monospacedDigit())
-              .help(String(format: "%.1f / %.1f s", session.elapsed, session.seconds(desk)))
+            transportTime
             Text(scope).font(.callout).foregroundStyle(skin.audioHint).fixedSize(horizontal: false, vertical: true)
           }
           Spacer(minLength: 4)
@@ -463,7 +476,7 @@ struct LoopWorkspace3: View {
     let action = patch.recordings > 0 ? tr("本地录音", "Local recording") : tr("仅监听", "Monitor only")
     if waiting { return tr("正在切换设备…", "Switching audio devices…") }
     if let bus = session.graph.buses.first(where: { $0.id == session.sharedBus }) {
-      return (patch.recordings > 0 ? action + " · " : "") + bus.displayName + " → Bunla Virtual Bus"
+      return bus.displayName + " → Bunla Virtual Bus"
     }
     if patch.wholeSystem { return action + tr(" · 包括全系统声音、通知和通话。", " · All system audio, including alerts and calls.") }
     if patch.monitored { return action + tr(" · 用耳机监听，约 80 毫秒缓冲。", " · Use headphones. Approx. 80 ms monitor buffer.") }

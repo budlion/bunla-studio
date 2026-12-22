@@ -352,6 +352,21 @@
       }.disabled(!session.canMix)
     }
 
+    @ViewBuilder private func soundcheck(_ input: LoopMixer3.InputLevel) -> some View {
+      let text: String = {
+        switch input {
+        case .waiting: return tr("等待中", "Waiting")
+        case .stalled: return tr("无数据", "No data")
+        case .silent: return tr("无声", "Silent")
+        case .peak(let db): return "\(db) dB"
+        }
+      }()
+      let hint = tr("推子前输入峰值（dBFS）", "Input peak before gain (dBFS)")
+      Text(text).font(.system(size: 11, weight: .medium).monospacedDigit())
+        .foregroundStyle(input == .stalled ? skin.accent : skin.audioTint)
+        .fixedSize().help(hint).accessibilityLabel(hint).accessibilityValue(text)
+    }
+
     private func sourceCard(_ group: [LoopSource3], _ source: LoopSource3, _ layout: LoopLayout3) -> some View {
       let color = wire(source, layout)
       let device = session.inputs.first(where: { $0.id == source.inputDevice(in: graph) })
@@ -375,13 +390,15 @@
         HStack(spacing: 10) {
           AudioGlyph3(symbol: symbol, color: color, size: standalone ? 36 : 35, app: source.app)
           VStack(alignment: .leading, spacing: 2) {
-            Text(name).font(.system(size: 14, weight: .semibold, design: standalone ? .default : .rounded))
-              .lineLimit(1).truncationMode(.middle).help(name)
-            if standalone {
-              Text(subtitle).font(.system(size: 11.5)).foregroundStyle(skin.audioHint)
+            HStack(spacing: 6) {
+              Text(name).font(.system(size: 14, weight: .semibold, design: standalone ? .default : .rounded))
+                .lineLimit(1).truncationMode(.middle).help(name)
+              if standalone, session.live, let input = session.inputLevels[source] { soundcheck(input) }
+            }
+            HStack(spacing: 5) {
+              if !standalone, session.live, let input = session.inputLevels[source] { soundcheck(input) }
+              Text(subtitle).font(standalone ? .system(size: 11.5) : .caption).foregroundStyle(skin.audioHint)
                 .lineLimit(1).truncationMode(.middle).help(subtitle)
-            } else {
-              Text(subtitle).font(.caption).foregroundStyle(skin.audioHint).lineLimit(1)
             }
           }
           Spacer(minLength: 3)
