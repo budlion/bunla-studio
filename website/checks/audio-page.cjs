@@ -1,10 +1,32 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 
+// Start from a phone-sized page with no previous hash navigation, injected
+// touch drag or mouse clicks. The first user gesture must unlock Web Audio.
+async function touchPlayback(browser, base, errors) {
+  const phone = await browser.newPage({viewport:{width:390,height:844}, locale:"zh-CN",
+    reducedMotion:"reduce", isMobile:true, hasTouch:true});
+  phone.setDefaultTimeout(7000);
+  phone.on("pageerror", error => errors.push(error.message));
+  try {
+    await phone.goto(new URL("audio.html?lang=zh",base).href);
+    await phone.evaluate(() => document.fonts.ready);
+    const play = phone.locator("#listen-mix");
+    await play.tap();
+    await phone.waitForSelector('.device[data-state="playing"]');
+    await phone.waitForFunction(()=>document.querySelector("time").textContent!=="00:00");
+    await play.tap();
+    await phone.waitForSelector('.device[data-state="idle"]');
+  } finally {
+    await phone.close();
+  }
+}
+
 module.exports = async function audioPage(browser, base, output) {
   const page = await browser.newPage({locale:"en-US", reducedMotion:"reduce", hasTouch:true});
   page.setDefaultTimeout(7000);
   const errors = [];
+  await touchPlayback(browser, base, errors);
   page.on("pageerror", error => errors.push(error.message));
   await page.addInitScript(() => {
     window.tracks = [];
@@ -88,21 +110,22 @@ module.exports = async function audioPage(browser, base, output) {
     const point = {x:wheel.x+wheel.width/2,y:wheel.y+wheel.height/2+dy};
     await client.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[point]});
   }
+  await client.detach();
   assert.ok(Number(await guitar.inputValue())<70);
   await click("#reset-mix");
   assert.equal(await guitar.inputValue(),"78");
 
-  // Keep interception active for the retry. Removing the route mid-gesture
-  // changes Chromium's network and cache behavior between the two taps.
+  // Keep the same input type after Reset and the same route for both requests.
   let pianoRequests = 0;
   await page.route("**/audio/piano.mp3", route =>
     ++pianoRequests === 1 ? route.abort() : route.continue());
-  await page.tap("#listen-mix");
-  await page.waitForFunction(()=>document.querySelector("#demo-note").textContent.includes("重试"));
-  await state("idle");
-  assert.equal(pianoRequests,1);
-  await page.tap("#listen-mix");
   try {
+    await click("#listen-mix");
+    await page.waitForFunction(()=>document.querySelector("#demo-note").textContent.includes("重试"));
+    await state("idle");
+    assert.equal(pianoRequests,1);
+    assert.equal(await page.evaluate(()=>window.tracks.length),0);
+    await click("#listen-mix");
     await state("playing");
   } catch (error) {
     console.error("Audio retry", {pianoRequests, errors, state:await mixer.getAttribute("data-state"),
