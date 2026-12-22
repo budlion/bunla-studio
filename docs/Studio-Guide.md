@@ -287,7 +287,7 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 ## Patch an app and an interface on Mac
 
-In Studio, open **Record → Audio → Audio routing**. Stop and handle takes before going back. Standalone **Bunla Audio** opens in **App mixer** (⌘2). Press **⌘1** for routing. Only one host can route per login. Use **…** for presets and undo.
+In Studio, open **Record → Audio → Audio routing**. Stop and handle takes before returning. In **Bunla Audio**, click **Routing** (⌘1) or **Mixer** (⌘2) in the title bar. One host can route per login. Use **…** for presets and undo.
 
 1. Choose **Add source**, select an interface and open **Input channels**. Pick a bus, select individual inputs or pair adjacent channels with **Stereo**, then choose **Apply**. Use the waveform button to add another interface, a running app or **System audio**. Existing connections stay in place.
 2. Send the guitar and keys to the same mix or choose **… → Add bus** for separate recordings. Use **… → Input channels** on a hardware source card to change the channels sent to one bus. Undo reverses the change in one step. Drag between ports or click both ends to connect them. Bunla Audio also offers **… → Send to**. Escape cancels a pending cable. Select a cable to mix or disconnect it.
@@ -296,7 +296,7 @@ One app fader controls both channels on all buses. Hardware inputs have separate
 
 ### Change what you hear
 
-On macOS 14.2+, choose **App mixer** or **… → Open in App mixer** on an app card. Audio remembers **Console** or **List**. Studio uses a list. Each suggests four players at most. Right-click or use **+** to save up to 32 favorites. In narrow windows use the arrows or click the range to jump to an app.
+On macOS 14.2+, Audio opens in **Mixer** and remembers **List** or **Console**. Studio’s title menu opens **App mixer** (list). On a card use **… → Open in App mixer**. Both suggest up to four apps. Pin up to 32 via right-click or **+**. In Console, page with arrows or click the range.
 
 Choose an output (MOTU M4 uses 1–2). Lower the volume and play a lesson. Bunla checks every three seconds. Click **Route** when it detects the player. Click the EQ graph or **FX** to edit effects. Undo applies to the selected app or Master. Restarting keeps app settings and leaves routes off.
 

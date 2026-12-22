@@ -79,11 +79,11 @@ struct LoopWorkspace3: View {
     .toolbar {
       if windowToolbar && session.ownsWorkspace {
         if #available(macOS 26, *) {
-          ToolbarItem(placement: .navigation) { workspaceTitle }
+          ToolbarItem(placement: .navigation) { AudioWorkspaces3(session: session) }
             .sharedBackgroundVisibility(.hidden)
           ToolbarSpacer(.flexible, placement: .primaryAction)
         } else {
-          ToolbarItem(placement: .navigation) { workspaceTitle }
+          ToolbarItem(placement: .navigation) { AudioWorkspaces3(session: session) }
         }
         if !routing && AppPlayback3.supported {
           if #available(macOS 26, *) {
@@ -746,6 +746,88 @@ extension LoopSession3 {
     if playback.active { return inputs + tr(" · 应用混音中", " · App mixer active") }
     if sources == 0 && buses == 1 { return tr("准备就绪", "Ready") }
     return inputs + " · " + tr("\(buses) 条总线", buses == 1 ? "1 bus" : "\(buses) buses")
+  }
+}
+
+/// A fixed footprint lets the window move without shifting either target.
+/// Use the session directly so shortcuts, card actions and clicks stay in sync.
+private struct AudioWorkspaces3: View {
+  @ObservedObject var session: LoopSession3
+  @Environment(\.studioSkin) private var skin
+  @Environment(\.accessibilityReduceTransparency) private var opaque
+  @State private var hovered: LoopSession3.Pane?
+
+  private var routingDetail: String {
+    if session.locked { return session.live ? tr("运行中", "Live") : tr("切换中", "Working…") }
+    if !session.takes.isEmpty { return tr("录音待处理", "Takes ready") }
+    let inputs = Set(session.edits.patch.sources.map(\.mixKey)).union(session.graph.connectedSources).count
+    let buses = session.graph.buses.count
+    if inputs == 0 && buses == 1 { return tr("准备就绪", "Ready") }
+    let bus = buses == 1 ? "bus" : "buses"
+    return tr("\(inputs) 源 · \(buses) 总线", "\(inputs) in · \(buses) \(bus)")
+  }
+
+  private var mixerDetail: String {
+    let desk = session.playback
+    let count = desk.apps.count
+    if desk.scanning && count == 0 { return tr("查找中", "Finding…") }
+    if desk.active { return tr("\(desk.states.count) 已接管", "\(desk.states.count) routed") }
+    return tr("\(count) 个应用", count == 1 ? "1 app" : "\(count) apps")
+  }
+
+  var body: some View {
+    HStack(spacing: 0) {
+      tab(.canvas, title: tr("路由", "Routing"), detail: routingDetail,
+        label: tr("音频路由", "Audio routing"), symbol: "point.3.connected.trianglepath.dotted", key: "⌘1")
+      tab(.playback, title: tr("混音", "Mixer"), detail: mixerDetail,
+        label: tr("应用混音", "App mixer"), symbol: "slider.vertical.3", key: "⌘2")
+    }
+    .background {
+      Capsule().fill(skin.audioTint.opacity(skin.isLight ? 0.12 : 0.17))
+        .overlay { Capsule().strokeBorder(skin.audioTint.opacity(0.52), lineWidth: 0.8) }
+        .frame(width: 100, height: 32)
+        .offset(x: session.pane == .canvas ? -50 : 50)
+        .allowsHitTesting(false)
+    }
+    .padding(2)
+    .background(opaque ? skin.surface : skin.base.opacity(0.38), in: Capsule())
+    .overlay { Capsule().strokeBorder(skin.grid.opacity(0.15), lineWidth: 0.65).allowsHitTesting(false) }
+    .fixedSize().motion3(session.pane, .selection)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(tr("音频工作区", "Audio workspace"))
+  }
+
+  private func tab(_ pane: LoopSession3.Pane, title: String, detail: String,
+    label: String, symbol: String, key: String) -> some View {
+    let selected = session.pane == pane
+    let ink = selected ? skin.audioTint : skin.muted
+    let summary = selected ? session.audioSummary : detail
+    return Button {
+      if !selected { session.pane = pane }
+    } label: {
+      HStack(spacing: 6) {
+        Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
+          .foregroundStyle(selected ? skin.onAccent : ink)
+          .frame(width: 24, height: 24)
+          .background(selected ? ink : skin.grid.opacity(0.08), in: Circle())
+        VStack(alignment: .leading, spacing: 0) {
+          Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(skin.text)
+          Text(detail).font(.system(size: 10).monospacedDigit())
+            .foregroundStyle(selected ? ink : skin.muted).minimumScaleFactor(0.86)
+        }.lineLimit(1).frame(width: 61, alignment: .leading)
+      }.frame(width: 100, height: 32)
+        .background(skin.grid.opacity(hovered == pane && !selected ? 0.08 : 0), in: Capsule())
+        .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .onHover { inside in
+      if inside { hovered = pane } else if hovered == pane { hovered = nil }
+    }
+    .motion3(hovered == pane, .press)
+    .help("\(label)  \(key) · \(summary)")
+    .accessibilityLabel(label).accessibilityValue(summary)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+    .accessibilityIdentifier(pane == .canvas ? "audio.workspace.routing" : "audio.workspace.mixer")
   }
 }
 

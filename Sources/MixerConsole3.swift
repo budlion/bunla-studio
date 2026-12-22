@@ -17,9 +17,9 @@ struct MixerStyle3: View {
   private func choice(_ console: Bool, _ title: String) -> some View {
     let active = desk.consoleMode == console
     return Button { desk.setConsoleMode(console) } label: {
-      Text(title).font(.system(size: 13, weight: active ? .semibold : .medium))
+      Text(title).font(.system(size: 12, weight: active ? .semibold : .medium))
         .foregroundStyle(active ? skin.text : skin.muted)
-        .frame(width: 82, height: 26).background {
+        .frame(width: console ? 70 : 50, height: 25).background {
           if active {
             Capsule().fill(skin.selected.gradient)
               .overlay { Capsule().strokeBorder(skin.outline.opacity(0.45)) }

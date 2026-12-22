@@ -44,8 +44,10 @@ import SwiftUI
     let scale = CGFloat(image.pixelsHigh) / frame.bounds.height
     let bar = frame.bounds.height - window.contentLayoutRect.height
     guard bar > 8 && bar + 3 < frame.bounds.height else { print("FAIL missing toolbar bounds"); exit(9) }
-    // The centered layout selector casts a shadow. Inspect clear canvas on both sides.
-    let columns = [0.34, 0.64].map { Int(Double(image.pixelsWide) * $0) }
+    // Keep clear of both selectors and the output menu. At minimum width
+    // sample the lower edge between the close and minimize buttons instead.
+    let center = frame.bounds.width / 2
+    let columns = [frame.bounds.width < 780 ? 31 : center - 76, center + 76].map { Int($0 * scale) }
     func surface(_ view: NSView) -> AudioWindowSurface3.Host? {
       if let host = view as? AudioWindowSurface3.Host { return host }
       return view.subviews.lazy.compactMap(surface).first
@@ -99,6 +101,22 @@ import SwiftUI
     NSApp.postEvent(event(.leftMouseUp), atStart: true)
     window.sendEvent(event(.leftMouseDown))
     try? await Task.sleep(for: .milliseconds(450))
+  }
+
+  private static func switchWorkspace(_ pane: LoopSession3.Pane, in window: NSWindow,
+                                      session: LoopSession3) async {
+    let patch = session.edits.patch, routes = session.playback.states
+    let takes = session.takes.map(\.id)
+    let label = (pane == .canvas ? "Routing" : "Mixer") + " at \(Int(window.frame.width)) pt"
+    require(session.pane != pane, label + " starts in the other workspace")
+    let y = (window.frame.height + window.contentLayoutRect.maxY) / 2
+    await click(window, at: CGPoint(x: pane == .canvas ? 136 : 236, y: y))
+    require(session.pane == pane && window.isKeyWindow && window.attachedSheet == nil,
+      label + " opens directly from the native toolbar")
+    require(AudioCompanion3.testSession === session && session.ownsWorkspace && session.phase == .idle
+      && session.sharedBus == nil && session.edits.patch == patch && session.playback.states == routes
+      && session.takes.map(\.id) == takes,
+      label + " preserves the session, patch, routes and takes without starting capture or sharing")
   }
 
   private static func drag(_ window: NSWindow, from start: CGPoint, offset: CGPoint) async {
@@ -194,10 +212,10 @@ import SwiftUI
     require(!desk.masterMuted && desk.limiterEnabled, "Master undo leaves the limiter intact")
     desk.select(voices[0].id)
     let y = (window.frame.height + window.contentLayoutRect.maxY) / 2
-    await click(window, at: CGPoint(x: window.frame.width / 2 - 40, y: y))
+    await click(window, at: CGPoint(x: window.frame.width / 2 - 24, y: y))
     require(!desk.consoleMode && !PlaybackDesk3().consoleMode, "List toolbar choice persists for the next launch")
     snapshot(window, "List")
-    await click(window, at: CGPoint(x: window.frame.width / 2 + 40, y: y))
+    await click(window, at: CGPoint(x: window.frame.width / 2 + 24, y: y))
     require(desk.consoleMode && PlaybackDesk3().consoleMode, "Console toolbar choice persists for the next launch")
     require(desk.selected?.profile == before && desk.limiterEnabled && desk.states.count == voices.count
       && desk.meter(voices[0].id) === processors[0].meter, "Layout switch keeps live routes, rack and master")
@@ -228,6 +246,17 @@ import SwiftUI
     require(desk.selected?.bundleID == voices[1].id, "Repeat Previous reaches app two after selecting app five")
     require(desk.states.count == voices.count && !desk.masterMuted && desk.limiterEnabled,
       "Paging keeps all six routes and the master intact")
+    // Returning to Mixer refreshes the available players. Exercise that path only
+    // after paging and the private fixture screenshots, and verify by app ID.
+    let selected = desk.selected, profile = selected?.profile
+    await switchWorkspace(.canvas, in: window, session: session)
+    require(session.audioSummary.contains("App mixer active"), "Routing reports the active mixer at 780 pt")
+    snapshot(window, "RoutingCompact")
+    await switchWorkspace(.playback, in: window, session: session)
+    require(desk.consoleMode && desk.selected === selected && desk.selected?.profile == profile
+      && desk.limiterEnabled && !desk.masterMuted && session.audioSummary.hasSuffix("6 routed")
+      && voices.indices.allSatisfy { desk.meter(voices[$0].id) === processors[$0].meter },
+      "The compact workspace switch retains the selected strip, master settings and all six live meters")
     desk.previewRoutes([:])
     for app in voices { desk.rack(app.id)?.outputLocked = false }
     for app in voices { desk.rack(app.id)?.reset() }
@@ -257,12 +286,16 @@ import SwiftUI
     try? await Task.sleep(for: .milliseconds(800))
     check(window, skin: .candy, "after scene launch")
     require(session.pane == .playback && session.playback.consoleMode, "New Audio windows open App mixer in Console")
-    session.pane = .canvas
-    try? await Task.sleep(for: .milliseconds(450))
+    session.playback.clear()
+    session.playback.populate([], favorites: [("com.apple.Music", "Music")])
+    try? await Task.sleep(for: .milliseconds(250))
+    snapshot(window, "WorkspaceTabs")
+    await switchWorkspace(.canvas, in: window, session: session)
+    require(session.audioSummary == "Ready", "An unused routing board reports Ready")
     snapshot(window, "Routing")
     window.setContentSize(NSSize(width: 1050, height: 630))
-    session.pane = .playback
     try? await Task.sleep(for: .milliseconds(400))
+    await switchWorkspace(.playback, in: window, session: session)
     // Replace any live discovery results before taking a private fixture snapshot.
     session.playback.clear()
     await inspectMixer(window, session)
@@ -275,6 +308,11 @@ import SwiftUI
     window.setContentSize(NSSize(width: 720, height: 440))
     try? await Task.sleep(for: .milliseconds(450))
     snapshot(window, "MixerCompact")
+    StudioLanguage.shared.english = false
+    try? await Task.sleep(for: .milliseconds(400))
+    snapshot(window, "MixerCompactChinese")
+    StudioLanguage.shared.english = true
+    try? await Task.sleep(for: .milliseconds(350))
     session.playback.populate([("com.apple.Music", "Music")],
       favorites: [("com.apple.Music", "Music"), ("com.apple.Safari", "Safari")])
     session.playback.previewPlaying("com.apple.Music")
@@ -306,9 +344,10 @@ import SwiftUI
     check(window, skin: .sky, "after the light skin change")
     snapshot(window, "AppMixerLight")
     UserDefaults.standard.set(StudioSkin.candy.rawValue, forKey: StudioSkin.key)
-    session.pane = .canvas
     session.previewPendingTake()
     try? await Task.sleep(for: .milliseconds(550))
+    require(session.audioSummary.hasSuffix("Takes ready"), "Mixer reports a pending take before switching")
+    await switchWorkspace(.canvas, in: window, session: session)
     check(window, skin: .candy, "after restoring Audio routing")
     guard let take = session.takes.first else { print("FAIL missing simulated take"); exit(4) }
     require(window.standardWindowButton(.closeButton)?.isEnabled == true, "Close stays available with an unsaved take")

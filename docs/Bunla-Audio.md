@@ -2,13 +2,13 @@
 
 For Apple silicon Macs running macOS 14 or later. No driver comes with the app. Use the Studio window or open Bunla Audio separately. Both share patches, playback settings and a single routing workspace. A busy window never takes over a recording.
 
-Standalone Bunla Audio opens in **App mixer** (⌘2). Press **⌘1** for **Audio routing** or click the title at the top left to switch views without losing the patch. Use **…** for undo and redo in the current view. In Studio, the back arrow returns to Record once you stop audio and handle pending takes.
+On macOS 14.2 and later, standalone Bunla Audio opens in **Mixer**. The **Routing** (⌘1) and **Mixer** (⌘2) buttons stay in the title bar. Click either to switch without losing your patch. Use **…** for undo and redo in the current view. In Studio, the back arrow returns to Record once you stop audio and handle pending takes.
 
 In the standalone window, a gold note follows a bus with signal or an active, unmuted player with its fader above zero. The player symbol indicates routing state. Use the bus meter to judge signal level. Reduce Motion hides the note. Reduce Transparency gives round controls an opaque fill. The title bar softly blurs the desktop through the selected skin. The canvas stays solid. For a solid title bar, use Reduce Transparency or Increase Contrast.
 
 ## Listen to a quieter lesson
 
-In standalone **App mixer**, **Console** gives each app a channel strip. Switch to **List** in the title bar for compact rows. Bunla remembers the layout next time. Switching keeps your routes and settings. In Studio, open **Record → Audio → Audio routing**, click the title and choose **App mixer**. Studio keeps the list layout.
+In **Mixer**, choose **Console** for a channel strip per app or **List** for compact rows. Bunla remembers the layout and keeps your routes and settings. In Studio, open **Record → Audio → Audio routing**, click the title and choose **App mixer**. Studio keeps the list layout.
 
 1. Find your player. On first use, the mixer shows up to four installed players or browsers even while silent. Use **+** to add a favorite. Right-click a strip or click the star in a row to change a favorite. Each host remembers up to 32. Removing a favorite keeps its settings and leaves it visible during playback.
 2. Choose a stereo output and lower the fader. Start the lesson in the player. Bunla checks for audio every three seconds. Once it detects the player, click the round **Route** button beside the output and grant system audio recording access if prompted. Mixer changes affect only apps you route. Check the first two output channels in your headphones before raising the level.
