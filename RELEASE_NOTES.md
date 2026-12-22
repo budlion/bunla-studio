@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed app playback to the MOTU M4 on Mac. The mixer checks clock synchronization and keeps the disabled eight-channel input separate from the app signal on outputs 1–2.
+
 - Standalone Bunla Audio opens in **App mixer** with a **Console** strip for each app. Switch to **List** for compact rows. Audio remembers your choice. Studio keeps its existing list.
 - Choose a stereo output and click **Route** to mix a player. Use the fader, pan, mute and solo, or click the EQ graph to edit effects. **Master** controls routed apps only. Its optional limiter works per route, and its meter shows an overview of processed levels.
 

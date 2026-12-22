@@ -100,7 +100,26 @@ enum AppPlaybackCheck3 {
         storage[2*i] == 0.375 && storage[2*i + 1] == -0.25
     }
     try check(ok && isolated, "A 257-frame stereo tap writes only USB outputs 1–2 and preserves input samples")
+    // A MOTU M4 can return storage for a disabled eight-channel input stream.
+    let m4 = try PlaybackRender3(taps: [1], inputCount: 2, widths: [8, 2],
+      outputWidth: 4, rate: 48000, process: processor)
+    let hardware = UnsafeMutableBufferPointer<Float>.allocate(capacity: frames * 8)
+    defer { hardware.deallocate() }
+    hardware.initialize(repeating: 0.875)
+    src[0] = buffer(8, nil)
+    src[0].mData = UnsafeMutableRawPointer(hardware.baseAddress!)
+    for i in (frames * 2)..<(frames * 6) { storage[i] = 0 }
+    let rendered = m4.render(src.unsafePointer, out.unsafeMutablePointer)
+    try check(rendered && hardware.allSatisfy { $0 == 0.875 } && (0..<frames).allSatisfy { i in
+      let o = frames * 2 + i * 4
+      return storage[o] == 0.1875 && storage[o+1] == -0.0625 && storage[o+2] == 0 && storage[o+3] == 0
+    }, "M4 ignores disabled eight-channel storage and sends only the app tap to outputs 1–2")
+    src[0].mNumberChannels = 4
+    try check(!m4.render(src.unsafePointer, out.unsafeMutablePointer),
+      "A changed hardware channel layout stops the M4 route")
     src[0] = buffer(2, 0)
+    try check(!m4.render(src.unsafePointer, out.unsafeMutablePointer),
+      "An ambiguous non-null stereo input is never accepted as M4 padding")
     try check(!io.render(src.unsafePointer, out.unsafeMutablePointer),
       "An enabled hardware input interrupts playback before processing")
     src[0] = buffer(8, nil)
@@ -232,6 +251,25 @@ enum AppPlaybackCheck3 {
       !AppPlayback3.eligible("example.lesson", pid: getpid()) &&
       !AppPlayback3.eligible("", pid: 56), "Playback excludes Studio, its companion, itself and unknown apps")
     if #available(macOS 14.2, *) {
+      let device: [String: Any] = [kAudioAggregateDeviceIsPrivateKey: true,
+        kAudioAggregateDeviceMainSubDeviceKey: "M4",
+        kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: "M4"]]]
+      let config = PlaybackComposition3.attaching("player", to: device)
+      let reported = (config as NSDictionary) as! [String: Any]
+      try check(PlaybackComposition3.confirms("player", in: reported) &&
+        reported[kAudioAggregateDeviceIsPrivateKey] as? Bool == true &&
+        reported[kAudioAggregateDeviceMainSubDeviceKey] as? String == "M4" &&
+        reported[kAudioAggregateDeviceSubDeviceListKey] as? [[String: String]] == [[kAudioSubDeviceUIDKey: "M4"]] &&
+        device[kAudioAggregateDeviceTapListKey] == nil,
+        "M4 keeps the private hardware clock and subdevice while attaching one synchronized tap")
+      let off: [String: Any] = [kAudioSubTapUIDKey: "player", kAudioSubTapDriftCompensationKey: false]
+      let on: [String: Any] = [kAudioSubTapUIDKey: "player", kAudioSubTapDriftCompensationKey: 1]
+      try check(PlaybackComposition3.confirms("player", in: [kAudioAggregateDeviceTapListKey: [on]]) &&
+        !PlaybackComposition3.confirms("player", in: device) &&
+        !PlaybackComposition3.confirms("other", in: reported) &&
+        !PlaybackComposition3.confirms("player", in: [kAudioAggregateDeviceTapListKey: [off]]) &&
+        !PlaybackComposition3.confirms("player", in: [kAudioAggregateDeviceTapListKey: [on, on]]),
+        "Missing, wrong, unsynchronized or multiple taps cannot reach playback")
       let empty = try? AppPlayback3.tapDescription([])
       let tap = try AppPlayback3.tapDescription([314, 159])
       try check(empty == nil && tap.processes == [314, 159] && !tap.isExclusive &&
