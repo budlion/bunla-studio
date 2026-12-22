@@ -6,6 +6,15 @@ The [routing discussion](https://github.com/budlion/bunla-studio/issues/20#issue
 
 **Decision** — Keep this in developer preview. Two independent tasks need human listening tests. One is changing what the performer hears in an application. The other is checking what a remote listener receives. An amplitude check in an isolated process cannot establish either outcome on a particular Mac.
 
+## Translucent title bar · Unreleased
+
+22 December 2026 · [Tested code](https://github.com/budlion/bunla-studio/commit/db40d90b210eb29c838c8d69ba94a8fc4cbff66f) · Base `e6e4d54` · Apple silicon · Xcode 27.2
+
+The standalone Routing and App mixer windows use an [AppKit backdrop](https://developer.apple.com/documentation/appkit/nsvisualeffectview/blendingmode-swift.enum/behindwindow) behind the native controls. The material follows the active window and tapers into the selected skin. Reduce Transparency and Increase Contrast turn off the backdrop. The embedded sheet has no title bar change.
+
+- UI-22. All 21 assertions in `bash Tests/audio-window.sh` passed. This includes the native title bar bounds, mouse pass-through, lower edge color, light and dark skins, focus and recovery after closing with an unsaved take.
+- UI-23. The current window capture below isolates an 800 × 468 pt window. To measure the underlying material separately, put a blue panel behind the fixture, then change it to orange. At 4 pt below the top center, the desktop sample changed from RGB (46, 56, 79) to (64, 54, 68). At 43 pt both samples remained (35, 32, 68). This supersedes the uniform toolbar pixel check in UI-15. User accessibility settings were left untouched.
+
 ## Circular Start and Stop control · Unreleased
 
 22 December 2026 · [Baseline](https://github.com/budlion/bunla-studio/commit/4433a3a006419b7405cbb12c0632d0cfb08f0e8d) · [Tested code](https://github.com/budlion/bunla-studio/commit/2072d67c01f63bafdcd07368bad6ad7bf4d21144) · Apple silicon · macOS 27.2 SDK · Local self-review
