@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "1e69d134c017fb74ab1d367ee71eee5f2745b9caf834c112e5528b7619190285",
+    "app.js": "6ef0f5c83b2e006223beaed11ff1d6ac1bb582a7462afc925f394b50eede86c8",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "canon-data.js": "3e1f0c578d8b94e513dcd23757e6343d82b149af5853e67ff13d8459a10eecec",
@@ -43,11 +43,11 @@ const build = {
     "stage-strings.js": "f4e862acdb9d5e23134c01fe275270c1e6c831a5d1fd8225cc613412b8f4adf5",
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "675be137911820711234621569a6a43253bdb07268348ca7f1d19082441ae0c7",
-    "style.css": "488d476d06cde53c94e5638a3d5d146b1fe11c50323f3a5c52cc49ec4443ce31",
+    "style.css": "808ee5936cdf2cea05b09bb3669e71c9b81556a59b506d24531b300203374728",
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
-    "views.js": "cb218ac2facb8de2569ced7ce9eb4ceeb722626189171aa9718984ebe903e0f2"
+    "views.js": "25f29f3a2a400339e1eefec4cda385daa3ec8a66226db5ed062256d6ab1b5e42"
   },
-  "version": "c391b2735e50af25c9b19bf5"
+  "version": "cd21f250b0447e8303ef7b40"
 };
 // END GENERATED
 

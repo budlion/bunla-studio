@@ -24,7 +24,7 @@ const state={score:demo('twin'),sel:0,bar:0,beat:0,tab:'keys',octave:4,wide:fals
   code:PATTERNS.melody,save:'ready',offline:'checking'};
 let recordRoom=0,overflow=false,draftUnsaved=false,mixFrame=0;
 const tr=()=>state.score.tracks[state.sel];
-const focused=()=>({score:state.score,sel:state.sel,bar:state.bar,beat:state.beat,octave:state.octave});
+const focused=()=>({score:state.score,sel:state.sel,bar:state.bar,beat:state.beat,octave:state.octave,reply:state.reply});
 let timer,saveNo=0,turn=0,activeKeys=new Map(),recorded=[],preview=false,exporting=false;
 let checkUpdates=()=>{},releaseInfo={},interacted=false;
 let rollDrag=null, audioProblem=false, lastPosition=0;
@@ -182,8 +182,9 @@ function renderEditor(center=false){
   if(state.tab==='notes'){
     const sc=$('.roll-scroll'), target=tr().notes.find(n=>Math.floor(n.start/4)===state.bar)?.pitch??tr().notes[0]?.pitch??state.octave*12;
     const cell=$('[data-pitch="'+target+'"]');
-    sc.scrollTop=tr().voice==='drums'?0:!center&&oldY!==undefined?oldY:cell?.parentElement.offsetTop-sc.clientHeight/2||0;
-    sc.scrollLeft=oldX||0;
+    const offset=$('.duet-reply')?$('.roll-time').offsetHeight:sc.clientHeight/2;
+    sc.scrollTop=tr().voice==='drums'?0:!center&&oldY!==undefined?oldY:cell?.parentElement.offsetTop-offset||0;
+    sc.scrollLeft=$('.reply-clue')?sc.scrollWidth:oldX||0;
   }
   if(oldMix && state.tab==='mix')$('.mix-view').scrollLeft=oldMix;
   if(state.tab==='code')checkPattern();
@@ -236,6 +237,7 @@ function install(s){
   const {score}=s;
   if(s.sel!==state.sel||tr().voice!==score.tracks[s.sel]?.voice)releaseLive();
   state.score=score;
+  state.reply=s.reply;
   state.octave=s.octave;
   state.sel=clamp(s.sel,0,score.tracks.length-1);
   state.bar=clamp(s.bar,0,score.bars-1);
@@ -330,7 +332,7 @@ function drawPlayCue(play=$('[data-act="play"]')){
   <path fill="#ffadc4" d="M4 4Q4.2 7.35 7.35 7.5Q4.2 7.8 4 11 3.73 7.9.5 7.5Q3.7 7.1 4 4Z"/>
  </svg>`);
 }
-async function start({record=false,small=null,barStart=null}={}){
+async function start({record=false,small=null,barStart=null,endBeat}={}){
   if(state.playing)stop();
   if(audioProblem)prepareAudio();
   if(record){
@@ -355,7 +357,7 @@ async function start({record=false,small=null,barStart=null}={}){
       state.beat=clamp(beat,0,state.score.bars*4);
       if(record&&state.beat>=project.bars*4){stop(true);return;}
       updateClock();
-    },()=>{if(turn===token)stop(true);},barStart==null?undefined:barStart+4);
+    },()=>{if(turn===token)stop(true);},endBeat??(barStart==null?undefined:barStart+4));
   }catch(e){if(token===turn){stop();if(audio.ready&&!modal.open)offerMix();else failure();}}
 }
 async function prepareAudio(){
@@ -411,7 +413,7 @@ const yes=(title,info,action,fn)=>{
   pending=fn;dialog(title,info+row(btn('close',null,t('Cancel','取消')),btn('ok','check',action,action,'mint')));
 };
 const hint=()=>para(t('Undo restores the current project during this session. Save a version to keep it after closing.','本次会话内可撤销并还原当前工程。要在关闭后保留，请先保存版本。'));
-function loadScore({score,warnings=[],source},section='keys'){
+function loadScore({score,warnings=[],source,reply=false},section='keys'){
   stop();
   const detail=score.tracks.length+t(' tracks · ',' 轨 · ')+score.bars+t(' bars · ',' 小节 · ')+score.bpm+' BPM';
   const hasSource=typeof source==='string';
@@ -420,8 +422,11 @@ function loadScore({score,warnings=[],source},section='keys'){
   yes(score.title,para(detail)+warningsHTML(warnings)+hint()+replace,t('Open a copy','打开副本'),()=>{
     if(hasSource&&$('#take-source')?.checked)setCode(source);
     state.tab=section;state.clipboard=null;
-    if(!change(score,{sel:0,bar:0,rewind:true,center:true,octave:octaveFor(score.tracks[0].voice)}))return;
-    state.sel=state.bar=state.beat=0;state.note=-1;render(false,true);
+    const sel=reply?1:0,bar=reply?1:0,octave=octaveFor(score.tracks[sel].voice);
+    if(!change(score,{sel,bar,reply,rewind:true,center:true,octave}))return;
+    // Opening an unchanged study can move the editor without creating a history entry.
+    Object.assign(state,{sel,bar,beat:4*bar,note:-1,octave,reply,replyHint:false});
+    render(false,true);
   });
 }
 async function readFile(file){
@@ -716,6 +721,9 @@ async function action(act){
         btn('restore:'+i,'folder',score.title+' · '+new Date(date).toLocaleString(lang)))):para(t('Choose Save a version to keep a copy here.','选择“保存版本”可在此保留副本。')));
       break;
     case 'restore':loadScore(versions[i]);break;
+    case 'reply':loadScore({score:demo('duet'),reply:true},'notes');break;
+    case 'hear-duet':return preview?stop():start({small:state.score,barStart:0,endBeat:8});
+    case 'reply-hint':state.replyHint=!state.replyHint;renderEditor(true);updateClock();break;
     case 'lesson':loadScore({score:demo(arg)},arg==='duet'?'notes':['rock','parallel','scenes'].includes(arg)?'mix':'keys');break;
     case 'title':
       dialog(t('Rename project','重命名工程'),nameField(t('Project name','工程名称'),state.score.title)+row(btn('rename','check',t('Save','保存'),undefined,'mint')));break;

@@ -165,6 +165,8 @@ function stageView(state,tr){
 }
 function notesView(state,tr){
   const {bar,score,note,length,velocity}=state,drums=tr.voice==='drums',n=tr.notes[note];
+  const reply=state.reply&&state.sel===1&&bar===1&&tr.voice==='guzheng'&&score.tracks[0].voice==='piano';
+  const clue=reply&&state.replyHint;
   const start=4*bar,end=start+4;
   const rows=new Map();
   tr.notes.forEach((item,i)=>{
@@ -174,6 +176,8 @@ function notesView(state,tr){
   const range=drums?[...new Set([...DRUMS,...rows.keys()])]:Array.from({length:128},(_,i)=>127-i);
   return `<div class="roll-view">
     <div class="roll-tools">
+    ${reply?btn('hear-duet','play',t('Hear both','听两句'),undefined,'mint')+
+      btn('reply-hint','help',t('Hint','提示'),undefined,'soft','aria-pressed="'+clue+'"'):''}
     <div class="stepper">${btn('bar:'+(bar-1),'left','',t('Previous bar','上一小节'),'',bar===0?'disabled':'')}
     <span>${t('Bar','小节')} ${bar+1}</span>
     ${btn('bar:'+(bar+1),'right','',t('Next bar','下一小节'),'',bar+1>=score.bars?'disabled':'')}</div>
@@ -186,7 +190,7 @@ function notesView(state,tr){
     ${btn('copy','copy','',t('Copy bar','复制小节'))}${btn('paste',null,t('Paste','粘贴'),undefined,'',state.clipboard?'':'disabled')}
     ${btn('audition','play',t('Hear bar','听本小节'),undefined,'soft')}
     </div>
-    <div class="roll-scroll"><div class="roll-board">
+    <div class="roll-scroll"><div class="roll-board${reply?' duet-reply':''}${clue?' reply-clue':''}">
       <div class="roll-time"><span></span>${[1,2,3,4].map(n=>'<span>'+n+'</span>').join('')}</div>
       ${range.map(p=>`<div class="pitch-row ${!drums&&black(p)?'shade':''}"><button data-key="${p}" aria-label="${drums?drumName(p):noteName(p)}">${drums?drumName(p):noteName(p)}</button>
       <div class="slots" data-pitch="${p}">
@@ -197,7 +201,7 @@ function notesView(state,tr){
       </div></div>`).join('')}
       <div class="roll-position"><i id="roll-cursor"></i></div>
     </div></div>
-    <div class="roll-tip">${n?esc((drums?drumName(n.pitch):noteName(n.pitch))+' · '+t('Drag to move. Use Delete to remove.','拖动可移位，按删除键移除。')):t('Tap a cell to add a note. Drag a note to move it.','点格子添加音符，拖动音符改变位置。')}</div>
+    <div class="roll-tip" role="status">${reply?(clue?t('Bar 2, beat 4. Tap the gold column, then hear both phrases.','第 2 小节的第 4 拍。点金色一列加音，再听两句。'):t('Listen to the piano and the guzheng. Tap a cell in the gap.','听钢琴和古筝，在空拍上点一个格子。')):n?esc((drums?drumName(n.pitch):noteName(n.pitch))+' · '+t('Drag to move. Use Delete to remove.','拖动可移位，按删除键移除。')):t('Tap a cell to add a note. Drag a note to move it.','点格子添加音符，拖动音符改变位置。')}</div>
   </div>`;
 }
 export function highlight(source){
@@ -218,8 +222,8 @@ function patternView(state,tr) {
 }
 function learnView(state){
   return `<div class="learn-view"><article><h2>${t('Find the missing beat','找到空着的那一拍')}</h2>
-  <p>${t('Count four as the piano plays. Clap in the gap. Try a note there, then undo it.','听钢琴数四拍，在空拍上拍手。试着加一个音，再撤销。')}</p>
-  ${btn('lesson:duet','notes',t('Open the duet','打开二重奏'),undefined,'mint')}</article>
+  <p>${t('Hear the piano call and the guzheng answer. Clap in the gap. Add a note, listen again and undo.','听钢琴发问、古筝回应。在空拍上拍手，试着加一个音，重听后撤销。')}</p>
+  ${btn('reply','notes',t('Open the duet','打开二重奏'),undefined,'mint')}</article>
   <article><h2>${t('Who answers?','谁来接下一句？')}</h2>
   <p>${t('Solo the guzheng with S. Bring back the piano, then swap the strings for a guitar.','点 S 单听古筝，再让钢琴加入。把弦乐换成吉他听听。')}</p>
   ${btn('lesson:canon','guzheng',t('Try eight bars of Canon','试试卡农的八小节练习'),undefined,'soft')}</article>

@@ -190,6 +190,9 @@ kbd{font:inherit;font-size:11px;min-height:1.4em;color:inherit;opacity:.8}
 .slots .roll-note:hover,.slots .roll-note.selected{background:var(--tone);outline:2px solid white;outline-offset:-2px;filter:brightness(1.05)}
 .roll-tip,#code-message{padding:5px 0;font-size:12px;max-height:52px;overflow:auto}
 .roll-position{position:absolute;inset:23px 0 0 var(--pitch);pointer-events:none}
+.roll-board.duet-reply{min-width:0;--pitch:50px}
+.reply-clue .roll-time span:last-child{color:var(--gold);font-weight:750}
+.reply-clue .roll-position:before{content:"";position:absolute;inset:0 0 0 75%;background:#ffda7d24;border-left:2px solid var(--gold)}
 .learn-view{display:flex;gap:12px;padding:13px;overflow:auto}
 .learn-view article{border-radius:14px;border:1px solid var(--rule);padding:12px 15px;background:#2c284f}
 .learn-view article{flex:1;min-width:245px;max-width:560px;min-height:174px;display:flex;flex-direction:column;align-items:start;justify-content:center;gap:8px}
