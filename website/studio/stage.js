@@ -18,22 +18,22 @@ export function attachStage(host,voice,octave,keyDown,keyUp) {
   const mount=players[voice] || players[family];
   const sounding=new Map(), pending=new Map();
   let serial=0,previous='',closed=false;
-  function down(id,pitch,scale=1){
+  function down(id,pitch,scale=1,time){
     if(closed||!Number.isFinite(pitch)||!Number.isFinite(scale))return;
     if(sounding.has(id))up(id);
     const key='stage-'+(++serial);
     sounding.set(id,key);
-    keyDown(key,clamp(Math.round(pitch),0,127),clamp(scale,.1,2));
+    keyDown(key,clamp(Math.round(pitch),0,127),clamp(scale,.1,2),undefined,time);
   }
   function up(id){
     const key=sounding.get(id);
     if(!key)return;
     sounding.delete(id);keyUp(key);
   }
-  function hit(pitch,scale=1,duration=400){
+  function hit(pitch,scale=1,duration=400,time){
     if(closed)return;
     const id=Symbol();
-    down(id,pitch,scale);
+    down(id,pitch,scale,time);
     pending.set(id,setTimeout(()=>{pending.delete(id);up(id);},clamp(duration,30,5000)));
   }
   function silence(){

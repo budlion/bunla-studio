@@ -128,6 +128,11 @@ function mixField(k,v,i,name) {
   const text=({volume:t('Volume','音量'),pan:t('Pan','声像'),reverb:t('Reverb','混响'),drive:t('Drive','过载')})[k];
   return `<label class="parameter"><span>${text}</span>${slider(k,v,i,name+' '+text)}<output>${Math.round(v*100)}</output></label>`;
 }
+export function timingButton({asPlayed,recording}){
+  return btn('timing',null,asPlayed?t('As played','自由节奏'):'1/16',
+    t('Record as played instead of snapping to sixteenths','保留演奏时间，不按十六分音符对齐'),
+    'timing','aria-pressed="'+!!asPlayed+'" '+(recording?'disabled':''));
+}
 function playView(state,tr) {
   const {octave,sel,recording}=state;
   return `<div class="play-view">
@@ -137,6 +142,7 @@ function playView(state,tr) {
       ${mixField('reverb',tr.reverb,sel,trackName(tr))}
       <div class="flexible"></div>
       <div class="tip" id="key-tip">${recording?t('Recording · Play a phrase, then stop','录制中 · 弹完一句后按停止'):t('Play a key or press A S D F. Record to keep it.','点击琴键或按 A S D F，点录制保留演奏。')}</div>
+      ${timingButton(state)}
       ${btn('record','record',recording?t('Finish','完成'):t('Record','录制'),undefined,'arm','aria-pressed="'+recording+'"')}
     </div>
     ${keyboard(state)}
@@ -160,11 +166,13 @@ function stageView(state,tr){
       ${btn('stage-zoom',wide?'shrink':'expand','',enlarge,'soft stage-zoom','aria-pressed="'+wide+'"')}
     </div>
     <div id="instrument-host" role="group" aria-label="${esc(label(tr.voice))}" aria-describedby="stage-hint" data-voice="${tr.voice}"></div>
-    <div class="stage-foot"><output id="stage-note" aria-live="off">—</output><span id="stage-hint"></span>${btn('fx','blueprint','FX',t('Effects blueprint','效果器蓝图'),'stage-fx')}</div>
+    <div class="stage-foot"><output id="stage-note" aria-live="off">—</output><span id="stage-hint"></span>${timingButton(state)}${btn('fx','blueprint','FX',t('Effects blueprint','效果器蓝图'),'stage-fx')}</div>
   </div>`;
 }
 function notesView(state,tr){
   const {bar,score,note,length,velocity}=state,drums=tr.voice==='drums',n=tr.notes[note];
+  const reply=state.reply&&state.sel===1&&bar===1&&tr.voice==='guzheng'&&score.tracks[0].voice==='piano';
+  const clue=reply&&state.replyHint;
   const start=4*bar,end=start+4;
   const rows=new Map();
   tr.notes.forEach((item,i)=>{
@@ -174,6 +182,8 @@ function notesView(state,tr){
   const range=drums?[...new Set([...DRUMS,...rows.keys()])]:Array.from({length:128},(_,i)=>127-i);
   return `<div class="roll-view">
     <div class="roll-tools">
+    ${reply?btn('hear-duet','play',t('Hear both','听两句'),undefined,'mint')+
+      btn('reply-hint','help',t('Hint','提示'),undefined,'soft','aria-pressed="'+clue+'"'):''}
     <div class="stepper">${btn('bar:'+(bar-1),'left','',t('Previous bar','上一小节'),'',bar===0?'disabled':'')}
     <span>${t('Bar','小节')} ${bar+1}</span>
     ${btn('bar:'+(bar+1),'right','',t('Next bar','下一小节'),'',bar+1>=score.bars?'disabled':'')}</div>
@@ -186,7 +196,7 @@ function notesView(state,tr){
     ${btn('copy','copy','',t('Copy bar','复制小节'))}${btn('paste',null,t('Paste','粘贴'),undefined,'',state.clipboard?'':'disabled')}
     ${btn('audition','play',t('Hear bar','听本小节'),undefined,'soft')}
     </div>
-    <div class="roll-scroll"><div class="roll-board">
+    <div class="roll-scroll"><div class="roll-board${reply?' duet-reply':''}${clue?' reply-clue':''}">
       <div class="roll-time"><span></span>${[1,2,3,4].map(n=>'<span>'+n+'</span>').join('')}</div>
       ${range.map(p=>`<div class="pitch-row ${!drums&&black(p)?'shade':''}"><button data-key="${p}" aria-label="${drums?drumName(p):noteName(p)}">${drums?drumName(p):noteName(p)}</button>
       <div class="slots" data-pitch="${p}">
@@ -197,7 +207,7 @@ function notesView(state,tr){
       </div></div>`).join('')}
       <div class="roll-position"><i id="roll-cursor"></i></div>
     </div></div>
-    <div class="roll-tip">${n?esc((drums?drumName(n.pitch):noteName(n.pitch))+' · '+t('Drag to move. Use Delete to remove.','拖动可移位，按删除键移除。')):t('Tap a cell to add a note. Drag a note to move it.','点格子添加音符，拖动音符改变位置。')}</div>
+    <div class="roll-tip" role="status">${reply?(clue?t('Bar 2, beat 4. Tap the gold column, then hear both phrases.','第 2 小节的第 4 拍。点金色一列加音，再听两句。'):t('Listen to the piano and the guzheng. Tap a cell in the gap.','听钢琴和古筝，在空拍上点一个格子。')):n?esc((drums?drumName(n.pitch):noteName(n.pitch))+' · '+t('Drag to move. Use Delete to remove.','拖动可移位，按删除键移除。')):t('Tap a cell to add a note. Drag a note to move it.','点格子添加音符，拖动音符改变位置。')}</div>
   </div>`;
 }
 export function highlight(source){
@@ -218,8 +228,14 @@ function patternView(state,tr) {
 }
 function learnView(state){
   return `<div class="learn-view"><article><h2>${t('Find the missing beat','找到空着的那一拍')}</h2>
-  <p>${t('Count four as the piano plays. Clap in the gap. Try a note there, then undo it.','听钢琴数四拍，在空拍上拍手。试着加一个音，再撤销。')}</p>
-  ${btn('lesson:duet','notes',t('Open the duet','打开二重奏'),undefined,'mint')}</article>
+  <p>${t('Hear the piano call and the guzheng answer. Clap in the gap. Add a note, listen again and undo.','听钢琴发问、古筝回应。在空拍上拍手，试着加一个音，重听后撤销。')}</p>
+  ${btn('reply','notes',t('Open the duet','打开二重奏'),undefined,'mint')}</article>
+  <article><h2>${t('Play the answer','接着弹下一句')}</h2>
+  <p>${t('Hear a phrase. Play it back or invent your own ending.','听一句，再用琴键模仿它，或自己编一个结尾。')}</p>
+  <div class="practice-links">${btn('practice:duet',null,t('Four beats','四拍接龙'),undefined,'mint')}${btn('practice:classical',null,t('Three Violins','三把小提琴'),undefined,'soft')}</div></article>
+  <article><h2>${t('Listen closer','听出变化')}</h2>
+  <p>${t('Take out the pipa or try one guitar at a time. What changes?','暂时拿掉琵琶，或轮流听两把吉他。声音变了吗？')}</p>
+  <div class="practice-links">${btn('practice:jiangyue',null,t('Jiangyue','江月'),undefined,'soft')}${btn('practice:twin',null,t('Twin Echoes','双弦回声'),undefined,'soft')}</div></article>
   <article><h2>${t('Who answers?','谁来接下一句？')}</h2>
   <p>${t('Solo the guzheng with S. Bring back the piano, then swap the strings for a guitar.','点 S 单听古筝，再让钢琴加入。把弦乐换成吉他听听。')}</p>
   ${btn('lesson:canon','guzheng',t('Try eight bars of Canon','试试卡农的八小节练习'),undefined,'soft')}</article>
