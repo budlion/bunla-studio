@@ -23,6 +23,15 @@ Choose Quick for bounded low-risk work, Standard for a typical feature, Swarm fo
 
 Keep authorship, code review, user acceptance and release decisions distinct. Reviewers return evidence to the author. P0 and P1 findings block integration until corrected and rechecked. Identify self-review honestly and leave any required independent review open. Record the candidate, decision, gaps and next owner on handoff.
 
+## Three-way brainstorming and design
+
+Every brainstorming or design task requires **Codex, Claude Code and Antigravity CLI**. This covers product ideas, interaction and visual design, architecture and engineering design, including small changes. **Codex makes the final design decision** within the user's goals, constraints and authority.
+
+1. Codex shares the same concise brief, constraints and observable success criteria with both collaborators. Each of the three develops an independent proposal. Start them in parallel where available. Include the user experience, feasibility, trade-offs and a testable example.
+2. Codex circulates a short, sanitized comparison. Each participant challenges an assumption or identifies a risk in another proposal. Compare all options against the same criteria. Keep substantive disagreements visible.
+3. Codex selects or combines the proposals and records the reasoning, rejected alternatives, open risks, owners and acceptance tests in the task record. Use the linked GitHub issue for authorized discussions. The decision belongs to Codex even when the reviewers disagree. User approval requirements still apply.
+4. If a collaborator is unavailable, retry the missing review and disclose the gap. Continue independent work. Keep the design provisional until all three have contributed or the user explicitly changes the scope. Never count another Codex agent as an external participant.
+
 ## Parallel development and acceptance
 
 - When the user assigns multiple independent tasks, start multiple agents in parallel by default. Split the work by outcome, assign each agent a bounded scope and a test case, and reserve integration and verification for the lead. Serialize dependencies and shared-file edits. Respect the host's permissions and available slots. If parallel execution is unavailable, say so and continue with the same acceptance cases.
@@ -30,7 +39,7 @@ Keep authorship, code review, user acceptance and release decisions distinct. Re
 - For an authorized swarm, agree on shared interfaces and give each file one writer at a time. When roles outnumber available slots, work in waves. Pass the candidate and reproduction steps to the next reviewer.
 - Include Antigravity CLI (`agy`) in the developer team when available. Delegate original illustrations, icon concepts and SVG drafts, or a bounded engineering task such as a small component, a pure function or a regression test. Claude Code can work on a separate patch in parallel. Assign one owner per file and give each tool a concrete acceptance case.
 - Check `command -v agy` and `agy --version` first. For a text handoff, use a fresh task directory and run `agy --no-server --sandbox --disable-slash-commands --print-timeout 120s --print "$brief"`. Ask for a proposed diff or an asset and its verification steps. Inspect the actual output. Distinguish a design brief from a rendered image.
-- Give external tools only the necessary interface, synthetic fixture or design brief. Keep the full checkout, credentials, private logs, signing material and user media out of prompts and tool access. Preserve permission checks. The lead reviews the diff, tests code or inspects art at its display sizes, and handles integration, signing and publication only when authorized. If a tool is unavailable, continue locally and report the substitution.
+- Give external tools only the necessary interface, synthetic fixture or design brief. Keep the full checkout, credentials, private logs, signing material and user media out of prompts and tool access. Preserve permission checks. The lead reviews the diff, tests code or inspects art at its display sizes, and handles integration, signing and publication only when authorized. For implementation outside design, report any unavailable tool and continue locally when authorized.
 - The delivery lead makes the final technical acceptance decision. Inspect the returned code and assets, build the integrated revision and repeat the reported interaction in the app. For Mac icon changes, inspect small Finder and large Dock sizes, then verify the extracted app’s signed resource seal with `bash Tests/native-mac.sh --sealed "/path/to/Bunla Audio.app"`. Report simulated and physical-device results separately.
 
 ## GitHub and handoff
