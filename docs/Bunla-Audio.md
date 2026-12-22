@@ -1,6 +1,6 @@
 # Bunla Audio on Mac
 
-Developer preview for Apple silicon. No driver comes with the app. Use the Studio window or open Bunla Audio separately. Both share patches, playback settings and a single routing workspace. A busy window never takes over a recording.
+For Apple silicon Macs running macOS 14 or later. No driver comes with the app. Use the Studio window or open Bunla Audio separately. Both share patches, playback settings and a single routing workspace. A busy window never takes over a recording.
 
 Standalone Bunla Audio opens in **App mixer** (⌘2). Press **⌘1** for **Audio routing** or click the title at the top left to switch views without losing the patch. Use **…** for undo and redo in the current view. In Studio, the back arrow returns to Record once you stop audio and handle pending takes.
 
@@ -17,7 +17,17 @@ On a MOTU M4, select **M4** as the output in the player’s channel, then click 
 3. Click the EQ graph in Console or **FX** in a row to open the effects rack. Add the three-band EQ and compressor. Move the compressor above the EQ, then use **Bypass all** to compare. The fader and mute follow the effects.
 4. Pause private material before clicking **Restore**. Restore before switching outputs or unplugging. If a route fails, playback can resume on speakers. A redirected app cannot simultaneously be captured in the same mix.
 
+### From a cable to a playback channel
+
+To change what you hear from Spotify, start a song. In **Audio routing**, open **… → Open in App mixer** on the Spotify card. Pick the destination in that strip, then click the round **Route** button. An idle app stays visible while you wait for playback. Opening the strip leaves your cables and favorites alone.
+
+To record instead, restore the player, return to **Audio routing**, arm a bus and press **Start**. Recording leaves the original playback audible. On macOS 14.2 and later an active, identifiable player can use a private audio tap without listing windows. A paused or unidentified player, earlier systems and **System audio** use ScreenCaptureKit. If app discovery fails, play the source before retrying. Note the error code if it persists. A failed app capture never switches to the whole system.
+
 ### Balance several players in Console
+
+In a narrow window, use the circular arrows or **⌘⌥← / ⌘⌥→** to move through the strips. Click the app range to jump to a named player. Horizontal trackpad scrolling also works. Master stays on the right.
+
+**System** beside Master controls the Mac’s current default output, even if an app uses a different device. The slider follows changes from the keyboard and Control Center. Fixed-volume devices show a disabled slider. Hardware volume changes stay outside Undo. A gold note by Master follows the processed signal and disappears on mute. Reduce Motion hides it.
 
 Drag a vertical fader to adjust volume. Double-click it for unity gain (0 dB). Double-click the pan knob to center it. **M** mutes an app. **S** lets you hear one or more routed apps together while silencing the other routes. Restoring a route clears its solo.
 
@@ -51,9 +61,9 @@ Turn **Record** back on for the buses you need. With the full 96 MiB available, 
 
 Recording and virtual sharing stop together. Handle pending takes and confirm **Start and share** again to resume. For a longer call without a recording, turn off **Record** on every bus before sharing. In that mode there is no recording timer and no WAV. Use **Stop** when finished.
 
-## Standalone preview
+## Standalone Bunla Audio
 
-### Software updates in 3.2.4-beta.1
+### Software updates
 
 In the standalone app, use **Bunla Audio → Check for Updates** or the waveform menu in the menu bar. The item shows the version when an update is available. The Audio copy inside Studio follows Studio. Audio 3.2.3-dev.1 predates this menu. Save any takes and install the first build with the updater manually.
 
@@ -67,7 +77,7 @@ The mint headphones icon opens the companion. The round waveform button adds a s
 
 After connecting a source, press the triangle at the lower right to start routing. Press the square in the same spot to stop. Hover to see the action name. Only buses with **Record** enabled produce a take.
 
-For a local build, run `bash scripts/package-audio.sh 3.2.4-beta.1 /absolute/new-folder`. Verify the ZIP against SHA256SUMS. The local signature has no Developer ID or Apple notarization. The menu offers playback and capture controls, patch recall, Stop all, and opening Studio if installed. **Open Bunla Audio at login** is off by default in the standalone build. macOS may request approval in Login Items. The Studio launch argument `--audio` does not offer login registration.
+For a local build, run `bash scripts/package-audio.sh 3.2.5 /absolute/new-folder`. Verify the ZIP against SHA256SUMS. The local signature has no Developer ID or Apple notarization. The menu offers playback and capture controls, patch recall, Stop all, and opening Studio if installed. **Open Bunla Audio at login** is off by default in the standalone build. macOS may request approval in Login Items. The Studio launch argument `--audio` does not offer login registration.
 
 The red close button and **⌘W** stop capture. Active playback routes remain accessible from the menu bar. Choose **Review takes** there to return to pending recordings. Export each WAV to its own file, check the files and choose **Done** to release the temporary takes. **Clear** discards them after confirmation. In Studio, restore playback and choose **Add to project**, or export the WAVs and clear them.
 
@@ -77,4 +87,4 @@ To remove the companion, switch off login, quit, and remove only Bunla Audio.app
 
 ## Test status
 
-The test fixtures exercise the app tap adapter, stereo routing, the virtual device callbacks, effects, history and packaging without capturing a desktop. A real listener, an independent receiving app, hot-plug recovery and login after restart need separate acceptance on macOS. This preview is for testing, outside the stable update channel.
+The test fixtures exercise the app tap adapter, stereo routing, the virtual device callbacks, effects, history and packaging without capturing a desktop. A real listener, an independent receiving app, hot-plug recovery and login after restart need separate acceptance on macOS. The optional Virtual Bus remains experimental and ships separately.

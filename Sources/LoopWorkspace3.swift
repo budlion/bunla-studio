@@ -803,6 +803,7 @@ struct AudioWindowSurface3: NSViewRepresentable {
     var skin = StudioSkin.initial
     let backdrop = NSVisualEffectView()
     private let tint = CAGradientLayer()
+    private let edge = CALayer()
     override init(frame: NSRect) {
       super.init(frame: frame)
       backdrop.material = .titlebar
@@ -812,6 +813,7 @@ struct AudioWindowSurface3: NSViewRepresentable {
       addSubview(backdrop)
       tint.locations = [0, 0.08, 0.65, 1]
       backdrop.layer?.addSublayer(tint)
+      backdrop.layer?.addSublayer(edge)
     }
     required init?(coder: NSCoder) { nil }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -832,6 +834,11 @@ struct AudioWindowSurface3: NSViewRepresentable {
       tint.endPoint = CGPoint(x: 0.5, y: backdrop.isFlipped ? 0 : 1)
       let color = NSColor(skin.base)
       tint.colors = [1, 1, 0.67, 0.52].map { color.withAlphaComponent($0).cgColor }
+      // Gradient dithering can vary by one color step even at full opacity.
+      // Paint the last three points in the exact canvas color.
+      edge.frame = CGRect(x: 0, y: backdrop.isFlipped ? max(0, top - 3) : 0,
+        width: bounds.width, height: min(3, top))
+      edge.backgroundColor = color.cgColor
       CATransaction.commit()
     }
     func apply() {
@@ -991,7 +998,7 @@ struct AudioFader3: View {
 
 /// Decorate a confirmed route without changing row measurements or hit targets.
 /// Hold across short gaps between notes. Stop and mute always clear immediately.
-private struct AudioNote3: View {
+struct AudioNote3: View {
   enum Signal { case stopped, sounding, gap }
   let signal: Signal
   @State private var feedback = PlaybackFeedback3()

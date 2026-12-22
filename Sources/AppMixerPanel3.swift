@@ -33,6 +33,10 @@ struct AppMixerPanel3: View {
       if !desk.notice.isEmpty {
         Label(desk.notice, systemImage: "exclamationmark.triangle")
           .font(.callout).foregroundStyle(skin.accent).fixedSize(horizontal: false, vertical: true).padding(12)
+      } else if let name = desk.waitingForSource {
+        Label(tr("请先在 \(name) 中播放声音，然后选择输出设备并点「接管」。",
+          "Start playback in \(name), then choose an output and click Route."), systemImage: "play.circle")
+          .font(.callout).foregroundStyle(skin.audioHint).fixedSize(horizontal: false, vertical: true).padding(12)
       }
       if !AppPlayback3.supported {
         Text(tr("应用混音需要 macOS 14.2 或更高版本。", "App mixer requires macOS 14.2 or later."))
@@ -76,8 +80,7 @@ struct AppMixerPanel3: View {
                         Divider().padding(.leading, standalone ? 98 : 16).padding(.trailing, 16)
                       }
                       let row = AppMixRow3(session: session, rack: rack, index: i, metrics: metrics)
-                      if standalone { row.id("player.\(app.id)") }
-                      else { row }
+                      row.id("player.\(app.id)")
                     }
                   }
                 }
@@ -110,6 +113,10 @@ struct AppMixerPanel3: View {
               }.padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 16)
             }
             .audioScroll3(standalone: standalone)
+            .onChange(of: desk.routingIndex, initial: true) { _, index in
+              guard index != nil, let id = desk.selected?.bundleID else { return }
+              proxy.scrollTo("player.\(id)")
+            }
             .task(id: desk.effectsID) {
               guard standalone, let id = desk.effectsID else { return }
               // Wait for the rack to reach its final height before exposing its controls.

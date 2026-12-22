@@ -31,14 +31,14 @@ final class AppPlayback3: @unchecked Sendable {
   }
 
   @available(macOS 14.2, *)
-  static func tapDescription(_ processIDs: [AudioObjectID]) throws -> CATapDescription {
+  static func tapDescription(_ processIDs: [AudioObjectID], recording: Bool = false) throws -> CATapDescription {
     guard !processIDs.isEmpty, !processIDs.contains(kAudioObjectUnknown) else {
       throw PlaybackError3.source
     }
     let description = CATapDescription(stereoMixdownOfProcesses: processIDs)
     description.name = "Bunla Audio"
     description.isPrivate = true
-    description.muteBehavior = .mutedWhenTapped
+    description.muteBehavior = recording ? .unmuted : .mutedWhenTapped
     #if compiler(>=6.2)
       if #available(macOS 26, *) { description.isProcessRestoreEnabled = false }
     #endif
@@ -220,7 +220,7 @@ enum PlaybackComposition3 {
 }
 
 @available(macOS 14.2, *)
-private final class PlaybackHAL3: AppPlaybackDriver3 {
+final class PlaybackHAL3: AppPlaybackDriver3 {
   private static let system = AudioObjectID(kAudioObjectSystemObject)
   private static let input = kAudioDevicePropertyScopeInput
   private static let output = kAudioDevicePropertyScopeOutput
@@ -246,7 +246,7 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
     AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
   }
 
-  private static func read<T>(_ id: AudioObjectID, _ key: AudioObjectPropertySelector, _ initial: T) -> T? {
+  static func read<T>(_ id: AudioObjectID, _ key: AudioObjectPropertySelector, _ initial: T) -> T? {
     var a = address(key)
     var value = initial
     var size = UInt32(MemoryLayout<T>.size)
@@ -256,12 +256,12 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
     return status == noErr && size == MemoryLayout<T>.size ? value : nil
   }
 
-  private static func text(_ id: AudioObjectID, _ key: AudioObjectPropertySelector) -> String? {
+  static func text(_ id: AudioObjectID, _ key: AudioObjectPropertySelector) -> String? {
     let empty: Unmanaged<CFString>? = nil
     return (read(id, key, empty) ?? nil)?.takeRetainedValue() as String?
   }
 
-  private static func ids(_ id: AudioObjectID, _ key: AudioObjectPropertySelector,
+  static func ids(_ id: AudioObjectID, _ key: AudioObjectPropertySelector,
     _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
   ) -> [AudioObjectID]? {
     var a = address(key, scope)
@@ -277,7 +277,7 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
 
   // Require exact bundle identity. Shared helpers with no corresponding normal app
   // must never be guessed from a prefix or replaced by a system-wide tap.
-  private static func clients(_ bundle: String? = nil) -> [String: [AudioObjectID: pid_t]] {
+  static func clients(_ bundle: String? = nil) -> [String: [AudioObjectID: pid_t]] {
     var list = [String: [AudioObjectID: pid_t]]()
     for id in ids(system, kAudioHardwarePropertyProcessObjectList) ?? [] {
       guard let name = text(id, kAudioProcessPropertyBundleID), bundle == nil || bundle == name,
@@ -289,7 +289,7 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
     return list
   }
 
-  private static func application(_ bundle: String) -> NSRunningApplication? {
+  static func application(_ bundle: String) -> NSRunningApplication? {
     NSRunningApplication.runningApplications(withBundleIdentifier: bundle)
       .first { !$0.isTerminated && $0.activationPolicy == .regular }
   }
@@ -371,7 +371,7 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
     }
   }
 
-  private static func floatWidth(_ stream: AudioObjectID, rate: Double) -> Int? {
+  static func floatWidth(_ stream: AudioObjectID, rate: Double) -> Int? {
     guard let format = read(stream, kAudioStreamPropertyVirtualFormat, AudioStreamBasicDescription()),
       format.mSampleRate == rate, format.mFormatID == kAudioFormatLinearPCM,
       format.mFormatFlags & kAudioFormatFlagIsFloat != 0,

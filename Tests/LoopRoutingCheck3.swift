@@ -158,11 +158,55 @@ struct LoopRoutingCheck3 {
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: folder) }
+    try mixerHandoff(folder: folder, check)
     try multiDeviceEdits(folder: folder, check)
     try sourceMix(patch, folder: folder, check)
     try presets(patch, folder: folder, check)
     try recordingTime(folder: folder, check)
     try insert(folder: folder, check)
+  }
+
+  @MainActor private static func mixerHandoff(folder: URL, _ check: (Bool, String) throws -> Void) throws {
+    guard AppPlayback3.supported else { return }
+    let session = LoopSession3(testPresetURL: folder.appending(path: "Handoff.json"))
+    let desk = session.playback
+    let source = "test.handoff.player"
+    let favorite = ("test.handoff.other", "Other")
+    let right = LoopSource3.application(source, 1)
+    let bus = session.graph.buses[0].id
+    session.previewDevices([], apps: [(source, "Reference")])
+    session.edit { $0.connect(right, to: bus) }
+    let patch = session.edits.patch
+    let saved = desk.savedFavorites
+    desk.populate([], favorites: [favorite])
+    desk.selectMaster()
+    session.message = "Previous capture error"
+    session.openInMixer(.system(0))
+    session.openInMixer(.application("test.handoff.stale", 0))
+    try check(session.pane == .canvas && desk.masterSelected,
+      "System audio and stale source cards cannot open an unrelated player")
+    session.openInMixer(right)
+    let rack = desk.selected
+    try check(session.pane == .playback && session.message.isEmpty && rack?.bundleID == source && !desk.masterSelected
+      && desk.routingIndex == 1 && desk.name(source) == "Reference" && !desk.canRoute(source)
+      && desk.waitingForSource == "Reference" && !desk.isFavorite(source),
+      "A right-only app source opens the exact idle channel with a playback hint")
+    desk.populate([(source, "Reference")], favorites: [favorite])
+    try check(desk.canRoute(source) && desk.waitingForSource == nil && desk.selected === rack
+      && desk.apps.map(\.id) == [favorite.0, source],
+      "The exact client replaces the idle row without a duplicate or an automatic route")
+    desk.populate([], favorites: [favorite])
+    try check(desk.selected === rack && desk.waitingForSource != nil && !session.busy
+      && session.edits.patch == patch && desk.savedFavorites == saved,
+      "Refreshing the source keeps the channel and preserves the patch and favorites")
+    session.pane = .canvas
+    desk.populate([], favorites: [favorite])
+    try check(desk.apps.map(\.id) == [favorite.0] && desk.routingIndex == nil,
+      "Leaving the mixer releases the temporary row")
+    session.previewMeters([0.1])
+    session.openInMixer(right)
+    try check(session.pane == .canvas && session.live && !desk.active,
+      "A capture in progress cannot be silently handed over or stopped")
   }
 
   @MainActor private static func recordingTime(folder: URL, _ check: (Bool, String) throws -> Void) throws {

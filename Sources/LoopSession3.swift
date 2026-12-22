@@ -41,7 +41,11 @@ extension Desk3 {
 @MainActor final class LoopSession3: ObservableObject {
   enum Phase { case idle, starting, running, stopping }
   enum Pane { case canvas, playback }
-  @Published var pane = Pane.canvas
+  @Published var pane = Pane.canvas {
+    didSet {
+      if oldValue == .playback && pane == .canvas { playback.clearRoutingSource() }
+    }
+  }
   @Published private(set) var sharedBus: UUID?
   @Published private(set) var busInstalled = false
   let playback = PlaybackDesk3()
@@ -137,6 +141,17 @@ extension Desk3 {
   init(initialPane: Pane = .canvas) {
     pane = initialPane
     forwarding = playback.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+  }
+
+  /// Navigation only. Taking over playback still requires an explicit Route action.
+  func openInMixer(_ source: LoopSource3) {
+    guard pane == .canvas, readyToEdit, AppPlayback3.supported,
+      let id = source.app, AppPlayback3.eligibleApp(id), edits.patch.sources.contains(source)
+    else { return }
+    // A previous capture error must not reappear when a playback route starts.
+    message = ""
+    playback.showRoutingSource((id, sourceTitle(source)))
+    pane = .playback
   }
 
   func redirect(_ rack: PlaybackRack3) {
@@ -483,7 +498,13 @@ extension Desk3 {
               self.stop(reason)
             }
           }
-          let scopes: [String?] = patch.wholeSystem ? [nil] : patch.apps.sorted().map { $0 }
+          // An already playing client can be captured directly, without asking
+          // ScreenCaptureKit for a list of windows. Never widen an app selection.
+          let playing = patch.apps.isEmpty ? [] : await Task.detached {
+            AppPlayback3.apps().map(\.id)
+          }.value
+          let taps = patch.apps.intersection(playing)
+          let scopes: [String?] = patch.wholeSystem ? [nil] : patch.apps.subtracting(taps).sorted().map { $0 }
           for bundle in scopes {
             try Task.checkCancellation()
             let stream = AppAudioCapture3()
@@ -496,9 +517,14 @@ extension Desk3 {
             }, failed: failure)
           }
           try Task.checkCancellation()
-          try await Task.detached { [hardware] in
-            try hardware.start(patch.graph, mixer: mix, failed: failure)
-          }.value
+          // A stop during an OS consent dialog must also cancel the control
+          // worker before it can connect another tap, input or monitor.
+          try await withThrowingTaskGroup(of: Void.self) { [hardware] group in
+            group.addTask {
+              try hardware.start(patch.graph, mixer: mix, apps: taps.sorted(), failed: failure)
+            }
+            try await group.waitForAll()
+          }
           try Task.checkCancellation()
           if publication != nil {
             try await Task.detached { [publisher] in

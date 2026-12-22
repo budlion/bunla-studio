@@ -104,13 +104,27 @@ struct ConsoleOutput3: View {
   }
 }
 
+private struct MasterNote3: View {
+  @ObservedObject var desk: PlaybackDesk3
+  @Environment(\.accessibilityReduceMotion) private var reduced
+
+  var body: some View {
+    if !reduced && desk.masterAudible {
+      TimelineView(.animation(minimumInterval: 0.1)) { _ in
+        AudioNote3(signal: desk.masterHasSignal ? .sounding : .gap)
+      }.frame(width: 14, height: 14).allowsHitTesting(false).accessibilityHidden(true)
+    }
+  }
+}
+
 struct ConsoleListMaster3: View {
   @ObservedObject var desk: PlaybackDesk3
   @Environment(\.studioSkin) private var skin
 
   var body: some View {
-    HStack(spacing: 14) {
-      Label(tr("主控", "Master"), systemImage: "waveform").font(.headline)
+    HStack(spacing: 10) {
+      Label(tr("主控", "Master"), systemImage: "waveform").font(.headline).fixedSize()
+        .overlay(alignment: .topLeading) { MasterNote3(desk: desk).offset(x: -14, y: -4) }
       Button(action: desk.toggleMasterMute) {
         AudioCircle3(symbol: desk.masterMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
           selected: desk.masterMuted, tint: desk.masterMuted ? skin.track(1) : nil)
@@ -122,6 +136,8 @@ struct ConsoleListMaster3: View {
         Button(tr("取消独听", "Clear solos"), action: desk.clearSolos).foregroundStyle(skin.accent)
       }
       ConsoleLimiter3(desk: desk)
+      Divider().frame(height: 24)
+      SystemVolume3().frame(width: 178)
     }.buttonStyle(.plain).padding(.horizontal, 16).frame(height: 48)
       .background(skin.panel.opacity(0.64), in: RoundedRectangle(cornerRadius: 14))
       .overlay {
@@ -142,27 +158,10 @@ struct MixerConsole3: View {
       let master = min(254, max(192, width * 0.222))
       let available = max(1, width - master)
       let count = max(1, min(desk.apps.count, Int(available / 132)))
-      let strip = available / CGFloat(count)
       let height = max(340, bounds.size.height)
       let compact = height < 500
       HStack(spacing: 0) {
-        ScrollViewReader { proxy in
-          ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-              ForEach(desk.apps, id: \.id) { app in
-                if let rack = desk.rack(app.id) {
-                  ConsoleStrip3(session: session, rack: rack, height: height)
-                    .frame(width: strip, height: height)
-                    .id(app.id)
-                }
-              }
-            }
-          }.scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .onAppear { if let id = desk.selected?.bundleID { proxy.scrollTo(id) } }
-            .onChange(of: desk.selected?.bundleID) { _, id in
-              if let id { proxy.scrollTo(id) }
-            }
-        }
+        ConsoleChannels3(session: session, width: available, height: height, capacity: count)
         ConsoleMaster3(desk: desk, outputs: session.outputs, height: height).frame(width: master, height: height)
       }.foregroundStyle(skin.text)
         .background(LinearGradient(colors: [skin.panel.opacity(0.33), skin.panel.opacity(0.09)],
@@ -173,6 +172,119 @@ struct MixerConsole3: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .modifier(ConsoleOverflow3(scroll: compact && bounds.size.height < height, height: height))
     }.padding(.horizontal, 10).padding(.top, 7).padding(.bottom, 10)
+  }
+}
+
+/// One continuous bank. Advance by a full viewport, overlapping the last bank
+/// if necessary so a partial page never shrinks the faders or wastes space.
+private struct ConsoleChannels3: View {
+  @ObservedObject var session: LoopSession3
+  let width, height: CGFloat
+  let capacity: Int
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  @Environment(\.studioSkin) private var skin
+  @State private var anchorIndex = 0
+  @Namespace private var bank
+  private var desk: PlaybackDesk3 { session.playback }
+  private var lastStart: Int { max(0, desk.apps.count - capacity) }
+  private var first: Int { min(lastStart, anchorIndex) }
+  private var selectedIndex: Int? { desk.apps.firstIndex { $0.id == desk.selected?.bundleID } }
+
+  var body: some View {
+    let stripHeight = height - (lastStart > 0 ? 36 : 0)
+    ScrollViewReader { proxy in
+      VStack(spacing: 0) {
+        if lastStart > 0 { navigation(proxy) }
+        ScrollView(.horizontal) {
+          LazyHStack(spacing: 0) {
+            ForEach(desk.apps, id: \.id) { app in
+              Group {
+                if let rack = desk.rack(app.id) {
+                  ConsoleStrip3(session: session, rack: rack, height: stripHeight)
+                }
+              }
+              .frame(width: width / CGFloat(capacity), height: stripHeight)
+              .id(app.id)
+            }
+          }.scrollTargetLayout()
+            .onGeometryChange(for: Int.self) { geometry in
+              let x = geometry.frame(in: .named(bank)).minX
+              return max(0, Int((-x * CGFloat(capacity) / width).rounded()))
+            } action: { index in
+              if anchorIndex != index { anchorIndex = index }
+            }
+        }.coordinateSpace(name: bank)
+          .scrollIndicators(.hidden)
+          .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+          .scrollTargetBehavior(.viewAligned)
+          .onChange(of: desk.selected?.bundleID, initial: true) { _, id in reveal(id, proxy) }
+          .onChange(of: selectedIndex) { _, _ in reveal(desk.selected?.bundleID, proxy) }
+          .onChange(of: capacity) { old, _ in
+            // Keep an intentional scroll away from the selection across resizes.
+            let start = min(anchorIndex, max(0, desk.apps.count - old))
+            if let index = selectedIndex, (start..<(start + old)).contains(index) {
+              reveal(desk.selected?.bundleID, proxy)
+            } else { move(to: start, proxy) }
+          }
+      }.frame(width: width, height: height)
+    }
+  }
+
+  private func move(to start: Int, _ proxy: ScrollViewProxy) {
+    guard !desk.apps.isEmpty else { return }
+    // The range follows the actual viewport after a trackpad scroll. Keep
+    // programmatic navigation independent of SwiftUI's lazy target binding.
+    let index = min(lastStart, max(0, start))
+    proxy.scrollTo(desk.apps[index].id, anchor: .leading)
+  }
+
+  private func reveal(_ id: String?, _ proxy: ScrollViewProxy) {
+    guard let id, let index = desk.apps.firstIndex(where: { $0.id == id }),
+      !(first..<(first + capacity)).contains(index) else { return }
+    move(to: index / capacity * capacity, proxy)
+  }
+
+  private func navigation(_ proxy: ScrollViewProxy) -> some View {
+    let title = tr("应用", "Apps") + "  \(first + 1)–\(first + capacity) / \(desk.apps.count)"
+    return HStack(spacing: 0) {
+      arrow(forward: false, proxy)
+      Spacer()
+      Menu {
+        ForEach(desk.apps, id: \.id) { app in
+          Button {
+            desk.select(app.id)
+            withAnimation(StudioMotion3.selection.curve(reduced: reduced)) { reveal(app.id, proxy) }
+          } label: {
+            if app.id == desk.selected?.bundleID && !desk.masterSelected {
+              Label(app.name, systemImage: "checkmark")
+            } else { Text(app.name) }
+          }
+        }
+      } label: {
+        HStack(spacing: 7) {
+          Text(title).monospacedDigit()
+          Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+        }.font(.system(size: 12, weight: .medium))
+          .padding(.horizontal, 12).frame(height: 26).background(skin.grid.opacity(0.08), in: Capsule())
+      }.menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
+        .help(tr("跳转到应用", "Jump to app")).accessibilityLabel(title)
+      Spacer()
+      arrow(forward: true, proxy)
+    }.padding(.horizontal, 10).frame(height: 36)
+  }
+
+  private func arrow(forward: Bool, _ proxy: ScrollViewProxy) -> some View {
+    let title = forward ? tr("下一组应用", "Next apps") : tr("上一组应用", "Previous apps")
+    return Button {
+      withAnimation(StudioMotion3.selection.curve(reduced: reduced)) {
+        move(to: first + (forward ? capacity : -capacity), proxy)
+      }
+    } label: {
+      AudioCircle3(symbol: forward ? "chevron.right" : "chevron.left", tint: skin.audioTint, size: 26)
+    }.buttonStyle(.plain).disabled(forward ? first >= lastStart : first == 0)
+      .help(title).accessibilityLabel(title)
+      .accessibilityIdentifier(forward ? "audio.console.next" : "audio.console.previous")
+      .keyboardShortcut(forward ? .rightArrow : .leftArrow, modifiers: [.command, .option])
   }
 }
 
@@ -310,7 +422,7 @@ private struct ConsoleMaster3: View {
   let height: CGFloat
   @Environment(\.studioSkin) private var skin
   private var compact: Bool { height < 500 }
-  private var gap: CGFloat { min(19, max(5, (height - 330) / 20)) }
+  private var gap: CGFloat { min(17, max(5, (height - 330) / 23)) }
   private var meters: [PlaybackMeter3] { desk.apps.compactMap { desk.meter($0.id) } }
   private var destinations: String {
     let ids = Set(desk.apps.compactMap { app in
@@ -331,8 +443,9 @@ private struct ConsoleMaster3: View {
             .foregroundStyle(skin.audioTint)
           Text(tr("主控", "Master")).font(.system(size: compact ? 17 : 21, weight: .bold))
         }.frame(height: compact ? 24 : 36)
+          .overlay(alignment: .topTrailing) { MasterNote3(desk: desk).offset(x: 14, y: 2) }
       }
-      ConsoleSpectrum3(meters: meters).frame(height: compact ? 57 : min(136, height * 0.175))
+      ConsoleSpectrum3(meters: meters).frame(height: compact ? 48 : min(124, height * 0.15))
       HStack {
         Text(destinations).truncationMode(.middle).help(destinations)
           .font(.system(size: 12, weight: .medium)).monospacedDigit().lineLimit(1)
@@ -340,6 +453,7 @@ private struct ConsoleMaster3: View {
           .background(skin.grid.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
         ConsoleLimiter3(desk: desk)
       }
+      SystemVolume3()
       HStack(spacing: compact ? 12 : 18) {
         ConsoleControl3(label: tr("主控音量", "Master volume"), value: desk.masterGain,
           color: skin.audioTint, edit: desk.setMasterGain, drag: desk.masterDrag).frame(width: 48)

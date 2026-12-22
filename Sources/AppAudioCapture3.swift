@@ -33,6 +33,20 @@
       !id.isEmpty && id != Bundle.main.bundleIdentifier && pid > 0 && pid != getpid()
     }
 
+    nonisolated static func discoveryFailure(_ error: Error, app: Bool) -> String {
+      let detail = error as NSError
+      let code = " (\(detail.code))"
+      if detail.domain == SCStreamErrorDomain, detail.code == SCStreamError.Code.userDeclined.rawValue {
+        return tr("macOS 拒绝了屏幕采集请求。请核对当前应用的屏幕与系统录音授权。",
+          "macOS declined screen capture. Check Screen & System Audio Recording for this app.") + code
+      }
+      return (app
+        ? tr("无法获取应用列表。请让所选应用播放声音后重试。",
+          "Could not list apps. Start playback in the selected app and retry.")
+        : tr("无法获取系统音频源。请刷新后重试。",
+          "Could not find system audio sources. Refresh and try again.")) + code
+    }
+
     func start(
       bundleID: String?, receive: @escaping Receive,
       failed: @escaping @Sendable (String) -> Void
@@ -55,9 +69,7 @@
           content = try await SCShareableContent.excludingDesktopWindows(
             true, onScreenWindowsOnly: false)
         } catch {
-          throw OpusError(tr(
-            "无法采集声音。请检查隐私与安全性中的屏幕与系统录音权限，必要时重启应用。",
-            "Check Screen & System Audio Recording in Privacy & Security. Relaunch Bunla Studio if needed."))
+          throw OpusError(Self.discoveryFailure(error, app: bundleID != nil))
         }
         try Task.checkCancellation()
         guard output === sink else { throw CancellationError() }

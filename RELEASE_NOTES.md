@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.2.5
+
+- Jump from an app’s routing card to its mixer strip. Recording a playing app on macOS 14.2+ uses a private audio tap when its process can be identified. Discovery errors now show the macOS code.
+- In Bunla Audio, page through a narrow console or click its range to find any app. Master stays visible and shows a note when signal passes. The separate System slider follows the default Mac output and keyboard volume controls.
+
 - Fixed app playback to the MOTU M4 on Mac. The mixer checks clock synchronization and keeps the disabled eight-channel input separate from the app signal on outputs 1–2.
 
 - Standalone Bunla Audio opens in **App mixer** with a **Console** strip for each app. Switch to **List** for compact rows. Audio remembers your choice. Studio keeps its existing list.

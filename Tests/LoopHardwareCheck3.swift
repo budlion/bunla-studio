@@ -17,6 +17,39 @@
       return buffer
     }
 
+    private static func applicationInput(_ check: (Bool, String) throws -> Void) throws {
+      for packed in [false, true] {
+        let rate = packed ? 44100.0 : 48000.0
+        let channels = [LoopSource3.application("fixture.player", 0), .application("fixture.player", 1)]
+        var graph = LoopGraph3()
+        let bus = graph.buses[0].id
+        graph.cables = [LoopCable3(source: channels[0], bus: bus, pan: -1),
+          LoopCable3(source: channels[1], bus: bus, pan: 1)]
+        let mixer = try LoopMixer3(graph: graph, seconds: 1, bytes: 400000,
+          clock: { start + AVAudioTime.hostTime(forSeconds: 0.25) })
+        mixer.begin(at: start)
+        let signal = LoopFault3 { _ in }
+        let stream = try LoopInputStream3(sources: channels, nativeCount: 2, rate: rate, mixer: mixer, signal: signal)
+        let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 2,
+          interleaved: packed)!
+        let frames = Int(rate / 5)
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: UInt32(frames))!
+        buffer.frameLength = UInt32(frames)
+        for i in 0..<frames {
+          buffer.floatChannelData![0][i * buffer.stride] = 0.25
+          buffer.floatChannelData![packed ? 0 : 1][i * buffer.stride + (packed ? 1 : 0)] = -0.5
+        }
+        stream.receiveTap(timestamp(0), buffers: buffer.audioBufferList)
+        stream.finish()
+        guard let wav = try mixer.close().first?.wav else { throw Failure.invalid }
+        let stereo = wav.dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
+        try check(!signal.cancelled && stereo.count == 24000 && (400..<9000).allSatisfy { i in
+          abs(Int(stereo[i * 2]) - 8192) < 10 && abs(Int(stereo[i * 2 + 1]) + 16384) < 10
+        }, "App-only capture preserves both channels across slot boundaries at \(Int(rate)) Hz")
+        signal.cancel()
+      }
+    }
+
     private static func timestamp(_ seconds: Double) -> AudioTimeStamp {
       var value = AudioTimeStamp()
       value.mFlags = .hostTimeValid
@@ -143,6 +176,7 @@
     }
 
     static func run(_ check: (Bool, String) throws -> Void) throws {
+      try applicationInput(check)
       try simultaneousInputs(check)
       try monitorClock(check)
       let bus = LoopBus3(name: "Test")

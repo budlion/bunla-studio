@@ -122,6 +122,17 @@ private final class PlaybackConnection3: @unchecked Sendable {
     return !result.muted && result.gain > 0
   }
 
+  var masterAudible: Bool { states.keys.contains(where: isAudible) }
+
+  /// Ignore stale peaks on newly muted or restored routes. Read only the
+  /// post-fader peaks, so decorating the title never runs another spectrum FFT.
+  var masterHasSignal: Bool {
+    states.keys.contains { id in
+      guard isAudible(id), let peaks = meter(id)?.read(includeSpectrum: false) else { return false }
+      return max(peaks.left, peaks.right) > 0.001
+    }
+  }
+
   private func refreshMix() {
     for (id, route) in routes where states[id] != .stopping {
       guard let rack = profiles[id] else { continue }
@@ -280,6 +291,34 @@ private final class PlaybackConnection3: @unchecked Sendable {
     populate(players, favorites: rows)
   }
 
+  /// Keep the requested app visible through scans even when it has no active audio
+  /// client. Only the exact client list grants routing eligibility.
+  private var routingSource: App?
+
+  func showRoutingSource(_ app: App) {
+    guard AppPlayback3.eligibleApp(app.id) else { return }
+    effectsID = nil
+    routingSource = app
+    populate(players, favorites: favorites)
+    select(app.id)
+  }
+
+  func clearRoutingSource() {
+    guard routingSource != nil else { return }
+    routingSource = nil
+    populate(players, favorites: favorites)
+  }
+
+  var routingIndex: Int? {
+    guard let source = routingSource, !masterSelected, selected?.bundleID == source.id else { return nil }
+    return apps.firstIndex { $0.id == source.id }
+  }
+
+  var waitingForSource: String? {
+    guard !scanning, let i = routingIndex, states[apps[i].id] == nil, !canRoute(apps[i].id) else { return nil }
+    return apps[i].name
+  }
+
   func scan() {
     guard AppPlayback3.supported else { return }
     let defaults = ["com.apple.Music", "com.google.Chrome", "com.colliderli.iina", "com.apple.logic10",
@@ -312,7 +351,8 @@ private final class PlaybackConnection3: @unchecked Sendable {
     favorites = pinned.filter { AppPlayback3.eligibleApp($0.id) && seen.insert($0.id).inserted }
     players = rows.filter { AppPlayback3.eligibleApp($0.id) }
     // Keep the user's order and preserve access to Restore while a route drains.
-    let visible = favorites + players.filter { seen.insert($0.id).inserted }
+    var visible = favorites + players.filter { seen.insert($0.id).inserted }
+    if let routingSource, seen.insert(routingSource.id).inserted { visible.append(routingSource) }
     apps = visible + apps.filter { !seen.contains($0.id) && states[$0.id] != nil }
     let keep = Set(apps.map(\.id))
     if let effectsID, !keep.contains(effectsID) { self.effectsID = nil }
@@ -416,6 +456,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
     masterRevision &+= 1
     master = Master()
     masterSelected = false
+    routingSource = nil
     populate([])
     notice = ""
   }

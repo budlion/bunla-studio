@@ -296,11 +296,11 @@ One app fader controls both channels on all buses. Hardware inputs have separate
 
 ### Change what you hear
 
-On macOS 14.2 or later, choose **App mixer** from the title menu. Standalone Audio starts in **Console**, with one strip per app. It remembers your choice of **Console** or **List**. Right-click a strip or use **+** for favorites. Studio keeps its list and stars. Each host suggests up to four installed apps and saves up to 32 favorites.
+On macOS 14.2+, choose **App mixer** or **… → Open in App mixer** on an app card. Audio remembers **Console** or **List**. Studio uses a list. Each suggests four players at most. Right-click or use **+** to save up to 32 favorites. In narrow windows use the arrows or click the range to jump to an app.
 
 Choose an output (MOTU M4 uses 1–2). Lower the volume and play a lesson. Bunla checks every three seconds. Click **Route** when it detects the player. Click the EQ graph or **FX** to edit effects. Undo applies to the selected app or Master. Restarting keeps app settings and leaves routes off.
 
-In Console, double-click a fader for 0 dB or the pan knob to center it. **M** mutes and **S** solos. **Master** adjusts or mutes routed apps only. Its optional limiter acts on each route. Meters show levels after processing. Master summarizes route peaks, separate from the hardware mix.
+Double-click for 0 dB or center pan. **M** mutes and **S** solos. **Master** controls routed apps with a per-route limiter. Its meter and note follow processed audio. **System** follows the Mac’s default output and volume keys, outside Undo. Fixed outputs disable it.
 
 Choose **Restore** before changing devices or adding a take. Pause private audio first. Stopping a route or unplugging headphones can restore speakers. Some helper processes are unavailable. Capture and redirection cannot use the same app at once.
 
@@ -311,7 +311,7 @@ Choose **Restore** before changing devices or adding a take. Pause private audio
 In Bunla Audio, the round button at the lower right changes from **Start** (triangle) to **Stop** (square). Hover for its name. Both desks have a translucent title bar. For solid color, enable Reduce Transparency or Increase Contrast in macOS.
 
 1. Arm each wanted bus with **Record**. Choose **Monitor** and the shared output below, or use the bus headphone menu in Studio. Keep monitor and app outputs separate from inputs. Check external wiring too. Reconnect and refresh a missing interface or choose another. Prefer direct monitoring for live play. Software adds an 80 ms buffer.
-2. Press **Start**. Allow microphone access for hardware or Screen & System Audio Recording for apps. You may need to relaunch. Only audio is kept. Adjust levels, mute and pan live. Stop before rewiring. Undo stays in the patch. Loading presets never starts capture.
+2. Press **Start**. Play the source first. Allow microphone access for hardware, or system audio for active apps. Other sources may need Screen & System Audio Recording. Only audio is kept. Adjust levels, mute and pan live. Stop before rewiring. Undo stays in the patch. Loading presets never starts capture.
 3. **Stop**, export each stereo 48 kHz WAV and listen before **Done** in Bunla Audio or **Clear** in Studio. **Add to project** inserts the set in one edit. Limits are eight buses, 128 cables and 96 MiB per session.
 
 Time left reflects armed buses, project space and time after the cursor. At the limit, recording and sharing stop together. Review takes and confirm before sharing again. With **Record** off on every bus, monitoring and sharing have no recording deadline and save no WAV.

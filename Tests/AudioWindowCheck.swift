@@ -63,6 +63,9 @@ import SwiftUI
       let fill = image.colorAt(x: x, y: rows.lowerBound)
       return fill != nil && rows.allSatisfy { image.colorAt(x: x, y: $0) == fill }
     }
+    if !seamless { print("Unexpected toolbar pixels", name, columns.map { x in
+      rows.map { y in image.colorAt(x: x, y: y)?.description ?? "-" }
+    }) }
     require(seamless, name + " has no color seam at the native toolbar edge")
     guard let png = image.representation(using: .png, properties: [:]),
       let output = ProcessInfo.processInfo.environment["BUNLA_WINDOW_OUTPUT"] else { exit(7) }
@@ -71,7 +74,23 @@ import SwiftUI
   }
 
   // Send input only to our own test window, with isolated defaults and virtual routes.
+  private static func focus(_ window: NSWindow) async {
+    if !NSApp.isActive || !window.isKeyWindow {
+      let config = NSWorkspace.OpenConfiguration()
+      config.activates = true
+      config.createsNewApplicationInstance = false
+      _ = try? await NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config)
+      window.makeKeyAndOrderFront(nil)
+      for _ in 0..<15 {
+        if window.isKeyWindow && NSApp.isActive { break }
+        try? await Task.sleep(for: .milliseconds(80))
+      }
+      require(window.isKeyWindow && NSApp.isActive, "Fixture has keyboard focus before input")
+    }
+  }
+
   private static func click(_ window: NSWindow, at point: CGPoint) async {
+    await focus(window)
     func event(_ type: NSEvent.EventType) -> NSEvent {
       NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
@@ -83,6 +102,7 @@ import SwiftUI
   }
 
   private static func drag(_ window: NSWindow, from start: CGPoint, offset: CGPoint) async {
+    await focus(window)
     func event(_ type: NSEvent.EventType, _ progress: CGFloat) -> NSEvent {
       let point = CGPoint(x: start.x + offset.x * progress, y: start.y + offset.y * progress)
       return NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
@@ -148,6 +168,7 @@ import SwiftUI
       }
       try? await Task.sleep(for: .milliseconds(42))
     }
+    require(desk.masterAudible && desk.masterHasSignal, "Master notes follow the routed stereo signal")
     snapshot(window, "Console")
     let before = desk.selected?.profile
     let first = 10 + (window.frame.width - 20 - 254) / 12
@@ -168,7 +189,7 @@ import SwiftUI
     await click(window, at: CGPoint(x: first + 26, y: 59))
     require(desk.soloIDs.isEmpty && desk.isAudible(voices[1].id), "S releases solo without clearing another mute")
     await click(window, at: CGPoint(x: window.frame.width - 194, y: 60))
-    require(desk.masterMuted && desk.masterSelected, "Master mute targets all routed apps")
+    require(desk.masterMuted && desk.masterSelected && !desk.masterAudible, "Master mute targets all routed apps")
     desk.target.step(false)
     require(!desk.masterMuted && desk.limiterEnabled, "Master undo leaves the limiter intact")
     desk.select(voices[0].id)
@@ -184,6 +205,21 @@ import SwiftUI
       let gain = Double(i) / 100
       return abs(ConsoleScale3.gain(ConsoleScale3.position(gain)) - gain) < 0.000001
     }, "Console fader travel and stored linear gain round-trip")
+    window.setContentSize(NSSize(width: 780, height: 440))
+    try? await Task.sleep(for: .milliseconds(550))
+    await focus(window)
+    let top = window.contentLayoutRect.maxY
+    snapshot(window, "ConsoleCompact")
+    await click(window, at: CGPoint(x: 555, y: top - 25))
+    snapshot(window, "ConsoleLast")
+    await click(window, at: CGPoint(x: 507, y: top - 68))
+    require(desk.selected?.bundleID == voices.last?.id, "A narrow console reaches the sixth app with Next")
+    await click(window, at: CGPoint(x: 33, y: top - 25))
+    snapshot(window, "ConsoleReturn")
+    await click(window, at: CGPoint(x: 81, y: top - 68))
+    require(desk.selected?.bundleID == voices.first?.id, "Previous returns to the first app without losing routes")
+    require(desk.states.count == voices.count && !desk.masterMuted && desk.limiterEnabled,
+      "Paging keeps all six routes and the master intact")
     desk.previewRoutes([:])
     for app in voices { desk.rack(app.id)?.outputLocked = false }
     for app in voices { desk.rack(app.id)?.reset() }
