@@ -129,7 +129,100 @@ enum AppPlaybackCheck3 {
     try check(!planar.render(src.unsafePointer, out.unsafeMutablePointer), "A missing tap plane fails closed")
   }
 
-  static func run(_ check: (Bool, String) throws -> Void) throws {
+  @MainActor private static func console(_ check: (Bool, String) throws -> Void) throws {
+    let suite = "test.playback.console." + UUID().uuidString
+    guard let preferences = UserDefaults(suiteName: suite) else { throw Failure.invalid }
+    defer { preferences.removePersistentDomain(forName: suite) }
+    let desk = PlaybackDesk3(preferences: preferences)
+    let music = "test.console.music", player = "test.console.player", idle = "test.console.idle"
+    desk.populate([(music, "Music"), (player, "Player")], favorites: [(idle, "Idle")])
+    desk.toggleEffects(music)
+    guard let rack = desk.selected, let second = desk.rack(player) else { throw Failure.invalid }
+    let original = rack.profile, other = second.profile
+    try check(desk.consoleMode && !desk.active && desk.masterGain == 1 && !desk.masterMuted
+      && !desk.limiterEnabled && desk.soloIDs.isEmpty && desk.meter(music) == nil,
+      "Fresh preferences open the console at unity without starting audio")
+    let firstMeter = PlaybackMeter3(), secondMeter = PlaybackMeter3()
+    desk.previewRoutes([music: firstMeter, player: secondMeter])
+    desk.setConsoleMode(false)
+    try check(!desk.consoleMode && !PlaybackDesk3(preferences: preferences).consoleMode
+      && desk.effectsID == nil && desk.selected === rack && desk.rack(player) === second
+      && desk.meter(music) === firstMeter && desk.meter(player) === secondMeter,
+      "List closes the inspector, remembers its layout and keeps the same racks and routes")
+    desk.toggleSolo(idle)
+    try check(desk.soloIDs.isEmpty && !desk.isAudible(idle), "Idle favorites cannot suppress live routes")
+    desk.toggleSolo(music)
+    var muted = PlaybackProfile3()
+    muted.muted = true
+    try check(desk.isAudible(music) && !desk.isAudible(player) && desk.mixedProfile(muted, for: music).muted,
+      "Solo isolates routed apps without overriding a channel mute")
+    desk.toggleSolo(player)
+    try check(desk.isAudible(music) && desk.isAudible(player), "Multiple solos form a listening group")
+    desk.toggleSolo(player)
+    desk.masterDrag(true)
+    desk.setMasterGain(0.75)
+    desk.setMasterGain(0.25)
+    desk.setMasterGain(.nan)
+    try check(!desk.target.canUndo && desk.masterGain == 0.25, "Master drag rejects nonfinite input and groups edits")
+    desk.setConsoleMode(true)
+    var test = PlaybackProfile3()
+    test.gain = 0.5
+    try check(PlaybackDesk3(preferences: preferences).consoleMode && desk.target.canUndo
+      && desk.mixedProfile(test, for: music).gain == 0.125 && desk.mixedProfile(test, for: player).muted
+      && desk.meter(music) === firstMeter && desk.meter(player) === secondMeter,
+      "Returning to the console closes the drag without resetting the mix or reconnecting")
+    desk.target.step(false)
+    try check(desk.masterGain == 1 && !desk.target.canUndo && desk.target.canRedo,
+      "A master drag rolls back to unity in one command")
+    desk.target.step(true)
+    let stale = desk.target
+    desk.toggleMasterMute()
+    stale.step(false)
+    try check(desk.masterMuted && !desk.isAudible(music) && desk.masterGain == 0.25,
+      "Master mute silences even a soloed channel and stale commands cannot undo a later edit")
+    desk.target.step(false)
+    desk.toggleLimiter()
+    let master = desk.target
+    desk.select(player)
+    master.step(false)
+    try check(!desk.masterSelected && desk.limiterEnabled && desk.isAudible(music) && !desk.isAudible(player),
+      "Reselecting the same channel restores channel undo focus and invalidates a master command")
+    desk.selectMaster()
+    desk.target.step(false)
+    try check(!desk.limiterEnabled && rack.profile == original && second.profile == other,
+      "Undoing the limiter keeps both saved profiles intact")
+    desk.previewRoutes([player: secondMeter])
+    try check(desk.soloIDs.isEmpty && desk.isAudible(player) && desk.meter(music) == nil,
+      "A restored app releases its solo and meter without muting the remaining routes")
+    desk.toggleSolo(player)
+    desk.clearSolos()
+    desk.setMasterGain(-1)
+    try check(desk.soloIDs.isEmpty && desk.masterGain == 0 && !desk.isAudible(player),
+      "Clear solo releases the listening group and master gain clamps at silence")
+    desk.setMasterGain(1.5)
+    try check(desk.masterGain == 1 && desk.isAudible(player),
+      "Master gain never amplifies routed applications above unity")
+    desk.toggleMasterMute()
+    desk.toggleLimiter()
+    desk.clear()
+    try check(desk.masterMuted && desk.limiterEnabled && desk.meter(player) === secondMeter,
+      "Temporarily hiding a workspace with a live route keeps its mixer controls intact")
+    desk.previewPlaying(nil)
+    desk.populate([(music, "Music")])
+    try check(desk.masterSelected && desk.target.canUndo && desk.selected === rack,
+      "A player disappearing during a refresh leaves master undo in focus")
+    desk.setConsoleMode(false)
+    desk.clear()
+    desk.selectMaster()
+    try check(!desk.masterMuted && !desk.limiterEnabled && desk.masterGain == 1
+      && !desk.target.canUndo && !desk.target.canRedo && !desk.consoleMode,
+      "Releasing an idle workspace clears the master controls and their history but keeps the layout")
+    let next = PlaybackDesk3(preferences: preferences)
+    try check(!next.consoleMode && next.masterGain == 1 && !next.active && !next.masterMuted && next.soloIDs.isEmpty,
+      "A new session remembers only the layout, not live audio overrides")
+  }
+
+  @MainActor static func run(_ check: (Bool, String) throws -> Void) throws {
     try check(!AppPlayback3.allowsOutput("") &&
       !AppPlayback3.allowsOutput("app.bunla-studio.virtualbus.v1") &&
       !AppPlayback3.allowsOutput("app.bunla-studio.playback.test") &&
@@ -153,6 +246,7 @@ enum AppPlaybackCheck3 {
       "Playback isolates newly attached streams and refuses changed or ambiguous ports")
     try lifecycle(check)
     try render(check)
+    try console(check)
   }
 }
 #endif

@@ -134,7 +134,8 @@ extension Desk3 {
       canRedo: canMix && edits.canStep(true, live: live),
       step: { [weak self] in self?.history($0) })
   }
-  init() {
+  init(initialPane: Pane = .canvas) {
+    pane = initialPane
     forwarding = playback.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
   }
 

@@ -42,7 +42,7 @@ struct AudioShortcut3: App {
 private struct AudioScenes3: Scene {
   let termination: AudioTermination3
   let updates: MacUpdates3?
-  @StateObject private var session = LoopSession3()
+  @StateObject private var session = LoopSession3(initialPane: AppPlayback3.supported ? .playback : .canvas)
   @AppStorage(StudioSkin.key) private var skin: StudioSkin = .initial
 
   var body: some Scene {
@@ -55,7 +55,7 @@ private struct AudioScenes3: Scene {
         .onAppear { if let updates { termination.observeUpdates(updates) } }
     }
     .windowToolbarStyle(.unifiedCompact(showsTitle: false))
-    .defaultSize(width: 880, height: 436)
+    .defaultSize(width: 1100, height: 680)
     .commands {
       EditCommands3()
       if let updates { MacUpdateCommands3(updates: updates) }
@@ -332,6 +332,19 @@ struct AudioQuickMenu3: View {
     VStack(alignment: .leading, spacing: 10) {
       header
       if session.playback.active {
+        let desk = session.playback
+        if desk.masterMuted || desk.masterGain < 1 || !desk.soloIDs.isEmpty {
+          HStack {
+            Button { desk.selectMaster(); show(.playback) } label: {
+              Label(tr("主控", "Master") + " · " + ConsoleScale3.db(desk.masterGain),
+                systemImage: desk.masterMuted ? "speaker.slash.fill" : "waveform")
+            }
+            Spacer()
+            if !desk.soloIDs.isEmpty {
+              Button(tr("取消独听", "Clear solos"), action: desk.clearSolos).foregroundStyle(skin.accent)
+            }
+          }.buttonStyle(.plain)
+        }
         ScrollView {
           VStack(spacing: 0) {
             ForEach(session.playback.states.keys.sorted(), id: \.self) { id in

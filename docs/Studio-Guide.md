@@ -287,7 +287,7 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 ## Patch an app and an interface on Mac
 
-Open **Record → Audio → Audio routing** in Studio. Back returns to Record after you stop and handle takes. In the separate **Bunla Audio** preview, press **⌘1** for routing or **⌘2** for mixing. Only one host can own routing per login. Use **…** for presets and undo.
+In Studio, open **Record → Audio → Audio routing**. Stop and handle takes before going back. Standalone **Bunla Audio** opens in **App mixer** (⌘2). Press **⌘1** for routing. Only one host can route per login. Use **…** for presets and undo.
 
 1. Choose **Add source**, select an interface and open **Input channels**. Pick a bus, select individual inputs or pair adjacent channels with **Stereo**, then choose **Apply**. Use the waveform button to add another interface, a running app or **System audio**. Existing connections stay in place.
 2. Send the guitar and keys to the same mix or choose **… → Add bus** for separate recordings. Use **… → Input channels** on a hardware source card to change the channels sent to one bus. Undo reverses the change in one step. Drag between ports or click both ends to connect them. Bunla Audio also offers **… → Send to**. Escape cancels a pending cable. Select a cable to mix or disconnect it.
@@ -296,9 +296,11 @@ One app fader controls both channels on all buses. Hardware inputs have separate
 
 ### Change what you hear
 
-On macOS 14.2 or later, click the **Audio routing** title and choose **App mixer**. The first time you open it, up to four installed players or browsers appear even while silent. Click a star to keep or remove a favorite. **Add favorite** lets you pick another installed app. Each host remembers up to 32 favorites.
+On macOS 14.2 or later, choose **App mixer** from the title menu. Standalone Audio starts in **Console**, with one strip per app. It remembers your choice of **Console** or **List**. Right-click a strip or use **+** for favorites. Studio keeps its list and stars. Each host suggests up to four installed apps and saves up to 32 favorites.
 
-Select a stereo output and set a low volume while the app is idle. Start a lesson in the player. Bunla checks for playing apps every three seconds while the mixer is open. When it recognizes the player, click **Route**. Expand **FX** to add EQ or compression, change the order or bypass both. Undo affects the selected app. Restarting restores settings and leaves routing off.
+Choose a stereo output and lower the volume. Play a lesson. Bunla checks every three seconds. Click **Route** when it detects the player. Click the EQ graph or **FX** to edit effects. Undo applies to the selected app or Master. Restarting keeps app settings and leaves routes off.
+
+In Console, double-click a fader for 0 dB or the pan knob to center it. **M** mutes and **S** solos. **Master** adjusts or mutes routed apps only. Its optional limiter acts on each route. Meters show levels after processing. Master summarizes route peaks, separate from the hardware mix.
 
 Choose **Restore** before changing devices or adding a take. Pause private audio first. Stopping a route or unplugging headphones can restore speakers. Some helper processes are unavailable. Capture and redirection cannot use the same app at once.
 

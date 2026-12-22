@@ -19,7 +19,7 @@ PLIST
 python3 -c 'import subprocess,sys; sys.exit(subprocess.run(sys.argv[1:], timeout=40).returncode)' \
   open -n -W --env HOME="$HOME" --env CFFIXED_USER_HOME="$CFFIXED_USER_HOME" \
   --env TMPDIR="$TMPDIR" --env BUNLA_WINDOW_OUTPUT="$d/tmp" \
-  --stdout "$d/observations.log" --stderr "$d/diagnostics.log" "$bundle"
+  --stdout "$d/observations.log" --stderr "$d/diagnostics.log" "$bundle" --args -ApplePersistenceIgnoreState YES
 cat "$d/observations.log"
 if ! grep -Fxq "PASS Reopening restores the pending take" "$d/observations.log"; then
   cat "$d/diagnostics.log" >&2

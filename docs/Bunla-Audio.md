@@ -2,18 +2,26 @@
 
 Developer preview for Apple silicon. No driver comes with the app. Use the Studio window or open Bunla Audio separately. Both share patches, playback settings and a single routing workspace. A busy window never takes over a recording.
 
-Click the title at the top left to switch between **Audio routing** and **App mixer** without losing the patch. The line below counts sources and buses or listed apps. Use **…** for undo and redo in the current view. In the standalone window, press **⌘1** for routing or **⌘2** for the mixer. In Studio, the back arrow returns to Record once you stop audio and handle pending takes.
+Standalone Bunla Audio opens in **App mixer** (⌘2). Press **⌘1** for **Audio routing** or click the title at the top left to switch views without losing the patch. Use **…** for undo and redo in the current view. In Studio, the back arrow returns to Record once you stop audio and handle pending takes.
 
 In the standalone window, a gold note follows a bus with signal or an active, unmuted player with its fader above zero. The player symbol indicates routing state. Use the bus meter to judge signal level. Reduce Motion hides the note. Reduce Transparency gives round controls an opaque fill. The title bar softly blurs the desktop through the selected skin. The canvas stays solid. For a solid title bar, use Reduce Transparency or Increase Contrast.
 
 ## Listen to a quieter lesson
 
-Open **App mixer** from the Bunla Audio menu or click the title in Studio’s **Record → Audio → Audio routing** window. On first use, the mixer shows up to four familiar players or browsers installed on your Mac, even when they are silent.
+In standalone **App mixer**, **Console** gives each app a channel strip. Switch to **List** in the title bar for compact rows. Bunla remembers the layout next time. Switching keeps your routes and settings. In Studio, open **Record → Audio → Audio routing**, click the title and choose **App mixer**. Studio keeps the list layout.
 
-1. Click the star beside a player to keep or remove it. **Add favorite** lets you pick an installed app without opening it. Each host remembers up to 32 favorites. While the mixer is open, it checks for playing apps every three seconds. Removing a favorite keeps its settings and leaves the row visible during playback.
-2. On an **Idle** row, set a low volume and choose a stereo output. Start a lesson in that app. When Bunla detects its audio, click **Route** and grant system audio recording access if prompted. **Ready** means the settings are waiting. **Active** confirms the route. Check the first two output channels in your headphones before turning up the level.
-3. Expand **FX** on the right of the row to add the three-band EQ or compressor. Try moving the compressor above the EQ, then use **Bypass all** to compare. The output fader and mute follow the inserts. Undo and redo operate on the selected app. Moving a fader once is a single edit.
-4. **Restore** stops the route. Restore before switching outputs or unplugging. On a failure the original app can resume on speakers. Pause private material in that app first. A redirected app cannot simultaneously be captured in the same mix.
+1. Find your player. On first use, the mixer shows up to four installed players or browsers even while silent. Use **+** to add a favorite. Right-click a strip or click the star in a row to change a favorite. Each host remembers up to 32. Removing a favorite keeps its settings and leaves it visible during playback.
+2. Choose a stereo output and lower the fader. Start the lesson in the player. Bunla checks for audio every three seconds. Once it detects the player, click the round **Route** button beside the output and grant system audio recording access if prompted. Mixer changes affect only apps you route. Check the first two output channels in your headphones before raising the level.
+3. Click the EQ graph in Console or **FX** in a row to open the effects rack. Add the three-band EQ and compressor. Move the compressor above the EQ, then use **Bypass all** to compare. The fader and mute follow the effects.
+4. Pause private material before clicking **Restore**. Restore before switching outputs or unplugging. If a route fails, playback can resume on speakers. A redirected app cannot simultaneously be captured in the same mix.
+
+### Balance several players in Console
+
+Drag a vertical fader to adjust volume. Double-click it for unity gain (0 dB). Double-click the pan knob to center it. **M** mutes an app. **S** lets you hear one or more routed apps together while silencing the other routes. Restoring a route clears its solo.
+
+**Master** changes gain or mutes all routed apps for this session. Its optional **Limiter** processes each route separately. These controls leave recordings and hardware volume alone. Undo and redo apply to the selected app or Master. One fader drag counts as one edit.
+
+Each channel meter shows the level after processing. The Master meter summarizes route peaks. Check the output device itself for the combined level of everything playing through it.
 
 App playback requires macOS 14.2 or later and a matching Core Audio process. Some browsers, helpers, protected media and devices may be unavailable. Refresh after restarting a source. The previous settings belong to its bundle identifier. No playback route starts from a saved profile, login or undo. If permission is denied, check Privacy & Security, then retry. Use the original player if a source cannot be identified.
 
@@ -53,7 +61,7 @@ Choose **Install on Next Launch** and confirm. The app keeps running until you q
 
 ### Controls
 
-The mint headphones icon opens the companion. The round waveform button adds a source in Audio routing. In App mixer that button refreshes the list. A floating note marks active playback or a bus with a signal. Turn on Reduce Motion in macOS to hide it.
+The mint headphones icon opens the companion. The round waveform button adds a source in Audio routing. In App mixer, use **… → Refresh apps** to scan again. A floating note marks active playback or a bus with a signal. Turn on Reduce Motion in macOS to hide it.
 
 After connecting a source, press the triangle at the lower right to start routing. Press the square in the same spot to stop. Hover to see the action name. Only buses with **Record** enabled produce a take.
 

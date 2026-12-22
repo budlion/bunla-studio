@@ -1,5 +1,10 @@
 # Bunla Studio release notes
 
+## Unreleased
+
+- Standalone Bunla Audio opens in **App mixer** with a **Console** strip for each app. Switch to **List** for compact rows. Audio remembers your choice. Studio keeps its existing list.
+- Choose a stereo output and click **Route** to mix a player. Use the fader, pan, mute and solo, or click the EQ graph to edit effects. **Master** controls routed apps only. Its optional limiter works per route, and its meter shows an overview of processed levels.
+
 ## 3.2.4
 
 Studio 3.2.4 is the stable Mac release. Bunla Audio 3.2.4-beta.1 is a separate public beta. Both Mac apps are for Apple silicon.

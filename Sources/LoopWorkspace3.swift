@@ -18,6 +18,7 @@ struct LoopWorkspace3: View {
   @State private var removing: String?
   @State private var busID: UUID?
   @State private var chooseApp = false
+  @State private var choosePlayer = false
   private var empty: Bool { session.edits.patch.sources.isEmpty && session.graph.buses.count == 1 && !session.protectsTake }
   private var active: LoopCable3? { session.graph.cables.first { $0.id == session.selected } }
   private var waiting: Bool { session.phase == .starting || session.phase == .stopping }
@@ -29,7 +30,7 @@ struct LoopWorkspace3: View {
           header
         }
         if session.pane == .playback {
-          AppMixerPanel3(session: session).reveal3(x: 6, y: 0)
+          AppMixerPanel3(session: session, choosingApp: $choosePlayer).reveal3(x: 6, y: 0)
           if windowToolbar && !session.takes.isEmpty {
             Divider()
             HStack(spacing: 10) {
@@ -84,6 +85,14 @@ struct LoopWorkspace3: View {
         } else {
           ToolbarItem(placement: .navigation) { workspaceTitle }
         }
+        if !routing && AppPlayback3.supported {
+          if #available(macOS 26, *) {
+            ToolbarItem(placement: .principal) { MixerStyle3(desk: session.playback) }
+              .sharedBackgroundVisibility(.hidden)
+          } else {
+            ToolbarItem(placement: .principal) { MixerStyle3(desk: session.playback) }
+          }
+        }
         if #available(macOS 26, *) {
           ToolbarItem(placement: .primaryAction) { windowActions }
             .sharedBackgroundVisibility(.hidden)
@@ -100,6 +109,7 @@ struct LoopWorkspace3: View {
     .onChange(of: session.pane) { _, mode in
       session.drag(false)
       session.playback.selected?.drag(false)
+      session.playback.masterDrag(false)
       if mode == .playback && session.ownsWorkspace { session.playback.scan() }
     }
     .onDisappear {
@@ -187,7 +197,16 @@ struct LoopWorkspace3: View {
   }
 
   private var windowActions: some View {
-    HStack(spacing: 7) { primary; more }.buttonStyle(.plain).fixedSize()
+    HStack(spacing: 7) {
+      if !routing && AppPlayback3.supported {
+        if session.playback.consoleMode, let selected = session.playback.selected {
+          ConsoleOutput3(session: session, rack: selected, toolbar: true)
+        }
+        Button { choosePlayer = true } label: { toolbarSymbol("plus") }
+          .help(tr("添加收藏", "Add favorite")).accessibilityLabel(tr("添加收藏", "Add favorite"))
+      } else { primary }
+      more
+    }.buttonStyle(.plain).fixedSize()
   }
 
   @ViewBuilder private func toolbarSymbol(_ symbol: String) -> some View {
@@ -209,10 +228,18 @@ struct LoopWorkspace3: View {
           session.listApps()
         }.disabled(!session.readyToEdit)
         presets
-      } else if session.playback.states.count > 1 {
-        Button(tr("全部还原", "Restore all"), systemImage: "speaker.wave.2") { session.playback.stopAll() }
+      } else {
+        if windowToolbar {
+          Button(tr("刷新应用", "Refresh apps"), systemImage: "arrow.clockwise") {
+            session.refresh()
+            session.playback.scan()
+          }.disabled(session.playback.scanning)
+        }
+        if session.playback.states.count > 1 {
+          Button(tr("全部还原", "Restore all"), systemImage: "speaker.wave.2") { session.playback.stopAll() }
+        }
       }
-      if routing || session.playback.states.count > 1 { Divider() }
+      Divider()
       Button(command.undoTitle, systemImage: "arrow.uturn.backward") { command.step(false) }
         .disabled(!command.canUndo)
       Button(command.redoTitle, systemImage: "arrow.uturn.forward") { command.step(true) }
@@ -879,6 +906,15 @@ extension EnvironmentValues {
 extension StudioSkin {
   /// A device or player keeps its hue across scans and list reordering.
   func audioColor3(for id: String) -> Color {
+    switch id {
+    case "com.apple.Music": return track(4)
+    case "com.spotify.client": return track(2)
+    case "com.apple.Safari": return track(3)
+    case "com.google.Chrome": return track(5)
+    case "com.apple.logic10": return track(1)
+    case "com.colliderli.iina": return track(0)
+    default: break
+    }
     let slot = id.utf8.reduce(UInt32(0)) { $0 &* 31 &+ UInt32($1) }
     return track([1, 3, 4, 0, 2, 5][Int(slot % 6)])
   }

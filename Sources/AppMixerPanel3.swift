@@ -9,7 +9,7 @@ struct AppMixerPanel3: View {
   @Environment(\.accessibilityReduceMotion) private var reduced
   private var desk: PlaybackDesk3 { session.playback }
 
-  @State private var choosingApp = false
+  @Binding var choosingApp: Bool
 
   private var addFavorite: some View {
     let title = tr("添加收藏", "Add favorite")
@@ -49,12 +49,19 @@ struct AppMixerPanel3: View {
             }
           }
         }
+      } else if standalone && desk.consoleMode {
+        if let selected = desk.selected, !selected.error.isEmpty {
+          Label(selected.error, systemImage: "exclamationmark.triangle")
+            .font(.callout).foregroundStyle(skin.accent).padding(8)
+        }
+        MixerConsole3(session: session).transition(.opacity)
       } else {
         GeometryReader { bounds in
           let metrics = AppMixColumns3(bounds.size.width, standalone: standalone)
           ScrollViewReader { proxy in
             ScrollView {
               VStack(alignment: .leading, spacing: 0) {
+                if standalone { ConsoleListMaster3(desk: desk).padding(.bottom, 8) }
                 HStack(spacing: 12) {
                   Text(tr("应用", "Application")).frame(width: metrics.name, alignment: .leading)
                   Text(tr("音量", "Volume")).padding(.leading, 36).frame(maxWidth: .infinity, alignment: .leading)
@@ -131,7 +138,7 @@ struct AppMixerPanel3: View {
             .buttonStyle(AudioAction3(color: skin.track(1))).disabled(session.phase == .stopping)
         }.padding(14)
       }
-    }.motion3(desk.effectsID, .selection)
+    }.motion3(desk.effectsID, .selection).motion3(standalone && desk.consoleMode, .selection)
       .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle]) { result in
         guard session.ownsWorkspace else { return }
         switch result {
@@ -238,7 +245,10 @@ private struct AppMixRow3: View {
     case .starting: return ("arrow.triangle.2.circlepath", tr("正在接管", "Connecting"), skin.audioHint)
     case .stopping: return ("arrow.uturn.backward", tr("正在还原", "Restoring"), skin.audioHint)
     case .playing:
-      if rack.profile.muted { return ("speaker.slash.fill", tr("已接管 · 静音", "Active · Muted"), skin.accent) }
+      if standalone && desk.soloIDs.contains(id) && desk.isAudible(id) {
+        return ("headphones", tr("独听", "Solo"), skin.accent)
+      }
+      if rack.profile.muted || (standalone && !desk.isAudible(id)) { return ("speaker.slash.fill", tr("已接管 · 静音", "Active · Muted"), skin.accent) }
       return ("waveform", tr("已接管", "Active"), skin.audioTint)
     case nil:
       if !desk.canRoute(id) { return ("pause.circle", tr("等待播放", "Idle"), skin.audioHint) }
@@ -270,7 +280,7 @@ private struct AppMixRow3: View {
       HStack(spacing: 8) {
         AudioGlyph3(symbol: ["music.note", "play.fill", "headphones", "waveform"][index % 4],
           color: color, size: standalone ? 40 : 36, app: id,
-          playing: desk.canRoute(id) && desk.states[id] == .playing && !rack.profile.muted && rack.profile.gain > 0)
+          playing: desk.canRoute(id) && desk.isAudible(id))
         if standalone {
           let info = status
           VStack(alignment: .leading, spacing: 3) {
@@ -374,7 +384,7 @@ private struct AppMixRow3: View {
     }
     .background(opened ? skin.surface.opacity(standalone ? 0.21 : 0.4) : Color.clear)
     .overlay(alignment: .leading) {
-      if desk.selected === rack {
+      if desk.selected === rack && !desk.masterSelected {
         Capsule().fill(color).frame(width: 3, height: standalone ? 32 : 26)
           .frame(maxHeight: standalone ? .infinity : nil, alignment: .top).padding(.top, standalone ? 20 : 0)
           .allowsHitTesting(false)
