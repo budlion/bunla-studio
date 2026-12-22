@@ -122,6 +122,10 @@ struct AppMixerPanel3: View {
           Label(!session.live ? tr("正在切换设备…", "Switching audio devices…") :
             session.sharedBus == nil ? tr("正在采集音频", "Audio capture active") :
             tr("正在共享虚拟总线", "Virtual bus active"), systemImage: "waveform.circle.fill")
+          if session.live, let remaining = session.remainingRecording(nil) {
+            Text(session.recordingLabel(remaining)).monospacedDigit()
+              .foregroundStyle(remaining <= 10 ? skin.accent : skin.audioHint)
+          }
           Spacer()
           Button(tr("停止采集", "Stop capture")) { session.stop() }
             .buttonStyle(AudioAction3(color: skin.track(1))).disabled(session.phase == .stopping)
@@ -419,6 +423,7 @@ struct VirtualSendPanel3: View {
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
+    let remaining = session.remainingRecording(desk)
     VStack(alignment: .leading, spacing: 12) {
       Label(tr("虚拟总线", "Virtual bus"), systemImage: "waveform.and.mic").font(.title3.bold())
       if session.busInstalled {
@@ -436,8 +441,17 @@ struct VirtualSendPanel3: View {
           let sources = session.graph.cables.filter { $0.bus == bus.id }.map { session.label($0.source) }
           Text(bus.displayName + " ← " + sources.joined(separator: ", ")).font(.callout.bold())
         }
-        Text(tr("请核对声卡输入，断开所有回传通道。勾选「录音」的总线也会开始录音。停止后需重新确认。",
-          "Check interface channels for returns. Armed buses will also record. Each new share needs confirmation."))
+        if remaining == 0 {
+          Text(tr("录音空间不足。请先增加工程空间或关闭总线录音。",
+            "No room to record. Free project space or turn off Record on every bus.")).font(.callout.bold())
+        } else if let remaining {
+          let time = LoopSession3.clockText(remaining)
+          Text(tr("录音和共享将在 \(time) 后一起停止。若只想持续共享，请先关闭所有总线的录音。",
+            "Recording and sharing will stop together after \(time). For continuous sharing, turn off Record on every bus first."))
+            .font(.callout.bold()).monospacedDigit()
+        }
+        Text(tr("请核对声卡输入，断开所有回传通道。每次共享都需重新确认。",
+          "Check interface channels for returns. Confirm each new share."))
           .font(.callout)
       } else {
         Text(tr("未检测到 Bunla Virtual Bus。需单独安装可选的 Mac 音频驱动，安装后请刷新设备。",
@@ -451,7 +465,7 @@ struct VirtualSendPanel3: View {
             guard let destination else { return }
             session.start(desk, publication: LoopPublish3(bus: destination, excluding: receiver))
             dismiss()
-          }.buttonStyle(.borderedProminent).disabled(receiver.isEmpty || destination == nil)
+          }.buttonStyle(.borderedProminent).disabled(receiver.isEmpty || destination == nil || remaining == 0)
         } else {
           Button(tr("刷新设备", "Refresh devices")) { session.refresh(); dismiss() }
         }

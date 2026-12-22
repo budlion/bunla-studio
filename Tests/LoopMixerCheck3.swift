@@ -74,7 +74,96 @@ enum LoopMixerCheck3 {
       "Virtual-only streaming stays live past the recording limit and rejects unknown buses")
   }
 
+  private static func continuousMonitoring(_ check: (Bool, String) throws -> Void) throws {
+    let clock = Clock(), input = LoopSource3.input(0)
+    let bus = LoopBus3(name: "Headphones", monitor: true, record: false)
+    let graph = LoopGraph3(buses: [bus], cables: [LoopCable3(source: input, bus: bus.id, pan: -1)])
+    let mixer = try LoopMixer3(graph: graph, seconds: 900, bytes: 0, clock: { clock.now() })
+    mixer.begin(at: stamp(0))
+    push(mixer, input, 0, [0.25])
+    clock.frame = 3840
+    try check(monitor(mixer, 1).0 == [0.25], "Monitor-only playback starts without WAV capacity")
+    let late = 901 * 48000
+    push(mixer, input, late, [-0.5, 0.75])
+    clock.frame = late + 3840
+    let state = mixer.status()
+    try check(!state.full && state.elapsed > 901 && monitor(mixer, 1).0 == [-0.5],
+      "At 901 seconds monitor-only playback delivers fresh samples and has no recording limit")
+    mixer.stopReceiving()
+    let muted = monitor(mixer, 1).0
+    let files = try mixer.close()
+    try check(muted == [0] && files.isEmpty, "Stop cuts monitoring immediately without a WAV")
+    let brief = try LoopMixer3(graph: graph, seconds: 900, bytes: 0, clock: { clock.now() })
+    brief.begin(at: stamp(clock.frame))
+    brief.stopReceiving()
+    try check((try? brief.close())?.isEmpty == true, "Immediate monitor-only Stop needs no minimum take length")
+  }
+
+  private static func limits(_ check: (Bool, String) throws -> Void) throws {
+    let budget = 96 * 1024 * 1024
+    for count in [1, 4, 8] {
+      let frames = (budget / count - 44) / 4
+      try check(LoopMixer3.recordingFrames(armed: count, seconds: 900, bytes: budget * 2) == frames
+        && LoopMixer3.recordingDuration(armed: count, seconds: 900, bytes: budget) == Double(frames) / 48000,
+        "\(count) armed buses share 96 MiB, accounting for each stereo WAV header and whole frames")
+    }
+    let bytes = 4 * (44 + 4800 * 4)
+    try check(LoopMixer3.recordingDuration(armed: 4, seconds: 900, bytes: bytes) == 0.1
+      && LoopMixer3.recordingDuration(armed: 4, seconds: 900, bytes: bytes - 1) == 0
+      && LoopMixer3.recordingDuration(armed: 1, seconds: 0.25, bytes: budget) == 0.25
+      && LoopMixer3.recordingDuration(armed: 0, seconds: 0, bytes: 0) == nil,
+      "The tighter timeline or project budget wins and an unarmed patch has no countdown")
+    let clock = Clock(), bus = LoopBus3(name: "Call")
+    let graph = LoopGraph3(buses: [bus], cables: [LoopCable3(source: .input(0), bus: bus.id, pan: -1)])
+    let mix = try LoopMixer3(graph: graph, seconds: 900, bytes: bytes / 4, publishedBus: bus.id, clock: { clock.now() })
+    mix.begin(at: stamp(0))
+    push(mix, .input(0), 0, [Float](repeating: 0.25, count: 4800))
+    func receive() -> [Float] {
+      var left: [Float] = [.nan, .nan], right = left
+      left.withUnsafeMutableBufferPointer { l in
+        right.withUnsafeMutableBufferPointer { r in mix.publish(left: l, right: r) }
+      }
+      return left
+    }
+    clock.frame = 4799
+    try check(receive() == [0.25, 0] && !mix.status().full, "A shared block straddling the deadline ends on the last frame")
+    clock.frame = 4800
+    try check(receive() == [0, 0] && mix.status().full, "Capacity silences the virtual send before the next UI poll")
+    mix.stopReceiving()
+    clock.frame += 96000
+    let files = try mix.close()
+    try check(files.count == 1 && files.first?.wav.count == bytes / 4 && receive() == [0, 0],
+      "The sealed take respects its exact byte limit and cannot resume a share")
+  }
+
+  private static func inputMeters(_ check: (Bool, String) throws -> Void) throws {
+    let clock = Clock(), bus = LoopBus3(name: "Cue", monitor: true, record: false)
+    let guitar = LoopSource3.input(1), keys = LoopSource3.interface("second", 1)
+    let graph = LoopGraph3(buses: [bus], cables: [
+      LoopCable3(source: guitar, bus: bus.id, muted: true), LoopCable3(source: keys, bus: bus.id),
+      LoopCable3(source: .system(0), bus: bus.id)
+    ])
+    let mix = try LoopMixer3(graph: graph, seconds: 900, bytes: 0, clock: { clock.now() })
+    mix.begin(at: stamp(0))
+    try check(mix.status().inputs == [guitar: .waiting, keys: .waiting], "Only connected hardware inputs get a meter")
+    push(mix, guitar, 0, [0, -0.5])
+    push(mix, keys, 0, [0, 0])
+    clock.frame = 1200
+    try check(mix.status().inputs == [guitar: .peak(-6), keys: .silent],
+      "Same-numbered channels on two devices show independent pre-mute dBFS and silent samples")
+    clock.frame = 25000
+    push(mix, keys, 24998, [0, 0])
+    try check(mix.status().inputs == [guitar: .stalled, keys: .silent],
+      "No frames for half a second differs from a healthy stream of zeros")
+    push(mix, guitar, 25000, [0.25])
+    clock.frame += 1
+    try check(mix.status().inputs[guitar] == .peak(-12), "A returning stream replaces the stale peak")
+  }
+
   static func run(_ check: (Bool, String) throws -> Void) throws {
+    try continuousMonitoring(check)
+    try limits(check)
+    try inputMeters(check)
     try virtualFeed(check)
     let mic = LoopSource3.input(0), app = LoopSource3.application("test.music", 1)
     let a = LoopBus3(name: "Print", monitor: true)

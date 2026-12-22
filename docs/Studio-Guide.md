@@ -302,6 +302,10 @@ In the standalone Bunla Audio preview, the round button at the lower right shows
 
 In Bunla Audio, closing the window with the red button or **⌘W** stops capture. Active app routes stay available in the menu bar. Choose **Review takes** there to reopen temporary recordings. They stay pending until you choose **Done** or explicitly discard them. If only takes remain, **Quit** offers **Review takes**, **Cancel** or **Discard takes and quit**. Discarding keeps exported WAVs.
 
+Read the time left below the timer before you start. It reflects the number of armed buses, project space and time after the cursor. Recording and virtual sharing stop together at the limit. Handle pending takes and confirm a new share to resume. With **Record** off on all buses, monitoring and sharing can continue without a recording deadline.
+
+During a soundcheck, read the hardware input peak before gain and mute. **Silent** means samples are arriving at zero. **No data** means half a second has passed without fresh frames. Check the cable and selected channel before raising the gain.
+
 ### Check the recorded file
 
 Source faders change the captured copy. App playback effects stay out of recordings. On iPhone and iPad, use **Record → Audio** with the current input route.

@@ -33,6 +33,14 @@ The optional **Bunla Virtual Bus** audio device needs separate installation on a
 2. Select **Virtual bus**, choose one connected bus and identify the receiving app under **Exclude return**. Remove any cable carrying that app from the shared bus, including muted cables. The selector checks the wiring. It does not restrict which authorized apps can listen. Confirm the physical sources, particularly when channel labels are missing. Do not use a whole-system source, hardware returns or an external loop.
 3. Choose **Start and share**. Check the receiver meters first. The input is stereo at 48 kHz. Other apps with microphone access can also listen. The alignment buffer adds about 80 ms before device and receiver latency. Post-mix changes can take time to propagate. **Stop** cuts the send, stops capture and retains completed recordings. A receiving device may still drain its own buffer.
 
+## Check the inputs and recording time
+
+For a soundcheck, switch off **Record** on every bus. Choose a separate monitor output, start at low volume and press **Start**. Play one instrument at a time. Each connected hardware input shows a brief peak in dBFS before gain and mute. **Silent** means the interface is delivering zero samples. **No data** means no new frames arrived for half a second. Check the interface and channel before raising the gain. Stop before changing connections.
+
+Turn **Record** back on for the buses you need. With the full 96 MiB available, the clock shows up to 08:44 for one stereo bus, 02:11 for four or 01:05 for eight. Studio also checks the space left in the project and the time left after the cursor. The countdown highlights its last ten seconds.
+
+Recording and virtual sharing stop together. Handle pending takes and confirm **Start and share** again to resume. For a longer call without a recording, turn off **Record** on every bus before sharing. In that mode there is no recording timer and no WAV. Use **Stop** when finished.
+
 ## Standalone preview
 
 The mint headphones icon opens the companion. The round waveform button adds a source in Audio routing. In App mixer that button refreshes the list. A floating note marks active playback or a bus with a signal. Turn on Reduce Motion in macOS to hide it.
