@@ -20,6 +20,8 @@ Use an Apple silicon Mac, a native arm64 terminal, full Xcode selected for comma
 
 Run the macOS checks from the repository root. If you change the family activities, update the printable page and run `bash Tests/offline-kit.sh` to compare both files against the staged kit.
 
+When a guide or verification report links to a new local image, include it in `scripts/stage-docs.sh` and check the staged copy with `bash Tests/offline-kit.sh`. An image can resolve on GitHub and still be missing from a download.
+
 ```sh
 ./scripts/verify.sh
 ```
