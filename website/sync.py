@@ -172,6 +172,19 @@ def audio_preview(releases,channels=None):
             candidates[release_rank(match)] = tag
     return candidates[max(candidates)] if candidates else None
 
+def render_audio(html, audio):
+    """Only link the Installer for the specific release whose package was checked."""
+    tag = 'audio-v3.2.4-beta.1'
+    if not audio or audio == tag:
+        return html
+    check(audio.startswith('audio-v') and release_match(audio), 'Invalid Audio tag')
+    root = 'https://github.com/budlion/bunla-studio/releases/'
+    installer = root+'download/'+tag+'/Bunla-Audio-3.2.4-beta.1-macOS-arm64-r2.pkg'
+    check(installer in html, 'Audio installer link missing')
+    # Do not carry the current build's feature disclaimer over to a future build.
+    html = html.replace(' · not in 3.2.4-beta.1','').replace(' · 3.2.4-beta.1 尚未包含','')
+    return html.replace(installer, root+'tag/'+tag).replace('3.2.4-beta.1', audio.removeprefix('audio-v'))
+
 def render(html, release, audio=None):
     tag=release['version']
     _,mac=mac_archive(release)
@@ -201,7 +214,7 @@ def render(html, release, audio=None):
     for path in release['files']:
         check('href="/download'+path+'"' in html, 'Missing link '+path)
     if audio:
-        previous = '/releases/tag/audio-v3.2.2-dev.6'
+        previous = '/releases/tag/audio-v3.2.4-beta.1'
         check(html.count(previous)==1,'Missing Audio preview link')
         html=html.replace(previous,'/releases/tag/'+audio)
     return html
@@ -243,6 +256,9 @@ def build(channels,blobs,audio=None):
         shutil.copyfile(path,out/'examples'/path.name)
     for path in (ROOT.parent/'docs/audio').glob('*.mp3'):
         shutil.copyfile(path,out/'audio'/path.name)
+    shutil.copyfile(ROOT.parent/'scripts/BunlaAudio.svg',out/'assets/BunlaAudio.svg')
+    page=out/'audio.html'
+    page.write_text(render_audio(page.read_text(),audio))
     home=out/'index.html'
     home.write_text(render(home.read_text(),release,audio))
     (out/'SHA256SUMS.txt').write_text(''.join(f['sha256']+'  '+f['name']+'\n' for f in release['files'].values()))

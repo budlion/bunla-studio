@@ -17,6 +17,14 @@ node checks/site.cjs
 python3 -m http.server 8080 --directory out --bind 127.0.0.1
 ```
 
+## Bunla Audio
+
+Open `/audio.html` from the home navigation or the Audio section. Both links and the return path carry the current language. The page shares the menu, typefaces, icon source and instrument samples with the other Bunla pages.
+
+The two-track demo waits for a gesture, then renders a 16-second guitar and piano loop in the browser. Drag a dial or use the arrow keys. Double-click a dial to restore it or choose **Reset** for all three. Starting the tour video or leaving the tab pauses the demo. The browser never taps Mac apps or asks for input access.
+
+The Console screenshot uses the standalone development build with simulated sources. Check the caption against the public beta whenever the Audio release changes. Only the verified 3.2.4-beta.1 release links directly to its r2 Installer. For other tags the button opens that release until its Installer has been checked. The fixture tests exercise both cases.
+
 ## Browser studio
 
 The [editor](studio/README.md) and [audio engine](studio/engine/README.md) live here with the listening room. The same build stages the service worker, sound bank and both downloads. The worker handles the studio directory, serves the correct media types and limits WebAssembly to the studio. The offline menu downloads a self-contained HTML or a local server ZIP. Both files are generated in `out/downloads/` and stay out of source control.

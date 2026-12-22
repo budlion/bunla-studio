@@ -17,6 +17,17 @@ class SiteSync(unittest.TestCase):
         self.assertEqual(sync.select(rows+[release('v4.0.0-beta.01')]),actual)
         with self.assertRaises(ValueError):sync.select([dict(rows[1],prerelease=False)])
 
+    def test_audio_page_uses_only_the_known_installer(self):
+        page=(sync.ROOT/'public/audio.html').read_text()
+        self.assertIn('macOS-arm64-r2.pkg',sync.render_audio(page,'audio-v3.2.4-beta.1'))
+        updated=sync.render_audio(page,'audio-v3.2.5-beta.2')
+        self.assertNotIn('.pkg"',updated)
+        self.assertNotIn('3.2.4-beta.1',updated)
+        self.assertNotIn('not in 3.2.5',updated)
+        self.assertNotIn('尚未包含',updated)
+        self.assertIn('/releases/tag/audio-v3.2.5-beta.2"',updated)
+        with self.assertRaises(ValueError):sync.render_audio(page,'audio-v3.2.5/other')
+
     def test_audio_preview_excludes_drafts_and_incomplete_uploads(self):
         def preview(version):
             return dict(tag_name='audio-v'+version,draft=False,prerelease=True,

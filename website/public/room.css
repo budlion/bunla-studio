@@ -809,3 +809,17 @@ body:has(dialog[open]) { overflow:hidden }
   .audio-desk figcaption { font-size:12px; margin-top:11px }
   .audio-desk video { border-radius:9px }
 }
+
+/* Keep the standalone Mac product distinct from the Web Studio launcher. */
+.audio-nav { color:var(--mint) }
+.audio-nav .icon { width:1.35em; margin-right:.14em }
+.audio-links { display:flex; gap:4px 24px; align-items:baseline; flex-wrap:wrap; margin-bottom:6px }
+.audio-release { font-size:14px; color:var(--faint); padding-block:10px }
+@media (min-width:931px) and (max-width:1260px) {
+  #main-nav { font-size:13px; gap:clamp(11px,1.18vw,15px) }
+  #main-nav .guide { display:none }
+}
+@media (min-width:931px) and (max-width:1030px) {
+  #main-nav .audio-nav .icon { display:none }
+  .masthead .wordmark { gap:6px; font-size:20px }
+}
