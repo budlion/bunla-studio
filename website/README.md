@@ -27,7 +27,7 @@ Share https://bunla-studio.app/studio.html as the launch URL. If a host still ru
 
 ## Production
 
-The standalone Bunla Audio preview has its own GitHub link. Each sync chooses the newest public Audio development preview with an uploaded arm64 ZIP and checksum file. An unfinished upload leaves the preceding preview visible. This link is independent of the Mac update feeds.
+The standalone Bunla Audio preview links to the verified Audio preview on GitHub. Until a verified preview exists, the newest complete legacy development preview is used. The publisher refuses to replace a live channel with an older version.
 
 ### Audio update channels
 
