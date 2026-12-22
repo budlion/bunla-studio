@@ -36,6 +36,13 @@ Keep authorship, code review, user acceptance and release decisions distinct. Re
 - Link the PR to the issue, tested revision, report and open risks. For UI work include actual screenshots and sizes. Default to a reviewable draft for an implementation request without merge authority. Honor explicit authorization to proceed further. A draft with failing checks stays open.
 - On interruption record the last verified step, SHA, unfinished items, next action and required access. On resume compare the latest request and branch with that record before repeating work.
 
+## Finish each feature
+
+1. Review every checkout used for the feature. Inspect staged, unstaged and untracked files with `git status --short --untracked-files=all`. Stage the intended paths explicitly, review `git diff --cached` and commit all related code, assets, tests, documentation and concise verification reports. Keep unrelated edits, secrets, recordings, private logs and build products out of Git.
+2. Push each completed branch to GitHub. Confirm its upstream points to the intended repository and branch, fetch that remote and run `git merge-base --is-ancestor HEAD '@{upstream}'`. Recheck status for missed changes. If a push or verification fails, preserve the local work and report the blocker. A local commit alone is incomplete. Follow the separate integration and release rules below.
+3. After verification, reclaim disk space before handoff. Put builds in a dedicated temporary directory per task. Stop its jobs and remove only its reproducible build products, caches, extracted packages and temporary copies. Check tracked, untracked and ignored files before removing a finished temporary worktree with `git worktree remove`. Never force removal or run a blanket clean.
+4. Preserve user projects, pending recordings, requested downloads, test cases, reports, active checkouts and shared caches. Report the GitHub branch and verified commit, what was cleaned, the measured space reclaimed where available and anything retained for recovery.
+
 ## Architecture before implementation
 
 - Read [command ownership](docs/Architecture-3.2.md). For changes to ownership, persistence, audio timing, plug-ins, permissions, deployment or public formats, document the decision, alternatives, compatibility, failure behavior, rollback and evidence in the linked issue or design note.
