@@ -20,7 +20,7 @@ The callback attempts a bounded write of recent stereo samples. It drops that di
 - [List, 1220 × 708](images/Bunla-Audio-List.png) shows the same profiles and output choices after a native toolbar click.
 - [Compact, 720 × 468](images/Bunla-Audio-Console-Compact.png) shows two idle favorites. The light theme and routing pane are also checked.
 
-All 41 window checks passed. They cover startup, fader and dial drags, undo after each gesture, mute, solo, master undo, both toolbar clicks, the remembered layout on a new desk, stable meter identity and the pending take after reopening. The title bar check now samples clear regions on both sides of the new center control. The initial run stalled in AppKit window restoration. The fixture now ignores saved window state and uses Launch Services to regain foreground activation. The first dial drag started outside the dial. The final case starts at its center.
+The original 41 window checks passed. The updated screenshots include the [3.2.5 title-bar controls and follow-up checks](Validation-Audio-Master.md#standalone-workspace-switch). They cover startup, fader and dial drags, undo after each gesture, mute, solo, master undo, both toolbar clicks, the remembered layout on a new desk, stable meter identity and the pending take after reopening. The title bar check now samples clear regions on both sides of the new center control. The initial run stalled in AppKit window restoration. The fixture now ignores saved window state and uses Launch Services to regain foreground activation. The first dial drag started outside the dial. The final case starts at its center.
 
 ## Regression and packaging
 

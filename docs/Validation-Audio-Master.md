@@ -25,3 +25,13 @@ The first fixture passed 51 checks four times. The strict SDK check then rejecte
 The physical M4 exposed the default output and four listener registrations. A one-percentage-point reduction notified the observer and read back correctly. Restoration matched the original snapshot exactly, including mute. No physical keyboard key was pressed.
 
 The first probe blocked while attaching the callback and delivered no frames. A diagnostic on a control queue with a responsive main run loop received 59,392 and 59,904 frames per channel in two consecutive runs. Both used its own faint 440 and 660 Hz signals. The tap returned half the generated amplitude on both channels. An initial absolute cutoff rejected the right peak at 0.000049999995. Rechecking both logs for nonzero bounded signal, a 2:1 ratio within 1%, equal lengths and no interruption passed. These runs measured the private input adapter, not Spotify playback or acoustic fidelity. Physical hot unplug, login after restart and a live two-interface session require separate checks.
+
+## Standalone workspace switch
+
+23 December 2026 · [Tested implementation](https://github.com/budlion/bunla-studio/commit/a2a9911665356969e74b81bec45451642b695090) · Base `6109426` · [Three-way design review](https://github.com/budlion/bunla-studio/issues/20#issuecomment-7960784517)
+
+The menu concealed the second workspace. Two adjacent title-bar buttons now share a sliding selection and show the state of each desk. The narrower center control changes the mixer layout. This leaves the native window controls and drag area in place. The embedded Studio sheet retains its title menu. Both standalone buttons write the existing session selection, just like ⌘1 and ⌘2. No audio permission, route or format change is part of switching views.
+
+Run `bash Tests/audio-window.sh` with an active Mac desktop. The first prototype missed the initial title-bar click. The revised fixture captures the starting view and clicks plain native buttons at 1050 and 780 points. Verify the patch, selection, rack settings, all six simulated meters and a pending take across switches. Inspect the English and Chinese console at 720 points and the title-bar edge in light and dark skins.
+
+The revised window fixture passed all 78 checks on launch and on a second launch. The compact Chinese and English labels fit, the master stayed pinned, and the color comparison passed in both skins. The strict API check passed on macOS and iOS Simulator SDK 27.2. These checks use fixture applications and a simulated system volume. The hardware observations above are separate.
