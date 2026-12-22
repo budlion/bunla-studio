@@ -298,7 +298,7 @@ One app fader controls both channels on all buses. Hardware inputs have separate
 
 On macOS 14.2 or later, choose **App mixer** from the title menu. Standalone Audio starts in **Console**, with one strip per app. It remembers your choice of **Console** or **List**. Right-click a strip or use **+** for favorites. Studio keeps its list and stars. Each host suggests up to four installed apps and saves up to 32 favorites.
 
-Choose a stereo output and lower the volume. Play a lesson. Bunla checks every three seconds. Click **Route** when it detects the player. Click the EQ graph or **FX** to edit effects. Undo applies to the selected app or Master. Restarting keeps app settings and leaves routes off.
+Choose an output (MOTU M4 uses 1–2). Lower the volume and play a lesson. Bunla checks every three seconds. Click **Route** when it detects the player. Click the EQ graph or **FX** to edit effects. Undo applies to the selected app or Master. Restarting keeps app settings and leaves routes off.
 
 In Console, double-click a fader for 0 dB or the pan knob to center it. **M** mutes and **S** solos. **Master** adjusts or mutes routed apps only. Its optional limiter acts on each route. Meters show levels after processing. Master summarizes route peaks, separate from the hardware mix.
 

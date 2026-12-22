@@ -12,6 +12,8 @@ In standalone **App mixer**, **Console** gives each app a channel strip. Switch 
 
 1. Find your player. On first use, the mixer shows up to four installed players or browsers even while silent. Use **+** to add a favorite. Right-click a strip or click the star in a row to change a favorite. Each host remembers up to 32. Removing a favorite keeps its settings and leaves it visible during playback.
 2. Choose a stereo output and lower the fader. Start the lesson in the player. Bunla checks for audio every three seconds. Once it detects the player, click the round **Route** button beside the output and grant system audio recording access if prompted. Mixer changes affect only apps you route. Check the first two output channels in your headphones before raising the level.
+
+On a MOTU M4, select **M4** as the output in the player’s channel, then click **Route**. App playback goes to outputs 1–2. Hardware inputs and loopback channels stay out of this signal. If the app reports a sync error, pause the player, refresh the device list and reconnect.
 3. Click the EQ graph in Console or **FX** in a row to open the effects rack. Add the three-band EQ and compressor. Move the compressor above the EQ, then use **Bypass all** to compare. The fader and mute follow the effects.
 4. Pause private material before clicking **Restore**. Restore before switching outputs or unplugging. If a route fails, playback can resume on speakers. A redirected app cannot simultaneously be captured in the same mix.
 

@@ -34,7 +34,7 @@ struct ConsolePeaks3: View {
             ctx.fill(Path(roundedRect: rect, cornerRadius: 0.75), with: .color(color))
           }
           if master {
-            ctx.draw(Text(side == 0 ? "L" : "R").font(.system(size: 11, weight: .medium)).foregroundColor(skin.muted),
+            ctx.draw(Text(side == 0 ? "L" : "R").font(.system(size: 11, weight: .medium)).foregroundStyle(skin.muted),
               at: CGPoint(x: x + bar / 2, y: h + 12))
           }
         }
@@ -42,7 +42,7 @@ struct ConsolePeaks3: View {
           for db in stride(from: 0, through: 48, by: h < 145 ? 12 : 6) {
             let y = 5 + (h - 10) * Double(db) / 48
             ctx.fill(Path(CGRect(x: w + 9, y: y, width: 6, height: 1)), with: .color(skin.muted.opacity(0.65)))
-            ctx.draw(Text(db == 0 ? "0" : "−\(db)").font(.system(size: 10)).foregroundColor(skin.muted),
+            ctx.draw(Text(db == 0 ? "0" : "−\(db)").font(.system(size: 10)).foregroundStyle(skin.muted),
               at: CGPoint(x: size.width - 1, y: y), anchor: .trailing)
           }
         }
