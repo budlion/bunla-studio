@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In Web Studio, open **Learn** to answer four beats or enter with the third violin in the Canon. Compare your part with the original before keeping a copy. Listen for the pipa in *Jiangyue* or compare the two rhythm guitars in *Twin Echoes*.
+- Tap **1/16** before recording to keep the spacing of a strum. **Export → Last take · v3** saves just your part. **Strudel · Selected track** previews what changes in the pattern before you save it.
 - In the standalone Bunla Audio preview, a round Start button turns into Stop in the same spot. The button uses Liquid Glass on macOS 26 and later. Hover for the action name. A translucent title bar blends into the solid canvas on both desks.
 - Mac audio routing shows how much recording time is left and warns when a virtual send will stop with the take. Monitor without a recording deadline by switching off **Record** on all buses. Each connected hardware channel shows the input peak and distinguishes silence from a stalled stream.
 - On Mac and iPad, use **Project → Insert part from JSON** to hear a single v3 note track at the chosen bar and add it in one undoable edit. Leading rests follow the destination tempo, and existing vocal recordings stay in place.

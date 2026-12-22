@@ -17,6 +17,9 @@ The questions below describe what a musician can do today. **Preview** means a w
 | Arrange and edit | Notes, Audio, Automation, Mixer, Master | Multitrack editing, variable meter, tempo curves, regions, expression and mix automation. Export WAV, stems, MIDI, MusicXML and notation. The score editor is not a full engraving application. |
 | Compare tone | Tone and FX → Pedal graph, rig scenes and comparison | Serial and parallel paths, bypass, pedal controls, scene changes, two reverb buses, sample layers and compatible Audio Units. Third-party units require their own tests. |
 | Move a part between desks | Stop on Stage, then Insert take in Studio | Review first. One accepted performance is one edit. The two desks retain separate songs. |
+| Take the third violin | Web Studio → Learn → Three Violins | Play at bar 7. Compare the two versions, keep a copy or close the exercise. [Offline tests](Validation-Rehearsal.md) cover both languages. A first lesson with a beginner is still pending. |
+| Move a Web Studio take to Mac or iPad | Export → Last take · v3, then Project → Insert part from JSON | Preview a single note track at the destination tempo. No backing or recordings travel with the take. [Check the limits](Validation-Web-Part-Import.md) before transferring. |
+| Export a long score one part at a time | Web Studio → Export → Strudel · Selected track | Review the proposed changes before download. Each part may have up to 2,048 notes. Save Web JSON for the complete mix and timing. |
 | Keep motion usable | Settings, Reduce Motion and the transport | Animated panels, title colors and stable transport layout. Display callback gaps still occur in debug runs. Measure release hardware before making frame-rate claims. |
 
 ## Recording and routing

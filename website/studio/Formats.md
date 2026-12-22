@@ -12,6 +12,7 @@ Choose **Project → Open file** to import a score. The **Export** menu creates 
 | --- | --- | --- |
 | Web score JSON | Title, tempo map, all notes and tracks, instruments, inserts, mixer, rooms, master, automation and scenes | This is the full editable web score. Editor selection, undo history and text drafts sit outside the score. |
 | Bunla Studio v3 JSON | Bar tempos and ramps, section labels, key signatures, tracks, notes, two sends, channel EQ, sidechain, insert graphs, rooms, master, automation and scenes | Native instruments map to the 40 web voices. The web timeline uses 4/4 and 40–220 BPM. |
+| Last take · v3 | One v3 note track from a recording or an accepted Learn answer. Leading rests start at the recording origin. | No backing, source mix or audio. Download before changing projects or reloading. Native **Insert part from JSON** plays at the destination tempo. |
 | Standard MIDI | Tempo steps, track names, notes, velocities, initial program, volume, pan and reverb send | Playback depends on the receiving instrument. Editing a MIDI file does not preserve arbitrary controller data. |
 | Strudel | Note events, instrument assignments, tempo and cycles in Bunla's supported notation | Generated code contains the rendered events. Save a separate copy of your source to keep comments and musical structure. |
 
@@ -158,6 +159,7 @@ The reader parses text locally and never runs it as JavaScript. It accepts up to
 
 - **网页版 JSON** 保留音轨、音符、音色和混音参数，适合备份和跨设备继续编辑。脚本草稿和撤销记录不包含在内。
 - **Bunla v3 JSON** 用于在 Mac 上继续编曲。打开后请核对音色与音域。部分超出目标乐器音域的声部会改用钢琴。
+- **本次演奏 · v3** 只保存刚录下或在学习中保留的单轨音符，保留开头的休止。伴奏、原混音和音频不会写入。请在切换工程或刷新前下载。原生版 **从 JSON 插入声部** 跟随目标工程速度。
 - **MIDI** 适合把音符交给其他音乐软件。导出的声音取决于接收方使用的音源。要发送固定的试听效果，请使用 **立体声 WAV**。
 - **Strudel** 导出转换后的音符事件。要保留注释和原来的乐句结构，请另存 **脚本草稿**。
 - 选中一条音轨后，点 **导出 → Strudel · 当前轨**。下载前可以查看音符数、变速范围、替换的音色和省略的混音信息。每个文件最多 2,048 个音符。超限或空白音轨不会生成残缺文件。
