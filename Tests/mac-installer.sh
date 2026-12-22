@@ -28,6 +28,7 @@ test_one() {
   grep -q "app id=\"$bundle\"" "$root/Distribution"
   grep -q 'install-location="/Applications"' "$root"/Payload.pkg/PackageInfo
   [[ ! -e "$root"/Payload.pkg/Scripts ]]
+  lsbom -p fm "$root/Payload.pkg/Bom" | awk '$NF !~ /^(40755|100755|100644)$/ { bad=1 } END { exit bad || !NR }'
   bash "$repo/Tests/native-mac.sh" --sealed "$root/Payload.pkg/Payload/$app"
   reject --local "$input" "$out"
   (cd "$out"; shasum -a 256 -c SHA256SUMS)
@@ -35,6 +36,12 @@ test_one() {
 }
 test_one "$1" Studio Bunla.app studio.rebuilt.bandroom3
 test_one "$2" Audio "Bunla Audio.app" studio.rebuilt.bandroom3.audio
+reject --local --revision 0 "$2" "$work/bad-revision"
+build --local --revision 2 "$2" "$work/revision"
+(cd "$work/revision"; shasum -a 256 -c SHA256SUMS)
+pkgutil --expand "$work"/revision/*-r2.pkg "$work/rebuilt"
+grep -Eq 'version="[0-9.]+[.]2"' "$work/rebuilt/Payload.pkg/PackageInfo"
+echo "PASS readable payload modes and independent Installer revisions"
 unset NOTARY_PROFILE DEVELOPER_ID_INSTALLER_SHA1
 reject --release "$2" "$work/no-signing"
 reject --local "$work/not-an-app.zip" "$work/bad-name"

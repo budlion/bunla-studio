@@ -62,7 +62,15 @@ def verify_release_app(app, version, bundle, work):
 def build(app, bundle, receipt, work, output, signer):
     source = work / "root"
     source.mkdir()
-    run("ditto", app, source / app.name)
+    # Installer writes root-owned files. The ZIP owner's private ticket must
+    # remain readable by every user after installation. Only adjust staging.
+    source.chmod(0o755)
+    staged = source / app.name
+    run("ditto", app, staged)
+    binary = staged / "Contents/MacOS/Bunla"
+    for path in [staged, *staged.rglob("*")]:
+        require(not path.is_symlink() and (path.is_dir() or path.is_file()), "Invalid payload entry")
+        path.chmod(0o755 if path.is_dir() or path == binary else 0o644)
     props = work / "components.plist"
     props.write_bytes(plistlib.dumps([dict(RootRelativeBundlePath=app.name, BundleIsRelocatable=False,
         BundleHasStrictIdentifier=True, BundleIsVersionChecked=True, BundleOverwriteAction="upgrade")]))
@@ -114,6 +122,14 @@ def verify_package(pkg, original, bundle, version, receipt, work, release):
     require(info.get("identifier") == bundle + ".pkg" and info.get("version") == receipt
             and info.get("install-location") == "/Applications" and info.get("relocatable") == "false"
             and not (contents / "Scripts").exists(), "Wrong package metadata")
+    # Inspect the install receipt, independent of the extracting user's umask.
+    modes = run("lsbom", "-p", "fm", contents / "Bom").decode().splitlines()
+    require(modes, "Empty Installer bill of materials")
+    for record in modes:
+        name, mode = record.rsplit("\t", 1)
+        expected = 0o40755 if mode.startswith("4") else (
+            0o100755 if name.endswith(("/Contents/MacOS/Bunla", "/Contents/MacOS/._Bunla")) else 0o100644)
+        require(int(mode, 8) == expected, "Unexpected Installer permissions for " + name)
     folder = contents / "Payload"
     require([f.name for f in folder.iterdir()] == [original.name], "Unexpected payload")
     app = folder / original.name
@@ -162,12 +178,17 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--local", action="store_true", help="Unsigned isolated test only")
     mode.add_argument("--release", action="store_true", help="Sign and notarize an additional Installer package")
+    parser.add_argument("--revision", type=int, default=1, help="Installer rebuild number, independent of the app version")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("zip", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     archive, out = args.zip.absolute(), args.output.absolute()
     version, receipt, app_name, identifier, filename = describe(archive.name, args.release)
+    require(1 <= args.revision <= 999, "Invalid Installer revision")
+    if args.revision > 1:
+        filename = filename[:-4] + f"-r{args.revision}.pkg"
+        receipt += (".0" if receipt.count(".") == 4 else "") + f".{args.revision}"
     checksum = input_digest(archive)
     signer = None
     if args.release:

@@ -13,7 +13,18 @@ December 22, 2026. Tested implementation `4d0a15f5e05cbdde9c239856f957346922c98e
 - **PASS** Each asset was added to its existing release without replacement. Fresh GitHub downloads matched the local packages byte for byte. Both passed Installer signature and team checks, ticket validation and Gatekeeper assessment for installation.
 - **NOT RUN** A fresh installation and an upgrade on a disposable Mac remain untested. No package was installed on the signing machine.
 
-## Published installers
+## Recommended installers
+
+Revision 2 fixes install permissions. The original ZIP preserved a private mode on the app's stapled ticket. After a system install the owner may be root, so the original user's read permission is insufficient. Both corrective packages keep the same app versions and signed bytes. The regression checks cover modes in the bill of materials, independent revision numbering, invalid revisions and refusal to overwrite a package. Use the r2 downloads below.
+
+| Download | SHA-256 |
+| --- | --- |
+| [Studio 3.2.4](https://github.com/budlion/bunla-studio/releases/download/v3.2.4/Bunla-Studio-3.2.4-macOS-arm64-r2.pkg) | `003fcc56228e1bab8e033e184e95ed06ba31f2db82d07e8f6df5dc0b7a2280c3` |
+| [Audio 3.2.4-beta.1](https://github.com/budlion/bunla-studio/releases/download/audio-v3.2.4-beta.1/Bunla-Audio-3.2.4-beta.1-macOS-arm64-r2.pkg) | `8db3c6d2fa41821fcb423a1cff8377386cd1c1d36b569c5c6884b3676a0ecc1f` |
+
+## Superseded downloads
+
+The original digests are retained for identification only. Use revision 2 for installation.
 
 | Download | SHA-256 |
 | --- | --- |
