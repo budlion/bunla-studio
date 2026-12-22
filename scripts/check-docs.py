@@ -15,7 +15,7 @@ PROTOCOL = {"Sources/" + name + ".swift" for name in (
 )}
 AGENT = "bunla-studio/SKILL.md"
 RELEASE = "RELEASE_NOTES.md"
-DELIVERY = {"scripts/notarize-mac.sh", "Config/DeveloperID.entitlements", ".github/workflows/published.yml", ".github/workflows/ci.yml", "scripts/package.sh", "scripts/stage-docs.sh", "scripts/verify.sh", "scripts/merge-gate.sh", "scripts/check-docs.py", "scripts/check-bundle.py", "scripts/check-repository.py"}
+DELIVERY = {"scripts/mac-installer.py", "scripts/mac_artifact.py", "scripts/notarize-mac.sh", "Config/DeveloperID.entitlements", ".github/workflows/published.yml", ".github/workflows/ci.yml", "scripts/package.sh", "scripts/stage-docs.sh", "scripts/verify.sh", "scripts/merge-gate.sh", "scripts/check-docs.py", "scripts/check-bundle.py", "scripts/check-repository.py"}
 RULES = {"guides", "release", "agent", "reference", "tests", "delivery"}
 
 

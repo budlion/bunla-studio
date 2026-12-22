@@ -162,6 +162,9 @@ jobs:
           # This fixture stays outside the Studio artifact and publication job.
           series=$(awk -F'"' '/MARKETING_VERSION:/ {print $2; exit}' project.yml)
           bash scripts/package-audio.sh "$series.0-beta.$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/audio-fixture"
+          # Test Installer payloads without exporting a .pkg to the release job.
+          bash Tests/mac-installer.sh "$RUNNER_TEMP/dist/Bunla-Studio-$version-macOS-arm64-unsigned.zip" \
+            "$RUNNER_TEMP/audio-fixture/Bunla-Audio-$series.0-beta.$GITHUB_RUN_NUMBER-macOS-arm64.zip"
           echo "artifact=Bunla-Studio-$version-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
