@@ -1,7 +1,7 @@
 // Web MIDI input only. A user gesture starts the session. Nothing is sent to
 // MIDI outputs and no permission is requested during loading or offline setup.
 import {DRUMS} from './score.js';
-export function midiInput({down,up,drums,update}) {
+export function midiInput({down,up,drums,update,dialog=null}) {
   let access=null,serial=0;
   const held=new Map(),pedals=new Set(),ports=new Map();
   function release(id,time){
@@ -13,7 +13,7 @@ export function midiInput({down,up,drums,update}) {
     if(!keepPedal){if(channel)pedals.delete(channel);else pedals.clear();}
   }
   function read(port,data,time){
-    if(document.hidden||!document.hasFocus()||document.querySelector('dialog[open]'))return;
+    if(document.hidden||!document.hasFocus()||document.querySelector('dialog[open]')!==dialog)return;
     const [message,n,value]=data;
     if(!Number.isInteger(n)||!Number.isInteger(value)||n>127||value>127)return;
     const kind=message&240,channel=port+':'+(message&15),id='midi:'+channel+':'+n;

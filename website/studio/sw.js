@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "17e791e04db5780c6b86ae687eefe1c2490b702b6b758a033643fb07d2935d21",
+    "app.js": "b69384e7826459e79c484b5183938396ab51b3facfcc5569f031f734c0d98002",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "canon-data.js": "3e1f0c578d8b94e513dcd23757e6343d82b149af5853e67ff13d8459a10eecec",
@@ -25,6 +25,7 @@ const build = {
     "icons/192.png": "839ddef49644297059d00c9b29a4966924212026090f68fc4812f392dc4d1d01",
     "icons/512.png": "e25b68963457e8350adf7887545178366b8bc722773a4166e58bd3a9091f125f",
     "index.html": "888aa2416dd76f673a81e59dc842a014f84edde3f7150c144b47d2b035716218",
+    "lessons.js": "3b59e670dad488d6a805d647f9916ca6651de33b0b5be87014750644cf478e06",
     "library.js": "ee05b9a4f6a3ee5a00d93454e9fed87a0ad848b49752249e4c277acceec28e36",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
@@ -35,20 +36,21 @@ const build = {
     "pattern.js": "0560b5c7f2ba751430645c92c5c82c57adf31e4b3e36e049d33a84d2e1ca10d5",
     "presets.js": "f9a7083cc12bdefb05f1fca7f80e0c5baf3a2212e406fb96556672d521acef03",
     "rabbit.png": "a4d2145a33c6a9622a4f26f60c44c903408770804fd1156486a71374152b088a",
+    "rehearsal.js": "7e7e2fa68d519cd4fe903f717fd425247a0c8b10f93d12b1cbccf5954fe6dc88",
     "scenes.js": "428492ccd7bc046533a407a115038303f0eeef93dd9c13c4df8d5c96b76ba70f",
     "score.js": "587e6f8b6e19a9eab3cd20c7909b114195348705b11eab0d4520e2e3dfc6b841",
     "stage-drums.js": "97807e1cd71ddbd2170d1993f144f994415ae378ae00798e91b83f713be1e9d4",
     "stage-keys.js": "7544efa2dda20f5f64d0d26f81db74ea396df3dad431dee094e18ef74991b4b2",
-    "stage-midi.js": "860163779ac94a77912b7e32b9df245b35388c1fdbc13a56456841cf30cfa12a",
+    "stage-midi.js": "1da7f6f5a1e3455472da4435bee4b63727e4b99bb79bb46b7ebfadcf027f4a3b",
     "stage-strings.js": "24374f645cf3792462e9304b36466cada72981bba12fbd8367d5940106428157",
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
-    "style.css": "7bcdc1d33506433f61658e27bda021460ee3304cece839a5ca5f121ba8cc9a50",
+    "style.css": "225cbb02b4a677ce2e2eaca31476e7beefc175819bac526d43872eb5bedbacb8",
     "takes.js": "493a9a4233aaa055524bb576606b8663a8bb5edfcc0e481910869ba6f30ed955",
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
-    "views.js": "d493b09fb135ec9cf9738e03013159bdd3774858e05419a2e18c9e8c7356f057"
+    "views.js": "5ac4498774bb136f8ad55b2e43a89b6535dca934bb5594a1f9718137a0848c53"
   },
-  "version": "534cc577c8cfd40159fb0740"
+  "version": "adb5bbf673de7e6842f34049"
 };
 // END GENERATED
 

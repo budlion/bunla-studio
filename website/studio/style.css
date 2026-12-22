@@ -192,12 +192,38 @@ kbd{font:inherit;font-size:11px;min-height:1.4em;color:inherit;opacity:.8}
 .slots .roll-note:hover,.slots .roll-note.selected{background:var(--tone);outline:2px solid white;outline-offset:-2px;filter:brightness(1.05)}
 .roll-tip,#code-message{padding:5px 0;font-size:12px;max-height:52px;overflow:auto}
 .roll-position{position:absolute;inset:23px 0 0 var(--pitch);pointer-events:none}
+.roll-board.duet-reply{min-width:0;--pitch:50px}
+.reply-clue .roll-time span:last-child{color:var(--gold);font-weight:750}
+.reply-clue .roll-position:before{content:"";position:absolute;inset:0 0 0 75%;background:#ffda7d24;border-left:2px solid var(--gold)}
 .learn-view{display:flex;gap:12px;padding:13px;overflow:auto}
 .learn-view article{border-radius:14px;border:1px solid var(--rule);padding:12px 15px;background:#2c284f}
 .learn-view article{flex:1;min-width:245px;max-width:560px;min-height:174px;display:flex;flex-direction:column;align-items:start;justify-content:center;gap:8px}
 .learn-view h2{font-size:17px;color:var(--gold)}
 .learn-view p{color:#dbd7f1;line-height:1.48;max-width:50ch}
 .learn-view button{margin-top:5px}
+.practice-links,.study-buttons,.study-cue,.phrase-keys{display:flex;gap:7px;align-items:center}
+.practice-links button{padding-inline:8px;font-size:13px}
+.study-buttons{flex-wrap:wrap}
+.study-buttons [aria-pressed=true]{box-shadow:0 0 0 2px var(--gold)}
+.study-buttons [data-study=stop]{margin-left:auto;border-radius:50%;width:36px;background:#ffffff16}
+.study-cue{justify-content:space-between;color:var(--gold);margin:16px 0 6px;min-height:25px}
+.study-cue span{color:var(--dim);font-variant-numeric:tabular-nums}
+.answering .study-cue strong{color:var(--mint)}
+.phrase-keys button{
+  min-width:0;flex:1;height:78px;flex-direction:column;touch-action:none;
+  background:linear-gradient(165deg,#fff,#e6e1f9);color:var(--page);box-shadow:inset 0 -4px #c2b9df;
+}
+.phrase-keys kbd{font:600 11px system-ui;color:#625a88}
+.phrase-keys button.cue{background:var(--gold);box-shadow:inset 0 -4px #cf9545}
+.phrase-keys button.pressed{background:var(--mint);box-shadow:inset 0 -3px #589986}
+.study-compare{margin-top:15px}
+#practice small{color:var(--dim);display:block;margin-top:10px}
+#practice small:empty{display:none}
+@media(max-width:480px){
+  dialog[open]:has(#practice){padding:14px}
+  .study-buttons button{padding-inline:8px;font-size:13px}
+  .phrase-keys{gap:4px}
+}
 .code-header strong{font-size:16px}.code-header strong span{font-size:13px;color:var(--dim)}
 .code-body{position:relative;flex:1;min-height:85px;background:#201d3b;border-radius:9px}
 #high,#pattern{position:absolute;inset:0;padding:13px 16px;margin:0;width:100%;height:100%;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;
