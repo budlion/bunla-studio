@@ -37,6 +37,8 @@ The optional **Bunla Virtual Bus** audio device needs separate installation on a
 
 The mint headphones icon opens the companion. The round waveform button adds a source in Audio routing. In App mixer that button refreshes the list. A floating note marks active playback or a bus with a signal. Turn on Reduce Motion in macOS to hide it.
 
+After connecting a source, press the triangle at the lower right to start routing. Press the square in the same spot to stop. Hover to see the action name. Only buses with **Record** enabled produce a take.
+
 Build with `bash scripts/package-audio.sh 3.2.2-dev.6 /absolute/new-folder`. Verify the ZIP against SHA256SUMS. The local signature has no Developer ID or Apple notarization. The menu offers playback and capture controls, patch recall, Stop all, and opening Studio if installed. **Open Bunla Audio at login** is off by default in the standalone build. macOS may request approval in Login Items. The Studio launch argument `--audio` does not offer login registration.
 
 The red close button and **⌘W** stop capture. Active playback routes remain accessible from the menu bar. Choose **Review takes** there to return to pending recordings. Export each WAV to its own file, check the files and choose **Done** to release the temporary takes. **Clear** discards them after confirmation. In Studio, restore playback and choose **Add to project**, or export the WAVs and clear them.
