@@ -71,6 +71,8 @@ Download a score and choose **All tools → Open project**. [Session notes](docs
 
 **Installing on Mac** · The 3.2.3 release for Apple silicon is signed with Developer ID and notarized by Apple. Coming from a locally signed build? Save your projects, quit Studio, unzip the signed download and drag Bunla to Applications. Keep the old copy until you have opened a project. [Verify the release](docs/RELEASING.md#mac-bundle-integrity)
 
+**In development** · [Bunla Audio](docs/Bunla-Audio.md) and Studio each have a **Check for Updates** menu. You can try Beta builds in one and keep the other on stable releases. The first upgrade from Audio 3.2.3-dev.1 still needs a manual install.
+
 Studio requires macOS 14 or later. Local and CI builds use **Sign to Run Locally**. The iOS archive runs in the arm64 Simulator.
 
 ```sh

@@ -78,7 +78,9 @@ The examples in the next chapters follow the 3.2 source build. The public 3.2 Pr
 
 ### Update Studio on Mac
 
-Studio 3.2.3 for Mac is signed with Developer ID and notarized by Apple. From a locally signed copy, choose **Bunla Studio → Check for Updates** and select the stable channel. Save your work, quit, unzip the signed download and move Bunla to Applications. Keep your previous copy until your projects open. Later signed updates check the developer and notarization before installation.
+Open **Check for Updates** in the Studio or Audio app menu. Each app remembers its own settings. **Beta updates** includes previews alongside stable releases. Turning it off cancels a pending preview without downgrading. Daily checks can download and verify updates. Confirm to install on the next launch.
+
+Install the first updater manually in Audio 3.2.3-dev.1. For locally signed copies, save your work, quit and replace the app in Applications with the notarized download.
 
 ### Start with a demo
 

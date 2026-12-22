@@ -12,6 +12,7 @@ import Combine
   }
 
   static let window = "studio.updates"
+  let product: MacUpdateProduct3
   private let defaults: UserDefaults
   private let query: Query
   private let transferFile: Download
@@ -22,54 +23,76 @@ import Combine
   private var work: Task<Void, Never>?
   private var automatic = false
 
+  /// Keep the previously shipped Studio preference and wire values.
+  var betaEnabled: Bool {
+    get { channel == .preview }
+    set { channel = newValue ? .preview : .stable }
+  }
+
   @Published var channel: UpdateChannel3 {
     didSet {
       guard channel != oldValue else { return }
-      defaults.set(channel.rawValue, forKey: "studio.updates.channel")
+      defaults.set(channel.rawValue, forKey: product.key("channel"))
+      if channel == .stable {
+        defaults.removeObject(forKey: product.key("offer.preview"))
+        let key = product.key("nextLaunch")
+        if let data = defaults.data(forKey: key),
+          (try? JSONDecoder().decode(MacRelease3.self, from: data))?.channel != .stable {
+          defaults.removeObject(forKey: key)
+        }
+      }
+      if phase == .scheduled && offered?.release.channel == .stable { return }
       cancel()
       offered = nil
+      canSchedule = false
+      progress = nil
       phase = .idle
-      if autoCheck { check() }
+      if autoCheck { check(background: true) }
     }
   }
   @Published var autoCheck: Bool {
     didSet {
-      defaults.set(autoCheck, forKey: "studio.updates.check")
+      defaults.set(autoCheck, forKey: product.key("check"))
       if autoCheck { check(background: true) }
       else if automatic && phase.busy { cancel() }
     }
   }
   @Published var autoDownload: Bool {
     didSet {
-      defaults.set(autoDownload, forKey: "studio.updates.download")
+      defaults.set(autoDownload, forKey: product.key("download"))
       if autoCheck && autoDownload && phase == .available { download(background: true) }
       if !autoDownload && automatic && phase == .downloading { cancel() }
     }
   }
 
-  init(defaults: UserDefaults = .standard,
-    query: @escaping Query = { try await MacUpdateTransfer3.release($0) },
+  init(defaults: UserDefaults = .standard, product: MacUpdateProduct3 = .current,
+    query: Query? = nil,
     download: @escaping Download = { try await $1.download($0) }) {
     self.defaults = defaults
-    self.query = query
+    self.product = product
+    self.query = query ?? { try await MacUpdateTransfer3.release($0, product: product) }
     self.transferFile = download
-    channel = defaults.string(forKey: "studio.updates.channel").flatMap(UpdateChannel3.init)
-      ?? MacVersion3.packaged?.channel ?? .stable
-    autoCheck = defaults.object(forKey: "studio.updates.check") as? Bool ?? (MacVersion3.packaged != nil)
-    autoDownload = defaults.bool(forKey: "studio.updates.download")
-    if defaults.bool(forKey: MacInstall3.failure) {
+    channel = product.preference(defaults)
+    autoCheck = defaults.object(forKey: product.key("check")) as? Bool ?? (MacVersion3.packaged != nil)
+    autoDownload = defaults.bool(forKey: product.key("download"))
+    // Keep a preview install's initial choice when a newer stable build wins.
+    if defaults.object(forKey: product.key("channel")) == nil, MacVersion3.packaged != nil {
+      defaults.set(channel.rawValue, forKey: product.key("channel"))
+    }
+    if defaults.bool(forKey: product.key("lastFailure")) {
       phase = .failed(.install)
     } else if let data = defaults.data(forKey: offerKey),
       let release = try? JSONDecoder().decode(MacRelease3.self, from: data),
-      let asset = try? release.candidate(for: channel, after: .installed) {
+      channel.includes(release.channel),
+      let asset = try? release.candidate(for: release.channel, after: .installed, product: product) {
       offered = (release, asset)
       phase = .verifying
       work = Task { [self] in await checkCache(release, asset, fetchIfMissing: false) }
     }
   }
 
-  private var offerKey: String { "studio.updates.offer." + channel.rawValue }
-  private var lastKey: String { "studio.updates.last." + channel.rawValue }
+  private var offerKey: String { product.key("offer." + channel.rawValue) }
+  private var lastKey: String { product.key("last." + channel.rawValue) }
   var lastCheck: Date? { defaults.object(forKey: lastKey) as? Date }
   var due: Bool {
     guard autoCheck, phase != .failed(.install), !phase.busy, phase != .scheduled else { return false }
@@ -90,11 +113,36 @@ import Combine
   func cancel() {
     work?.cancel()
     if phase == .scheduled {
-      defaults.removeObject(forKey: MacInstall3.pending)
+      defaults.removeObject(forKey: product.key("nextLaunch"))
       phase = .ready
       return
     }
     phase = offered == nil ? .idle : .available
+  }
+
+  private func latest(_ requested: UpdateChannel3) async throws -> (MacRelease3, MacRelease3.Asset)? {
+    // A preview feed can be empty or older than the latest stable. Never query
+    // it when the listener has opted out. Treat a missing feed as no offer.
+    var best: (MacRelease3, MacRelease3.Asset)?
+    var newest = MacVersion3.installed
+    var unavailable: Error?
+    for source in UpdateChannel3.allCases where requested.includes(source) {
+      try Task.checkCancellation()
+      do {
+        guard let (release, item) = try await query(source) else { continue }
+        try Task.checkCancellation()
+        guard let verified = try release.candidate(for: source, after: newest, product: product) else { continue }
+        guard verified == item else { throw UpdateIssue3.feed }
+        newest = try release.parsedVersion(for: product)
+        best = (release, item)
+      } catch {
+        try Task.checkCancellation()
+        unavailable = error
+      }
+    }
+    // Never report "up to date" if a channel was unreachable.
+    if best == nil, let unavailable { throw unavailable }
+    return best
   }
 
   func check(background: Bool = false) {
@@ -103,10 +151,10 @@ import Combine
     automatic = background
     offered = nil
     phase = .checking
-    defaults.removeObject(forKey: MacInstall3.failure)
+    defaults.removeObject(forKey: product.key("lastFailure"))
     work = Task { [self] in
       do {
-        let result = try await query(requested)
+        let result = try await latest(requested)
         try Task.checkCancellation()
         defaults.set(Date(), forKey: lastKey)
         guard let (release, asset) = result else {
@@ -169,8 +217,9 @@ import Combine
         try await Task.detached { try asset.verify(asset.cache) }.value
         try Task.checkCancellation()
         if canSchedule {
-          guard MacInstall3.canSchedule(release) else { throw UpdateIssue3.signature }
-          defaults.set(try JSONEncoder().encode(release), forKey: MacInstall3.pending)
+          guard product == .current, product.preference(defaults).includes(release.channel),
+            MacInstall3.canSchedule(release) else { throw UpdateIssue3.signature }
+          defaults.set(try JSONEncoder().encode(release), forKey: product.key("nextLaunch"))
           phase = .scheduled
         } else {
           NSWorkspace.shared.activateFileViewerSelecting([asset.cache])

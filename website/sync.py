@@ -20,7 +20,7 @@ CDN = 'https://download.bunla-studio.app'
 CHUNK = 8 * 1024 * 1024
 NOTARIZATION = 'macOS-notarization.json'
 TEAM_ID = '5H73P267XH'
-VERSION = re.compile(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?')
+VERSION = re.compile(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?', re.ASCII)
 
 def check(condition, message):
     if not condition:
@@ -29,44 +29,82 @@ def check(condition, message):
 def gh(*args):
     return subprocess.check_output(['gh', *args])
 
+def release_match(tag):
+    # Strip the product prefix before deciding whether a tag is a prerelease.
+    version = tag.removeprefix('audio-')
+    match = VERSION.fullmatch(version)
+    if not match or len(version)>65:
+        return None
+    if match[4] and any(re.fullmatch(r'0[0-9]+',part) for part in match[4].split('.')):
+        return None
+    if tag.startswith('audio-') and match[4] and not re.fullmatch(r'(dev|preview|beta|rc)\.(0|[1-9][0-9]*)',match[4]):
+        return None
+    return match
+
+def release_rank(match):
+    base = tuple(map(int,match.groups()[:3]))
+    label = tuple((0,int(x)) if x.isdigit() else (1,x) for x in (match[4] or '').split('.'))
+    return base + (label,)
+
+def uploaded(release):
+    return {a['name'] for a in release.get('assets',[]) if a.get('state')=='uploaded' and a.get('size',0)>0}
+
+def audio_package(tag):
+    return f"Bunla-Audio-{tag.removeprefix('audio-v')}-macOS-arm64.zip"
+
+def package_names(tag, signed):
+    """The last archive is always the native Mac update."""
+    if tag.startswith('audio-'):
+        check(signed, 'Audio updates require notarization')
+        return (audio_package(tag),)
+    prefix = 'Bunla-Studio-'+tag[1:]+'-'
+    return prefix+'docs-and-skill.zip', prefix+'macOS-arm64-'+('signed' if signed else 'unsigned')+'.zip'
+
 def select(releases):
     selected = {}
     for release in releases:
         tag = release['tag_name']
-        match = VERSION.fullmatch(tag)
-        if release['draft'] or not match or len(tag)>65:
+        match = release_match(tag)
+        if release['draft'] or not match:
             continue
-        base = tuple(map(int,match.groups()[:3]))
-        if base < (3,2,0):
-            continue  # Older Bandroom binaries predate the Apple silicon distribution.
+        rank = release_rank(match)
         pre = match[4]
-        check(bool(pre)==release['prerelease'], 'Inconsistent prerelease metadata for '+tag)
         channel = 'preview' if pre else 'stable'
-        rank = base + (tuple((0,int(x)) if x.isdigit() else (1,x) for x in (pre or '').split('.')),)
+        if tag.startswith('audio-'):
+            required = {audio_package(tag),NOTARIZATION,'SHA256SUMS'}
+            if bool(pre)!=release['prerelease'] or not required <= uploaded(release):
+                continue  # Legacy Audio previews have no notarization record.
+            channel = 'audio-'+channel
+        else:
+            if rank[:3] < (3,2,0):
+                continue  # Older Bandroom binaries predate the Apple silicon distribution.
+            check(bool(pre)==release['prerelease'], 'Inconsistent prerelease metadata for '+tag)
         if channel not in selected or rank>selected[channel][0]:
             selected[channel] = rank,release
-    check(selected,'No eligible GitHub releases')
+    check('stable' in selected or 'preview' in selected,'No eligible Studio releases')
     return {key:value[1] for key,value in selected.items()}
 
 def mac_archive(release):
     """Bind the updater's trust flags to the exact final ZIP, including on re-verification."""
     tag = release['version']
-    check(VERSION.fullmatch(tag), 'Invalid release version')
+    match = release_match(tag)
+    check(match, 'Invalid release version')
     # The bootstrap and previously published unsigned manifests have no trust fields.
     signed = release.get('signed', False)
     check(type(signed) is bool and release.get('notarized', False) is signed and
           ('signed' in release) == ('notarized' in release), 'Invalid Mac trust flags')
-    check(signed or '-' in tag or re.fullmatch(r'v3\.2\.[012]', tag),
+    packages = package_names(tag,signed)
+    check(signed or match[4] or re.fullmatch(r'v3\.2\.[012]', tag),
           'Stable Studio releases from 3.2.3 require notarization')
-    name = f"Bunla-Studio-{tag[1:]}-macOS-arm64-{'signed' if signed else 'unsigned'}.zip"
+    name = packages[-1]
     path = '/'+tag+'/'+name
-    docs = f'/{tag}/Bunla-Studio-{tag[1:]}-docs-and-skill.zip'
-    check(set(release['files']) == {path,docs}, 'Expected one Mac package and one offline kit')
+    check(set(release['files']) == {f'/{tag}/{n}' for n in packages}, 'Unexpected release files')
     mac = release['files'].get(path)
-    check(mac and mac['name']==name and 0<mac['bytes']<=536870912 and
+    check(mac and mac['name']==name and type(mac['bytes']) is int and 0<mac['bytes']<=536870912 and
           re.fullmatch('[0-9a-f]{64}', mac['sha256']), 'Invalid Apple silicon update')
     if signed:
-        expected = dict(version=tag[1:], file=name, sha256=mac['sha256'], teamID=TEAM_ID, status='Accepted')
+        version = tag.removeprefix('audio-')[1:]
+        expected = dict(version=version, file=name, sha256=mac['sha256'], teamID=TEAM_ID, status='Accepted')
         check(release.get('notarization') == expected, 'Invalid Mac notarization record')
     else:
         check('notarization' not in release, 'Unexpected notarization record')
@@ -74,14 +112,15 @@ def mac_archive(release):
 
 def output_assets(release, blobs, local=None):
     tag = release['tag_name']
-    check(VERSION.fullmatch(tag), 'Invalid release version')
+    check(release_match(tag), 'Invalid release version')
     assets = {a['name']:a for a in release['assets']}
     check(len(assets)==len(release['assets']), 'Duplicate asset name')
     names = {p.name for p in (local/tag).iterdir()} if local else set(assets)
-    prefix = 'Bunla-Studio-'+tag[1:]+'-'
     signed = NOTARIZATION in names
-    mac = prefix+'macOS-arm64-'+('signed' if signed else 'unsigned')+'.zip'
-    check({n for n in names if n.startswith(prefix+'macOS-arm64-') and n.endswith('.zip')} == {mac},
+    packages = package_names(tag,signed)
+    # Studio also ships a kit and Simulator build. Audio ships just its Mac ZIP.
+    prefix = '' if tag.startswith('audio-') else 'Bunla-Studio-'+tag[1:]+'-macOS-arm64-'
+    check({n for n in names if n.startswith(prefix) and n.endswith('.zip')} == {packages[-1]},
           'Missing or conflicting Mac package and notarization record')
     def read(name):
         check(name in names, 'Missing release asset '+name)
@@ -98,6 +137,7 @@ def output_assets(release, blobs, local=None):
         check([s.split() for s in sums if s.endswith(name)] in ([[digest,name]],[[digest,'./'+name]]),'SHA256SUMS mismatch '+name)
         return data, digest
     files = {}
+    pending = {}
     result = dict(version=tag, files=files, chunkSize=CHUNK, signed=signed, notarized=signed)
     if signed:
         def unique_fields(pairs):
@@ -105,30 +145,31 @@ def output_assets(release, blobs, local=None):
             return dict(pairs)
         record, _ = verified(NOTARIZATION)
         result['notarization'] = json.loads(record, object_pairs_hook=unique_fields)
-    for name in (prefix+'docs-and-skill.zip', mac):
+    for name in packages:
         data,digest=verified(name)
         parts=[]
         for pos in range(0,len(data),CHUNK):
             block=data[pos:pos+CHUNK]
             key=sha256(block).hexdigest()
             parts.append(key)
-            blobs[key]=block
+            pending[key]=block
         files['/'+tag+'/'+name]=dict(name=name,bytes=len(data),sha256=digest,parts=parts)
     mac_archive(result)
+    blobs.update(pending)
     return result
 
-def audio_preview(releases):
-    """Only promote a published companion with both downloadable files."""
+def audio_preview(releases,channels=None):
+    """Point first-time installs at the verified feed. Keep the legacy dev fallback."""
+    if channels and 'audio-preview' in channels:
+        return channels['audio-preview']['version']
     candidates = {}
     for row in releases:
         tag = row['tag_name']
-        match = re.fullmatch(r'audio-v(\d+)\.(\d+)\.(\d+)-dev\.(\d+)', tag, re.ASCII)
-        if not match or len(tag)>65 or row['draft'] or not row['prerelease']:
+        match = release_match(tag)
+        if not match or not tag.startswith('audio-') or row['draft'] or not row['prerelease']:
             continue
-        name = 'Bunla-Audio-' + tag.removeprefix('audio-v') + '-macOS-arm64.zip'
-        ready = {a['name'] for a in row.get('assets', []) if a.get('state')=='uploaded' and a.get('size',0)>0}
-        if {name,'SHA256SUMS'} <= ready:
-            candidates[tuple(map(int,match.groups()))] = tag
+        if (match[4] or '').startswith('dev.') and {audio_package(tag),'SHA256SUMS'} <= uploaded(row):
+            candidates[release_rank(match)] = tag
     return candidates[max(candidates)] if candidates else None
 
 def render(html, release, audio=None):
@@ -239,8 +280,11 @@ def live():
 def check_update_feed(info, channel, release):
     """Validate the exact client contract before reading from any download URL."""
     tag = release['version']
-    check(info.get('channel') == channel and info.get('version') == tag, 'Wrong update channel or tag')
     mac_archive(release)
+    expected_channel = 'preview' if release_match(tag)[4] else 'stable'
+    key = ('audio-' if tag.startswith('audio-') else '')+expected_channel
+    check(channel == key and info.get('channel') == expected_channel and info.get('version') == tag,
+          'Wrong update channel or tag')
     check(all(info.get(flag) is release.get(flag, False) for flag in ('signed', 'notarized')),
           'Incorrect Mac update trust flags')
     check(info.get('releaseNotes') == 'https://github.com/'+REPO+'/releases/tag/'+tag,'Incorrect release notes')
@@ -332,7 +376,7 @@ if __name__=='__main__':
         pages=json.loads(gh('api','--paginate','--slurp','repos/'+REPO+'/releases?per_page=100'))
         releases=[r for group in pages for r in group]
         channels={c:output_assets(r,blobs) for c,r in select(releases).items()}
-        audio=audio_preview(releases)
+        audio=audio_preview(releases,channels)
     plan=build(channels,blobs,audio)
     print('Website',len(plan['files']),'files',[(c,r['version']) for c,r in channels.items()])
     if '--publish' in sys.argv:

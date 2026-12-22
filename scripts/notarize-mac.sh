@@ -201,10 +201,13 @@ def main(repo, argv):
     args = parser.parse_args(argv)
     source, out = args.input.absolute(), args.out.absolute()
     name = source.name
-    studio = re.fullmatch(r"Bunla-Studio-(\d+\.\d+\.\d+(?:-(?:dev|preview|rc)\.\d+)?)-macOS-arm64-unsigned\.zip", name)
-    audio = re.fullmatch(r"Bunla-Audio-(\d+\.\d+\.\d+-dev\.\d+)-macOS-arm64\.zip", name)
-    require(studio or audio, "Expected an internal Bunla Studio or Audio Mac ZIP")
-    version = (studio or audio).group(1)
+    number = r"(?:0|[1-9][0-9]*)"
+    pattern = rf"{number}\.{number}\.{number}(?:-(?:dev|preview|beta|rc)\.{number})?"
+    studio = re.fullmatch(rf"Bunla-Studio-({pattern})-macOS-arm64-unsigned\.zip", name)
+    audio = re.fullmatch(rf"Bunla-Audio-({pattern})-macOS-arm64\.zip", name)
+    match = studio or audio
+    require(match and len(match[1]) <= 64, "Expected an internal Bunla Studio or Audio Mac ZIP")
+    version = match[1]
     bundle, identifier = (("Bunla.app", "studio.rebuilt.bandroom3") if studio else
                           ("Bunla Audio.app", "studio.rebuilt.bandroom3.audio"))
     profile = os.environ.get("NOTARY_PROFILE", "")

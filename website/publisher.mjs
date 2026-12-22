@@ -5,6 +5,21 @@ const issuer="https://token.actions.githubusercontent.com"
 const repo="budlion/bunla-studio"
 const keys=createRemoteJWKSet(new URL(issuer+"/.well-known/jwks"))
 const hex=/^[0-9a-f]{64}$/
+
+// Compare two validated tags in the same product and channel. Do not use
+// floating point for version components. Swift accepts large identifiers.
+function older(next,previous) {
+  const parts=tag=>tag.replace(/^(audio-)?v/,"").replace("-",".").split(".")
+  const a=parts(next),b=parts(previous)
+  for(let i=0;i<Math.min(a.length,b.length);i++) {
+    if(a[i]===b[i])continue
+    const x=/^\d+$/.test(a[i]),y=/^\d+$/.test(b[i])
+    if(x!==y)return x
+    if(x && a[i].length!==b[i].length)return a[i].length<b[i].length
+    return a[i]<b[i]
+  }
+  return a.length<b.length
+}
 export const audience="https://bunla-studio.app/_publisher"
 export async function identity(token, verifier=keys) {
   const {payload:p}=await jwtVerify(token,verifier,{
@@ -34,7 +49,7 @@ export function references(data) {
   for(const [channel,release] of Object.entries(data.channels)) {
     releaseTrust(release,channel)
     for(const file of Object.values(release.files)) {
-      if(!Array.isArray(file.parts) || file.parts.length!==Math.ceil(file.bytes/release.chunkSize)) throw Error("Invalid archive")
+      if(!file.parts) throw Error("Missing archive parts")
       file.parts.forEach((part,i)=>add(part,Math.min(release.chunkSize,file.bytes-i*release.chunkSize)))
     }
   }
@@ -62,6 +77,10 @@ export async function publish(request,store,verify=identity) {
   try {refs=references(plan)} catch {return reply(422,"Bad manifest")}
   const previous=await store.get("live","json")
   if(plan.commit!==subject.sha || Number(subject.run_number)<(previous?.run||0))return reply(409,"Stale run")
+  for(const [key,live] of Object.entries(previous?.channels||{})) {
+    if(!plan.channels[key])return reply(409,"Missing previous channel")
+    if(older(plan.channels[key].version,live.version))return reply(409,"Older release")
+  }
   // Check staged blobs before switching the single live pointer. Never replace a published archive.
   let cursor
   do {

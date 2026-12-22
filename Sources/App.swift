@@ -8,19 +8,26 @@ import SwiftUI
   @MainActor static func main() {
     #if os(macOS)
       let args = CommandLine.arguments
-      if Bundle.main.object(forInfoDictionaryKey: "BunlaAudioOnly") as? Bool == true
-        || args.dropFirst().first == "--audio" {
+      let mode = args.dropFirst().first
+      let audioOnly = Bundle.main.object(forInfoDictionaryKey: "BunlaAudioOnly") as? Bool == true
+      // Studio's --audio mode shares Studio preferences. Leave its pending install untouched.
+      if MacUpdateProduct3.audio.matchesMainBundle {
+        if mode != "--cli" && MacInstall3.installOnLaunch() { return }
         AudioCompanion3.main()
         return
       }
-      if args.dropFirst().first == "--cli" {
+      if audioOnly || mode == "--audio" {
+        AudioShortcut3.main()
+        return
+      }
+      if mode == "--cli" {
         do { try Commands.main(Array(args.dropFirst(2))) } catch {
           try? FileHandle.standardError.write(contentsOf: Data((error.localizedDescription + "\n").utf8))
           exit(1)
         }
         return
       }
-      if MacInstall3.installOnLaunch() { return }
+      if MacUpdateProduct3.studio.matchesMainBundle && MacInstall3.installOnLaunch() { return }
     #endif
     BunlaApp.main()
   }
@@ -36,13 +43,11 @@ struct BunlaApp: App {
       Window("Bunla Studio", id: "studio") {
         Root3(s: studio).frame(minWidth: 410, minHeight: 395)
           .environment(\.audioTermination3, termination)
-          .task { await updates.observe() }
+          .onAppear { termination.observeUpdates(updates) }
       }
         .defaultSize(width: 1380, height: 900)
         .commands { StudioMenus3(); EditCommands3(); MacUpdateCommands3(updates: updates) }
-      Window(tr("软件更新", "Software Update"), id: MacUpdates3.window) {
-        MacUpdatePanel3(updates: updates)
-      }.defaultSize(width: 490, height: 540)
+      MacUpdateWindow3(updates: updates)
       Settings { StudioPreferences3(s: studio) }
     #else
       WindowGroup { Root3(s: studio) }.commands { StudioMenus3(); EditCommands3() }

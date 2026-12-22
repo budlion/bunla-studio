@@ -17,6 +17,9 @@ import SwiftUI
     else { print("Use Tests/audio-window.sh with a private home"); exit(2) }
     UserDefaults.standard.set(StudioSkin.candy.rawValue, forKey: StudioSkin.key)
     StudioLanguage.shared.english = true
+    UserDefaults.standard.set(false, forKey: "audio.updates.check")
+    UserDefaults.standard.set("stable", forKey: "audio.updates.channel")
+    AudioCompanion3.testUpdates = MacUpdates3(product: .audio, query: { _ in nil })
     Task { await inspect() }
     AudioCompanion3.main()
   }
@@ -129,6 +132,23 @@ import SwiftUI
     window.performClose(nil)
     try? await Task.sleep(for: .milliseconds(500))
     require(!window.isVisible && session.takes.first?.id == take.id, "Closing hides the window and keeps the take")
+    // Exercise the actual app command while the menu-bar process owns a hidden take.
+    guard let appMenu = NSApp.mainMenu?.items.first?.submenu else { print("FAIL app menu missing"); exit(11) }
+    appMenu.delegate?.menuNeedsUpdate?(appMenu)
+    appMenu.update()
+    guard let index = appMenu.items.firstIndex(where: { $0.title == "Check for Updates…" && $0.isEnabled })
+    else { print("FAIL Audio update command missing"); exit(12) }
+    appMenu.performActionForItem(at: index)
+    for _ in 0..<30 {
+      if AudioCompanion3.testUpdates?.phase == .current &&
+        NSApp.windows.contains(where: { $0.title == "Software Update" && $0.isVisible }) { break }
+      try? await Task.sleep(for: .milliseconds(100))
+    }
+    guard let panel = NSApp.windows.first(where: { $0.title == "Software Update" && $0.isVisible })
+    else { print("FAIL Audio update panel missing"); exit(13) }
+    require(AudioCompanion3.testUpdates?.phase == .current && !window.isVisible && session.takes.first?.id == take.id,
+      "Audio checks for updates with its window closed and keeps the pending take")
+    panel.performClose(nil)
     AudioCompanion3.testReopen?()
     try? await Task.sleep(for: .milliseconds(750))
     guard let reopened = visible else { print("FAIL audio window did not reopen"); exit(5) }

@@ -53,7 +53,50 @@ struct MacVersion3: Comparable {
 
 enum UpdateChannel3: String, Codable, CaseIterable {
   case stable, preview
-  var feed: URL { URL(string: "https://update.bunla-studio.app/\(rawValue).json")! }
+  var feed: URL { MacUpdateProduct3.studio.feed(self) }
+  func includes(_ channel: Self) -> Bool { channel == .stable || self == .preview }
+}
+
+/// A feed cannot choose the product to install. Only the local bundle does that.
+enum MacUpdateProduct3: String, Sendable {
+  case studio, audio
+
+  var identifier: String { self == .audio ? "studio.rebuilt.bandroom3.audio" : "studio.rebuilt.bandroom3" }
+  var displayName: String { self == .audio ? "Bunla Audio" : "Bunla Studio" }
+  var bundleName: String { self == .audio ? "Bunla Audio.app" : "Bunla.app" }
+  var tagPrefix: String { self == .audio ? "audio-v" : "v" }
+  func key(_ suffix: String) -> String { "\(rawValue).updates.\(suffix)" }
+
+  func matches(identifier: String?, audioOnly: Bool) -> Bool {
+    identifier == self.identifier && audioOnly == (self == .audio)
+  }
+  static let current: Self = {
+    let bundle = Bundle.main
+    return Self.audio.matches(identifier: bundle.bundleIdentifier,
+      audioOnly: bundle.object(forInfoDictionaryKey: "BunlaAudioOnly") as? Bool == true) ? .audio : .studio
+  }()
+
+  var matchesMainBundle: Bool {
+    matches(identifier: Bundle.main.bundleIdentifier,
+      audioOnly: Bundle.main.object(forInfoDictionaryKey: "BunlaAudioOnly") as? Bool == true)
+  }
+
+  func feed(_ channel: UpdateChannel3) -> URL {
+    let prefix = self == .audio ? "audio-" : ""
+    return URL(string: "https://update.bunla-studio.app/\(prefix)\(channel.rawValue).json")!
+  }
+  func preference(_ defaults: UserDefaults) -> UpdateChannel3 {
+    if let saved = defaults.string(forKey: key("channel")) {
+      return UpdateChannel3(rawValue: saved) ?? .stable
+    }
+    return MacVersion3.packaged?.channel ?? .stable
+  }
+  func archive(_ version: MacVersion3, signed: Bool) -> String {
+    switch self {
+    case .audio: return "Bunla-Audio-\(version.name)-macOS-arm64.zip"
+    case .studio: return "Bunla-Studio-\(version.name)-macOS-arm64-\(signed ? "signed" : "unsigned").zip"
+    }
+  }
 }
 
 enum UpdateIssue3: Error, Equatable {
@@ -72,11 +115,26 @@ struct MacRelease3: Codable, Equatable {
 
   /// Bind every path component to the selected channel, architecture and version.
   /// Never use a remote release-notes URL, filename or redirect as an instruction.
-  func candidate(for selected: UpdateChannel3, after current: MacVersion3) throws -> Asset? {
-    guard version.first == "v", let next = MacVersion3(String(version.dropFirst())),
-      channel == selected, next.channel == selected, !notarized || signed else { throw UpdateIssue3.feed }
-    let suffix = signed ? "signed" : "unsigned"
-    let name = "Bunla-Studio-\(next.name)-macOS-arm64-\(suffix).zip"
+  func parsedVersion(for product: MacUpdateProduct3) throws -> MacVersion3 {
+    guard version.hasPrefix(product.tagPrefix),
+      let parsed = MacVersion3(String(version.dropFirst(product.tagPrefix.count))),
+      parsed.channel == channel else { throw UpdateIssue3.feed }
+    return parsed
+  }
+
+  func candidate(for selected: UpdateChannel3, after current: MacVersion3,
+    product: MacUpdateProduct3 = .current) throws -> Asset? {
+    let next = try parsedVersion(for: product)
+    guard channel == selected, signed == notarized,
+      product != .audio || (signed && downloads.count == 1) else { throw UpdateIssue3.feed }
+    if product == .audio && channel == .preview {
+      guard next.prerelease.count == 2, ["beta", "dev", "preview", "rc"].contains(String(next.prerelease[0])),
+        next.prerelease[1].allSatisfy(\.isNumber) else { throw UpdateIssue3.feed }
+    }
+    if !signed && channel == .stable && !["v3.2.0", "v3.2.1", "v3.2.2"].contains(version) {
+      throw UpdateIssue3.feed
+    }
+    let name = product.archive(next, signed: signed)
     let matches = downloads.filter { $0.name == name }
     guard matches.count == 1, let item = matches.first,
       item.url == "https://download.bunla-studio.app/\(version)/\(name)",
@@ -90,7 +148,8 @@ struct MacRelease3: Codable, Equatable {
 
 extension MacRelease3.Asset {
   var cache: URL {
-    URL.cachesDirectory.appending(path: "studio.rebuilt.bandroom3/Updates/\(sha256)/\(name)")
+    let product: MacUpdateProduct3 = name.hasPrefix("Bunla-Audio-") ? .audio : .studio
+    return URL.cachesDirectory.appending(path: "\(product.identifier)/Updates/\(sha256)/\(name)")
   }
   func verify(_ location: URL) throws {
     var file = location
@@ -183,12 +242,12 @@ final class MacUpdateTransfer3: NSObject, URLSessionDownloadDelegate {
     return file
   }
 
-  static func release(_ channel: UpdateChannel3) async throws -> (MacRelease3, MacRelease3.Asset)? {
-    guard let file = try await Self(limit: 65_536).fetch(channel.feed, feed: true) else { return nil }
+  static func release(_ channel: UpdateChannel3, product: MacUpdateProduct3 = .current) async throws -> (MacRelease3, MacRelease3.Asset)? {
+    guard let file = try await Self(limit: 65_536).fetch(product.feed(channel), feed: true) else { return nil }
     defer { try? FileManager.default.removeItem(at: file) }
     guard let release = try? JSONDecoder().decode(MacRelease3.self, from: Data(contentsOf: file))
     else { throw UpdateIssue3.feed }
-    guard let asset = try release.candidate(for: channel, after: .installed) else { return nil }
+    guard let asset = try release.candidate(for: channel, after: .installed, product: product) else { return nil }
     return (release, asset)
   }
 

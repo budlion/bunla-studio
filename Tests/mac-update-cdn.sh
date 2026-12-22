@@ -2,7 +2,8 @@
 # Opt-in, read-only production acceptance. Supply the exact expected version without a leading v.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[[ $# == 1 ]] || { echo 'Usage: bash Tests/mac-update-cdn.sh 3.2.0-preview.2' >&2; exit 2; }
+[[ $# == 1 || ( $# == 2 && ( $2 == studio || $2 == audio ) ) ]] ||
+  { echo 'Usage: bash Tests/mac-update-cdn.sh VERSION [studio|audio]' >&2; exit 2; }
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bunla-update-qa.XXXXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 mkdir -p "$scratch/home/Library/Caches" "$scratch/tmp"
@@ -13,9 +14,11 @@ import Foundation
 @main struct LiveUpdate {
   static func main() async throws {
     guard let version = MacVersion3(CommandLine.arguments[1]),
-          let (release, asset) = try await MacUpdateTransfer3.release(version.channel),
-          release.version == "v" + version.name else { throw UpdateIssue3.feed }
-    guard try release.candidate(for: version.channel, after: version) == nil else { throw UpdateIssue3.feed }
+          let product = MacUpdateProduct3(rawValue: CommandLine.arguments[2]),
+          let (release, asset) = try await MacUpdateTransfer3.release(version.channel, product: product),
+          release.version == product.tagPrefix + version.name else { throw UpdateIssue3.feed }
+    guard try release.candidate(for: version.channel, after: version, product: product) == nil
+      else { throw UpdateIssue3.feed }
     let privateHome = URL(filePath: ProcessInfo.processInfo.environment["HOME"]!).resolvingSymlinksInPath()
     let path = asset.cache.resolvingSymlinksInPath().path(percentEncoded: false)
     guard path.hasPrefix(privateHome.path(percentEncoded: false) + "/") else { throw UpdateIssue3.file }
@@ -29,4 +32,4 @@ import Foundation
 }
 SWIFT
 xcrun swiftc -module-cache-path "$scratch/cache" Sources/MacUpdate3.swift "$scratch/LiveUpdate.swift" -o "$scratch/probe"
-"$scratch/probe" "$1"
+"$scratch/probe" "$1" "${2:-studio}"
