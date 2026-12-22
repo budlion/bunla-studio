@@ -1,5 +1,9 @@
 # Bunla Studio release notes
 
+## Unreleased
+
+- In the standalone Bunla Audio preview, a round Start button turns into Stop in the same spot. The button uses Liquid Glass on macOS 26 and later. Hover for the action name.
+
 ## 3.2.2
 
 Record an instrument and a backing app on separate buses, then bring the takes into the score together. On Mac, open **Record → Audio → Audio routing**.

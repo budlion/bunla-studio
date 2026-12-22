@@ -50,7 +50,7 @@ struct LoopWorkspace3: View {
           }
           Divider()
           if windowToolbar {
-            windowTransport.padding(.horizontal, 20).padding(.vertical, 9)
+            windowTransport.padding(.horizontal, 20).padding(.vertical, session.takes.isEmpty ? 4 : 9)
           } else {
             footer.padding(.horizontal, 20).padding(.vertical, 8)
           }
@@ -387,14 +387,9 @@ struct LoopWorkspace3: View {
           }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
             .popover(isPresented: $publish) { VirtualSendPanel3(session: session, desk: desk) }
         }
-        Button {
+        AudioTransport3(locked: session.locked) {
           if session.locked { session.stop() } else { session.start(nil) }
-        } label: {
-          Label(session.locked ? tr("停止", "Stop") : tr("启动", "Start"),
-            systemImage: session.locked ? "stop.fill" : "play.fill").fixedSize()
-        }.buttonStyle(AudioAction3(color: session.locked ? skin.track(1) : skin.audioTint))
-          .disabled(session.phase == .stopping || session.graph.cables.isEmpty)
-          .accessibilityIdentifier("audio.transport")
+        }.disabled(session.phase == .stopping || session.graph.cables.isEmpty)
       }
     }.frame(minHeight: 34)
   }
@@ -1018,6 +1013,57 @@ struct AudioTool3: View {
       }
     }.buttonStyle(.plain).onHover { over = $0 }.opacity(enabled ? 1 : 0.37)
       .help(title).accessibilityLabel(title)
+  }
+}
+
+/// The standalone window keeps one target in place as the action changes.
+struct AudioTransport3: View {
+  let locked: Bool
+  let action: () -> Void
+  @Environment(\.studioSkin) private var skin
+  @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityReduceTransparency) private var opaque
+  @Environment(\.colorSchemeContrast) private var contrast
+
+  private var title: String { locked ? tr("停止", "Stop") : tr("启动", "Start") }
+  private var tint: Color { locked ? skin.track(1) : skin.audioTint }
+
+  @ViewBuilder private var lens: some View {
+    if opaque || contrast == .increased {
+      Circle().fill(tint)
+    } else if scenePhase == .background {
+      // Offscreen snapshots have no live backdrop for interactive glass.
+      Circle().fill(tint.gradient)
+    } else if #available(macOS 26, *) {
+      Circle().fill(LinearGradient(colors: [.white.opacity(0.32), tint.opacity(0.22), tint.opacity(0.54)],
+        startPoint: .topLeading, endPoint: .bottomTrailing))
+        .glassEffect(.regular.tint(tint.opacity(0.62)).interactive(!reduceMotion), in: Circle())
+    } else {
+      Circle().fill(.regularMaterial).overlay { Circle().fill(tint.opacity(0.84)) }
+    }
+  }
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: locked ? "stop.fill" : "play.fill")
+        .font(.system(size: 17, weight: .semibold))
+        .foregroundStyle(skin.onAccent)
+        .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+        .frame(width: 44, height: 44)
+        .background {
+          lens.overlay {
+            Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.60), .white.opacity(0.06),
+              .white.opacity(0.26)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+          }.padding(1)
+        }
+        .contentShape(Circle())
+        .motion3(locked, .selection)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(title)
+    .accessibilityIdentifier("audio.transport")
+    .help(title)
   }
 }
 

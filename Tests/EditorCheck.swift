@@ -186,6 +186,10 @@ import SwiftUI
           throw Failure.invalid
         }
         host.cacheDisplay(in: host.bounds, to: image)
+        if label.hasPrefix("EditorAudioRouting-") || label.hasPrefix("EditorAudioStop-") {
+          let center = image.colorAt(x: image.pixelsWide / 2, y: image.pixelsHigh / 2)
+          try check(center?.alphaComponent == 1, label + " includes the canvas behind the transport")
+        }
         guard let png = image.representation(using: .png, properties: [:]) else {
           throw Failure.invalid
         }
@@ -334,6 +338,11 @@ import SwiftUI
       if cable { view.selected = view.graph.cables[1].id }
       return view
     }
+    for locked in [false, true] {
+      let button = NSHostingView(rootView: AudioTransport3(locked: locked) {})
+      try check(button.fittingSize == CGSize(width: 44, height: 44),
+        "Start and Stop reserve the same circular target (locked: \(locked))")
+    }
     for width in [720, 764, 880, 1050] {
       StudioLanguage.shared.english = width == 880 || width == 1050
       let size = CGSize(width: width, height: width == 720 ? 428 : width == 1050 ? 630 : 480)
@@ -342,6 +351,12 @@ import SwiftUI
         try render(LoopWorkspace3(session: windowSession(pane), done: {}), "Editor\(title)-\(width)", size)
         if width == 720 || width == 880 {
           try render(LoopWorkspace3(session: windowSession(pane), windowToolbar: true), "EditorAudio\(title)-\(width)", size)
+          if pane == .canvas {
+            let live = windowSession(.canvas)
+            live.previewMeters([0.62])
+            try render(LoopWorkspace3(session: live, windowToolbar: true),
+              "EditorAudioStop-\(width)", size, skin: width == 720 ? .candy : .sky)
+          }
         }
         if width == 764 {
           try render(LoopWorkspace3(session: windowSession(pane), done: {}), "Editor\(title)Light", size, skin: .sky)
