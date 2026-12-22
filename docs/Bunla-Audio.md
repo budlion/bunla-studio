@@ -43,11 +43,21 @@ Recording and virtual sharing stop together. Handle pending takes and confirm **
 
 ## Standalone preview
 
+### Software updates in 3.2.4-beta.1
+
+In the standalone app, use **Bunla Audio → Check for Updates** or the waveform menu in the menu bar. The item shows the version when an update is available. The Audio copy inside Studio follows Studio. Audio 3.2.3-dev.1 predates this menu. Save any takes and install the first build with the updater manually.
+
+A packaged build checks daily by default. Automatic downloads are optional. Turn on **Beta updates** to check both stable and prerelease builds. This starts on for a new preview installation and off for a new stable installation. A saved choice takes precedence. Turn it off to cancel a queued preview and wait for a newer stable release. You can still check manually with daily checks off.
+
+Choose **Install on Next Launch** and confirm. The app keeps running until you quit. Closing the routing window alone leaves the menu bar app active. **Cancel Installation** withdraws approval before you quit. When the app can only show a ZIP in Finder, save your takes, quit and install the verified download manually.
+
+### Controls
+
 The mint headphones icon opens the companion. The round waveform button adds a source in Audio routing. In App mixer that button refreshes the list. A floating note marks active playback or a bus with a signal. Turn on Reduce Motion in macOS to hide it.
 
 After connecting a source, press the triangle at the lower right to start routing. Press the square in the same spot to stop. Hover to see the action name. Only buses with **Record** enabled produce a take.
 
-Build with `bash scripts/package-audio.sh 3.2.3-dev.1 /absolute/new-folder`. Verify the ZIP against SHA256SUMS. The local signature has no Developer ID or Apple notarization. The menu offers playback and capture controls, patch recall, Stop all, and opening Studio if installed. **Open Bunla Audio at login** is off by default in the standalone build. macOS may request approval in Login Items. The Studio launch argument `--audio` does not offer login registration.
+For a local build, run `bash scripts/package-audio.sh 3.2.4-beta.1 /absolute/new-folder`. Verify the ZIP against SHA256SUMS. The local signature has no Developer ID or Apple notarization. The menu offers playback and capture controls, patch recall, Stop all, and opening Studio if installed. **Open Bunla Audio at login** is off by default in the standalone build. macOS may request approval in Login Items. The Studio launch argument `--audio` does not offer login registration.
 
 The red close button and **⌘W** stop capture. Active playback routes remain accessible from the menu bar. Choose **Review takes** there to return to pending recordings. Export each WAV to its own file, check the files and choose **Done** to release the temporary takes. **Clear** discards them after confirmation. In Studio, restore playback and choose **Add to project**, or export the WAVs and clear them.
 

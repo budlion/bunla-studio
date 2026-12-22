@@ -74,11 +74,13 @@
 
 Mac 版需要配备 **Apple 芯片** 的 Mac，并运行 **macOS 14 或更高版本**。iPhone 和 iPad 版需要 iOS 或 iPadOS 17 或更高版本。iOS 模拟器包在 Mac 的 Xcode 中运行。当前公开版本请查阅[下载页](https://bunla-studio.app/?lang=zh#download)。
 
-后续章节以 3.2 源码构建版为准。公开的 3.2 预览版 1 尚未包含应用内二重奏和新版课程。你仍可[在线完成二重奏](https://bunla-studio.app/duet.html?lang=zh)，保存 JSON 文件后在制作台中打开。
+本手册以 Studio 3.2.4 为例。你也可以[在线完成二重奏](https://bunla-studio.app/duet.html?lang=zh)，将演奏保存为 JSON 文件后在制作台中打开。
 
-### 更新 Mac 版
+### 更新 Mac 版 Studio 和 Audio
 
-Mac 正式版 3.2.3 已使用 Developer ID 签名并通过 Apple 公证。从本地签名版升级时，打开 **Bunla Studio → 检查更新**，选择正式版频道。保存工程并退出后，在访达中解压签名包，把 Bunla 拖入「应用程序」。确认工程可正常打开前，请保留旧版。后续安装签名更新前，应用会核对开发者身份和公证状态。
+在 Studio 或 Audio 的应用菜单中打开 **检查更新**。两款应用分别记住设置。开启 **Beta 版更新** 后，同时检查正式版和测试版。关闭会取消待安装的测试版，保留当前版本。可设置每天检查并自动下载校验，确认后才会在下次启动时安装。
+
+从 Audio 3.2.3-dev.1 升级到 3.2.4-beta.1 需手动安装一次。使用本地签名版时，请先保存作品并退出，再用已公证的版本替换「应用程序」里的旧版。
 
 ### 打开示范工程
 

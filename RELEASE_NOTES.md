@@ -1,5 +1,12 @@
 # Bunla Studio release notes
 
+## 3.2.4
+
+Studio 3.2.4 is the stable Mac release. Bunla Audio 3.2.4-beta.1 is a separate public beta. Both Mac apps are for Apple silicon.
+
+- On Mac, choose **Check for Updates** in Studio or standalone Audio. Each app remembers its own **Beta updates** setting. Turn it on to follow the newest stable or prerelease build. Turn it off to cancel a queued beta without downgrading.
+- Audio can check daily and download verified updates while its window is closed. Confirm installation for the next launch or cancel before quitting. Audio 3.2.3-dev.1 needs one manual upgrade to get this menu.
+
 ## 3.2.3
 
 - The Studio Mac release and the separate Bunla Audio 3.2.3-dev.1 preview have Developer ID signatures and stapled Apple notarization tickets. Install this first signed update manually if your current copy was signed locally. CI archives remain development builds.

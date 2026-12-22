@@ -19,9 +19,30 @@ struct AudioCompanion3: App {
   #if BANDROOM_TESTING
     static weak var testSession: LoopSession3?
     static var testReopen: (() -> Void)?
+    static var testUpdates: MacUpdates3?
+    @StateObject private var updates = AudioCompanion3.testUpdates ?? MacUpdates3()
+  #else
+    @StateObject private var updates = MacUpdates3()
   #endif
-  @StateObject private var session = LoopSession3()
   @NSApplicationDelegateAdaptor(AudioTermination3.self) private var termination
+
+  var body: some Scene {
+    AudioScenes3(termination: termination, updates: updates)
+    MacUpdateWindow3(updates: updates)
+  }
+}
+
+/// Running Studio with --audio must not restore Studio's update window or touch its pending install.
+struct AudioShortcut3: App {
+  @NSApplicationDelegateAdaptor(AudioTermination3.self) private var termination
+
+  var body: some Scene { AudioScenes3(termination: termination, updates: nil) }
+}
+
+private struct AudioScenes3: Scene {
+  let termination: AudioTermination3
+  let updates: MacUpdates3?
+  @StateObject private var session = LoopSession3()
   @AppStorage(StudioSkin.key) private var skin: StudioSkin = .initial
 
   var body: some Scene {
@@ -31,11 +52,13 @@ struct AudioCompanion3: App {
         .toolbarBackground(Color.clear, for: .windowToolbar)
         .environment(\.studioSkin, skin)
         .modifier(AudioWindowLifetime3(session: session, termination: termination))
+        .onAppear { if let updates { termination.observeUpdates(updates) } }
     }
     .windowToolbarStyle(.unifiedCompact(showsTitle: false))
     .defaultSize(width: 880, height: 436)
     .commands {
       EditCommands3()
+      if let updates { MacUpdateCommands3(updates: updates) }
       CommandGroup(after: .toolbar) {
         Button(tr("音频路由", "Audio routing")) { session.pane = .canvas }
           .keyboardShortcut("1", modifiers: .command).disabled(!session.ownsWorkspace)
@@ -59,7 +82,7 @@ struct AudioCompanion3: App {
       }
     }
     MenuBarExtra("Bunla Audio", systemImage: session.busy ? "waveform.circle.fill" : "waveform.circle") {
-      AudioQuickMenu3(session: session).environment(\.studioSkin, skin)
+      AudioQuickMenu3(session: session, updates: updates).environment(\.studioSkin, skin)
     }.menuBarExtraStyle(.window)
   }
 }
@@ -70,6 +93,17 @@ struct AudioCompanion3: App {
   private weak var session: LoopSession3?
   private var embedded = false
   var reopen: (() -> Void)?
+
+  // A closed or reopened workspace must neither stop nor duplicate the daily check.
+  private var updateObserver: Task<Void, Never>?
+  func observeUpdates(_ updates: MacUpdates3) {
+    guard updateObserver == nil else { return }
+    updateObserver = Task { await updates.observe() }
+  }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    updateObserver?.cancel()
+  }
 
   func attach(_ session: LoopSession3, embedded: Bool) {
     guard self.session?.protectsTake != true || self.session === session else { return }
@@ -157,14 +191,12 @@ private struct AudioWindowLifetime3: ViewModifier {
 
 struct AudioQuickMenu3: View {
   @ObservedObject var session: LoopSession3
+  var updates: MacUpdates3? = nil
   @Environment(\.studioSkin) private var skin
   @Environment(\.openWindow) private var open
   @State private var login = SMAppService.Status.notRegistered
   @State private var warning = ""
-  private var standalone: Bool {
-    Bundle.main.bundleIdentifier == "studio.rebuilt.bandroom3.audio"
-      && Bundle.main.object(forInfoDictionaryKey: "BunlaAudioOnly") as? Bool == true
-  }
+  private var standalone: Bool { MacUpdateProduct3.current == .audio }
   private var studio: URL? {
     NSWorkspace.shared.urlForApplication(withBundleIdentifier: "studio.rebuilt.bandroom3")
   }
@@ -205,6 +237,10 @@ struct AudioQuickMenu3: View {
 
   private var preferences: some View {
     Menu {
+      if let updates, updates.product == .audio {
+        MacUpdateButton3(updates: updates)
+        Divider()
+      }
       if standalone {
         if let studio { Button(tr("打开 Studio", "Open Studio")) { NSWorkspace.shared.open(studio) } }
         Toggle(tr("登录时打开 Bunla Audio", "Open Bunla Audio at login"), isOn: Binding(
@@ -220,6 +256,7 @@ struct AudioQuickMenu3: View {
         .frame(width: 34, height: 34).contentShape(Rectangle())
     }
     .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+    .accessibilityIdentifier("audio.menu.options")
     .accessibilityLabel(tr("更多选项", "More options")).help(tr("更多选项", "More options"))
     .onAppear { if standalone { login = SMAppService.mainApp.status } }
   }

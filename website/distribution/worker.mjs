@@ -3,9 +3,9 @@ import { selectBytes, invalidRange } from "../ranges.mjs"
 import { releaseTrust } from "../release.mjs"
 const home = "https://bunla-studio.app/"
 const download = "https://download.bunla-studio.app"
-function metadata(release,channel) {
+function metadata(release,key) {
   return JSON.stringify({
-    version:release.version,channel,...releaseTrust(release,channel),
+    version:release.version,...releaseTrust(release,key),
     releaseNotes:"https://github.com/budlion/bunla-studio/releases/tag/"+release.version,
     downloads:Object.entries(release.files).map(([path,{bytes,name,sha256}])=>({bytes,name,sha256,url:download+path}))
   },null,2)
@@ -57,23 +57,22 @@ export default {
       const lang = path === "/en" || (path === "/" && (url.searchParams.get("lang") || request.headers.get("Accept-Language") || "zh").toLowerCase().startsWith("en")) ? "en" : "zh-CN"
       return Response.redirect(home+"Bunla-Studio-Guide-"+lang+".pdf",302)
     }
-    if (url.hostname === "update.bunla-studio.app")
-      {
-        if(!["/","/preview.json","/stable.json"].includes(path)) return missing()
-        const live=await env.CONTENT.get("live","json").catch(()=>null)
-        const channel=path==="/stable.json"?"stable":"preview"
-        const info=live?.channels[channel] || (channel==="preview"?seed:null)
-        if (!info) return missing()
-        try { return text(request,metadata(info,channel),"application/json") }
-        catch { return missing() }
-      }
+    if (url.hostname === "update.bunla-studio.app") {
+      const key=path==="/"?"preview":path.match(/^\/((?:audio-)?(?:stable|preview))\.json$/)?.[1]
+      if(!key) return missing()
+      const live=await env.CONTENT.get("live","json").catch(()=>null)
+      const info=live?.channels?.[key] || (key==="preview"?seed:null)
+      if (!info) return missing()
+      try { return text(request,metadata(info,key),"application/json") }
+      catch { return missing() }
+    }
     if (url.hostname !== "download.bunla-studio.app") return missing()
     if (path==="/") return Response.redirect(home+"#download",302)
     const version=path.split("/")[1]
-    if (!/^v[0-9a-zA-Z.-]{1,64}$/.test(version))return missing()
+    if (!/^(?:audio-)?v[0-9a-zA-Z.-]{1,64}$/.test(version))return missing()
     const release=version===seed.version?seed:await env.CONTENT.get("release:"+version,"json")
     if (release?.version!==version)return missing()
-    try { releaseTrust(release,version.includes("-")?"preview":"stable") }
+    try { releaseTrust(release) }
     catch { return missing() }
     const checksums=Object.values(release.files).map(f=>f.sha256+"  "+f.name+"\n").join("")
     if (path==="/"+release.version+"/SHA256SUMS") return text(request,checksums,"text/plain")

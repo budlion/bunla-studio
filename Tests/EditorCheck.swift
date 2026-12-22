@@ -529,7 +529,8 @@ import SwiftUI
     defer { updateDefaults.removePersistentDomain(forName: updateSuite) }
     updateDefaults.set("preview", forKey: "studio.updates.channel")
     updateDefaults.set(true, forKey: "studio.updates.check")
-    let updates = MacUpdates3(defaults: updateDefaults, query: { _ in
+    let updates = MacUpdates3(defaults: updateDefaults, product: .studio, query: { channel in
+      guard channel == .preview else { return nil }
       // Exercise a response slower than the old pair of screenshot layout passes.
       try await Task.sleep(for: .milliseconds(650))
       let name = "Bunla-Studio-3.2.0-preview.3-macOS-arm64-unsigned.zip"
@@ -538,18 +539,32 @@ import SwiftUI
       return (MacRelease3(version: "v3.2.0-preview.3", channel: .preview, signed: false, notarized: false,
         downloads: [asset]), asset)
     })
+    updateDefaults.set("preview", forKey: "audio.updates.channel")
+    updateDefaults.set(true, forKey: "audio.updates.check")
+    let audioUpdates = MacUpdates3(defaults: updateDefaults, product: .audio, query: { channel in
+      guard channel == .preview else { return nil }
+      let name = "Bunla-Audio-3.2.4-dev.1-macOS-arm64.zip"
+      let asset = MacRelease3.Asset(name: name, sha256: String(repeating: "b", count: 64),
+        url: "https://download.bunla-studio.app/audio-v3.2.4-dev.1/" + name, bytes: 11_024_381)
+      return (MacRelease3(version: "audio-v3.2.4-dev.1", channel: .preview, signed: true, notarized: true,
+        downloads: [asset]), asset)
+    })
     updates.check()
+    audioUpdates.check()
     // The query and detached cache verification run asynchronously. Wait for
     // their result before capturing either language, independent of UI timing.
     let deadline = ProcessInfo.processInfo.systemUptime + 10
-    while updates.phase.busy && ProcessInfo.processInfo.systemUptime < deadline {
+    while (updates.phase.busy || audioUpdates.phase.busy) && ProcessInfo.processInfo.systemUptime < deadline {
       RunLoop.current.run(until: Date().addingTimeInterval(0.02))
     }
-    try check(!updates.phase.busy, "Update query and cache check finish before rendering the offer")
+    try check(updates.phase == .available && updates.betaEnabled && audioUpdates.phase == .available
+      && audioUpdates.betaEnabled && audioUpdates.offered?.release.version == "audio-v3.2.4-dev.1",
+      "Studio and Audio beta offers finish loading before rendering")
     for english in [false, true] {
       StudioLanguage.shared.english = english
-      try render(MacUpdatePanel3(updates: updates), english ? "EditorUpdates-en" : "EditorUpdates-zh",
-        CGSize(width: english ? 490 : 430, height: 540))
+      let size = CGSize(width: english ? 490 : 430, height: 540)
+      try render(MacUpdatePanel3(updates: updates), english ? "EditorUpdates-en" : "EditorUpdates-zh", size)
+      try render(MacUpdatePanel3(updates: audioUpdates), english ? "EditorAudioUpdates-en" : "EditorAudioUpdates-zh", size)
     }
     try check(updates.phase == .available && !updates.canSchedule, "Unsigned offer requires a manual download")
 

@@ -2,7 +2,7 @@
 
 On December 21, 2026 the release client was added to the Apple silicon app on top of `1e38b58`. Earlier archives had no update client. Install the first update-capable version manually.
 
-## Behavior
+## Initial Studio behavior
 
 Open **Bunla Studio → Check for Updates…**. When an offer is pending, the menu shows the new version. **Settings → Software Update → Update Settings…** opens the same panel. Stamped packages check daily while Studio is open. Automatic downloading is optional. A network failure leaves the current app and project untouched. Developers can check manually from an unstamped build.
 

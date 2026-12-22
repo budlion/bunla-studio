@@ -69,7 +69,9 @@ Download a score and choose **All tools → Open project**. [Session notes](docs
 
 **On Mac** · Record a guitar and a backing track on separate buses. In **Record → Audio → Audio routing**, click the title to switch to **App mixer** and turn down a lesson in your headphones. [Mac audio guide](docs/Studio-Guide.md#patch-an-app-and-an-interface-on-mac) · [Standalone Audio preview](docs/Bunla-Audio.md)
 
-**Installing on Mac** · The 3.2.3 release for Apple silicon is signed with Developer ID and notarized by Apple. Coming from a locally signed build? Save your projects, quit Studio, unzip the signed download and drag Bunla to Applications. Keep the old copy until you have opened a project. [Verify the release](docs/RELEASING.md#mac-bundle-integrity)
+**Installing on Mac** · The 3.2.4 release for Apple silicon is signed with Developer ID and notarized by Apple. Coming from a locally signed build? Save your projects, quit Studio, unzip the signed download and drag Bunla to Applications. Keep the old copy until you have opened a project. [Verify the release](docs/RELEASING.md#mac-bundle-integrity)
+
+**Mac updates** · In Studio 3.2.4 and [Bunla Audio 3.2.4-beta.1](docs/Bunla-Audio.md), choose **Check for Updates**. You can follow Beta builds in one app and keep the other on stable releases. Install the first upgrade from Audio 3.2.3-dev.1 manually.
 
 Studio requires macOS 14 or later. Local and CI builds use **Sign to Run Locally**. The iOS archive runs in the arm64 Simulator.
 

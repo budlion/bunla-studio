@@ -8,10 +8,12 @@ python3 -I - <<'PY'
 from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import io
+from itertools import product
 import json
 import os
 from pathlib import Path
 import plistlib
+import subprocess
 import tempfile
 import zipfile
 
@@ -45,6 +47,7 @@ def mock(tool, *args, details=False):
         elif "--verify" in args:
             requirement = args[args.index("-R") + 1]
             assert "--strict" in args and "5H73P267XH" in requirement
+            assert f'identifier "{identifier}"' in requirement
             if f'certificate leaf = H"{identity}"' not in requirement:
                 raise ValueError("Unexpected Developer ID certificate")
             assert (args[-1] / "Contents/MacOS/Bunla").read_bytes() == b"signed"
@@ -106,19 +109,41 @@ def attempt(expected="", resume=False):
             assert not expected, f"Unexpected success for {expected}"
 
 
-for audio in (False, True):
+versions = ("3.2.3", "3.2.3-dev.1", "3.2.3-preview.2", "3.2.3-beta.10", "3.2.3-rc.1")
+invalid = ("v3.2.3", "3.2", "3.02.3", "3.2.3-alpha.1", "3.2.3-beta", "3.2.3-beta.01",
+           "3.2.3-beta.1.2", "3.2.3-rc.1+build", "3.2.3-dev.١", "3.2.3-beta." + "1" * 54)
+# An existing destination stops the real packager after parsing, before any build or signing.
+for version in versions + invalid:
+    result = subprocess.run(["bash", repo / "scripts/package-audio.sh", version, repo],
+                            capture_output=True, text=True)
+    reason = "Choose a new destination." if version in versions else "Usage:"
+    assert result.returncode == 2 and reason in result.stderr, (version, result.stderr)
+
+with tempfile.TemporaryDirectory() as temp:
+    root = Path(temp)
+    out = root / "output"
+    names = ["Bunla-Audio-3.2.3-macOS-arm64-signed.zip", "Bunla-Studio-3.2.3-macOS-arm64.zip"]
+    for version in invalid:
+        names.extend([f"Bunla-Audio-{version}-macOS-arm64.zip", f"Bunla-Studio-{version}-macOS-arm64-unsigned.zip"])
+    for name in names:
+        source = root / name
+        attempt("Expected an internal")
+    assert not out.exists()
+print("PASS Audio packaging versions and invalid internal ZIP names")
+
+for audio, version in product((False, True), versions):
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         out = root / "output"
-        version = "3.2.3-dev.1" if audio else "3.2.3"
         bundle = "Bunla Audio.app" if audio else "Bunla.app"
-        source = root / ("Bunla-Audio-3.2.3-dev.1-macOS-arm64.zip" if audio else
-                         "Bunla-Studio-3.2.3-macOS-arm64-unsigned.zip")
+        identifier = "studio.rebuilt.bandroom3" + (".audio" if audio else "")
+        source = root / (f"Bunla-Audio-{version}-macOS-arm64.zip" if audio else
+                         f"Bunla-Studio-{version}-macOS-arm64-unsigned.zip")
         final = out / source.name.replace("-unsigned.zip", "-signed.zip")
         info = {"CFBundleVersion": "35", "CFBundleShortVersionString": "3.2.3",
                 "BunlaReleaseVersion": version, "NSMicrophoneUsageDescription": "Test",
                 "NSAudioCaptureUsageDescription": "Test",
-                "CFBundleIdentifier": "studio.rebuilt.bandroom3" + (".audio" if audio else "")}
+                "CFBundleIdentifier": identifier}
         sums = root / "SHA256SUMS"
         submissions, assessments = [], []
         failure = ""
@@ -126,13 +151,23 @@ for audio in (False, True):
             z.writestr(f"{source.stem}/../oops", "")
         sums.write_text(f"{helper['digest'](source)}  ./{source.name}\n")
         attempt("Unexpected ZIP entry")
-        with zipfile.ZipFile(source, "w") as z:
-            for doc in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
-                        "Bunla-Audio.md" if audio else "Art/example.txt"):
-                z.writestr(f"{source.stem}/{doc}", "test")
-            z.writestr(f"{source.stem}/{bundle}/Contents/Info.plist", plistlib.dumps(info))
-            z.writestr(f"{source.stem}/{bundle}/Contents/MacOS/Bunla", b"fixture")
+        def package(meta):
+            with zipfile.ZipFile(source, "w") as z:
+                for doc in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
+                            "Bunla-Audio.md" if audio else "Art/example.txt"):
+                    z.writestr(f"{source.stem}/{doc}", "test")
+                z.writestr(f"{source.stem}/{bundle}/Contents/Info.plist", plistlib.dumps(meta))
+                z.writestr(f"{source.stem}/{bundle}/Contents/MacOS/Bunla", b"fixture")
+
+        package(info)
         attempt("Internal checksum")
+        other = "studio.rebuilt.bandroom3" + ("" if audio else ".audio")
+        for mismatch in (dict(CFBundleIdentifier=other), dict(BunlaReleaseVersion="3.2.3-beta.99"),
+                         dict(CFBundleShortVersionString="3.2.4")):
+            package(dict(info, **mismatch))
+            sums.write_text(f"{helper['digest'](source)}  ./{source.name}\n")
+            attempt("Mismatched app or version")
+        package(info)
         sums.write_text(f"{helper['digest'](source)}  ./{source.name}\n")
         for failure in ("Timestamp", "TeamIdentifier", "runtime", "entitlements"):
             attempt("hardened runtime")
@@ -165,5 +200,5 @@ for audio in (False, True):
             "teamID": "5H73P267XH", "status": "Accepted"}
         with zipfile.ZipFile(final) as z:
             assert z.read(f"{final.stem}/{bundle}/Contents/CodeResources") == b"ticket"
-        print("PASS", bundle, "offline notarization, rejection and resume fixtures")
+        print("PASS", bundle, version, "offline notarization, rejection and resume fixtures")
 PY

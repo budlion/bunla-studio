@@ -27,7 +27,15 @@ Share https://bunla-studio.app/studio.html as the launch URL. If a host still ru
 
 ## Production
 
-The standalone Bunla Audio preview has its own GitHub link. Each sync chooses the newest public Audio development preview with an uploaded arm64 ZIP and checksum file. An unfinished upload leaves the preceding preview visible. The companion stays out of the Studio updater.
+The standalone Bunla Audio preview links to the verified Audio preview on GitHub. Until a verified preview exists, the newest complete legacy development preview is used. The publisher refuses to replace a live channel with an older version.
+
+### Audio update channels
+
+The existing publisher and distribution Worker serve both products. Separate manifest keys keep their release histories independent while preserving the Studio bootstrap and stored releases. The Studio keys remain `stable` and `preview`. Optional `audio-stable` and `audio-preview` keys serve [Audio stable](https://update.bunla-studio.app/audio-stable.json) and [Audio preview](https://update.bunla-studio.app/audio-preview.json). The JSON `channel` is always `stable` or `preview`. A missing Audio channel returns 404, including on a Studio-only deployment.
+
+Use a tag such as `audio-v3.2.3` or `audio-v3.2.3-dev.1`. Mark prereleases on GitHub and use a numbered `dev`, `preview`, `beta` or `rc` suffix. Stick to one label for each version line since SemVer compares different labels alphabetically. Upload the final `Bunla-Audio-3.2.3-dev.1-macOS-arm64.zip`, `macOS-notarization.json` and `SHA256SUMS`. Use the same signing team and record format as Studio below, with the Audio filename and bare version `3.2.3-dev.1`. Only the Audio ZIP appears in this feed, with both trust flags set to `true`.
+
+Sync skips incomplete Audio releases and older previews without a record. A failed digest or record check stops promotion before changing the live manifest. The previous revision remains available. Restore the missing files or publish a corrected build under a new tag and retry. Previously published channels must remain present.
 
 ### Mac downloads
 
@@ -51,6 +59,8 @@ After publishing 3.2.3, check [the stable feed](https://update.bunla-studio.app/
 
 Website and downloads runs on main for site and shared content changes, on a successful version release through workflow dispatch, and once a day to catch manually published releases. Use the manual run on main to retry. A failed upload leaves the preceding manifest active. Blob keys are SHA-256 digests. The manifest selects a revision, with separate stable and preview channels. A stable Mac release takes priority on the home page. The Mac app reads the update channel metadata, then downloads the versioned ZIP from the Cloudflare distribution host. Each deployment compares that public URL, filename, length and digest with the verified release. The unsigned preview still requires manual installation. Previously published artifacts are immutable. Never remove a version still referenced by a channel.
 
-Only the GitHub-hosted website job on main can request a short-lived GitHub identity for the publisher. Changes to Worker logic require a separate operator deployment. Rebuild the seed with `python3 sync.py --fixture`, put the original verified v3.2.0-preview.1 archives in the seed folder and run `python3 seed.py SEED_FOLDER` to prepare the distribution bootstrap. Preview with `wrangler deploy --dry-run` in each Worker directory. Deploy distribution first, then web. Roll back code via the prior Cloudflare Worker versions or revert website content on main and run the workflow again.
+Only the GitHub-hosted website job on main can request a short-lived GitHub identity for the publisher. Changes to Worker logic require a separate operator deployment. Rebuild the seed with `python3 sync.py --fixture`, put the original verified v3.2.0-preview.1 archives in the seed folder and run `python3 seed.py SEED_FOLDER` to prepare the distribution bootstrap. Preview with `wrangler deploy --dry-run` in each Worker directory.
+
+Deploy distribution first, then web, before the first sync with Audio channels. An old publisher rejects the new keys. An old distribution Worker returns 404 for Audio. To roll back, pause sync before restoring prior Worker versions. Keep the immutable archives and resume publishing with a compatible publisher and sync script. For a content-only rollback, revert the website content on main and run the workflow again.
 
 Check [live metadata](https://bunla-studio.app/build.json) and monitor KV capacity before each release. Old blobs remain available. If free storage is exhausted, pause deployment and plan retention or migrate storage. No billing changes are automatic.

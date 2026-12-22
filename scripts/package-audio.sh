@@ -1,9 +1,12 @@
 #!/bin/bash
-# Build a separate menu-bar preview. Never install a driver or register a login item.
+# Build the standalone menu-bar app. Never install a driver or register a login item.
 set -euo pipefail
 unset CDPATH
-if [[ $# != 2 || ! "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$ || -z "$2" ]]; then
-  echo 'Usage: bash scripts/package-audio.sh 3.2.2-dev.1 NEW_OUTPUT_DIRECTORY' >&2
+number='(0|[1-9][0-9]*)'
+pattern="^$number\\.$number\\.$number(-(dev|preview|beta|rc)\\.$number)?$"
+if [[ $# != 2 || ${#1} -gt 64 || ! $1 =~ $pattern || -z $2 ]]; then
+  echo 'Usage: bash scripts/package-audio.sh VERSION NEW_OUTPUT_DIRECTORY' >&2
+  echo 'Expected X.Y.Z with an optional -dev.N, -preview.N, -beta.N or -rc.N suffix.' >&2
   exit 2
 fi
 version="$1"
@@ -32,6 +35,7 @@ unzip -tq "$scratch/$name.zip"
 ditto -x -k "$scratch/$name.zip" "$scratch/check"
 app="$scratch/check/$name/Bunla Audio.app"
 bash Tests/native-mac.sh --sealed "$app"
+[[ $(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist") == "${version%%-*}" ]]
 [[ $(plutil -extract BunlaReleaseVersion raw "$app/Contents/Info.plist") == "$version" ]]
 [[ $(plutil -extract BunlaAudioOnly raw "$app/Contents/Info.plist") == true ]]
 [[ -n $(plutil -extract NSAudioCaptureUsageDescription raw "$app/Contents/Info.plist") ]]
@@ -40,4 +44,4 @@ bash Tests/native-mac.sh --sealed "$app"
 mkdir "$out"
 cp "$scratch/$name.zip" "$out/"
 (cd "$out"; shasum -a 256 ./*.zip > SHA256SUMS; shasum -a 256 -c SHA256SUMS)
-echo "Created locally signed preview, no Developer ID or notarization: $out"
+echo "Created $out with an ad hoc signature. Developer ID signing and notarization are separate."
