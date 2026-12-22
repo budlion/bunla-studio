@@ -20,6 +20,8 @@ The baseline is 97dd565, following the App mixer console and M4 playback changes
 
 On Apple silicon with the macOS 27.2 SDK, all 963 initial editor checks passed. A title-bar gradient varied by a single 8-bit step at the join. A three-point solid edge fixed the original strict comparison. A window test lost focus while another diagnostic ran. The test now checks input focus and is run separately.
 
+The final fixture ran four consecutive times, with 51 successful checks per run, including the exact toolbar color comparison, forward and backward paging, master mute and reopening a pending recording. Screenshots use generated signals and a simulated system level. The operating system volume test was run separately.
+
 The physical M4 exposed the default output and four listener registrations. A one-percentage-point reduction notified the observer and read back correctly. Restoration matched the original snapshot exactly, including mute. No physical keyboard key was pressed.
 
 The first probe blocked while attaching the callback and delivered no frames. A diagnostic on a control queue with a responsive main run loop received 59,392 and 59,904 frames per channel in two consecutive runs. Both used its own faint 440 and 660 Hz signals. The tap returned half the generated amplitude on both channels. An initial absolute cutoff rejected the right peak at 0.000049999995. Rechecking both logs for nonzero bounded signal, a 2:1 ratio within 1%, equal lengths and no interruption passed. These runs measured the private input adapter, not Spotify playback or acoustic fidelity. Physical hot unplug, login after restart and a live two-interface session require separate checks.

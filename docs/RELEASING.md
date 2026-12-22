@@ -58,7 +58,7 @@ The release operator works from a clean, verified checkout. Review the main comm
 
 On a trusted Apple silicon Mac with Xcode, use a valid Developer ID Application identity and an existing notarytool Keychain profile. Run `security find-identity -v -p codesigning` to identify the public certificate fingerprint. Set `DEVELOPER_ID_SHA1` to that fingerprint and `NOTARY_PROFILE` to the profile name. Set up a missing profile interactively with `xcrun notarytool store-credentials`. Never paste the app-specific password into a command, issue, log or CI variable.
 
-Run the native merge gate with `BANDROOM_GATE_VERSION=3.2.3` and set `PACKAGES` to its absolute packages path. Set `OUT` to an empty private folder outside the checkout. Run the Audio commands only when a separate preview is authorized.
+Run the native merge gate with `BANDROOM_GATE_VERSION=3.2.3` and set `PACKAGES` to its absolute packages path. Set `OUT` to an empty private folder outside the checkout. Run the Audio commands only when a separate Audio release is authorized. For a joint stable release, use the same numeric version in both commands, including the Audio input ZIP filename. Use separate draft tags (for example, v3.2.5 and audio-v3.2.5). Mark both stable and keep Studio as Latest. Never publish the local ad hoc ZIP.
 
 ```sh
 bash Tests/notarize-mac.sh
@@ -83,11 +83,11 @@ For a release candidate, set `BANDROOM_GATE_VERSION=3.2.0` (substitute the inten
 
 For 3.2 previews, the documentation archive includes [the command architecture](Architecture-3.2.md). It also includes the [Studio 3.2 validation report](Validation-Studio-3.2.md). Run `bash Tests/offline-kit.sh` after adding any link, including links in a report-only commit. CI uses the same `scripts/stage-docs.sh` file list as packaging and checks the offline copy before compilation. Use the current Bunla Studio PDF guides for the three scores and Loopback controls. The older Bandroom PDFs are historical editions. Keep the major.minor series in project.yml so a mainline build receives a single patch component.
 
-### Optional Bunla Audio preview
+### Separate Bunla Audio builds
 
 For a separate local Mac preview, run `bash Tests/audio-companion.sh`, then `bash scripts/audio-companion.sh "/path/to/Bunla.app" "/new/path/Bunla Audio.app"` on an unsigned arm64 Release build with the companion entry. The helper checks native execution and refuses to overwrite a bundle. The companion keeps the executable and uses a distinct bundle ID. The helper renders every icon size from `scripts/BunlaAudio.svg` before signing. Keep it beside the license and notices. Check independent startup, menu bar controls and mutual exclusion with the embedded workspace. The three standard release archives remain unchanged. Keep the companion out of stable distribution until physical capture and signing tests are complete.
 
-For the isolated, locally signed menu-bar preview, use `bash scripts/package-audio.sh 3.2.3-dev.1 /absolute/new-directory`. This builds the arm64 companion, includes its guide, verifies the extracted resource seal and generates SHA256SUMS. See [Bunla Audio](Bunla-Audio.md). The optional virtual device has an independent build. Run `bash Tests/VirtualBusCheck.sh` without installing it. Keep both components out of the stable feed until their physical, login, recovery and signing checks pass.
+For the isolated, locally signed menu-bar preview, use `bash scripts/package-audio.sh 3.2.3-dev.1 /absolute/new-directory`. This builds the arm64 companion, includes its guide, verifies the extracted resource seal and generates SHA256SUMS. See [Bunla Audio](Bunla-Audio.md). The optional virtual device has an independent build. Run `bash Tests/VirtualBusCheck.sh` without installing it. Check physical capture, login, recovery and signing before promoting standalone Audio. Keep the experimental Virtual Bus out of the stable feed. Verify both stable updater feeds after the site refresh with Tests/mac-update-cdn.sh and the corresponding product name.
 
 The merge gate checks the standalone companion bundle before the app tests. Each test suite uses a private Swift module cache. It discards completed build products and keeps screenshots and live logs for review.
 
