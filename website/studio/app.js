@@ -3,7 +3,7 @@ import {appFrame,offlineText,arrangement,editor,tabs,drumName,trackName,keyShort
 import {analyzeMix} from './analysis.js';
 import {mixDesk} from './mix-desk.js';
 import {trimScenes,trimCurves,removeTrack,duplicateTrack,validate,fromJSON,fromMidi,toNative,toMidi,describe,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
-import {PATTERNS,parsePattern,patternVoice,fromPattern,toPattern} from './pattern.js';
+import {PATTERNS,parsePattern,patternVoice,fromPattern,preparePattern} from './pattern.js';
 import {secondsAtBeat} from './engine/tempo.js';
 import {demo,library} from './presets.js';
 import {instruments} from './engine/instruments.js';
@@ -555,6 +555,7 @@ function outputs(){
     btn('out:native','piano',t('Bunla v3 JSON','Bunla v3 JSON')),
     btn('out:midi','notes','MIDI'),
     btn('out:pattern','code',t('Strudel score','Strudel 乐谱')),
+    btn('out:part','code',t('Strudel · Selected track','Strudel · 当前轨')),
     btn('out:source','pencil',t('Pattern draft','脚本草稿')))+
     para(t('Web JSON preserves your mix and notes. WAV follows Mute and Solo. MIDI contains all tracks. Save the Pattern draft separately.','网页版 JSON 保留混音和音符。WAV 遵循静音与独奏设置，MIDI 包含所有轨道。脚本草稿请单独保存。')));
 }
@@ -564,10 +565,34 @@ function download(title,data,type,ext){
   a.download=title.replace(/[\\/:*?"<>|\x00-\x1F]/g,'-').slice(0,70)+ext;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
+function reviewPattern(part){
+  const {score,sel}=state;
+  const name=part?trackName(tr()):score.title;
+  let copy;
+  try{copy=preparePattern(score,part?sel:null);}
+  catch(error){
+    const shorter=!part&&score.tracks.length>1&&tr().notes.length>0;
+    dialog(t('Strudel export','导出 Strudel'),para(explain(error))+row(
+      shorter?btn('out:part','code',t('Try only ','仅导出 ')+trackName(tr()),undefined,'mint'):'',
+      btn('out:web','save',t('Web JSON','网页版 JSON')),btn('out:source','pencil',t('Pattern draft','脚本草稿'))));
+    return;
+  }
+  const bpm=n=>Number(n.toFixed(2));
+  const speed=(copy.low!==copy.high?bpm(copy.low)+'–'+bpm(copy.high)+' → ':'')+bpm(copy.bpm)+' BPM';
+  const sounds=copy.changes.map(({track,voice})=>trackName(track)+' → '+label(voice));
+  const detail=para(name+' · '+copy.count+t(' notes',' 个音符')+' · '+score.bars+t(' bars',' 小节'))+
+    para(speed+t(' throughout','，全曲固定速度'))+
+    (sounds.length?para(t('Instrument changes','替换音色'))+'<ul>'+sounds.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':warningsHTML(copy.warnings))+
+    para(t('The file keeps written notes and velocities. Effects, mix, automation, bends and playback delays stay in Web JSON. Your Pattern draft is unchanged.',
+      '保留谱面音符和力度。效果器、混音、自动化、弯音和演奏延迟请另存为网页版 JSON。脚本草稿会保持原样。'));
+  yes(part?t('Strudel · Selected track','Strudel · 当前轨'):t('Strudel score','Strudel 乐谱'),detail,
+    t('Download','下载'),()=>download(part?(sel+1)+' - '+name:name,copy.source,'text/plain','.strudel'));
+}
 async function exportAs(kind){
   const s=state.score, types=[], title=s.title, json='application/json';
   modal.close();
   try{
+    if(kind==='pattern'||kind==='part')return reviewPattern(kind==='part');
     if(kind==='wav'){
       if(exporting)return;
       exporting=true;toast(t('Mixing stereo audio…','正在渲染立体声…'));
@@ -581,7 +606,7 @@ async function exportAs(kind){
     const data=kind==='midi'?[toMidi(s),'audio/midi','.mid']:
       kind==='web'?[JSON.stringify(s),json,'.web.json']:
       kind==='native'?[JSON.stringify(toNative(s,types)),json,'.json']:
-      kind==='source'?[state.code,'text/plain','.draft.strudel']:[toPattern(s,types),'text/plain','.strudel'];
+      [state.code,'text/plain','.draft.strudel'];
     const run=()=>download(title,...data);
     if(types.length)yes(t('About this copy','关于这份副本'),warningsHTML(types),t('Download','下载'),run);
     else run();

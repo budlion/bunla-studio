@@ -49,6 +49,23 @@ module.exports=async function checkCanons({browser,base,qa}) {
       assert.equal(await page.locator('.lane').count(),expected.tracks.length);
       assert.equal(await page.locator('.bar-numbers button').count(),bars);
       assert.deepEqual(await score(),expected);
+      await click('select:1');
+      await click('export');await click('out:pattern');
+      assert.match(await page.textContent('#modal'),/2,048/);
+      await click('out:part');
+      assert.match(await page.textContent('#modal'),/→ .* BPM/);
+      await click('close');
+      await click('language');await click('export');await click('out:part');
+      assert.match(await page.textContent('#modal'),/当前轨/);
+      const saving=page.waitForEvent('download');
+      await click('ok');
+      const file=await saving;
+      const {fromPattern}=await import('../studio/pattern.js');
+      const copy=fromPattern(fs.readFileSync(await file.path(),'utf8')).score;
+      assert.equal(copy.tracks.length,1);
+      assert.equal(copy.tracks[0].notes.length,expected.tracks[1].notes.length);
+      await click('language');
+      assert.deepEqual(await score(),expected);
       assert.ok(await page.evaluate(()=>{
         const markers=[...document.querySelectorAll('.bar-numbers button')];
         const cell=document.querySelector('.sequence').getBoundingClientRect();

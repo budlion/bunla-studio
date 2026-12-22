@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "1e69d134c017fb74ab1d367ee71eee5f2745b9caf834c112e5528b7619190285",
+    "app.js": "4e70f7f4ea5e6c958e182c0c133f756ad57896dcc272cd1ba0a47b68c7db2e33",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "canon-data.js": "3e1f0c578d8b94e513dcd23757e6343d82b149af5853e67ff13d8459a10eecec",
@@ -32,7 +32,7 @@ const build = {
     "mixer.css": "ccbe1b2da7740e257860ca31a65f54db1ab610104f6c945c479de88d8fd4d80c",
     "mixer.js": "fa2a1b2bade9237df8cfe3c5c14cfa016f68213923bad1798c989c291083ca4b",
     "offline.js": "c01785913351fcbbd05712298608f8f78b6f106624f57a4dc68d27adde74832a",
-    "pattern.js": "0560b5c7f2ba751430645c92c5c82c57adf31e4b3e36e049d33a84d2e1ca10d5",
+    "pattern.js": "426c9faee4336c60d08def2c44e23d9b2d616c874c49dc32a2776344524d7e7b",
     "presets.js": "f9a7083cc12bdefb05f1fca7f80e0c5baf3a2212e406fb96556672d521acef03",
     "rabbit.png": "a4d2145a33c6a9622a4f26f60c44c903408770804fd1156486a71374152b088a",
     "scenes.js": "428492ccd7bc046533a407a115038303f0eeef93dd9c13c4df8d5c96b76ba70f",
@@ -47,7 +47,7 @@ const build = {
     "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
     "views.js": "cb218ac2facb8de2569ced7ce9eb4ceeb722626189171aa9718984ebe903e0f2"
   },
-  "version": "c391b2735e50af25c9b19bf5"
+  "version": "32240aec5cf31d7cb2454aed"
 };
 // END GENERATED
 

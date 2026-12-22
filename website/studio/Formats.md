@@ -134,6 +134,8 @@ The reader pairs repeated attacks of the same key and channel with releases in a
 
 ## Strudel
 
+For a long arrangement, select a track and choose **Export → Strudel · Selected track**. The review shows the part, note count, tempo range, replacement instruments and omitted mix data. Check the changes before choosing **Download**. Cancel to keep editing. The full score and each separate file have a 2,048-note limit. An empty or oversized selection produces no file. **Pattern draft** still saves the text in your editor.
+
 One cycle covers one 4/4 bar. Generated Strudel uses the opening tempo throughout. The selected-track editor follows the current song length and tempo. Layers in that editor share one instrument. Opening a pattern file creates a track per outer layer. File defaults are four cycles at 120 BPM. Use a cycle comment and `setcpm` to set the file length and speed.
 
 ```js
@@ -158,6 +160,7 @@ The reader parses text locally and never runs it as JavaScript. It accepts up to
 - **Bunla v3 JSON** 用于在 Mac 上继续编曲。打开后请核对音色与音域。部分超出目标乐器音域的声部会改用钢琴。
 - **MIDI** 适合把音符交给其他音乐软件。导出的声音取决于接收方使用的音源。要发送固定的试听效果，请使用 **立体声 WAV**。
 - **Strudel** 导出转换后的音符事件。要保留注释和原来的乐句结构，请另存 **脚本草稿**。
+- 选中一条音轨后，点 **导出 → Strudel · 当前轨**。下载前可以查看音符数、变速范围、替换的音色和省略的混音信息。每个文件最多 2,048 个音符。超限或空白音轨不会生成残缺文件。
 
 ### 导入前核对工程规模
 
