@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Sheet3: String, Identifiable {
-  case capture, take, insert, rig, script, versions, assistant, loop, learn, rigCompare, tools, preferences, strudel
+  case capture, take, partImport, insert, rig, script, versions, assistant, loop, learn, rigCompare, tools, preferences, strudel
   var id: String { rawValue }
 }
 // Opening a panel must not notify every timeline row, meter and fader.
@@ -45,7 +45,10 @@ final class Desk3: ObservableObject {
   }
   var sheet: Sheet3? {
     get { presentation.sheet }
-    set { if newValue != presentation.sheet { presentation.sheet = newValue } }
+    set {
+      if newValue != .partImport { incomingPart = nil }
+      if newValue != presentation.sheet { presentation.sheet = newValue }
+    }
   }
   @Published private(set) var playbackFailure: String?
   @Published var hint = "选择音轨与位置，双击轨名可重命名"
@@ -394,7 +397,11 @@ final class Desk3: ObservableObject {
     output = ExportFile3(data, suffix: ext)
     saving = true
   }
+  private var partRequest: UUID?
+  private(set) var incomingPart: ImportedPart3?
+
   func request(_ type: String) {
+    partRequest = type == "part" ? controlRevision : nil
     kind = type
     importing = true
   }
@@ -402,6 +409,17 @@ final class Desk3: ObservableObject {
     let access = file.startAccessingSecurityScopedResource()
     defer { if access { file.stopAccessingSecurityScopedResource() } }
     attempt {
+      if kind == "part" {
+        defer { partRequest = nil }
+        guard let expected = partRequest, expected == controlRevision, !isGrouping, sheet == nil else {
+          throw ImportedPart3.stale
+        }
+        let imported = try ImportedPart3.read(file, revision: expected)
+        stop()
+        incomingPart = imported
+        sheet = .partImport
+        return
+      }
       let data = try Files3.read(file)
       if kind == "project" {
         let incoming = try Opus.open(data, ext: file.pathExtension)

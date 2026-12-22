@@ -4,6 +4,7 @@
 
 - In the standalone Bunla Audio preview, a round Start button turns into Stop in the same spot. The button uses Liquid Glass on macOS 26 and later. Hover for the action name. A translucent title bar blends into the solid canvas on both desks.
 - Mac audio routing shows how much recording time is left and warns when a virtual send will stop with the take. Monitor without a recording deadline by switching off **Record** on all buses. Each connected hardware channel shows the input peak and distinguishes silence from a stalled stream.
+- On Mac and iPad, use **Project → Insert part from JSON** to hear a single v3 note track at the chosen bar and add it in one undoable edit. Leading rests follow the destination tempo, and existing vocal recordings stay in place.
 
 ## 3.2.2
 
