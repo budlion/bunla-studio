@@ -13,14 +13,14 @@ The baseline is 97dd565, following the App mixer console and M4 playback changes
 ## Reproducible tests
 
 1. Run `bash Tests/editor.sh`. The synthetic cases cover scope, denial, cancellation boundaries, channel order and malformed buffers. At 44.1 and 48 kHz, verify both channels throughout the recorded region across multiple buffer slots. Confirm the temporary player survives refresh and does not become a favorite. Check stale volume writes and fixed devices.
-2. Run `bash Tests/audio-window.sh` in a logged-in Mac session. Six fixture players start at 1220 points. Check Master signal, mute, undo, solo and switching layouts. At 780 points, go forward, select IINA, return to Music and check all six routes. Confirm the toolbar edge is pixel-identical with the canvas. Close and reopen with a pending take.
+2. Run `bash Tests/audio-window.sh` in a logged-in Mac session. Six fixture players start at 1220 points. Check Master signal, mute, undo, solo and switching layouts. At 780 points, go forward, select IINA, return to Music, repeat with QuickTime and Spotify, then check all six routes. Confirm the toolbar edge is pixel-identical with the canvas. Close and reopen with a pending take.
 3. On a Mac with an authorized interface, compare the default output before and after a small reversible change. Verify the notification, readback, initial mute state and restoration. Use a dedicated audio producer and include only its own process ID in the private tap. Check both channel lengths, the known peak ratio, lack of interrupt and teardown. Do not record another application during this test.
 
 ## Local observations
 
 On Apple silicon with the macOS 27.2 SDK, all 963 initial editor checks passed. A title-bar gradient varied by a single 8-bit step at the join. A three-point solid edge fixed the original strict comparison. A window test lost focus while another diagnostic ran. The test now checks input focus and is run separately.
 
-The final fixture ran four consecutive times, with 51 successful checks per run, including the exact toolbar color comparison, forward and backward paging, master mute and reopening a pending recording. Screenshots use generated signals and a simulated system level. The operating system volume test was run separately.
+The first fixture passed 51 checks four times. The strict SDK check then rejected the old named coordinate space. Repeated window launches exposed intermittent stalls when scrolling to a leading strip already in view. The final implementation measures the horizontal scroll view directly, uses distinct target IDs and aligns a new strip on the advancing edge. Four consecutive runs passed 53 checks each, including two round trips per launch, the exact toolbar color comparison, master mute and reopening a pending recording. Both macOS and iOS Simulator SDK 27.2 passed the strict API check. Screenshots use generated signals and a simulated system level. The operating system volume test was run separately.
 
 The physical M4 exposed the default output and four listener registrations. A one-percentage-point reduction notified the observer and read back correctly. Restoration matched the original snapshot exactly, including mute. No physical keyboard key was pressed.
 

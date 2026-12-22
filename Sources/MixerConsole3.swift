@@ -183,8 +183,9 @@ private struct ConsoleChannels3: View {
   let capacity: Int
   @Environment(\.accessibilityReduceMotion) private var reduced
   @Environment(\.studioSkin) private var skin
+  // Menu items use the same bundle IDs. Give only the strips scroll targets.
+  private enum Destination: Hashable { case strip(String) }
   @State private var anchorIndex = 0
-  @Namespace private var bank
   private var desk: PlaybackDesk3 { session.playback }
   private var lastStart: Int { max(0, desk.apps.count - capacity) }
   private var first: Int { min(lastStart, anchorIndex) }
@@ -204,16 +205,16 @@ private struct ConsoleChannels3: View {
                 }
               }
               .frame(width: width / CGFloat(capacity), height: stripHeight)
-              .id(app.id)
+              .id(Destination.strip(app.id))
             }
           }.scrollTargetLayout()
             .onGeometryChange(for: Int.self) { geometry in
-              let x = geometry.frame(in: .named(bank)).minX
+              let x = geometry.frame(in: .scrollView(axis: .horizontal)).minX
               return max(0, Int((-x * CGFloat(capacity) / width).rounded()))
             } action: { index in
               if anchorIndex != index { anchorIndex = index }
             }
-        }.coordinateSpace(name: bank)
+        }
           .scrollIndicators(.hidden)
           .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
           .scrollTargetBehavior(.viewAligned)
@@ -235,7 +236,11 @@ private struct ConsoleChannels3: View {
     // The range follows the actual viewport after a trackpad scroll. Keep
     // programmatic navigation independent of SwiftUI's lazy target binding.
     let index = min(lastStart, max(0, start))
-    proxy.scrollTo(desk.apps[index].id, anchor: .leading)
+    // On a partial last page the leading item can already be visible.
+    // Align the newly revealed edge, even just after a window resize.
+    let forward = index > first
+    let edge = forward ? index + capacity - 1 : index
+    proxy.scrollTo(Destination.strip(desk.apps[edge].id), anchor: forward ? .trailing : .leading)
   }
 
   private func reveal(_ id: String?, _ proxy: ScrollViewProxy) {

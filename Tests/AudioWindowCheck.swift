@@ -218,6 +218,14 @@ import SwiftUI
     snapshot(window, "ConsoleReturn")
     await click(window, at: CGPoint(x: 81, y: top - 68))
     require(desk.selected?.bundleID == voices.first?.id, "Previous returns to the first app without losing routes")
+    // A four-wide viewport overlaps the first and last bank by two strips.
+    // Selecting a strip must not reset the next paging action.
+    await click(window, at: CGPoint(x: 555, y: top - 25))
+    await click(window, at: CGPoint(x: 365, y: top - 68))
+    require(desk.selected?.bundleID == voices[4].id, "Repeat Next reaches app five after selecting app one")
+    await click(window, at: CGPoint(x: 33, y: top - 25))
+    await click(window, at: CGPoint(x: 223, y: top - 68))
+    require(desk.selected?.bundleID == voices[1].id, "Repeat Previous reaches app two after selecting app five")
     require(desk.states.count == voices.count && !desk.masterMuted && desk.limiterEnabled,
       "Paging keeps all six routes and the master intact")
     desk.previewRoutes([:])
