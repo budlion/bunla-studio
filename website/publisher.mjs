@@ -1,5 +1,6 @@
 // Only the production job on main can publish data. There are no Cloudflare keys in CI.
 import {createRemoteJWKSet, jwtVerify} from "jose"
+import {releaseTrust} from "./release.mjs"
 const issuer="https://token.actions.githubusercontent.com"
 const repo="budlion/bunla-studio"
 const keys=createRemoteJWKSet(new URL(issuer+"/.well-known/jwks"))
@@ -31,14 +32,9 @@ export function references(data) {
   }
   if(!data.channels.preview && !data.channels.stable) throw Error("Missing release")
   for(const [channel,release] of Object.entries(data.channels)) {
-    if(!/^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(release.version) ||
-        channel!==(release.version.includes("-")?"preview":"stable") ||
-        release.chunkSize!==8388608 || Object.keys(release.files).length!==2) throw Error("Invalid channel")
-    for(const suffix of ["docs-and-skill","macOS-arm64-unsigned"]) {
-      const name="Bunla-Studio-"+release.version.slice(1)+"-"+suffix+".zip"
-      const file=release.files["/"+release.version+"/"+name]
-      if(file.name!==name || !hex.test(file.sha256) || !Number.isSafeInteger(file.bytes) ||
-         file.bytes<=0 || file.parts.length!==Math.ceil(file.bytes/release.chunkSize)) throw Error("Invalid archive")
+    releaseTrust(release,channel)
+    for(const file of Object.values(release.files)) {
+      if(!Array.isArray(file.parts) || file.parts.length!==Math.ceil(file.bytes/release.chunkSize)) throw Error("Invalid archive")
       file.parts.forEach((part,i)=>add(part,Math.min(release.chunkSize,file.bytes-i*release.chunkSize)))
     }
   }

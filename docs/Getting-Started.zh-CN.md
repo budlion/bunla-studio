@@ -76,9 +76,9 @@ Mac 版需要配备 **Apple 芯片** 的 Mac，并运行 **macOS 14 或更高版
 
 后续章节以 3.2 源码构建版为准。公开的 3.2 预览版 1 尚未包含应用内二重奏和新版课程。你仍可[在线完成二重奏](https://bunla-studio.app/duet.html?lang=zh)，保存 JSON 文件后在制作台中打开。
 
-### 更新 Mac 预览版
+### 更新 Mac 版
 
-首次使用更新器时，请手动安装 3.2.0 预览版 2 或更新版本。在 **Bunla Studio → 检查更新** 中选择频道，并设置是否自动检查和下载。预览版默认使用预览频道。应用会核对下载文件的大小和 SHA-256 校验值。请在访达中解压，保存工程并退出应用后再替换旧版。确认工程可以正常打开前，请保留旧版。iOS 模拟器版不包含此更新器。
+Mac 正式版 3.2.3 已使用 Developer ID 签名并通过 Apple 公证。从本地签名版升级时，打开 **Bunla Studio → 检查更新**，选择正式版频道。保存工程并退出后，在访达中解压签名包，把 Bunla 拖入「应用程序」。确认工程可正常打开前，请保留旧版。后续安装签名更新前，应用会核对开发者身份和公证状态。
 
 ### 打开示范工程
 
@@ -597,7 +597,7 @@ studio.curve(violin, "expression", [[0, 0.45], [3, 1]], "smooth")
 
 ### 自动构建与发行
 
-在 [Actions](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml) 中选择成功的主分支运行，可下载压力测试报告、未签名的 Mac arm64 构建、arm64 版 iOS 模拟器构建以及文档与 Agent 技能包。版本标签触发发行草稿。校验方式见[发行说明](RELEASING.md)。
+[Actions](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml) 提供压力测试报告、本地构建、iOS 模拟器包和离线资料。请在 [Releases](https://github.com/budlion/bunla-studio/releases) 下载已公证的 Mac 版。模拟器包不能安装到真机。校验方式见[发行说明](RELEASING.md)。
 
 ### 许可
 

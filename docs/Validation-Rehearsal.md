@@ -50,3 +50,18 @@ The Release configuration built locally with code signing disabled. Both the Stu
 The first CI run found missing local report and screenshot links in the staged documentation. The corrected kit includes the reports, screenshots and the two-note v3 fixture. Run `bash Tests/offline-kit.sh` to check the staged links and compare those assets byte for byte.
 
 The learning team should observe whether a new player can add, replay and undo one note without coaching. Hardware QA still needs two interfaces, drift and unplug tests, a real MIDI keyboard, permission denial and a receiving app. Simultaneous MIDI and interface capture remains deferred to that hardware check. The integration lead still needs the full merge gate before any main-branch update.
+
+## Mac distribution checks, 22 December 2026
+
+From baseline `4433a3a`, candidate `46d4bbd` passed the local arm64 gate in 953 seconds. The 96-track audio-only test rendered 16.72 seconds in 1.00 second. The companion used the same native source and build number 36. The subsequent release changes affect packaging, site delivery and instructions. The native source, resources, project and bundle identifiers are unchanged.
+
+Apple accepted separate Developer ID submissions for Studio 3.2.3 and Audio 3.2.3-dev.1. Both matched the uploaded SHA-256. After stapling, each fresh ZIP extraction passed the arm64, timestamp, hardened runtime, audio input entitlement, signature, ticket, Gatekeeper and distribution checks.
+
+| Final Mac ZIP | SHA-256 |
+| --- | --- |
+| Studio 3.2.3 | `c51bb0929a559843f5e1fe31c28f1db0cf0023449dbf2770b7b5da283345fd26` |
+| Audio 3.2.3-dev.1 | `c2920ab0751231bd4e5d0d6137024b2941bf3d8305cd1ddb7245690cbc803364` |
+
+The first signed release uses a local signing step so no identity or private credentials need to enter the hosted runner. A tag can still build a test archive. Only a reviewed, downloaded draft can become a public release. The updater's existing signed naming convention lets older clients download the first signed copy for manual installation. Old archives remain immutable. Preserve the last verified channel if the signed package or its record fails validation.
+
+Offline tests exercised a refused submission, altered checksum, wrong team, missing timestamp and recovery after a timeout. Six Python and 42 Node tests covered the website and distribution paths, including the unsigned 3.2.2 channel. Physical device drift, first launch on a second Mac and an unattended upgrade between two public Developer ID releases remain separate checks.

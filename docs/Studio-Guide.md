@@ -76,9 +76,9 @@ The Mac build requires **Apple silicon and macOS 14 or later**. The iPhone and i
 
 The examples in the next chapters follow the 3.2 source build. The public 3.2 Preview 1 predates the in-app duet and revised lessons. You can still [play the duet online](https://bunla-studio.app/duet.html?lang=en), save its JSON file and open it in Studio.
 
-### Update the Mac preview
+### Update Studio on Mac
 
-Install 3.2.0 Preview 2 or later manually to enable **Bunla Studio → Check for Updates**. Choose a channel and set the automatic check and download options. Previews default to the preview channel. The app verifies the ZIP size and SHA-256 digest. Extract the ZIP with Finder, save your work and quit before replacing the app. Keep the previous copy until your projects open successfully. The iOS Simulator build has no Mac updater.
+Studio 3.2.3 for Mac is signed with Developer ID and notarized by Apple. From a locally signed copy, choose **Bunla Studio → Check for Updates** and select the stable channel. Save your work, quit, unzip the signed download and move Bunla to Applications. Keep your previous copy until your projects open. Later signed updates check the developer and notarization before installation.
 
 ### Start with a demo
 
@@ -590,7 +590,7 @@ Run `./scripts/verify.sh --with-ios` for the [CI checks](../.github/workflows/ci
 
 ### Continuous delivery
 
-Open [Actions](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml) and select a successful main-branch run. Its artifacts include a stress report, an unsigned arm64 Mac build for Apple silicon, an arm64 iOS Simulator build and a documentation bundle with the agent skill. See the [release guide](RELEASING.md) for checksum verification and the version-tag workflow. The simulator package cannot run on a physical iPhone.
+[Actions](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml) provides stress reports, local builds, the iOS Simulator and an offline kit. Use [Releases](https://github.com/budlion/bunla-studio/releases) for the notarized Mac ZIP. The simulator build cannot run on a physical iPhone. See the [release guide](RELEASING.md) to check downloads.
 
 ### Licensing
 

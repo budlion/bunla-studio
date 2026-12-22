@@ -8,7 +8,7 @@ Build Bunla.app and BunlaMobile.app from Bunla.xcodeproj. Preserve the existing 
 | --- | --- | --- |
 | Pull request to `main` or merge queue | Repository, documentation diff, builds, tests, packaging and download integrity | Unsigned candidate and test artifacts |
 | Push to `main` or manual run | Same checks and packaging | Downloadable preview for seven days |
-| Push a version tag such as `v3.2.0-rc.1` | Same checks plus main-branch ancestry | Publish verified GitHub archives and trigger a website sync |
+| Push a version tag such as `v3.2.0-rc.1` | Same checks plus main-branch ancestry | Test artifacts only. Never publish a CI build |
 
 ## Verify a preview
 
@@ -52,9 +52,28 @@ The packaging script checks the CPU slices, bundled resources, ZIP integrity and
 
 ## Publish a version
 
-After reviewing the target commit on `main`, push a new tag in the form `vMAJOR.MINOR.PATCH`, optionally followed by a prerelease identifier such as `-rc.1`. Use a new version for each candidate. The packaging script validates the version before writing any files.
+The release operator works from a clean, verified checkout. Review the main commit and matching CI run. If the integrated commit is a merge, compare its tree with the tested tree. Version tags only verify code. The CI identity has read access and cannot publish an ad hoc build. A public GitHub release dispatches the site workflow from main. Do not move a published tag or replace its assets.
 
-A version tag is the release decision. The tag job creates a draft, downloads its assets again and verifies all three ZIPs before publishing. Prerelease tags stay out of Latest. On a rerun a published version is preserved and the site sync is retried. An existing draft stops the job for inspection. Pull requests, branch pushes and manual app builds never publish a version.
+### Sign and notarize the Mac apps
+
+On a trusted Apple silicon Mac with Xcode, use a valid Developer ID Application identity and an existing notarytool Keychain profile. Run `security find-identity -v -p codesigning` to identify the public certificate fingerprint. Set `DEVELOPER_ID_SHA1` to that fingerprint and `NOTARY_PROFILE` to the profile name. Set up a missing profile interactively with `xcrun notarytool store-credentials`. Never paste the app-specific password into a command, issue, log or CI variable.
+
+Run the native merge gate with `BANDROOM_GATE_VERSION=3.2.3` and set `PACKAGES` to its absolute packages path. Set `OUT` to an empty private folder outside the checkout. Run the Audio commands only when a separate preview is authorized.
+
+```sh
+bash Tests/notarize-mac.sh
+bash scripts/notarize-mac.sh "$PACKAGES/Bunla-Studio-3.2.3-macOS-arm64-unsigned.zip" "$OUT/studio"
+bash scripts/package-audio.sh 3.2.3-dev.1 "$OUT/audio-input"
+bash scripts/notarize-mac.sh "$OUT/audio-input/Bunla-Audio-3.2.3-dev.1-macOS-arm64.zip" "$OUT/audio"
+```
+
+Only the audio input entitlement is granted. The tool checks the source ZIP, arm64 slice, bundle identity, hardened runtime, signing team and timestamp. It compares Apple's accepted submission digest with the original submission, staples the app, then checks a fresh extraction with Gatekeeper and `syspolicy_check`. For a wait timeout, insert `--resume` before the same input and output paths. Never publish the private checkpoint. Investigate a rejected submission or a missing request ID before retrying.
+
+### Prepare a draft
+
+Copy the Simulator and documentation archives from the same verified gate into the Studio output. In each successful output, run `shasum -a 256 ./*.zip ./macOS-notarization.json > SHA256SUMS`. The JSON records the final ZIP digest after stapling. It is a release manifest, not Apple's ticket. The actual ticket travels inside the app.
+
+Create a new GitHub draft at the reviewed main SHA. Include only the final ZIPs, the manifest and SHA256SUMS. Use `v3.2.3` for stable Studio and `audio-v3.2.3-dev.1` for the separate prerelease. Leave Audio out of Latest. Download each draft to a new directory, compare all files byte for byte, run `shasum -a 256 -c SHA256SUMS` and repeat the extraction, ticket and Gatekeeper checks. Check the project opens and the channel is correct before publishing. Keep the prior public version available for recovery. If distribution fails, pause promotion, investigate the exact revision and retry the site sync from main after correction.
 
 The [website workflow](https://github.com/budlion/bunla-studio/actions/workflows/site.yml) tests both languages, resolves the newest supported GitHub release per channel, and uploads the verified website and two public ZIPs using a short-lived GitHub identity. The iOS Simulator build stays on GitHub. Inspect the [live revision](https://bunla-studio.app/build.json) and check the Mac and offline links against the release checksums. Retry from main after correcting a failure. Stable takes precedence over preview on the download page. The Mac updater reads the channel metadata from the distribution service.
 
@@ -68,7 +87,7 @@ For 3.2 previews, the documentation archive includes [the command architecture](
 
 For a separate local Mac preview, run `bash Tests/audio-companion.sh`, then `bash scripts/audio-companion.sh "/path/to/Bunla.app" "/new/path/Bunla Audio.app"` on an unsigned arm64 Release build with the companion entry. The helper checks native execution and refuses to overwrite a bundle. The companion keeps the executable and uses a distinct bundle ID. The helper renders every icon size from `scripts/BunlaAudio.svg` before signing. Keep it beside the license and notices. Check independent startup, menu bar controls and mutual exclusion with the embedded workspace. The three standard release archives remain unchanged. Keep the companion out of stable distribution until physical capture and signing tests are complete.
 
-For the isolated, locally signed menu-bar preview, use `bash scripts/package-audio.sh 3.2.2-dev.1 /absolute/new-directory`. This builds the arm64 companion, includes its guide, verifies the extracted resource seal and generates SHA256SUMS. See [Bunla Audio](Bunla-Audio.md). The optional virtual device has an independent build. Run `bash Tests/VirtualBusCheck.sh` without installing it. Keep both components out of the stable feed until their physical, login, recovery and signing checks pass.
+For the isolated, locally signed menu-bar preview, use `bash scripts/package-audio.sh 3.2.3-dev.1 /absolute/new-directory`. This builds the arm64 companion, includes its guide, verifies the extracted resource seal and generates SHA256SUMS. See [Bunla Audio](Bunla-Audio.md). The optional virtual device has an independent build. Run `bash Tests/VirtualBusCheck.sh` without installing it. Keep both components out of the stable feed until their physical, login, recovery and signing checks pass.
 
 The merge gate checks the standalone companion bundle before the app tests. Each test suite uses a private Swift module cache. It discards completed build products and keeps screenshots and live logs for review.
 
@@ -106,7 +125,7 @@ Install Preview 2 once to get the updater. A packaged build reads its full versi
 
 The [preview feed](https://update.bunla-studio.app/preview.json) and the stable feed at `https://update.bunla-studio.app/stable.json` are distinct. A stable feed can be absent until the first eligible stable build. Keep its response empty of preview releases. The Mac client uses an exact versioned path under `https://download.bunla-studio.app/`. The website workflow checks the feed, fetches that same Apple silicon ZIP directly from the CDN and verifies its SHA-256 digest and byte count alongside the website links.
 
-Current releases have no Developer ID signature or notarization. The client can check and download an update but leaves installation to the user. Never mark these archives as signed. Any future signed distribution requires a separate release process, a verified developer identity, a matching feed and an installation test on a signed Mac. See [Apple's notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+Studio 3.2.3 is the first notarized stable Mac release. Users upgrading from locally signed copies replace the app manually once. Later automatic installation requires a notarized update from the same team. Keep the old unsigned channels accurate. The site verifies both the signed ZIP and its release manifest before changing the feed. Deploy updated distribution and website Workers in this order before the first signed promotion. See [Apple's notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
 
 Before tagging, run the full merge gate with the exact version. Exercise a newer preview, a later stable build, a same-version feed, unavailable metadata, a failed download and a damaged archive. After the site job, compare `version`, `channel`, `bytes` and `sha256` with the published archive. Recheck an older URL. Never replace the contents of an existing version.
 

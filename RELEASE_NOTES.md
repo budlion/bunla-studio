@@ -2,6 +2,8 @@
 
 ## 3.2.3
 
+- The Studio Mac release and the separate Bunla Audio 3.2.3-dev.1 preview have Developer ID signatures and stapled Apple notarization tickets. Install this first signed update manually if your current copy was signed locally. CI archives remain development builds.
+
 - In Web Studio, open **Learn** to answer four beats or enter with the third violin in the Canon. Compare your part with the original before keeping a copy. Recover the previous draft from **Project → My versions**, even after a reload. Listen for the pipa in *Jiangyue* or compare the two rhythm guitars in *Twin Echoes*.
 - Tap **1/16** before recording to keep the spacing of a strum. **Export → Last take · v3** saves just your part. **Strudel · Selected track** previews what changes in the pattern before you save it.
 - In the standalone Bunla Audio preview, a round Start button turns into Stop in the same spot. The button uses Liquid Glass on macOS 26 and later. Hover for the action name. A translucent title bar blends into the solid canvas on both desks.
