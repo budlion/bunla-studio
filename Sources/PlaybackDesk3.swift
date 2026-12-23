@@ -6,6 +6,7 @@ import Foundation
 /// Only the serial control queue touches the HAL route and its DSP reference.
 /// The audio thread receives an already prepared processor.
 private final class PlaybackConnection3: @unchecked Sendable {
+  let id = UUID()
   private let queue = DispatchQueue(label: "app.bunla-studio.playback.control")
   private let tap = AppPlayback3()
   private var processor: PlaybackRackDSP3?
@@ -70,7 +71,18 @@ private final class PlaybackConnection3: @unchecked Sendable {
   @Published private(set) var selected: PlaybackRack3?
   @Published private(set) var states = [String: State]()
   @Published private(set) var scanning = false
-  @Published var notice = ""
+  private var failedDestination: AnyCancellable?
+  @Published var notice = "" {
+    willSet { failedDestination = nil }
+  }
+
+  /// Clear only the error tied to the old destination, including on undo.
+  func routeFailure(_ reason: String, for rack: PlaybackRack3) {
+    notice = name(rack.bundleID) + " · " + reason
+    failedDestination = rack.$profile.map(\.outputUID).removeDuplicates().dropFirst()
+      .sink { [weak self] _ in self?.notice = "" }
+  }
+
   @Published private(set) var effectsID: String?
 
   func toggleEffects(_ id: String) {
@@ -82,6 +94,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
   private var profiles = [String: PlaybackRack3]()
   private var observing: AnyCancellable?
   private var routes = [String: PlaybackConnection3]()
+  func routeID(_ id: String) -> UUID? { routes[id]?.id }
   var active: Bool { !states.isEmpty }
   var onIdle: (() -> Void)?
 
@@ -426,7 +439,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
     }, failed: { [weak self, weak route] reason in
       Task { @MainActor in
         guard let self, let route, self.routes[id] === route, self.states[id] != .stopping else { return }
-        self.notice = self.name(id) + " · " + reason
+        if let rack = self.profiles[id] { self.routeFailure(reason, for: rack) }
         self.stop(id)
       }
     })

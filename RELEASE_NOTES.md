@@ -4,6 +4,8 @@
 
 ## 3.3.0
 
+- In the Bunla Audio console, click **No routes** under **Master** to open routing controls for individual apps. Once connected, click the output name or count to restore a single player.
+- Studio and Audio on Mac now wait for stereo USB outputs to become ready, including DACs with no input channels. If routing fails, the message identifies where startup stopped.
 - In standalone Bunla Audio on macOS 14.2 and later, open **Overview** (⌘3) to see recording buses and app playback together. Click a source or destination to trace its cables, adjust levels and export a take. **Routing** (⌘1) and **Mixer** (⌘2) keep the same session open.
 - Adjust the backing track or mute the app master without changing the input recorded to WAV. Undo follows the last edited control. A pending take keeps its recording patch locked while playback remains adjustable.
 - Open Bunla Audio from the website navigation to try the mix, see the native console and find the stable Mac download. Both apps keep their own update channel.

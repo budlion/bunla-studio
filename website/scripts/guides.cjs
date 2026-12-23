@@ -40,7 +40,7 @@ function handbook(zh) {
     return frame(t(en,cn),n+2,'<div class="chapter">'+t('Chapter ','第 ')+digits(n)+t('',' 章')+'</div><article>'+page+'</article>');
   }).join("");
   const cover='<div class="page cover"><div class="byline">'+brand+'</div><h1>'+title+'</h1><p>'+
-    t('Web Studio and the 3.2 development build for Mac, iPad and iPhone','网页编曲与 3.2 开发版　/　Mac、iPad 和 iPhone')+
+    t('Web Studio and Bunla Studio 3.3.0 for Mac, iPad and iPhone','网页编曲与 Bunla Studio 3.3.0　/　Mac、iPad 和 iPhone')+
     '</p><section><div class="vinyl"></div><img class="art" src="jiangyue.webp" alt="'+t('Jiangyue record sleeve','《江月》唱片封面')+
     '"></section><footer><a href="#index">'+contents+'　↗</a><a href="'+website+'studio.html?lang='+t('en','zh')+'">'+t('Open Web Studio','打开网页编曲')+'　↗</a></footer></div>';
   const index=frame(t("English","简体中文"),2,'<h2 id="index"><mark>'+contents+'</mark></h2><p>'+
