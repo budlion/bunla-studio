@@ -296,7 +296,7 @@ Select a cable → **+ FX**. Add EQ or compression to this send. For a dry take,
 
 ### Change what you hear
 
-On macOS 14.2+, open **Mixer** (⌘2) in Audio or **App mixer** in Studio’s title menu. Audio remembers **List** or **Console**. Pin up to 32 apps with **+**. Use the arrows to page through strips. Play quietly, choose an output and stereo pair (e.g. 3–4), then click **Route**. Click **Restore** before switching manually. Route again after relaunch.
+On macOS 14.2+, open **Mixer** (⌘2) in Audio or **App mixer** in Studio’s title menu. Audio remembers **List** or **Console**. Pin up to 32 apps with **+**. Use the arrows to page through strips. Play quietly, choose an output and stereo pair (e.g. 3–4), then click **Route**. Click **Restore** before switching manually. Route again after relaunch. Routing a player uses System Audio Recording. Only add a microphone if you want to record it.
 
 Open **… → Output settings**. Click the device name, add devices with **+**, drag to rank and click **Apply**. Check again if devices change. **Auto · Priority order** uses the first device with that pair per app. Switching pauses during capture. **Follow order for macOS output** also changes the system default. Pause private audio before switching, restoring or unplugging. Speakers may resume.
 
