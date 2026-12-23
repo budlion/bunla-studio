@@ -338,7 +338,7 @@ struct LoopWorkspace3: View {
           }
         }
         if !overview && session.playback.states.count > 1 {
-          Button(tr("全部还原", "Restore all"), systemImage: "speaker.wave.2") { session.playback.stopAll() }
+          Button(session.hasLinks ? tr("停止采集并全部还原", "Stop capture and restore all") : tr("全部还原", "Restore all"), systemImage: "speaker.wave.2") { session.playback.stopAll() }
         }
       }
       Divider()
@@ -561,7 +561,7 @@ struct LoopWorkspace3: View {
         Text(label).lineLimit(1).truncationMode(.middle).frame(maxWidth: 172, alignment: .trailing)
       }
       .toggleStyle(.switch).controlSize(.small)
-      .disabled(!session.readyToEdit || (!bus.monitor && output == nil))
+      .disabled(!session.readyToEdit || (!bus.monitor && (output == nil || session.mixerPlays(bus.id))))
       .help(output?.name ?? tr("请在工具栏选择监听输出", "Choose a monitor output in the toolbar"))
       .accessibilityLabel(label).accessibilityIdentifier("audio.overview.monitor")
     } else {
@@ -584,7 +584,7 @@ struct LoopWorkspace3: View {
 
   private var windowStatus: String {
     let patch = session.edits.patch
-    if waiting || patch.wholeSystem || session.sharedBus != nil { return scope }
+    if waiting || patch.wholeSystem || session.sharedBus != nil || session.linkedHint != nil { return scope }
     if !patch.monitored && patch.recordings == 0 { return tr("请选择录音或监听", "Choose Record or Monitor") }
     if !patch.monitored { return session.live ? scope : tr("准备录音", "Ready to record") }
     let hint = tr("建议用耳机 · 约 80 毫秒", "Use headphones · ~80 ms")
@@ -646,6 +646,7 @@ struct LoopWorkspace3: View {
       return bus.displayName + " → Bunla Virtual Bus"
     }
     if patch.wholeSystem { return action + tr(" · 包括全系统声音、通知和通话。", " · All system audio, including alerts and calls.") }
+    if let hint = session.linkedHint { return hint }
     if patch.monitored { return action + tr(" · 用耳机监听，约 80 毫秒缓冲。", " · Use headphones. Approx. 80 ms monitor buffer.") }
     return action
   }

@@ -141,8 +141,9 @@ struct ConsoleOutput3: View {
       AudioCircle3(symbol: state == nil ? "play.fill" : state == .playing ? "arrow.uturn.backward" : "xmark",
         selected: state == .playing, size: 26)
     }.buttonStyle(.plain).disabled(!action.enabled)
-      .help(state == .playing || (state == nil && action.enabled)
-        ? title + tr(" · 还原后可能恢复外放", " · Restoring can resume playback on speakers") : title).accessibilityLabel(desk.name(id) + " · " + title)
+      .accessibilityHint(session.restoreHint(id) ?? "")
+      .help(session.restoreHint(id) ?? (state == .playing || (state == nil && action.enabled)
+        ? title + tr(" · 还原后可能恢复外放", " · Restoring can resume playback on speakers") : title)).accessibilityLabel(desk.name(id) + " · " + title)
       .accessibilityIdentifier("audio.console.route." + id)
   }
 }
@@ -566,7 +567,7 @@ private struct ConsoleMaster3: View {
       let suffix = action.enabled ? device.map { separator + $0.name } ?? "" : ""
       Button(name + " · " + text + suffix) { action.perform(rack, routeID: routeID, in: session) }
         .disabled(!action.enabled)
-        .help(action == .restore ? tr("还原后可能恢复外放", "Restoring can resume playback on speakers") : text)
+        .help(session.restoreHint(rack.bundleID) ?? (action == .restore ? tr("还原后可能恢复外放", "Restoring can resume playback on speakers") : text))
         .accessibilityIdentifier("audio.console.master.route." + rack.bundleID)
     }
   }

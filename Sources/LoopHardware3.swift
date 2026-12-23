@@ -202,6 +202,7 @@ final class LoopInputStream3: @unchecked Sendable {
   private final class Slot {
     let buffer: AVAudioPCMBuffer
     var host: UInt64 = 0
+    var generation: UInt64 = 0
     init(_ buffer: AVAudioPCMBuffer) { self.buffer = buffer }
   }
   private let slots: [Slot]
@@ -209,6 +210,7 @@ final class LoopInputStream3: @unchecked Sendable {
   private var write = 0
   private var read = 0
   private var nextHost: UInt64 = 0
+  private var generation: UInt64 = 0
   private var inputFrames: Int64 = 0
   private var outputFrames: Int64 = 0
   private var origin: UInt64 = 0
@@ -298,7 +300,35 @@ final class LoopInputStream3: @unchecked Sendable {
     }
   }
 
-  private func enqueue(_ time: AudioTimeStamp, frames: Int,
+  func gate(_ generation: UInt64) {
+    if let app = sources.first?.app { mixer.gate(app, generation: generation) }
+  }
+
+  /// Only a playback feed writes this stereo stream. Do not retain the HAL
+  /// planes or let the local output's mute ramp enter a take.
+  func receivePlayback(_ time: AudioTimeStamp, left: UnsafeMutableBufferPointer<Float>,
+    right: UnsafeMutableBufferPointer<Float>, generation: UInt64, muted: Bool
+  ) {
+    guard !inputFailed, !signal.cancelled else { return }
+    guard channels.count == 2, left.count == right.count, !left.isEmpty,
+      let l = left.baseAddress, let r = right.baseAddress else {
+      inputFailed = true
+      signal.report()
+      return
+    }
+    _ = enqueue(time, frames: left.count, generation: generation) { block, offset, count in
+      let planes = block.floatChannelData!
+      if muted {
+        planes[0].update(repeating: 0, count: count)
+        planes[1].update(repeating: 0, count: count)
+      } else {
+        planes[0].update(from: l + offset, count: count)
+        planes[1].update(from: r + offset, count: count)
+      }
+    }
+  }
+
+  private func enqueue(_ time: AudioTimeStamp, frames: Int, generation: UInt64 = 0,
     copy: (AVAudioPCMBuffer, Int, Int) -> Void
   ) -> OSStatus {
     let span = AVAudioTime.hostTime(forSeconds: Double(frames) / rate)
@@ -321,6 +351,7 @@ final class LoopInputStream3: @unchecked Sendable {
       let n = min(Self.block, frames - offset)
       block.frameLength = UInt32(n)
       copy(block, offset, n)
+      slot.generation = generation
       slot.host = host &+ AVAudioTime.hostTime(forSeconds: Double(offset) / rate)
       write = (write + 1) % Self.depth
       pending.signal()
@@ -335,6 +366,15 @@ final class LoopInputStream3: @unchecked Sendable {
       let slot = slots[read]
       let block = slot.buffer
       if !interrupted {
+        // Abandon the previous converter tail at a privacy boundary. A
+        // delayed old slot carries its own generation through delivery.
+        if generation != slot.generation {
+          converter?.reset()
+          inputFrames = 0
+          outputFrames = 0
+          origin = 0
+          generation = slot.generation
+        }
         let host = slot.host
         let expected = origin &+ AVAudioTime.hostTime(forSeconds: Double(inputFrames) / rate)
         let delta = host > expected ? host - expected : expected - host
@@ -403,7 +443,7 @@ final class LoopInputStream3: @unchecked Sendable {
     lastHost = host
     for plane in channels.indices {
       mixer.push(sources[plane], host: host,
-        samples: UnsafeBufferPointer(start: buffer.floatChannelData![plane], count: count))
+        samples: UnsafeBufferPointer(start: buffer.floatChannelData![plane], count: count), generation: generation)
     }
     outputFrames += Int64(count)
   }

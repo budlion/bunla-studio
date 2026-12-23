@@ -1,15 +1,19 @@
 #if os(macOS)
 import AppKit
+import AVFAudio
 import CoreAudio
 
 /// One explicit route. The owning session serializes start and stop on its routing queue.
 /// The factory runs once there, before the first I/O callback. Only Process runs on HAL.
 final class AppPlayback3: @unchecked Sendable {
   typealias Process = @Sendable (
-    UnsafeMutableBufferPointer<Float>, UnsafeMutableBufferPointer<Float>, Double
+    UnsafeMutableBufferPointer<Float>, UnsafeMutableBufferPointer<Float>, Double, AudioTimeStamp
   ) -> Void
   typealias Failure = @Sendable (String) -> Void
   private var active: AppPlaybackDriver3?
+  #if BANDROOM_TESTING
+    var fixtureDriver: AppPlaybackDriver3?
+  #endif
   static let prefix = "app.bunla-studio.playback."
 
   static var supported: Bool {
@@ -54,6 +58,12 @@ final class AppPlayback3: @unchecked Sendable {
   func start(bundleID: String, outputUID: String, makeProcess: (Double) -> Process,
              failed: @escaping Failure) throws {
     guard #available(macOS 14.2, *) else { throw PlaybackError3.unsupported }
+    #if BANDROOM_TESTING
+      if let fixtureDriver {
+        return try connect(fixtureDriver, bundleID: bundleID, outputUID: outputUID,
+          makeProcess: makeProcess, failed: failed)
+      }
+    #endif
     try connect(PlaybackHAL3(), bundleID: bundleID, outputUID: outputUID,
                 makeProcess: makeProcess, failed: failed)
   }
@@ -177,6 +187,7 @@ final class PlaybackRender3: @unchecked Sendable {
   private static let capacity = 8192
   private let samples: UnsafeMutablePointer<Float>
   private let process: AppPlayback3.Process
+  private var nextHost: UInt64 = 0
   private let rate: Double
   private let tap: Int
   private let second: Int
@@ -214,7 +225,8 @@ final class PlaybackRender3: @unchecked Sendable {
 
   deinit { samples.deallocate() }
 
-  func render(_ input: UnsafePointer<AudioBufferList>, _ output: UnsafeMutablePointer<AudioBufferList>) -> Bool {
+  func render(_ input: UnsafePointer<AudioBufferList>, _ output: UnsafeMutablePointer<AudioBufferList>,
+    at stamp: AudioTimeStamp = AudioTimeStamp()) -> Bool {
     let source = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
     let dest = UnsafeMutableAudioBufferListPointer(output)
     guard source.count == inputCount, dest.count >= (outputWidth == 1 ? 2 : 1) else { return false }
@@ -245,7 +257,17 @@ final class PlaybackRender3: @unchecked Sendable {
       l[i] = left.isFinite ? left : 0
       r[i] = right.isFinite ? right : 0
     }
-    process(l, r, rate)
+    var inputTime = stamp
+    let span = AVAudioTime.hostTime(forSeconds: Double(frames) / rate)
+    if !stamp.mFlags.contains(.hostTimeValid) || stamp.mHostTime == 0 {
+      // Use the frame clock across jittery callbacks. Re-anchor after a stall.
+      let now = mach_absolute_time()
+      let missed = now > nextHost && now - nextHost > max(span * 3, AVAudioTime.hostTime(forSeconds: 0.05))
+      inputTime.mHostTime = nextHost == 0 || missed ? now &- span : nextHost
+      inputTime.mFlags.insert(.hostTimeValid)
+    }
+    nextHost = inputTime.mHostTime &+ span
+    process(l, r, rate, inputTime)
     let offset = outputWidth == 1 ? 0 : 1
     @inline(__always) func bounded(_ value: Float) -> Float {
       value.isFinite ? min(1, max(-1, value)) : 0
@@ -549,8 +571,8 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
     }
     fault.activate()
     signal = fault
-    let status = AudioDeviceCreateIOProcIDWithBlock(&callback, aggregate, nil) { _, input, _, output, _ in
-      if !fault.isCancelled, !render.render(input, output) { fault.add(data: 1) }
+    let status = AudioDeviceCreateIOProcIDWithBlock(&callback, aggregate, nil) { _, input, stamp, output, _ in
+      if !fault.isCancelled, !render.render(input, output, at: stamp.pointee) { fault.add(data: 1) }
     }
     guard status == noErr, let callback else { throw PlaybackError3.callback(status) }
     try Self.isolate(aggregate, used, callback, configure: true)
