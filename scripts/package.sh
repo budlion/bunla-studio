@@ -37,7 +37,8 @@ build_release() {
   echo "Building $1 for $2 ($3)"
   bunla_xcode_product "$1" -configuration Release \
     -destination "generic/platform=$2" -derivedDataPath "$scratch/build" \
-    "ARCHS=$3" ONLY_ACTIVE_ARCH=NO MARKETING_VERSION="${version%%-*}" BUNLA_RELEASE_VERSION="$version"
+    "ARCHS=$3" ONLY_ACTIVE_ARCH=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+    MARKETING_VERSION="${version%%-*}" BUNLA_RELEASE_VERSION="$version"
 }
 
 # Include upstream credits with every download. Omit Finder metadata and xattrs.
@@ -89,6 +90,7 @@ cd "$scratch/dist"
 ditto -x -k "$mac.zip" "$scratch/check"
 ditto -x -k "$kit.zip" "$scratch/check"
 bash "$repo/Tests/native-mac.sh" --sealed "$scratch/check/$mac/Bunla.app"
+cmp "$scratch/$mac/Bunla.app/Contents/MacOS/Bunla" "$scratch/check/$mac/Bunla.app/Contents/MacOS/Bunla"
 export BUNLA_BIN="$scratch/check/$mac/Bunla.app/Contents/MacOS/Bunla"
 "$scratch/check/$kit/bunla-studio/scripts/bunla" studio --from demo \
   --out "$scratch/render" --only audio > "$scratch/report.json"
@@ -104,7 +106,7 @@ printf '%s\n' 'studio.note(0,60,0,1);studio.note(0,64,2,1);' > "$scratch/notes.j
   --plugin "$scratch/check/$kit/Examples/Chamber-Pulse.plugin.json" > "$scratch/pulse.json"
 "$launcher" studio --from "$scratch/notes/project.json" --scope 0 1 0 \
   --proposal "$scratch/pulse.json" > "$scratch/proposal.json"
-shasum -a 256 ./*.zip > SHA256SUMS
+LC_ALL=C shasum -a 256 "./$prefix-"{docs-and-skill,iOS-Simulator-arm64-unsigned,macOS-arm64-unsigned}.zip > SHA256SUMS
 check_empty
 cp -n ./*.zip SHA256SUMS "$out/"
 cd "$out"

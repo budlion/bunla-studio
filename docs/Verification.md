@@ -50,7 +50,7 @@ In a logged-in Mac session, run `bash Tests/workspace-switch.sh --panels` separa
 
 After adding the results of a verification run, repeat `bash Tests/offline-kit.sh` on the final documentation tree. It stages the exact files that ship, verifies the link to the report and checks that removing the report causes a failure. This runs on Linux and macOS.
 
-Run from the repository root. Replace `origin/main` if the change targets another branch.
+Use the exact PR merge revision from the private Mac job as full evidence for routine work. Use the local gate for release packages, pipeline changes or unavailable evidence. Required remote checks still apply. Run from the repository root. Replace `origin/main` if the change targets another branch.
 
 ```sh
 base=$(git merge-base HEAD origin/main)
@@ -68,6 +68,12 @@ Each run creates a fresh `bandroom-gate.*` directory in the chosen parent and pr
 | Release verification | `bash scripts/verify.sh --with-ios` | macOS and generic iOS Simulator Release builds succeed and the checks below finish. |
 | Appearance | `bash Tests/studio3.sh --themes` | The default is purple. Nine skins differ, restoring a skin restores its colors, and switching skins preserves the session. Compare the screenshots under `themes/`. |
 | Packaging | `bash scripts/package.sh 3.2.0-dev.1 "$work/packages"` | Three archives and `SHA256SUMS` are present in a fresh directory. The package check verifies architecture, assets, archive integrity and an export via the extracted Skill. |
+
+The table lists standalone reproduction commands. Inside the gate, verification builds both versioned targets once with warnings treated as errors. It extracts the new Mac archive for resource corruption tests, CLI and IPC. Ideas, Editor, Recovery and Studio share one debug build. Each suite launches in its own process with isolated preferences. Studio runs once with themes and starts separately as the live server. Stage keeps its optimized build.
+
+See the [build comparison](Validation-Single-Build.md). Run `bash Tests/merge-gate-fixture.sh` on a Mac after changing the runner. It checks invocation counts, a corrupt archive, a missing or truncated image, an unexpected ZIP and three injected stage failures with disposable test doubles.
+
+The verification time includes the builds and visual tests. The last two rows measure the final screenshot and checksum checks. Review `logs/package.log`, `logs/themes.log` and `logs/verification.log` for failures. Require all 70 named frames, the three ZIPs, the native code seal, and passing live clients. Never pass a previous run's binary to a new gate. To isolate failures, rerun the affected standalone command. Reverting the gate change restores separate compiles.
 
 The gate builds unsigned artifacts locally. It creates no release or tag. The simulator build checks compilation. Launch the app separately for touch, layout and playback checks.
 

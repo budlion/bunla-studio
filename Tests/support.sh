@@ -15,13 +15,59 @@ swift_test=(xcrun swiftc -swift-version 5 -target arm64-apple-macosx14.0 -D BAND
 mkdir -p "$HOME/Library/Preferences" "$TMPDIR"
 
 engine=(Sources/{Song,Routing,Guitar,Hall,Catalog,Arrangements,Audio,HallDSP,Ensemble,Opus,ProjectData3,Master3,Render3,Library3,Plugins3,AUSource3}.swift)
-compile_app_test() {
+compile_app_sources() {
   local files=() file
   for file in Sources/*.swift; do
     if [[ "$file" != Sources/App.swift ]]; then files+=("$file"); fi
   done
-  cp Art/* "$d/"
   "${swift_test[@]}" -module-cache-path "$d/cache" "${files[@]}" "$@"
+}
+
+compile_app_test() {
+  cp Art/* "$d/"
+  compile_app_sources "$@"
+}
+
+# The same fixture list drives the standalone and grouped builds. Keep the
+# optimized Stage host and the Launch Services window host separate.
+compile_debug_host() {
+  local output=$1 suite inputs=()
+  shift
+  if (( $# > 1 )); then
+    inputs=(-D BUNLA_DEBUG_SUITES Tests/DebugSuites.swift)
+  fi
+  for suite in "$@"; do
+    case "$suite" in
+      ideas) inputs+=(Tests/{IdeasCheck,PluginCheck,LearningCheck,FirstPieceCheck}.swift) ;;
+      editor)
+        inputs+=(Tests/{EditorCheck,PartImportCheck,PlaybackRackCheck,AppPlaybackCheck3,SystemVolumeCheck3}.swift
+          Tests/{LoopRoutingCheck3,AppAudioCheck3,LoopHardwareCheck3,M4RoutingCheck,LoopMixerCheck3}.swift
+          Tests/{AudioScoreCheck3,TranscriptionCheck,TransportCheck,ArchitectureCheck,CommandHistoryCheck}.swift
+          Tests/{StageHistoryCheck,NativeCodeCheck,LinkedPatternCheck,StrudelDraftCheck}.swift) ;;
+      recovery) inputs+=(Tests/RecoveryCheck.swift) ;;
+      check3) inputs+=(Tests/{StudioCheck,StringCheck}.swift) ;;
+      *) echo "Unknown debug suite: $suite" >&2; return 2 ;;
+    esac
+  done
+  compile_app_sources -Onone -j 6 "${inputs[@]}" -o "$output"
+}
+
+prepare_debug_suite() {
+  local suite=$1 build=${BUNLA_SUITE_BUILD:-}
+  cp Art/* "$d/"
+  if [[ -z "$build" ]]; then
+    compile_debug_host "$d/$suite" "$suite"
+    return
+  fi
+  # Reuse only in the staged verification tree, never from an existing
+  # checkout, another gate, or a previous standalone DEST.
+  if [[ "$build" != /* || ! "$build" -ef ../suite-build || -L "$build" ||
+        ! "$d/.." -ef .. || ! "$PWD" -ef ../tree || ! -f "$build/suites" ||
+        ! -x "$build/suites" || -L "$build/suites" || -e "$d/$suite" || -L "$d/$suite" ]]; then
+    echo "Expected a fresh debug host from this verification run." >&2
+    return 1
+  fi
+  cp "$build/suites" "$d/$suite"
 }
 
 start_test_server() {

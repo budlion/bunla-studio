@@ -28,7 +28,7 @@ cp docs/pdf/Bandroom-Studio-{Architecture-zh-CN,Guide-en,Guide-zh-CN}.pdf "$docs
 cp docs/images/{Automation,BlueprintEN,Mixer,Stage,PianoHints,CandyPurple,CandyPink,CandyBlue,CandyGreen,Celadon,Mint,Rose,Sky}.png "$docs/docs/images/"
 cp docs/images/{Audio-Routing-Preview,App-Mixer-Preview,App-Mixer-Effects,Bunla-Audio-Toolbar,Bunla-Audio-Mixer-Compact}.png "$docs/docs/images/"
 cp docs/images/Bunla-Audio-Glass-Start.png "$docs/docs/images/"
-cp docs/Validation-{Rehearsal,Web-Part-Import,Audio-Deadline}.md "$docs/docs/"
+cp docs/Validation-{Rehearsal,Web-Part-Import,Audio-Deadline,Single-Build}.md "$docs/docs/"
 cp docs/images/{Rehearsal-Compare,Web-Part-Import,Audio-Rehearsal,Audio-Recording-Time,Audio-Share-Limit}.png "$docs/docs/images/"
 mkdir -p "$docs/Tests/fixtures"
 cp Tests/fixtures/web-answer.json "$docs/Tests/fixtures/"

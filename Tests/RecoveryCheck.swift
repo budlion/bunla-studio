@@ -1,6 +1,9 @@
 import SwiftUI
 
-@main @MainActor struct RecoveryCheck {
+#if !BUNLA_DEBUG_SUITES
+@main
+#endif
+@MainActor struct RecoveryCheck {
   static func check(_ condition: Bool, _ name: String) throws {
     guard condition else { throw OpusError("FAILED " + name) }
     print("PASS", name)
