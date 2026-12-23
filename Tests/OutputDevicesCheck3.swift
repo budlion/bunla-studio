@@ -36,11 +36,26 @@ enum OutputDevicesCheck3 {
     d.review()
     try check(!d.needsReview, "P52 review clears needsReview")
     try check(d.candidate(DevicePreferences3(), ports: [b]) != nil, "P52 candidate succeeds after review")
+    var stale = DevicePreferences3()
+    stale.order = [PreferredOutput3(id: "internal", name: "Speakers")]
+    try check(d.candidate(stale, ports: [b]) == nil, "P52 rejects stale order")
+    try check(d.candidate(DevicePreferences3(), ports: [a,b]) == nil, "P52 rechecks inventory on Apply")
+    d.refresh([b,b])
+    d.review()
+    try check(d.candidate(DevicePreferences3(), ports: [b,b]) == nil, "P52 rejects ambiguous device identity")
+    d.system = true
+    d.remove(a.id)
+    d.remove(b.id)
+    try check(!d.system && !d.changed, "P52 empty order clears opt-in")
     let s = LoopSession3(testPresetURL: url)
     var writes = [String]()
     s.testDefaultOutput = { uid in writes.append(uid); return true }
     s.updateDevices([], [a,b], virtual: false)
-    s.addOutput(a)
+    var pending = PriorityDraft3(s.devices.settings, ports: [a,b])
+    pending.add(a)
+    try check(s.outputOrder.isEmpty && writes.isEmpty && s.commitPriority(pending),
+      "P52 only Apply commits the order")
+    try check(!s.commitPriority(pending), "P52 cannot apply a draft twice")
     s.addOutput(a)
     s.addOutput(b)
     s.moveOutput(b.id, by: -1)

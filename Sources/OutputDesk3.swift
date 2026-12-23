@@ -122,9 +122,6 @@ struct OutputDesk3: View {
   @State private var inspection: String?
   private var desk: PlaybackDesk3 { session.playback }
   private var ports: [AudioPort3] { session.stereoPorts3 }
-  private var available: [AudioPort3] {
-    ports.filter { port in !session.outputOrder.contains { $0.id == port.id } }
-  }
   private var inspected: AudioPort3? {
     if let inspection { return ports.first { $0.id == inspection } }
     if let rack = desk.selected, let port = ports.first(where: { $0.id == session.outputUID(rack) }) { return port }
@@ -137,6 +134,7 @@ struct OutputDesk3: View {
         Label(tr("输出设置", "Output settings"), systemImage: "hifispeaker.2")
           .font(.system(size: 18, weight: .bold, design: .rounded))
         Spacer()
+        OutputPriority3(session: session).frame(maxWidth: 190)
         let target = session.trimTarget
         icon("arrow.uturn.backward", target.undoTitle) { target.step(false) }.disabled(!target.canUndo)
         icon("arrow.uturn.forward", target.redoTitle) { target.step(true) }.disabled(!target.canRedo)
@@ -145,8 +143,6 @@ struct OutputDesk3: View {
           .keyboardShortcut(.defaultAction)
       }
       HStack(alignment: .top, spacing: 16) {
-        priority.frame(width: 260)
-        Divider()
         VStack(alignment: .leading, spacing: 9) {
           if let rack = desk.selected { player(rack) }
           bankHeader
@@ -185,62 +181,6 @@ struct OutputDesk3: View {
     Button(action: action) { AudioCircle3(symbol: symbol, selected: selected, size: 26) }
       .buttonStyle(.plain).help(title).accessibilityLabel(title)
       .accessibilityAddTraits(selected ? .isSelected : [])
-  }
-
-  private var priority: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      HStack {
-        Text(tr("设备优先级", "Output priority")).font(.headline)
-        Spacer()
-        Menu {
-          ForEach(available) { port in
-            Button(session.outputName3(port)) { session.addOutput(port) }
-          }
-          if available.isEmpty { Text(tr("暂无可添加的设备", "No more devices")) }
-        } label: { AudioCircle3(symbol: "plus", tint: skin.audioTint, size: 26) }
-          .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-          .help(tr("添加设备", "Add device")).accessibilityLabel(tr("添加设备", "Add device"))
-      }
-      Text(tr("自动模式优先使用排在最前的在线设备。", "Auto uses the first available output in this list."))
-        .font(.callout).foregroundStyle(skin.audioHint).fixedSize(horizontal: false, vertical: true)
-      ScrollView {
-        VStack(spacing: 6) {
-          ForEach(Array(session.outputOrder.enumerated()), id: \.element.id) { index, row in
-            entry(row, index)
-          }
-        }
-      }.overlay {
-        if session.outputOrder.isEmpty {
-          Text(tr("点＋添加允许自动切换的设备。", "Use + to allow automatic switching to a device."))
-            .font(.callout).foregroundStyle(skin.audioHint).multilineTextAlignment(.center).padding()
-        }
-      }
-      Divider()
-      Toggle(tr("macOS 默认输出遵循此顺序", "Follow order for macOS output"),
-        isOn: Binding(get: { session.followSystem }, set: { session.setSystemFollow($0) }))
-        .toggleStyle(.switch).controlSize(.small)
-        .disabled(session.outputOrder.isEmpty && !session.followSystem)
-      Text(tr("打开后，设备顺序也将影响其他应用的播放。", "When enabled, this order also affects audio from other apps."))
-        .font(.caption).foregroundStyle(skin.audioHint).fixedSize(horizontal: false, vertical: true)
-    }
-  }
-
-  private func entry(_ row: PreferredOutput3, _ index: Int) -> some View {
-    let port = ports.first { $0.id == row.id }
-    let name = session.outputName3(row.id, port?.name ?? row.name)
-    let status = port == nil ? tr("离线", "Offline") : port?.isDefault == true ? tr("系统输出", "System output") : tr("在线", "Online")
-    return HStack(spacing: 4) {
-      Text("\(index + 1)").monospacedDigit().foregroundStyle(skin.audioHint).frame(width: 20)
-      VStack(alignment: .leading, spacing: 3) {
-        Text(name).fontWeight(.medium).truncationMode(.middle)
-        Text(status).font(.caption).foregroundStyle(port == nil ? skin.audioHint : skin.audioTint)
-      }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).help(name)
-      icon("chevron.up", name + tr(" · 上移", " · Move up")) { session.moveOutput(row.id, by: -1) }
-        .disabled(index == 0)
-      icon("chevron.down", name + tr(" · 下移", " · Move down")) { session.moveOutput(row.id, by: 1) }
-        .disabled(index + 1 == session.outputOrder.count)
-      icon("minus", name + tr(" · 从优先级移除", " · Remove from priority")) { session.removeOutput(row.id) }
-    }.padding(7).background(skin.panel, in: RoundedRectangle(cornerRadius: 12))
   }
 
   private func player(_ rack: PlaybackRack3) -> some View {
@@ -304,7 +244,7 @@ struct OutputDesk3: View {
               session.link(port.id, pair: pair, enabled: !linked)
             }.disabled(values.allLinked || pair * 2 + 1 >= count).opacity(pair * 2 + 1 < count ? 1 : 0)
               .accessibilityHidden(pair * 2 + 1 >= count)
-          }.padding(.vertical, 8).frame(width: pairs == 1 ? 336 : 164)
+          }.padding(.vertical, 8).frame(width: pairs < 4 ? (616 / CGFloat(pairs)) : 164)
             .background(skin.panel, in: RoundedRectangle(cornerRadius: 14))
         }
       }.padding(.horizontal, 2)
@@ -323,6 +263,201 @@ struct OutputDesk3: View {
         drag: session.trimDrag).frame(width: 48)
       Text(ConsoleScale3.db(value)).monospacedDigit().font(.caption.weight(.medium))
     }.frame(minWidth: 68, maxWidth: .infinity)
+  }
+}
+
+private struct OutputPriority3: View {
+  @ObservedObject var session: LoopSession3
+  @Environment(\.studioSkin) private var skin
+  @State private var open = false
+  private var ports: [AudioPort3] { session.stereoPorts3 }
+  private var live: String {
+    if let rack = session.playback.selected, !session.outputUID(rack).isEmpty {
+      return session.outputLabel3(rack, withPair: false)
+    }
+    return ports.first(where: \.isDefault).map { session.outputName3($0) } ?? tr("设备优先级", "Output priority")
+  }
+  private var summary: String {
+    let rows = session.outputOrder.enumerated().map { i, row in
+      let online = ports.first { $0.id == row.id }
+      let label = session.outputName3(row.id, online?.name ?? row.name)
+      return "\(i + 1). \(label)" + (online == nil ? tr(" · 离线", " · Offline") : "")
+    }
+    return ([tr("设备优先级", "Output priority")] + rows).joined(separator: "\n")
+  }
+  var body: some View {
+    Button { open.toggle() } label: {
+      HStack(spacing: 7) {
+        Image(systemName: "list.number").foregroundStyle(skin.audioTint)
+        Text(live).lineLimit(1).truncationMode(.middle)
+        Image(systemName: "chevron.down").font(.caption2)
+      }.font(.callout.weight(.medium)).padding(.horizontal, 11).frame(height: 31)
+        .background(skin.panel, in: Capsule()).overlay(Capsule().stroke(skin.audioTint.opacity(0.3)))
+    }.buttonStyle(.plain).help(summary).accessibilityLabel(tr("设备优先级", "Output priority"))
+      .accessibilityValue(live).accessibilityIdentifier("output.priority")
+      .popover(isPresented: $open, arrowEdge: .bottom) {
+        PriorityEditor3(session: session, open: $open)
+      }
+  }
+}
+
+private struct PriorityEditor3: View {
+  @ObservedObject var session: LoopSession3
+  @Binding var open: Bool
+  @Environment(\.studioSkin) private var skin
+  @State private var draft: PriorityDraft3
+  @State private var drag: (uid: String, target: Int)?
+  @State private var cancelled = false
+  @State private var error = ""
+  @FocusState private var focus: String?
+  private var ports: [AudioPort3] { session.stereoPorts3 }
+  private var inventory: [String] { ports.map { "\($0.objectID)-\($0.channels)-\($0.id)" }.sorted() }
+  private var available: [AudioPort3] {
+    ports.filter { port in DevicePreferences3.eligible(port.id) && !draft.order.contains { $0.id == port.id } }
+  }
+  private var winner: AudioPort3? {
+    for row in draft.order {
+      if let port = ports.first(where: { $0.id == row.id }) { return port }
+    }
+    return nil
+  }
+
+  init(session: LoopSession3, open: Binding<Bool>) {
+    self.session = session
+    _open = open
+    _draft = State(initialValue: PriorityDraft3(session.devices.settings, ports: session.stereoPorts3))
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 11) {
+      HStack {
+        Text(tr("设备优先级", "Output priority")).font(.headline)
+        Spacer()
+        Menu {
+          ForEach(available) { port in
+            Button(session.outputName3(port)) { draft.add(port) }
+          }
+          if available.isEmpty { Text(tr("暂无可添加的设备", "No more devices")) }
+        } label: { AudioCircle3(symbol: "plus", tint: skin.audioTint, size: 26) }
+          .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+          .accessibilityLabel(tr("添加设备", "Add device"))
+          .disabled(available.isEmpty || draft.order.count >= 64)
+      }
+      if draft.order.isEmpty {
+        Text(tr("用 ＋ 选择允许自动切换的设备。", "Use + to choose outputs for automatic switching."))
+          .font(.callout).foregroundStyle(skin.audioHint).padding(.vertical, 12)
+      } else {
+        ScrollViewReader { reader in
+          ScrollView {
+            VStack(spacing: 4) {
+              ForEach(Array(draft.order.enumerated()), id: \.element.id) { i, item in
+                row(item, i).id(item.id)
+              }
+            }
+          }.frame(height: CGFloat(min(5, draft.order.count)) * 46)
+            .onChange(of: draft.order) { _, order in
+              if let focus, order.contains(where: { $0.id == focus }) { reader.scrollTo(focus) }
+            }
+        }
+      }
+      HStack {
+        Text(tr("自动", "Auto")).foregroundStyle(skin.audioHint)
+        Image(systemName: "arrow.right")
+        Text(winner.map { session.outputName3($0) } ?? tr("无可用设备", "No available device"))
+          .lineLimit(1).truncationMode(.middle)
+      }.font(.callout.weight(.medium)).foregroundStyle(skin.audioTint)
+      Toggle(tr("macOS 默认输出遵循此顺序", "Follow order for macOS output"), isOn: $draft.system)
+        .toggleStyle(.switch).controlSize(.small).disabled(draft.order.isEmpty)
+      Text(tr("开启后，其他应用的声音也可能转到扬声器。", "When enabled, other apps may also switch to speakers."))
+        .font(.caption).fixedSize(horizontal: false, vertical: true).foregroundStyle(skin.audioHint)
+      if draft.needsReview {
+        HStack {
+          Text(tr("设备已变化，请核对自动输出。", "Devices changed. Check the Auto output."))
+          Spacer()
+          Button(tr("已核对", "Reviewed")) { draft.refresh(ports); draft.review(); error = "" }
+        }.foregroundStyle(skin.accent).font(.callout)
+      } else if !error.isEmpty {
+        Text(error).font(.callout).foregroundStyle(skin.accent)
+      }
+      HStack {
+        Spacer()
+        Button(tr("取消", "Cancel")) { open = false }.accessibilityIdentifier("output.priority.cancel")
+        Button(tr("应用", "Apply")) {
+          draft.refresh(ports)
+          if session.commitPriority(draft) { open = false }
+          else { error = tr("无法应用，请重新打开并核对设备。", "Couldn’t apply. Reopen to check devices.") }
+        }.keyboardShortcut(.defaultAction).buttonStyle(AudioAction3(color: skin.audioTint))
+          .disabled(!draft.changed || draft.needsReview || drag != nil || !session.canAdjustPlayback)
+          .accessibilityIdentifier("output.priority.apply")
+      }
+    }.padding(16).frame(width: 370).foregroundStyle(skin.text).background(skin.audioSurface).tint(skin.audioTint)
+      .onChange(of: inventory, initial: true) { _, _ in
+        if drag != nil { cancelled = true; drag = nil }
+        draft.refresh(ports)
+      }
+      .onExitCommand {
+        if drag != nil { drag = nil; cancelled = true } else { open = false }
+      }
+  }
+
+  private func move(_ id: String, to index: Int) {
+    guard draft.order.indices.contains(index) else { return }
+    draft.move(id, to: index)
+    focus = id
+    let name = draft.order[index].name
+    AccessibilityNotification.Announcement("\(name) · \(index + 1) / \(draft.order.count)").post()
+  }
+
+  private func row(_ item: PreferredOutput3, _ i: Int) -> some View {
+    let port = ports.first { $0.id == item.id }
+    let name = session.outputName3(item.id, port?.name ?? item.name)
+    let status = port == nil ? tr("离线", "Offline") : port?.isDefault == true ? tr("系统输出", "System output") : tr("在线", "Online")
+    let lifted = drag?.uid == item.id
+    return HStack(spacing: 7) {
+      Image(systemName: "line.3.horizontal").foregroundStyle(skin.audioHint)
+        .frame(width: 26, height: 40).contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 4, coordinateSpace: .global)
+          .onChanged { value in
+            guard !cancelled else { return }
+            let offset = Int((value.translation.height / 46).rounded())
+            drag = (item.id, min(max(0, i + offset), draft.order.count - 1))
+          }.onEnded { _ in
+            defer { drag = nil; cancelled = false }
+            if let drag, !cancelled, drag.uid == item.id { move(item.id, to: drag.target) }
+          })
+        .accessibilityHidden(true)
+      Text("\(i + 1)").monospacedDigit().foregroundStyle(skin.audioHint)
+      Text(name).lineLimit(1).truncationMode(.middle).help(name)
+      Spacer(minLength: 0)
+      Text(status).font(.caption).foregroundStyle(port == nil ? skin.audioHint : skin.audioTint)
+      Menu {
+        Button(tr("上移", "Move up")) { move(item.id, to: i - 1) }.disabled(i == 0)
+        Button(tr("下移", "Move down")) { move(item.id, to: i + 1) }.disabled(i + 1 == draft.order.count)
+        Divider()
+        Button(tr("移除", "Remove")) { draft.remove(item.id) }
+      } label: { AudioCircle3(symbol: "ellipsis", size: 24) }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        .accessibilityLabel(name + tr(" · 排序和移除", " · Reorder and remove"))
+    }.font(.callout.weight(.medium)).padding(.trailing, 7).frame(height: 42)
+      .background(skin.panel, in: RoundedRectangle(cornerRadius: 10))
+      .overlay {
+        if let drag, drag.target == i, let source = draft.order.firstIndex(where: { $0.id == drag.uid }) {
+          Rectangle().fill(skin.audioTint).frame(height: 2).offset(y: source > i ? -22 : 22)
+        }
+      }.scaleEffect(lifted ? 1.016 : 1).opacity(lifted ? 0.78 : 1)
+      .overlay {
+        if focus == item.id {
+          RoundedRectangle(cornerRadius: 10).strokeBorder(skin.audioTint, lineWidth: 1.5)
+            .allowsHitTesting(false)
+        }
+      }
+      .focusable().focusEffectDisabled().focused($focus, equals: item.id)
+      .onKeyPress(keys: [.upArrow, .downArrow]) { key in
+        guard key.modifiers.contains(.option) else { return .ignored }
+        move(item.id, to: i + (key.key == .upArrow ? -1 : 1)); return .handled
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityHint(tr("按住 Option 并按上下键调整顺序", "Use Option and Up or Down to reorder"))
   }
 }
 #endif
