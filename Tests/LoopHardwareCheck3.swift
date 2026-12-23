@@ -203,6 +203,8 @@
           index += n
         }
         input.finish()
+        try check(input.receive(timestamp(0.24), frames: Int(block.frameLength), buffers: block.audioBufferList)
+          == kAudio_ParamError, "CR8 · a late \(rate) Hz callback cannot enqueue after the stream is sealed")
         let takes = try mixer.close()
         try check(takes.count == 1 && takes[0].wav.count == 44 + 12000 * 4,
           "\(rate) Hz hardware input yields a 48 kHz stereo WAV")

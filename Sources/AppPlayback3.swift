@@ -113,13 +113,30 @@ final class AppPlayback3: @unchecked Sendable {
     }
   }
 
+  private var held = false
+
+  /// Drop the output aggregate but retain just this process tap until Restore.
+  /// A removed device cannot keep a .mutedWhenTapped read active.
+  func holdOutput() -> Bool {
+    guard let driver = active, !held else { return false }
+    held = true
+    let silenced = driver.holdMute()
+    driver.end()
+    driver.removeIO()
+    driver.destroyAggregate()
+    return silenced
+  }
+
   func stop() {
     guard let driver = active else { return }
     active = nil
     // Always unwind partial starts, including a permission denial during AudioDeviceStart.
-    driver.end()
-    driver.removeIO()
-    driver.destroyAggregate()
+    if !held {
+      driver.end()
+      driver.removeIO()
+      driver.destroyAggregate()
+    }
+    held = false
     driver.destroyTap()
   }
 
@@ -131,10 +148,15 @@ protocol AppPlaybackDriver3: AnyObject {
   func createAggregate(_ outputUID: String) throws
   func install(_ makeProcess: (Double) -> AppPlayback3.Process, _ failed: @escaping AppPlayback3.Failure) throws
   func begin() throws
+  func holdMute() -> Bool
   func end()
   func removeIO()
   func destroyAggregate()
   func destroyTap()
+}
+
+extension AppPlaybackDriver3 {
+  func holdMute() -> Bool { false }
 }
 
 enum PlaybackError3: LocalizedError {
@@ -837,6 +859,23 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
     timer.schedule(deadline: .now() + .milliseconds(500), repeating: .milliseconds(500))
     timer.activate()
     watchdog = timer
+  }
+
+  func holdMute() -> Bool {
+    signal?.cancel()
+    // Modify the existing description in place. Keep the original process
+    // list and any device/stream restriction, including on a native USB tap.
+    let empty: Unmanaged<CATapDescription>? = nil
+    var address = Self.address(kAudioTapPropertyDescription)
+    guard tap != kAudioObjectUnknown,
+      let original = (Self.read(tap, address.mSelector, empty) ?? nil)?.takeRetainedValue() else { return false }
+    original.muteBehavior = .muted
+    var description = original
+    let status = withUnsafePointer(to: &description) {
+      AudioObjectSetPropertyData(tap, &address, 0, nil, UInt32(MemoryLayout<CATapDescription>.size), $0)
+    }
+    return status == noErr &&
+      (Self.read(tap, address.mSelector, empty) ?? nil)?.takeRetainedValue().muteBehavior == .muted
   }
 
   func end() {

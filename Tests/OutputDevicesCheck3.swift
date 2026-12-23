@@ -5,6 +5,9 @@ enum OutputDevicesCheck3 {
   private final class Driver: AppPlaybackDriver3 {
     var destinations = [String]()
     var ends = 0
+    var held = 0
+    var released = 0
+    func holdMute() -> Bool { held += 1; return true }
     var render: AppPlayback3.Process?
     func createTap(_ bundleID: String) throws {}
     func createAggregate(_ outputUID: String) throws { destinations.append(outputUID) }
@@ -15,7 +18,7 @@ enum OutputDevicesCheck3 {
     func end() { ends += 1 }
     func removeIO() { render = nil }
     func destroyAggregate() {}
-    func destroyTap() {}
+    func destroyTap() { released += 1 }
   }
 
   @MainActor static func run(_ check: (Bool, String) throws -> Void) throws {
@@ -135,8 +138,21 @@ enum OutputDevicesCheck3 {
     s.moveOutput(b.id, by: -1)
     try check(s.outputUID(rack) == a.id && !rack.profile.automaticOutput && rack.profile.outputPair == 1 &&
       driver.destinations.count == 4, "D2 · fixed pair stays pinned across priority changes")
+    s.updateDevices([], [b], virtual: false)
+    s.updateDevices([], [b], virtual: false)
+    try check(desk.states[app] != .playing && desk.active && !desk.isAudible(app)
+      && rack.profile.outputUID == a.id && !s.followSystem && driver.destinations.count == 4,
+      "CR1 · losing a pinned pair silences its route and leaves explicit Restore")
+    s.updateDevices([], [a,b], virtual: false)
+    try check(desk.states[app] != .playing && driver.destinations.count == 4,
+      "CR1 · replug does not restart a pinned player")
+    try until { driver.ends == 4 }
+    try check(desk.lostOutputs[app]?.contains(a.name) == true && driver.held == 1 && driver.released == 3,
+      "CR1 · interrupted output closes I/O once and holds its named tap until Restore")
     s.stopAll()
     try until { !desk.active }
+    try check(driver.ends == 4 && driver.released == 4 && desk.lostOutputs.isEmpty,
+      "CR1 · explicit Restore releases the held tap once")
     s.selectOutput(rack, uid: b.id, pair: 1)
     try check(s.outputUID(rack) == a.id, "D5 · a missing pair never falls through to outputs 1–2")
     s.setSystemFollow(true)

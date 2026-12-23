@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import AVFoundation
 import Foundation
 
 /// Local fixtures only. Never open a workspace, enumerate devices or start audio.
@@ -158,6 +159,7 @@ struct LoopRoutingCheck3 {
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: folder) }
+    try recovery(folder: folder, check)
     try mixerHandoff(folder: folder, check)
     try overviewGeometry(check)
     try overview(folder: folder, check)
@@ -166,6 +168,107 @@ struct LoopRoutingCheck3 {
     try presets(patch, folder: folder, check)
     try recordingTime(folder: folder, check)
     try insert(folder: folder, check)
+  }
+
+  @MainActor private static func recovery(folder: URL, _ check: (Bool, String) throws -> Void) throws {
+    let original = StudioLanguage.shared.english
+    defer { StudioLanguage.shared.english = original }
+    StudioLanguage.shared.english = true
+    let input = AudioPort3(id: "test.usb", name: "Interface", channels: 2, labels: ["A", "B"],
+      sampleRate: 44100, objectID: 7)
+    let other = AudioPort3(id: "test.other", name: input.name, channels: 2, labels: input.labels,
+      sampleRate: 44100, objectID: 8)
+    let monitor = AudioPort3(id: "test.cue", name: "Headphones", channels: 2, sampleRate: 48000, objectID: 9)
+    let s = LoopSession3(testPresetURL: folder.appending(path: "Recovery.json"))
+    let bus = s.graph.buses[0].id
+    s.updateDevices([input], [monitor], virtual: true)
+    s.addInput(device: input.id, channel: 1, to: bus)
+    s.setMonitor(bus, output: monitor.id)
+    let patch = s.edits.patch
+    let snapshot = try LoopEndpoints3(patch, inputs: [input], outputs: [monitor])
+    var replaced = input
+    replaced.objectID = 17
+    var relabeled = input
+    relabeled.labels.reverse()
+    try check(snapshot.inputProblem([other, input]) == nil && snapshot.inputProblem([other]) != nil &&
+      snapshot.inputProblem([replaced]) != nil && snapshot.inputProblem([relabeled]) != nil &&
+      snapshot.inputProblem([input, replaced]) != nil &&
+      (try? LoopEndpoints3(patch, inputs: [input, replaced], outputs: [monitor])) == nil,
+      "CR2 · selection survives reordering but rejects ambiguous UIDs, replacement objects and remapped channels")
+    let base = AVAudioTime.hostTime(forSeconds: 1)
+    func begin(frames: Int = 0, sharing: Bool = false) throws -> LoopMixer3 {
+      let mix = try LoopMixer3(graph: s.graph, seconds: 1, bytes: 200000, publishedBus: sharing ? bus : nil,
+        clock: { base + AVAudioTime.hostTime(forSeconds: 0.25) })
+      mix.begin(at: base)
+      if frames > 0 {
+        [Float](repeating: 0, count: frames).withUnsafeBufferPointer {
+          mix.push(.input(1), host: base, samples: $0)
+        }
+      }
+      try s.simulateCapture(mix, sharing: sharing ? bus : nil)
+      return mix
+    }
+    func drain() throws {
+      let deadline = Date().addingTimeInterval(5)
+      while s.locked || s.retrying || s.checkingExports {
+        guard Date() < deadline else { throw OpusError("Capture recovery timeout") }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.005))
+      }
+    }
+    let old = try begin(frames: 4800, sharing: true)
+    s.updateDevices([input], [other], virtual: true)
+    let warning = s.recovery?.id
+    s.updateDevices([input], [monitor], virtual: true)
+    try check(warning != nil && s.recovery?.id == warning && s.monitorInterrupted && s.sharedBus == bus &&
+      s.edits.patch == patch && !s.followSystem && s.recoveryText?.contains("Recording continues") == true,
+      "CR3 · monitor loss preserves recording and send without substituting or resuming a monitor")
+    s.updateDevices([], [], virtual: false)
+    s.updateDevices([], [], virtual: false)
+    try check(s.phase == .stopping, "CR4 · loss of input stops capture immediately despite an earlier monitor fault")
+    try drain()
+    guard let take = s.takes.first else { throw Failure.invalid }
+    let held = s.recovery?.id
+    let export = folder.appending(path: "Interrupted.wav")
+    try s.export(take, to: export)
+    s.updateDevices([input], [monitor], virtual: true)
+    s.retryCapture(nil)
+    try check(!s.locked && !s.retrying && s.sharedBus == nil && s.takes.count == 1 &&
+      s.takes.first?.id == take.id && take.wav.count == 44 + 4800 * 4 && s.savedTakes[take.id] == export &&
+      held == s.recovery?.id && s.recoveryText?.contains("1 take kept") == true &&
+      s.recoveryText?.contains("Sharing stopped") == true && (try? old.close()) == nil,
+      "CR4 · one valid span survives duplicate events, replug and a blocked Retry during export review")
+    s.cancelRecovery()
+    try check(s.recovery == nil && s.allTakesSaved && !s.busy,
+      "CR4 · Cancel dismisses the warning without discarding a take or restarting audio")
+    s.finishSavedTakes()
+    try drain()
+    try check(s.takes.isEmpty && (try? Data(contentsOf: export)) == take.wav,
+      "CR4 · verified export retains the exact interrupted recording")
+    _ = try begin()
+    var changed = input
+    changed.sampleRate = 96000
+    s.updateDevices([changed], [monitor], virtual: true)
+    try drain()
+    try check(s.takes.isEmpty && s.recoveryText?.contains("Sample rate changed") == true &&
+      s.recoveryText?.contains("No usable audio") == true && s.canRetry,
+      "CR5 · an unsafe clock change with no frames creates no WAV and explains the interruption")
+    s.updateDevices([], [], virtual: false)
+    s.retryCapture(nil)
+    try drain()
+    try check(!s.busy && s.takes.isEmpty && s.recovery != nil && !s.message.isEmpty,
+      "CR5 · Retry revalidates the original inputs and refuses an empty inventory")
+    s.updateDevices([relabeled], [monitor], virtual: true)
+    s.retryCapture(nil)
+    try drain()
+    try check(!s.busy && s.recovery != nil && s.message.contains("channels"),
+      "CR5 · Retry cannot borrow a newly labeled input from the same UID and index")
+    s.updateDevices([input], [monitor], virtual: true)
+    StudioLanguage.shared.english = false
+    s.fixtureAccess = false
+    _ = try begin(frames: 256)
+    try drain()
+    try check(s.recoveryText?.contains("麦克风授权") == true && s.takes.first?.wav.count == 44 + 256 * 4,
+      "CR6 · revoked access closes even a short valid span with localized feedback")
   }
 
   /// OV-04. The same canvas coordinates drive drawing, tracing and scrolling.
