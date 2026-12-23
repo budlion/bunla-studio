@@ -490,13 +490,13 @@ extension Desk3 {
     if busInstalled != virtual { busInstalled = virtual }
     applyOutputOrder()
   }
-  func listApps() {
+  func listApps(reportIfEmpty: Bool = true) {
     guard readyToEdit else { return }
     #if BANDROOM_TESTING
       if fixtureClock { return }
     #endif
     apps = AppAudioCapture3.apps().filter { !$0.id.hasPrefix("studio.rebuilt.bandroom3") }
-    if apps.isEmpty { message = tr("请先打开音源应用。", "Open the source app first.") }
+    if reportIfEmpty && apps.isEmpty { message = tr("请先打开音源应用。", "Open the source app first.") }
   }
   func label(_ source: LoopSource3) -> String {
     switch source {
@@ -872,8 +872,22 @@ extension Desk3 {
     ownsWorkspace = false
   }
   func discard() { savedTakes.removeAll(); takes = []; selection = nil; message = "" }
-  func insert(_ desk: Desk3) -> Bool {
-    guard !playback.active, let selection else { return false }
+  func insertionIssue(_ desk: Desk3, reviewed: [UUID]) -> String? {
+    guard canAdjustPlayback, !locked, !reviewed.isEmpty, takes.map(\.id) == reviewed, let selection else {
+      return tr("录音已变化，请重新查看。", "The takes changed. Review them again.")
+    }
+    if playback.active {
+      return tr("请先还原应用输出。", "Restore app outputs before adding takes.")
+    }
+    guard (try? selection.validate(desk)) != nil else {
+      return tr("工程或光标已变化。录音已保留，可取消并导出 WAV。",
+        "The project or cursor changed. Your takes are safe. Cancel to export WAVs.")
+    }
+    return nil
+  }
+  func insert(_ desk: Desk3, reviewed: [UUID]) -> Bool {
+    if let issue = insertionIssue(desk, reviewed: reviewed) { message = issue; return false }
+    guard let selection else { return false }
     do { try desk.insertRoutes(takes, selection: selection); discard(); return true }
     catch { message = error.localizedDescription; return false }
   }
@@ -895,6 +909,30 @@ extension Desk3 {
       savedTakes[take.id] = destination
     }
     message = url.lastPathComponent
+  }
+}
+
+extension LoopSession3 {
+  private func checkRecipe(_ patch: LoopPatch3, replacing previous: LoopPatch3) throws {
+    guard readyToEdit, pane == .canvas, edits.patch == previous else {
+      throw OpusError(tr("接线或录音状态已变化，请重新打开引导。",
+        "Routing or recording changed. Reopen Guided setup."))
+    }
+    try patch.ready(inputs: inputs, outputs: outputs, available: Set(apps.map(\.id)))
+    try playback.checkCapture(patch)
+  }
+
+  func previewRecipe(_ recipe: StudioRecipe3, replacing previous: LoopPatch3) throws -> LoopPatch3 {
+    let patch = try recipe.patch()
+    try checkRecipe(patch, replacing: previous)
+    return patch
+  }
+
+  func applyRecipe(_ preview: LoopPatch3, replacing previous: LoopPatch3) throws {
+    try checkRecipe(preview, replacing: previous)
+    drag(false)
+    try edits.edit(preview, live: false)
+    changed()
   }
 }
 #endif

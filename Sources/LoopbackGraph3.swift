@@ -297,6 +297,80 @@ struct LoopEdits3 {
 }
 
 #if os(macOS)
+/// A draft is local to Studio's routing sheet. It has no remembered devices,
+/// permissions, virtual destination or transport state.
+struct StudioRecipe3: Equatable {
+  enum Kind { case practice, teaching }
+  enum Source: Hashable {
+    case channel(String, Int)
+    case app(String)
+
+    var device: String? {
+      if case .channel(let uid, _) = self { return uid }
+      return nil
+    }
+
+    func connect(to bus: UUID, in patch: inout LoopPatch3) {
+      switch self {
+      case .channel(let uid, let index):
+        patch.connect(patch.graph.inputSource(device: uid, channel: index), to: bus)
+      case .app(let id):
+        patch.connect(.application(id, 0), to: bus)
+        patch.connect(.application(id, 1), to: bus)
+      }
+    }
+  }
+
+  var kind = Kind.practice
+  var first: Source?
+  var second: Source?
+  var output = ""
+  var monitorInstrument = false
+
+  func patch() throws -> LoopPatch3 {
+    guard let first, let second else {
+      throw OpusError(tr("请分别选择两个音源。", "Choose each source separately."))
+    }
+    guard first != second else {
+      throw OpusError(tr("请使用不同的通道或应用。", "Choose different channels or apps."))
+    }
+    var patch = LoopPatch3()
+    patch.graph.device = first.device ?? second.device ?? ""
+    let a: LoopBus3, b: LoopBus3
+    switch kind {
+    case .practice:
+      guard first.device != nil else {
+        throw OpusError(tr("请为乐器选择输入通道。", "Select an input channel for the instrument."))
+      }
+      guard AppPlayback3.allowsOutput(output) else {
+        throw OpusError(tr("请为耳机选择立体声输出。", "Choose a stereo output for headphones."))
+      }
+      a = LoopBus3(name: tr("乐器原声", "Dry instrument"))
+      b = LoopBus3(name: tr("耳机", "Headphones"), monitor: true, record: false)
+      patch.graph.output = output
+      if monitorInstrument { first.connect(to: b.id, in: &patch) }
+    case .teaching:
+      a = LoopBus3(name: tr("声部一", "Part 1"))
+      b = LoopBus3(name: tr("声部二", "Part 2"))
+    }
+    patch.graph.buses = [a, b]
+    first.connect(to: a.id, in: &patch)
+    second.connect(to: b.id, in: &patch)
+    return patch
+  }
+}
+
+extension LoopGraph3 {
+  var recordingFX: [LoopBus3] {
+    buses.filter { bus in
+      bus.record && cables.contains { wire in
+        guard wire.bus == bus.id, let fx = wire.fx, !fx.bypass else { return false }
+        return fx.order.contains { $0 == .eq ? !fx.eqOff : !fx.compOff }
+      }
+    }
+  }
+}
+
 /// A deliberate, one-session send. Never written into a preset or undo history.
 struct LoopPublish3: Equatable {
   let bus: UUID

@@ -22,6 +22,17 @@ struct LoopWorkspace3: View {
   @State private var choosePlayer = false
   @State private var wideToolbar = false
   @State private var monitorChoice = ""
+  @State private var setup: RecipeStart?
+  @State private var review: TakeReview?
+  @State private var inserted = false
+  private struct RecipeStart: Identifiable {
+    let id = UUID()
+    let patch: LoopPatch3
+  }
+  private struct TakeReview: Identifiable {
+    let id = UUID()
+    let ids: [UUID]
+  }
   private var overview: Bool { windowToolbar && AppPlayback3.supported && session.pane == .overview }
   private var showsPlayers: Bool {
     session.ownsWorkspace && AppPlayback3.supported && (session.pane == .playback || overview)
@@ -78,6 +89,11 @@ struct LoopWorkspace3: View {
       } else {
         Spacer()
         Label(session.message, systemImage: "waveform.badge.exclamationmark")
+        if desk != nil {
+          Text(tr("若 Bunla Audio 正在使用路由，请先停止采集、还原应用输出并关闭窗口。待处理录音会保留。若仍被占用，请先导出所有录音，点「完成」再退出 Audio。",
+            "In Bunla Audio, stop capture, restore app outputs and close the window. Pending takes stay safe. If routing is still busy, export every take, choose Done and quit Audio."))
+            .multilineTextAlignment(.center).frame(maxWidth: 430).padding(.top, 6)
+        }
         Button(tr("重试", "Retry")) { openWorkspace() }.buttonStyle(AudioAction3(color: skin.audioTint)).padding()
         Spacer()
       }
@@ -118,6 +134,19 @@ struct LoopWorkspace3: View {
       }
     }
     .sheet(isPresented: $session.showOutputDesk) { OutputDesk3(session: session) }
+    .sheet(item: $setup) { start in
+      StudioRecipeSheet3(session: session, previous: start.patch)
+    }
+    .sheet(item: $review, onDismiss: {
+      if inserted { inserted = false; accepted?() }
+    }) { set in
+      if let desk {
+        StudioTakeReview3(session: session, desk: desk, reviewed: set.ids) {
+          inserted = true
+          review = nil
+        }
+      }
+    }
     .sheet(isPresented: $chooseApp) {
       AudioSources3(session: session, destination: $busID)
     }
@@ -201,6 +230,15 @@ struct LoopWorkspace3: View {
       }
       workspaceTitle
       Spacer(minLength: 8)
+      if routing && desk != nil {
+        Button {
+          session.refresh()
+          session.listApps(reportIfEmpty: false)
+          setup = RecipeStart(patch: session.edits.patch)
+        } label: {
+          Label(tr("接线引导", "Guided setup"), systemImage: "list.bullet.rectangle")
+        }.disabled(!session.readyToEdit).accessibilityIdentifier("studio.audio.setup")
+      }
       HStack(spacing: 0) { primary; more }
         .buttonStyle(.plain).padding(.horizontal, 3).audioGlass3()
     }
@@ -599,8 +637,10 @@ struct LoopWorkspace3: View {
 
   private var footer: some View {
     VStack(alignment: .leading, spacing: 6) {
-      if session.playback.active && !session.takes.isEmpty && desk != nil {
-        Text(tr("写入工程前，请先还原应用输出。", "Restore app outputs before adding takes to the project.")).font(.caption)
+      if desk != nil && session.readyToEdit && !session.graph.recordingFX.isEmpty {
+        Label(tr("录音将包含效果", "Effects will be recorded") + " · " +
+          session.graph.recordingFX.map(\.displayName).joined(separator: ", "), systemImage: "waveform")
+          .font(.callout).foregroundStyle(skin.accent)
       }
       HStack(spacing: 10) {
         if !session.takes.isEmpty {
@@ -610,10 +650,10 @@ struct LoopWorkspace3: View {
           Text(tr("录音已就绪", "Takes ready") + " · \(session.takes.count)")
           Spacer()
           pad(tr("清除", "Clear"), "trash") { confirmDiscard = true }
-          if let desk {
-            pad(tr("写入工程", "Add to project"), "plus", true) {
-              if !session.playback.active && session.insert(desk) { accepted?() }
-            }.disabled(session.playback.active)
+          if desk != nil {
+            pad(tr("查看录音", "Review takes"), "list.bullet", true) {
+              review = TakeReview(ids: session.takes.map(\.id))
+            }.disabled(session.locked).accessibilityIdentifier("studio.audio.review")
           }
         } else {
           HStack(spacing: 9) {
@@ -654,6 +694,210 @@ struct LoopWorkspace3: View {
     if let hint = session.linkedHint { return hint }
     if patch.monitored { return action + tr(" · 用耳机监听，约 80 毫秒缓冲。", " · Use headphones. Approx. 80 ms monitor buffer.") }
     return action
+  }
+}
+
+/// The sheet owns the draft. Switching activities clears all assignments.
+struct StudioRecipeSheet3: View {
+  @ObservedObject var session: LoopSession3
+  let previous: LoopPatch3
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.studioSkin) private var skin
+  @State private var draft: StudioRecipe3
+  @State private var error = ""
+  init(session: LoopSession3, previous: LoopPatch3, draft: StudioRecipe3 = StudioRecipe3()) {
+    self.session = session
+    self.previous = previous
+    _draft = State(initialValue: draft)
+  }
+
+  private var practice: Bool { draft.kind == .practice }
+  private var outputs: [AudioPort3] {
+    session.outputs.filter { $0.channels >= 2 && AppPlayback3.allowsOutput($0.id) }
+  }
+
+  private func label(_ port: AudioPort3, _ channel: Int) -> String {
+    let peers = session.inputs.filter { $0.name == port.name }.map(\.id).sorted()
+    let device = peers.count > 1 ? port.name + " · \((peers.firstIndex(of: port.id) ?? 0) + 1)" : port.name
+    let name = port.labels.indices.contains(channel) ? port.labels[channel] : ""
+    return device + " · IN \(channel + 1)" + (name.isEmpty ? "" : " · " + name)
+  }
+
+  private func available(_ choice: StudioRecipe3.Source) -> Bool {
+    switch choice {
+    case .channel(let uid, let index):
+      return session.inputs.contains { $0.id == uid && index < $0.channels }
+    case .app(let id): return session.apps.contains { $0.id == id }
+    }
+  }
+
+  private func source(_ title: String, _ choice: Binding<StudioRecipe3.Source?>, apps: Bool) -> some View {
+    Picker(title, selection: choice) {
+      Text(tr("未选择", "Unassigned")).tag(nil as StudioRecipe3.Source?)
+      if let selected = choice.wrappedValue, !available(selected) {
+        Text(tr("音源离线", "Source offline")).tag(Optional(selected))
+      }
+      ForEach(session.inputs.filter { AppPlayback3.allowsOutput($0.id) }) { port in
+        ForEach(0..<min(96, port.channels), id: \.self) { index in
+          Text(label(port, index)).tag(Optional(StudioRecipe3.Source.channel(port.id, index)))
+        }
+      }
+      if apps && !session.apps.isEmpty {
+        Divider()
+        ForEach(session.apps, id: \.id) { app in
+          Text(app.name + " · L/R").tag(Optional(StudioRecipe3.Source.app(app.id)))
+        }
+      }
+    }
+  }
+
+  private func names(_ bus: LoopBus3, in graph: LoopGraph3) -> String {
+    var seen = Set<LoopSource3>()
+    return graph.cables.compactMap { wire -> String? in
+      guard wire.bus == bus.id, seen.insert(wire.source.mixKey).inserted else { return nil }
+      if let uid = wire.source.inputDevice(in: graph), let index = wire.source.inputIndex,
+        let port = session.inputs.first(where: { $0.id == uid }) { return label(port, index) }
+      return session.sourceTitle(wire.source) + " · L/R"
+    }.joined(separator: " + ")
+  }
+
+  private func destinations(_ patch: LoopPatch3) -> some View {
+    VStack(alignment: .leading, spacing: 7) {
+      ForEach(patch.graph.buses) { bus in
+        let action = bus.record ? tr("录音", "Record") : tr("仅监听", "Monitor only")
+        let port = outputs.first { $0.id == patch.graph.output }
+        let name = bus.monitor ? port.map(session.outputName3) ?? bus.name : bus.name
+        Label(action + " · " + names(bus, in: patch.graph) + " → " + name,
+          systemImage: bus.record ? "record.circle" : "headphones")
+          .foregroundStyle(bus.record ? skin.track(1) : skin.audioTint)
+      }
+    }
+  }
+  var body: some View {
+    let proposal = Result { try session.previewRecipe(draft, replacing: previous) }
+    VStack(alignment: .leading, spacing: 12) {
+      HStack {
+        Text(tr("接线引导", "Guided setup")).font(.title3.bold())
+        Spacer()
+        Button(tr("刷新设备和应用", "Refresh devices and apps")) {
+          session.refresh()
+          session.listApps(reportIfEmpty: false)
+          error = ""
+        }
+      }
+      Picker(tr("录音方式", "Recording setup"), selection: Binding(get: { draft.kind }, set: {
+        draft = StudioRecipe3(kind: $0)
+        error = ""
+      })) {
+        Text(tr("跟随参考音练习", "Practice with a reference")).tag(StudioRecipe3.Kind.practice)
+        Text(tr("分轨教学", "Teach two parts")).tag(StudioRecipe3.Kind.teaching)
+      }.pickerStyle(.segmented).labelsHidden().accessibilityLabel(tr("录音方式", "Recording setup"))
+      ScrollView {
+        VStack(alignment: .leading, spacing: 7) {
+          if practice {
+            source(tr("乐器", "Instrument"), $draft.first, apps: false)
+            source(tr("参考音", "Reference"), $draft.second, apps: true)
+            Picker(tr("耳机输出", "Headphones"), selection: $draft.output) {
+              Text(tr("未选择", "Unassigned")).tag("")
+              if !draft.output.isEmpty && !outputs.contains(where: { $0.id == draft.output }) {
+                Text(tr("设备离线", "Device offline")).tag(draft.output)
+              }
+              ForEach(outputs) { port in Text(session.outputName3(port)).tag(port.id) }
+            }
+            Toggle(tr("用软件监听乐器", "Monitor instrument in software"),
+              isOn: $draft.monitorInstrument)
+            Text(tr("软件监听缓冲约 80 毫秒。建议用声卡直通监听乐器。只选一种监听方式。",
+              "Software monitoring adds about 80 ms. Prefer direct monitoring on your interface. Use only one path.")).font(.callout)
+            if case .app = draft.second {
+              Text(tr("参考应用仍会在原设备播放。请检查其输出，避免外放或重复监听。",
+                "The app still plays on its own output. Check that route to avoid speakers or doubled sound.")).font(.callout)
+            }
+          } else {
+            source(tr("声部一", "Part 1"), $draft.first, apps: true)
+            source(tr("声部二", "Part 2"), $draft.second, apps: true)
+            Text(tr("请两位参与者各自选择同意录制的音源。两轨同时开始，软件监听关闭。",
+              "Each participant chooses a source they agree to record. Both tracks start together with software monitoring off."))
+          }
+          Divider()
+          Text(tr("接线预览", "Patch preview")).font(.headline)
+          switch proposal {
+          case .success(let patch):
+            destinations(patch)
+            if !error.isEmpty { Text(error).foregroundStyle(skin.accent) }
+          case .failure(let problem): Text(problem.localizedDescription).foregroundStyle(skin.accent)
+          }
+          Text(tr("替换当前接线，可撤销。虚拟发送关闭。接线后请另按「启动」。",
+            "This replaces the current patch in one undoable edit. Virtual send stays off. Choose Start separately."))
+            .font(.callout).foregroundStyle(skin.audioHint)
+        }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+      }
+      HStack {
+        Spacer()
+        Button(tr("取消", "Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+        Button(tr("替换接线", "Replace patch")) {
+          do {
+            let patch = try proposal.get()
+            if !patch.apps.isEmpty { session.listApps(reportIfEmpty: false) }
+            try session.applyRecipe(patch, replacing: previous)
+            dismiss()
+          } catch { self.error = error.localizedDescription }
+        }.disabled((try? proposal.get()) == nil).keyboardShortcut(.defaultAction)
+          .accessibilityIdentifier("studio.audio.apply")
+      }
+    }.padding(20).frame(width: 536, height: 455)
+      .onChange(of: draft) { error = "" }
+      .foregroundStyle(skin.text).background(skin.audioSurface).preferredColorScheme(skin.scheme)
+  }
+}
+
+struct StudioTakeReview3: View {
+  @ObservedObject var session: LoopSession3
+  @ObservedObject var desk: Desk3
+  let reviewed: [UUID]
+  let accepted: () -> Void
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.studioSkin) private var skin
+  @State private var failure = ""
+
+  var body: some View {
+    let issue = session.insertionIssue(desk, reviewed: reviewed)
+    let clock = desk.score.clock
+    let bar = clock.bar(desk.at) + 1
+    let seconds = String(format: "%.3f", clock.seconds(desk.at))
+    VStack(alignment: .leading, spacing: 12) {
+      Text(tr("查看录音", "Review takes")).font(.title3.bold())
+      Text(tr("工程光标 · 第 \(bar) 小节 · \(seconds) 秒", "Project cursor · Bar \(bar) · \(seconds) s"))
+        .monospacedDigit()
+      ScrollView {
+        VStack(alignment: .leading, spacing: 8) {
+          ForEach(session.takes) { take in
+            HStack {
+              Label(take.name, systemImage: "waveform")
+              Spacer()
+              Text(String(format: "%.3f s", take.duration)).monospacedDigit()
+            }.accessibilityElement(children: .combine)
+          }
+        }
+      }.frame(maxHeight: 130)
+      Text(tr("所有新轨从光标位置开始。工程撤销会一起移除这些轨道，已导出的 WAV 不受影响，录音不会回到待处理列表。",
+        "All new tracks start at the cursor. Project Undo removes them together. Exported WAVs stay saved and the takes won’t return to this list."))
+      if session.playback.active {
+        Button(tr("还原所有应用输出", "Restore all app outputs")) { session.playback.stopAll() }
+        Text(tr("还原后可能恢复外放，请先暂停播放。", "Pause playback first. Speakers may resume."))
+      }
+      if let message = issue ?? (failure.isEmpty ? nil : failure) {
+        Text(message).foregroundStyle(skin.accent)
+      }
+      HStack {
+        Spacer()
+        Button(tr("取消", "Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+        Button(tr("写入工程", "Add to project")) {
+          if session.insert(desk, reviewed: reviewed) { accepted() } else { failure = session.message }
+        }.disabled(issue != nil).keyboardShortcut(.defaultAction)
+          .accessibilityIdentifier("studio.audio.insert")
+      }
+    }.padding(20).frame(width: 480).fixedSize(horizontal: false, vertical: true)
+      .foregroundStyle(skin.text).background(skin.audioSurface).preferredColorScheme(skin.scheme)
   }
 }
 
