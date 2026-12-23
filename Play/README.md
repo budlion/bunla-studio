@@ -18,9 +18,13 @@ For macOS 14+ on Apple silicon and iOS or iPadOS 17+, see [Build and verify](App
 
 ## Play
 
-- Use **Keyboard** for 25, 32, 37, 49, 61, 76 or 88 keys. **Controls** opens performance settings and pads. Use **Panic** to stop held input.
+- Open **Instruments** to search 40 offline sounds by English or Chinese name. Filter by family or tap a star to save a favorite on this device. After choosing another sound, its name replaces the library label. The four original shortcuts stay in place.
+- On Mac, press **⌘K**, search, then use the arrow keys and Return. Esc closes the picker. The power button quits Play. On iPad, tap the library to open a panel beside the controls in wide landscape or a sheet in portrait and Split View. Tap the search field to bring up the software keyboard.
+- Use **Keyboard** for 25, 32, 37, 49, 61, 76 or 88 keys. **Controls** opens performance settings and pads. The octagonal **Stop all notes** button or Esc outside a dialog clears stuck notes, releases sustain and resets pitch bend and modulation. Your MIDI connection and practice progress stay intact.
 - On **Guitar**, pick the open end or fret a string. The kit has nine targets. The 21-string **Guzheng** shows a marked target string. A MIDI pitch can correspond to several fingerings.
-- Select **Connect** to grant input access, then choose the controller and channel if needed. A first connection picks the first available port. A remembered port is matched by identity, never by label alone. If it is absent, choose another port or play on screen. Browser hardware input needs Web MIDI in a supported secure context. Use the native apps when a browser does not expose it.
+- Nylon, overdrive and distorted guitars share the guitar fretboard. The other new sounds use the keyboard. Each sound keeps separate practice badges and a separate effects rack for the session.
+- Mac and iPad start listening when the panel becomes active. Play remembers the selected input ID and falls back to the first available port on a fresh connection. Use the MIDI menu to pick a device, or the two arrows to cycle through connected devices. Unplugging pauses that input until the same device returns or you choose another. **Disconnect** stops discovery until you reconnect or reopen Play.
+- On iPhone and the web, choose **Connect**. Browser hardware input needs Web MIDI in a supported secure context. Use the native apps when a browser does not expose it.
 - **Sound** mutes or enables the local instrument. External MIDI output, DAW transport and controller-specific light feedback are outside this build.
 
 ## Compare effects

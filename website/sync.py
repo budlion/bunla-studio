@@ -24,7 +24,7 @@ AUDIO_TEMPLATE = 'audio-v3.2.4-beta.1'
 AUDIO_FILES = ('/audio.html','/bunla-audio.js','/bunla-audio.css','/navigation.js',
                '/assets/BunlaAudio.svg','/assets/audio-console.png','/assets/audio-overview.png')
 PLAY_FILES = ('index.html','icon.png','play.css','language.js','instrument.js','devices.js',
-              'surfaces.js','performance.js','practice.js','effects.js')
+              'surfaces.js','performance.js','practice.js','effects.js','voices.js','library.js')
 PLAY_SHARED = ('bank.bin','NOTICE.txt','FluidR3-License.txt','LICENSE')
 MAX_SITE_FILE_BYTES = 12*1024**2
 TEAM_ID = '5H73P267XH'

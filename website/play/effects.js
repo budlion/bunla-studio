@@ -33,14 +33,14 @@
     }
   const valid = () =>
     state.moved &&
-    starters[kind].every(
+    starters[window.PlayVoices[kind].layout].every(
       (k, i) => index()[1 - i]?.k === k && index()[1 - i].on && index()[1 - i].value > 0,
     )
   function guide() {
     window.PlaySound?.configure(kind, preview?.rack ?? state.now)
     const dry = state.now.dry,
       checked = preview ? 0 : state.checked,
-      [second, first] = starters[kind]
+      [second, first] = starters[window.PlayVoices[kind].layout]
     const text = !index().length
       ? 'Choose Try preset to start the effects exercise.'
       : !index().some((s) => s.k === first) || !index().some((s) => s.k === second)
@@ -83,7 +83,7 @@
   }
   function draw() {
     const slots = index()
-    $('rackName').textContent = kind[0].toUpperCase() + kind.slice(1) + ' · Effects'
+    $('rackName').textContent = window.PlayVoices[kind].en + ' · Effects'
     $('wet').disabled = !slots.length
     $('fxUndo').disabled = !state.prev.length
     $('fxRedo').disabled = !state.next.length
@@ -266,7 +266,7 @@
   $('starter').onclick = () =>
     change(
       (o) => {
-        o.slots = starters[kind].map(slot)
+        o.slots = starters[window.PlayVoices[kind].layout].map(slot)
         o.dry = false
       },
       false,
@@ -319,7 +319,7 @@
     root.dataset.lit = !!v.velocity && !state.now.dry
     if (preview || !valid()) return
     if (
-      (kind === 'guitar' && (v.midi < 40 || v.midi > 76)) ||
+      (window.PlayVoices[kind].layout === 'guitar' && (v.midi < 40 || v.midi > 76)) ||
       (kind === 'drums' && ![36, 38, 42, 46, 41, 45, 48, 49, 51].includes(v.midi)) ||
       (kind === 'guzheng' &&
         !(v.midi >= 38 && v.midi <= 86 && [2, 4, 6, 9, 11].includes(v.midi % 12)))

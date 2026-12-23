@@ -2,7 +2,13 @@
 
 23 December 2026 · [Development record and acceptance criteria](https://github.com/budlion/bunla-studio/issues/57)
 
-Offline page SHA-256 `c9bac15ca30a695dda669c80a082471f05605b54c7b4463a544b42022f442b5b`. The Mac and iOS Simulator builds contained this same page. The three accompanying license files were compared against the package as well.
+Local Mac build 3 uses offline page SHA-256 `63309b4a45a56a5cb37e65c9c92b110dba2221e9015dcbdddf3a1ecfe0d3349e`. Both Apple builds compare their page and three license files against the package.
+
+## Instrument library
+
+Keep the four performance surfaces visible. A permanent sidebar would narrow the keyboard and a bottom dock would take space from Split View. The Mac picker takes keyboard focus. The iPad panel leaves search unfocused until touched. MIDI hotplug must preserve the search query, focus and selected instrument. The sample bank index, playing surface and saved progress use distinct identifiers.
+
+The silent library tests cover Mac at 1180 × 800 and 680 × 480 and simulated touch at 1194 × 834, 820 × 1180 and 375 × 812. They exercise family filters, both languages, favorites after reload, rotation, keyboard navigation, reduced motion, input fallback, cycling and stopping held input. The browser fixture also checks all 40 indices and decodes a sample region for each voice. Practice uses the four sets of surface drills below.
 
 ## First attempts
 
@@ -24,6 +30,7 @@ export NODE_PATH="$PWD/website/node_modules"
 python3 Play/package.py --check-worker
 python3 Play/package.py
 node Play/Tests/accessibility.cjs
+node Play/Tests/library.cjs
 node Play/Tests/browser.cjs
 node Play/Tests/offline.cjs
 bash Play/Apple/Tests/check.sh

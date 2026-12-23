@@ -2,6 +2,8 @@
 ;(() => {
   'use strict'
   const $ = (id) => document.getElementById(id)
+  const layout = (id) => window.PlayVoices[id].layout
+  document.documentElement.dataset.host = window.bunlaPlatform || 'web'
   const symbols = {
     down: 'M6 9l6 6 6-6',
     plus: 'M4 12h16M12 4v16',
@@ -106,7 +108,7 @@
     $('note').textContent = v ? name(v.midi) : '—'
     $('velocity').textContent = v ? v.velocity : '—'
     $('meter').style.setProperty('--level', (current ? (current.velocity / 127) * 100 : 0) + '%')
-    const source = { pointer: 'Touch', typing: 'Typing', pad: 'Pad', surface: view, midi: 'MIDI' }
+    const source = { pointer: 'Touch', typing: 'Typing', pad: 'Pad', surface: layout(view), midi: 'MIDI' }
     $('source').textContent = current
       ? current.held
         ? 'Sustain'
@@ -178,6 +180,7 @@
     }
   }
   window.BunlaPlay = {
+    selectInstrument: switchTo,
     get notes() {
       return [...voices.values()].map((v) => ({ ...v }))
     },
@@ -187,7 +190,7 @@
     hint(n) {
       hint = n
       applyHint()
-      if (view === 'keyboard' && n != null) reveal(n)
+      if (layout(view) === 'keyboard' && n != null) reveal(n)
     },
   }
   for (const c of Object.keys(starts)) $('count').add(new Option(c + ' keys', c, false, c === '49'))
@@ -206,7 +209,7 @@
   const slider = $('keyPanRange')
   function syncPan() {
     const max = viewport.scrollWidth - viewport.clientWidth
-    pan.hidden = view !== 'keyboard' || max < 1
+    pan.hidden = layout(view) !== 'keyboard' || max < 1
     if (pan.hidden) return
     const left = Math.round(viewport.scrollLeft)
     // One arrow-key step shifts roughly one white key.
@@ -402,8 +405,9 @@
     clearWhere((v) => v.source !== 'midi')
   }
   function switchTo(kind) {
-    if (kind === view) return
-    if (kind !== 'keyboard' && !window.BunlaSurfaces) {
+    if (kind === view || !Object.hasOwn(window.PlayVoices, kind)) return
+    const isKeys = layout(kind) === 'keyboard'
+    if (!isKeys && !window.BunlaSurfaces) {
       status('This view is still being prepared.', true)
       return
     }
@@ -412,7 +416,6 @@
     surface = null
     surfaceNotes.clear()
     view = kind
-    const isKeys = kind === 'keyboard'
     $('viewport').hidden = $('keyTools').hidden = !isKeys
     $('surface').hidden = $('surfaceHint').hidden = isKeys
     document
@@ -420,8 +423,8 @@
       .forEach((b) => b.setAttribute('aria-pressed', b.dataset.instrument === kind))
     if (!isKeys) {
       pan.hidden = true
-      $('surfaceHint').textContent = window.BunlaSurfaces.hint?.(kind) || ''
-      surface = window.BunlaSurfaces.mount($('surface'), kind, surfaceGesture)
+      $('surfaceHint').textContent = window.BunlaSurfaces.hint?.(layout(kind)) || ''
+      surface = window.BunlaSurfaces.mount($('surface'), layout(kind), surfaceGesture)
     } else build()
     status(
       isKeys
@@ -461,7 +464,8 @@
       e.metaKey ||
       e.repeat ||
       !typing ||
-      e.target.closest('button,a,select,textarea,input,[role=button],[contenteditable=true]')
+      (e.target.closest('button,a,select,textarea,input,[role=button],[contenteditable=true]') &&
+        (e.target.id !== 'libraryOpen' || e.code === 'Space'))
     )
       return
     if (e.code === 'Space') {
@@ -566,6 +570,7 @@
     clearMidi()
     $('signal').classList.remove('lit')
   }
+  let awaitingDevice = false
   function scan(first = false) {
     if (!access) return
     const ports = [...access.inputs.values()].filter((p) => p.state !== 'disconnected' && p.id)
@@ -573,7 +578,13 @@
       try {
         chosen = localStorage.getItem('bunla.play.port') || ''
       } catch {}
-      if (!chosen && ports.length) chosen = ports[0].id
+      awaitingDevice = true
+    }
+    // Settle only once. Don't move an active session to a different controller
+    // when its port vanishes, even if another port has the same display name.
+    if (awaitingDevice && ports.length) {
+      if (!chosen || (window.PlayMIDI && !ports.some((p) => p.id === chosen))) chosen = ports[0].id
+      awaitingDevice = false
     }
     const next = ports.find((p) => p.id === chosen) || null
     $('input').replaceChildren(new Option(ports.length ? 'Choose input' : 'No MIDI input', ''))
@@ -581,6 +592,14 @@
     if (chosen && !next) $('input').add(new Option((chosenLabel || 'Input') + ' · Offline', chosen))
     $('input').value = chosen
     $('input').disabled = !ports.length && !chosen
+    $('nextInput').hidden = ports.length < 2
+    $('nextInput').onclick = () => {
+      const n = ports.findIndex((p) => p.id === chosen)
+      $('input').value = ports[(n + 1) % ports.length].id
+      $('input').dispatchEvent(new Event('change'))
+    }
+    $('connect').title = ports.length ? 'Disconnect MIDI' : 'Stop looking for keyboards'
+    $('connect').querySelector('span').textContent = ports.length ? 'Disconnect' : 'Stop scan'
     window.PlayMIDI?.choose(chosen)
     if (port !== next) {
       detach()
@@ -607,6 +626,7 @@
       )
   }
   $('input').onchange = (e) => {
+    awaitingDevice = false
     chosen = e.target.value
     if (!chosen) {
       try {
@@ -623,7 +643,12 @@
         : 'All MIDI channels selected.',
     )
   }
+  let hasRequested = false
+  window.bunlaActivateMIDI = () => {
+    if (window.PlayMIDI && !hasRequested) $('connect').click()
+  }
   $('connect').onclick = async () => {
+    hasRequested = true
     if (access) {
       generation++
       window.PlayMIDI?.stop()
@@ -635,6 +660,8 @@
       $('input').replaceChildren(new Option('MIDI input', ''))
       $('input').disabled = true
       $('connect').classList.remove('active')
+      $('connect').title = 'Connect MIDI'
+      $('nextInput').hidden = true
       $('connect').querySelector('span').textContent = 'Connect'
       status('MIDI disconnected. On-screen controls are ready.')
       return
@@ -672,7 +699,7 @@
     surface?.clear()
     surfaceNotes.clear()
     applyHint()
-    status('All notes and controllers cleared.')
+    status(port ? 'Notes stopped. MIDI is still connected.' : 'Notes stopped and sustain released.')
   }
   $('panic').onclick = panic
   addEventListener('blur', () => {
@@ -684,7 +711,8 @@
   })
   addEventListener('pagehide', panic)
   document.addEventListener('click', (e) => {
-    if (e.detail && e.target.closest('button,select,input') === document.activeElement)
+    if (e.detail && !e.target.closest('dialog') &&
+        e.target.closest('button,select,input') === document.activeElement)
       document.activeElement.blur()
   })
   build()

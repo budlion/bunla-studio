@@ -85,7 +85,7 @@
     waiting = null,
     timeout = 0,
     firstHit = null
-  const drill = () => lessons[kind][stage],
+  const drill = () => lessons[window.PlayVoices[kind].layout][stage],
     feedback = (text, tone = '') => {
       $('lessonFeedback').textContent = text
       $('lessonFeedback').dataset.tone = tone
@@ -97,7 +97,7 @@
       const passed = !!(bits & (1 << i))
       b.classList.toggle('done', passed)
       b.setAttribute('aria-pressed', !free && stage === i)
-      b.title = i + 1 + ' · ' + lessons[kind][i][1] + (passed ? ' · Completed' : '')
+      b.title = i + 1 + ' · ' + lessons[window.PlayVoices[kind].layout][i][1] + (passed ? ' · Completed' : '')
       b.setAttribute('aria-label', b.title)
     })
   }
@@ -116,9 +116,9 @@
   const physical = () =>
     drill()[0] - 12 * Number($('octave').textContent) - Number($('transpose').textContent)
   function guide() {
-    const target = kind === 'keyboard' ? physical() : drill()[0]
-    const key = kind === 'keyboard' && document.querySelector('#bed [data-note="' + target + '"]')
-    const missing = kind === 'keyboard' && !key && !free && !done
+    const target = window.PlayVoices[kind].layout === 'keyboard' ? physical() : drill()[0]
+    const key = window.PlayVoices[kind].layout === 'keyboard' && document.querySelector('#bed [data-note="' + target + '"]')
+    const missing = window.PlayVoices[kind].layout === 'keyboard' && !key && !free && !done
     api.hint(shown && !free && !done && !missing ? target : null)
     $('lessonHint').hidden = free || done || (shown && !missing)
     $('lessonHint').textContent = missing ? 'Show key' : 'Show me'
@@ -129,7 +129,7 @@
     }
     const letter = shown && key && key.querySelector('.letter')?.textContent
     let desc = drill()[2]
-    if (kind === 'keyboard' && target !== drill()[0])
+    if (window.PlayVoices[kind].layout === 'keyboard' && target !== drill()[0])
       desc =
         stage === 2
           ? 'Hold for 0.45 s, then release. Pitch shift is on.'
@@ -181,7 +181,7 @@
       }),
   )
   $('lessonHint').onclick = () => {
-    if (kind === 'keyboard' && !document.querySelector('#bed [data-note="' + physical() + '"]')) {
+    if (window.PlayVoices[kind].layout === 'keyboard' && !document.querySelector('#bed [data-note="' + physical() + '"]')) {
       $('octave').click()
       $('transpose').click()
       if (!document.querySelector('#bed [data-note="' + drill()[0] + '"]')) {
@@ -207,7 +207,7 @@
   clearDialog.setAttribute('aria-describedby', 'clearPracticeDetail')
   clearDialog.innerHTML = `
     <h2 id="clearPracticeTitle">Clear practice progress?</h2>
-    <p id="clearPracticeDetail">This removes your badges for all four instruments on this device.</p>
+    <p id="clearPracticeDetail">This removes your badges for all instruments on this device.</p>
     <p id="clearPracticeError" role="alert" hidden>Could not clear saved progress. Please try again.</p>
     <div><button id="keepProgress" autofocus>Cancel</button>
     <button id="eraseProgress">Clear progress</button></div>`
@@ -267,7 +267,7 @@
   ]) {
     $(id).addEventListener(id === 'count' || id === 'anchor' ? 'change' : 'click', () => {
       cancel()
-      if (kind === 'keyboard') guide()
+      if (window.PlayVoices[kind].layout === 'keyboard') guide()
     })
   }
   document.addEventListener('bunla-instrument', (e) => {

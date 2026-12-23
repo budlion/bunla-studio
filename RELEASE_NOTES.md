@@ -8,6 +8,9 @@
 
 ## Unreleased
 
+- Bunla Play offers 40 offline sounds. Search in English or Chinese, filter by instrument family and star favorites. Open the picker with ⌘K on Mac or tap the instrument name on iPad.
+- Mac and iPad remember your MIDI input and start listening when Play opens. Use the arrow button to switch keyboards. The separate stop button clears sustained notes without disconnecting. Mac adds an edge-to-edge window and a separate round Quit button.
+
 - Bunla Play for Mac opens its offline instrument panel again on systems where the sandbox prevented WebKit from starting. The instruments and lessons remain available offline.
 - In Studio on Mac, open **Audio routing → Guided setup** to record a dry part against a reference or record two parts on separate tracks. Check the takes together before adding them to the project.
 - In **Output settings**, click the device name to drag devices into order. Check the proposed destination before applying. Option–↑ and Option–↓ also move a focused row.
