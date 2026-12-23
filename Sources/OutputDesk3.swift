@@ -292,7 +292,7 @@ private struct OutputPriority3: View {
         Text(live).lineLimit(1).truncationMode(.middle)
         Image(systemName: "chevron.down").font(.caption2)
       }.font(.callout.weight(.medium)).padding(.horizontal, 11).frame(height: 31)
-        .background(skin.panel, in: Capsule()).overlay(Capsule().stroke(skin.audioTint.opacity(0.3)))
+        .background(skin.panel, in: Capsule()).overlay { Capsule().stroke(skin.audioTint.opacity(0.3)) }
     }.buttonStyle(.plain).help(summary).accessibilityLabel(tr("设备优先级", "Output priority"))
       .accessibilityValue(live).accessibilityIdentifier("output.priority")
       .popover(isPresented: $open, arrowEdge: .bottom) {
