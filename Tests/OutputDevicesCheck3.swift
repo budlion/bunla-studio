@@ -24,6 +24,18 @@ enum OutputDevicesCheck3 {
     defer { try? FileManager.default.removeItem(at: preferences) }
     let a = AudioPort3(id: "test.usb", name: "Interface", channels: 4, sampleRate: 48000, objectID: 3)
     let b = AudioPort3(id: "test.dac", name: "Interface", channels: 2, sampleRate: 44100, objectID: 5)
+    var d = PriorityDraft3(DevicePreferences3(), ports: [a, b])
+    d.add(a)
+    d.add(b)
+    try check(d.order.map(\.id) == [a.id, b.id], "P52 initial draft order")
+    d.move(b.id, to: 0)
+    try check(d.order.map(\.id) == [b.id, a.id] && d.changed, "P52 move changes order and marks changed")
+    d.refresh([b])
+    try check(d.order.map(\.id) == [b.id, a.id] && d.needsReview, "P52 hotplug keeps offline rows and needs review")
+    try check(d.candidate(DevicePreferences3(), ports: [b]) == nil, "P52 refuses candidate until review")
+    d.review()
+    try check(!d.needsReview, "P52 review clears needsReview")
+    try check(d.candidate(DevicePreferences3(), ports: [b]) != nil, "P52 candidate succeeds after review")
     let s = LoopSession3(testPresetURL: url)
     var writes = [String]()
     s.testDefaultOutput = { uid in writes.append(uid); return true }
