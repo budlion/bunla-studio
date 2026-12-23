@@ -124,10 +124,11 @@
             row(tr("释放", "Release"), $fx.release, 20...800, fmt(fx.release, "%.0f ms"))
           }
         }.opacity(off ? 0.5 : 1)
-      }.padding(10).background(skin.audioSurface, in: RoundedRectangle(cornerRadius: 10)).overlay(
+      }.padding(10).background(skin.audioSurface, in: RoundedRectangle(cornerRadius: 10)).overlay {
         RoundedRectangle(cornerRadius: 10).stroke(
           dragging == stage ? skin.audioTint : skin.audioHint.opacity(0.18),
-          lineWidth: dragging == stage ? 1.5 : 1))
+          lineWidth: dragging == stage ? 1.5 : 1)
+      }
     }
     private func row(_ label: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ text: String)
       -> some View
@@ -153,9 +154,10 @@
           .background(
             (active ? skin.accent : skin.audioTint).opacity(active ? 0.32 : 0.2),
             in: RoundedRectangle(cornerRadius: 7)
-          ).overlay(
+          ).overlay {
             RoundedRectangle(cornerRadius: 7).stroke(
-              (active ? skin.accent : skin.audioTint).opacity(0.45), lineWidth: 0.8))
+              (active ? skin.accent : skin.audioTint).opacity(0.45), lineWidth: 0.8)
+          }
       }.buttonStyle(.plain).disabled(disabled).opacity(disabled ? 0.4 : 1)
     }
     private func remove(_ stage: SendStage3) {
