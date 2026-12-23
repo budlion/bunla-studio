@@ -8,6 +8,7 @@
 
 ## Unreleased
 
+- Bunla Play for Mac opens its offline instrument panel again on systems where the sandbox prevented WebKit from starting. The instruments and lessons remain available offline.
 - In Studio on Mac, open **Audio routing → Guided setup** to record a dry part against a reference or record two parts on separate tracks. Check the takes together before adding them to the project.
 - In **Output settings**, click the device name to drag devices into order. Check the proposed destination before applying. Option–↑ and Option–↓ also move a focused row.
 - When a recording device disappears, review the captured part before starting another take. Check the warning if macOS cannot confirm a disconnected player is muted.

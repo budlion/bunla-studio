@@ -22,10 +22,23 @@ struct HostChecks {
     _ = NSApplication.shared
     Task { @MainActor in
       let device = MockMIDI()
-      let coordinator = WebCoordinator(dataStore: .nonPersistent(), makeMIDI: { device.output = $0; return device }) {
-        print("FAIL offline content could not load")
-        exit(2)
+      let sandboxed = CommandLine.arguments.contains("--sandbox-store")
+      if sandboxed {
+        precondition(Bundle.main.bundleIdentifier == "app.bunla-studio.play.hostchecks")
       }
+      let store: WKWebsiteDataStore = sandboxed ? .default() : .nonPersistent()
+      var simulateTermination = false
+      var failures = 0
+      @MainActor func newCoordinator() -> WebCoordinator {
+        WebCoordinator(dataStore: store, makeMIDI: { device.output = $0; return device }) {
+          guard simulateTermination else {
+            print("FAIL offline content could not load")
+            exit(2)
+          }
+          failures += 1
+        }
+      }
+      let coordinator = newCoordinator()
       let view = coordinator.makeView()
       // Disable Web Audio before the page initializes, even on a failed preload
       // or if a future localization changes how the Sound toggle is presented.
@@ -131,7 +144,29 @@ struct HostChecks {
         _ = try await view.evaluateJavaScript("document.getElementById('connect').click(); true")
         for _ in 0..<50 where device.enabled { try await Task.sleep(for: .milliseconds(20)) }
         precondition(!device.enabled && device.id.isEmpty)
+        // Exercise the termination callback and the same fresh-host lifecycle as Try again.
+        simulateTermination = true
+        coordinator.webViewWebContentProcessDidTerminate(view)
+        simulateTermination = false
+        precondition(failures == 1)
         coordinator.stop()
+        let lastVersion = device.version
+        let retry = newCoordinator()
+        let reopened = retry.makeView()
+        reopened.configuration.userContentController.addUserScript(silent)
+        reopened.frame = NSRect(x: 0, y: 0, width: 680, height: 480)
+        retry.setActive(true)
+        for _ in 0..<100 {
+          try await Task.sleep(for: .milliseconds(100))
+          if (try? await reopened.evaluateJavaScript(script)) as? Bool == true { break }
+        }
+        guard reopened.url == url, try await reopened.evaluateJavaScript(script) as? Bool == true,
+          !device.enabled, device.version == lastVersion else {
+          print("FAIL fresh panel after termination")
+          exit(7)
+        }
+        retry.stop()
+        print("PASS retry without unsolicited MIDI after simulated termination, sandbox store: \(sandboxed)")
         print("PASS silent local panel, confirmation, simulated WK MIDI, stale input, navigation, interruption and disconnect")
         exit(0)
       } catch {

@@ -26,6 +26,8 @@ The spec references `../Bundle` as a folder resource. Generate the project in pl
 
 WebKit loads only `Bundle/index.html` and can read the containing resource folder. It blocks external network resources, subframe navigation and new windows. The inline page also carries an offline content security policy. Practice state uses the app's persistent WebKit data store. A failed page load offers a retry.
 
+On macOS, WebKit starts a networking process even for this local page. The Mac sandbox grants outgoing client access for that process. Play keeps the page, samples and exercises in the app. The navigation policy, content rules and page policy still block remote content. The Mac target has no incoming network or microphone entitlement.
+
 The native bridge accepts requests only from the bundled main page. The Connect action sends `{type:'list'}` to `window.webkit.messageHandlers.playMidi`. That starts discovery. Selecting an input sends `{type:'connect',id}`. An empty ID clears the selection while retaining discovery. Disconnect sends `{type:'disconnect'}`, closes the input port and stops scanning. Core MIDI client initialization is deferred until requested.
 
 The app provides input only. It never opens a MIDI output or asks for microphone access. Stable IDs use the endpoint's signed Core MIDI unique ID, independent of its label and current handle. Missing, ambiguous and offline identities are excluded. Unplugging removes the input, allowing the page to cancel held contacts. A returning device must have the same ID. Leaving the active scene triggers Panic and suspends the port. Returning restores only a previously requested session.
@@ -39,7 +41,7 @@ All three cases passed with Xcode 27.2 and XcodeGen 2.49.0. The [validation reco
 | Case | Evidence |
 | --- | --- |
 | A1 · Protocol | Synthetic Core MIDI event lists cover channel 16, zero velocity, release, pedal data and pitch bend. System, pressure, program and SysEx messages are filtered. Malformed requests, alternate URLs and subframes are rejected. |
-| A2 · WebKit | An offscreen Mac web view runs the packaged page in a temporary store. The test uses a simulated MIDI service and switches Sound off before input. It checks explicit Connect, no initial discovery, quoted names, same-name replacement, return by ID, batch order, stale events, blocked navigation, scene interruption and Disconnect. |
+| A2 · WebKit | The packaged page runs first in a temporary store and then in a sandboxed Mac test app with its own persistent store. A simulated MIDI service and disabled audio let both runs check explicit Connect, no initial discovery, quoted names, same-name replacement, return by ID, batch order, stale events, blocked navigation, scene interruption and Disconnect. A simulated WebKit termination exercises reopening at the minimum window size. |
 | A3 · Build | The isolated script checks macOS arm64, the generic iOS Simulator SDK, minimum OS versions, device families and the bundled page and licenses. |
 
 These checks cover development builds. Physical controllers, iPhone and iPad execution, visible native window behavior, accessibility, audio quality, hardware latency, OS interruption behavior and progress across app upgrades still need validation. Signing and distribution are outside this check.

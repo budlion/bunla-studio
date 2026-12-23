@@ -52,7 +52,13 @@ def mock(tool, *args, details=False):
                 raise ValueError("Unexpected Developer ID certificate")
             assert (args[-1] / executable).read_bytes() == b"signed"
         elif "--xml" in args:
-            grants = {"com.apple.security.app-sandbox" if play else "com.apple.security.device.audio-input": True}
+            grants = {"com.apple.security.device.audio-input": True}
+            if play:
+                grants = {"com.apple.security.app-sandbox": True, "com.apple.security.network.client": True}
+                if failure == "missing_client":
+                    del grants["com.apple.security.network.client"]
+                if failure == "server":
+                    grants["com.apple.security.network.server"] = True
             if failure == "entitlements":
                 grants["com.apple.security.get-task-allow"] = True
             return plistlib.dumps(grants)
@@ -189,6 +195,9 @@ for name, version in [*product(("Studio", "Audio"), versions), ("Play", "1.0.0")
         sums.write_text(f"{helper['digest'](source)}  ./{source.name}\n")
         for failure in ("Timestamp", "TeamIdentifier", "runtime", "entitlements"):
             attempt("hardened runtime")
+        if play:
+            for failure in ("missing_client", "server"):
+                attempt("hardened runtime")
         assert not submissions
         failure = "timeout"
         attempt("timeout")

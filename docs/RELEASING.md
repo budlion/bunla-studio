@@ -12,6 +12,8 @@ GitHub runs the [repository checks](../.github/workflows/ci.yml) on Linux. In pa
 
 ## Bunla Play
 
+Before distributing a Mac build, verify both sandbox and outgoing client entitlements on the signed app. Keep the allowlist in `scripts/mac_artifact.py` in sync with the Mac target and `Play/Apple/DeveloperID.entitlements`. Launch the extracted build on a Mac, confirm the four instrument controls appear and relaunch it with the same store. A valid signature alone cannot detect a WebKit startup failure.
+
 Play uses an independent `play-vX.Y.Z` tag on the verified main commit. Record the approved channels before signing. The web product ships under `/play/`. Changes to the Worker routes require a separate deployment from the website directory with production assets. Run `python3 sync.py` with read access to releases and review the diff before deploying. Never deploy the fixture output. Confirm the production URL and all service worker file hashes after publication.
 
 1. Run [the Play suite](../Play/Validation.md) and the normal merge checks. Build in an isolated checkout. Run `bash Play/Apple/package-mac.sh "$work/internal"` and test its ZIP with `python3 -IB scripts/mac-installer.py --local "$work/internal"/Bunla-Play-*.zip "$work/test"`. The locally sealed ZIP and test Installer stay private.
