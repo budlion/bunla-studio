@@ -66,7 +66,7 @@ struct SendFXButton3: View {
     .fixedSize().buttonStyle(.plain)
     .foregroundStyle(off ? skin.audioHint : skin.onAccent)
     .background(off ? skin.panel : skin.audioTint, in: Capsule())
-    .overlay(Capsule().stroke(skin.audioHint.opacity(0.4)))
+    .overlay { Capsule().stroke(skin.audioHint.opacity(0.4)) }
     .disabled(!session.canMix)
   }
 }
