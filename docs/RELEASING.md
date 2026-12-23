@@ -2,7 +2,7 @@
 
 Build Bunla.app and BunlaMobile.app from Bunla.xcodeproj. Preserve the existing bundle IDs so updates keep local projects and preferences. The offline kit includes bunla-studio/scripts/bunla. Old PDF filenames refer to dated editions.
 
-The private Mac mini runner executes [the merge gate](../scripts/merge-gate.sh) and checks the installer fixtures and downloaded archives. Check the commit status on the pull request. The maintainer can inspect the private job log and artifacts.
+GitHub runs the [repository checks](../.github/workflows/ci.yml) on Linux. In parallel, the private Mac mini runner executes [the merge gate](../scripts/merge-gate.sh) and checks the installer fixtures and downloaded archives. Check the commit status on the pull request. The maintainer can inspect the private job log and artifacts. For iPhone and iPad lifecycle tests, select the private lifecycle lane.
 
 | Event | Checks | Delivery |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Copy the Simulator and documentation archives from the same verified gate into t
 
 Create a new GitHub draft at the reviewed main SHA. Include only the final ZIPs, the manifest and SHA256SUMS. Use `v3.2.3` for stable Studio and `audio-v3.2.3-dev.1` for the separate prerelease. Leave Audio out of Latest. Download each draft to a new directory, compare all files byte for byte, run `shasum -a 256 -c SHA256SUMS` and repeat the extraction, ticket and Gatekeeper checks. Check the project opens and the channel is correct before publishing. Keep the prior public version available for recovery. If distribution fails, pause promotion, investigate the exact revision and retry the site sync from main after correction.
 
-The [website workflow](https://github.com/budlion/bunla-studio/actions/workflows/site.yml) accepts the prebuilt site from the Mac mini after both languages pass browser tests. It checks the revision, archive digest and current GitHub release assets before using its existing short-lived identity to deliver the website and downloads. The iOS Simulator build stays on GitHub. Inspect the [live revision](https://bunla-studio.app/build.json) and check the Mac and offline links against the release checksums. Retry from main after correcting a failure. Stable takes precedence over preview on the download page. The Mac updater reads the channel metadata from the distribution service.
+The [website workflow](https://github.com/budlion/bunla-studio/actions/workflows/site.yml) runs independently on hosted Linux. It tests both languages, verifies the GitHub release assets and delivers the website and downloads with its existing short-lived identity. The iOS Simulator build stays on GitHub. Inspect the [live revision](https://bunla-studio.app/build.json) and check the Mac and offline links against the release checksums. Retry from main after correcting a failure. Stable takes precedence over preview on the download page. The Mac updater reads the channel metadata from the distribution service.
 
 The workflow does not publish to TestFlight or the App Store. Keep signing identities and profiles out of the repository. The [contribution guide](../CONTRIBUTING.md) lists the component checks.
 

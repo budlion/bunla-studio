@@ -1,0 +1,49 @@
+name: Repository checks
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+concurrency:
+  group: bandroom-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  # Apple builds and archive validation run in the private controller.
+  repository:
+    name: Check repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check tag ancestry
+        if: startsWith(github.ref, 'refs/tags/')
+        run: git merge-base --is-ancestor HEAD refs/remotes/origin/main
+      - name: Check workflow syntax
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/lint.tar.gz" \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/lint.tar.gz" | sha256sum -c -
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/lint.tar.gz" actionlint
+          "$RUNNER_TEMP/actionlint" -color -shellcheck="" -pyflakes=""
+      - name: Validate the sample bank, scripts, links and PDFs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qpdf
+          python3 -I scripts/check-repository.py
+      - name: Verify documentation, test coverage paths and offline link rules
+        run: |
+          python3 -I scripts/check-docs.py --self-test
+          python3 -I scripts/check-bundle.py --self-test
+          bash Tests/offline-kit.sh
+          python3 -I scripts/check-docs.py

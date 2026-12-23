@@ -114,6 +114,6 @@ Run `bash Tests/mac-installer.sh "$STUDIO_ZIP" "$AUDIO_ZIP"` on Apple silicon us
 
 ## Pull request checks
 
-A private Apple silicon runner tests the proposed merge into the current main branch. The owner’s ready, same-repository pull requests enter the queue automatically. Forks and outside submissions require maintainer review and an owner-controlled branch. Drafts do not receive a passing status. If the runner is offline, work waits for it to reconnect.
+GitHub runs [repository checks](.github/workflows/ci.yml) and the [website suite](.github/workflows/site.yml) on hosted Linux. A private Apple silicon runner tests the proposed merge into the current main branch in parallel. The owner’s ready, same-repository pull requests enter the queue automatically. Forks and outside submissions require maintainer review and an owner-controlled branch. Drafts do not receive a passing status. If the Mac is offline, Apple checks wait for it to reconnect. Linux checks continue.
 
 The maintainer can repeat the gate with `bash scripts/merge-gate.sh BASE_COMMIT`. Packaging in CI creates unsigned test artifacts only. Distribution, notarization and TestFlight require separate approval.
