@@ -1,4 +1,4 @@
-name: Build, test and deliver
+name: Repository checks
 
 on:
   push:
@@ -8,12 +8,6 @@ on:
     branches: [main]
   merge_group:
   workflow_dispatch:
-    inputs:
-      simulator:
-        description: Also run the iPhone and iPad simulator lifecycle tests
-        type: boolean
-        default: false
-
 permissions:
   contents: read
 
@@ -22,34 +16,7 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
-  mobile:
-    name: Recording, recovery and workspace navigation on ${{ matrix.device }}
-    strategy:
-      fail-fast: false
-      matrix:
-        device: [iPhone, iPad]
-    if: github.event_name == 'workflow_dispatch' && inputs.simulator
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Launch a clean ${{ matrix.device }} Simulator and run the Stage UI test
-        run: |
-          command -v xcodegen || brew install xcodegen
-          if [[ "${{ matrix.device }}" == iPad ]]; then
-            ./Tests/ios-smoke.sh "$RUNNER_TEMP/ios-check" --ipad
-          else
-            ./Tests/ios-smoke.sh "$RUNNER_TEMP/ios-check"
-          fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: lifecycle-${{ matrix.device }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/ios-check/
-          retention-days: 14
-
+  # Apple builds and archive validation run in the private controller.
   repository:
     name: Check repository
     runs-on: ubuntu-latest
@@ -80,134 +47,3 @@ jobs:
           python3 -I scripts/check-bundle.py --self-test
           bash Tests/offline-kit.sh
           python3 -I scripts/check-docs.py
-
-  verify:
-    name: Apple builds and offline tests
-    needs: repository
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Test notarization and recovery without Apple credentials
-        run: bash Tests/notarize-mac.sh
-      - name: Build both targets, stress-test and check rendering
-        env:
-          BANDROOM_REPORT: ${{ runner.temp }}/stress.json
-          BANDROOM_DIAGNOSTICS: ${{ runner.temp }}/diagnostics
-        run: |
-          set -o pipefail
-          ./scripts/verify.sh --with-ios 2>&1 | tee "$RUNNER_TEMP/verification.log"
-      - name: Retain performance and round-trip results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: stress-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/stress.json
-            ${{ runner.temp }}/verification.log
-            ${{ runner.temp }}/diagnostics/
-          retention-days: 14
-          if-no-files-found: warn
-
-  themes:
-    name: Check languages and palettes
-    needs: repository
-    runs-on: macos-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Check SwiftUI on both desks and a 390-point viewport
-        env:
-          DEST: ${{ runner.temp }}/desk-tests
-        run: |
-          set -o pipefail
-          ./Tests/studio3.sh --themes 2>&1 | tee "$RUNNER_TEMP/themes.log"
-      - name: Retain synthetic UI frames and assertion log
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ui-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/themes.log
-            ${{ runner.temp }}/desk-tests/*-*.png
-          retention-days: 14
-          if-no-files-found: ignore
-
-  package:
-    name: Build unsigned archives
-    needs: repository
-    runs-on: macos-latest
-    timeout-minutes: 45
-    outputs:
-      artifact: ${{ steps.build.outputs.artifact }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Package and render from the extracted app
-        id: build
-        run: |
-          base=$(awk -F'"' '/MARKETING_VERSION:/ {print $2; exit}' project.yml)
-          if [[ "$base" =~ ^[0-9]+\.[0-9]+$ ]]; then base="$base.0"; fi
-          audio_version="$base-beta.$GITHUB_RUN_NUMBER"
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            version="${GITHUB_REF_NAME#v}"
-          else
-            version="$base-dev.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
-          fi
-          ./scripts/package.sh "$version" "$RUNNER_TEMP/dist"
-          # Exercise the standalone updater's stamped host and resource seal.
-          # This fixture stays outside the Studio artifact and publication job.
-          bash scripts/package-audio.sh "$audio_version" "$RUNNER_TEMP/audio-fixture"
-          # Test Installer payloads without exporting a .pkg to the release job.
-          bash Tests/mac-installer.sh "$RUNNER_TEMP/dist/Bunla-Studio-$version-macOS-arm64-unsigned.zip" \
-            "$RUNNER_TEMP/audio-fixture/Bunla-Audio-$audio_version-macOS-arm64.zip"
-          echo "artifact=Bunla-Studio-$version-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.build.outputs.artifact }}
-          path: ${{ runner.temp }}/dist/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
-
-  delivery:
-    name: Verify downloaded archives
-    needs: [verify, themes, package]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ${{ needs.package.outputs.artifact }}
-      - name: Verify all three ZIPs after transfer
-        run: |
-          test "$(find . -maxdepth 1 -name '*.zip' | wc -l)" -eq 3
-          test "$(find . -maxdepth 1 -name '*-macOS-arm64-unsigned.zip' | wc -l)" -eq 1
-          sha256sum ./*.zip | sort | diff - <(sort SHA256SUMS)
-          for archive in ./*.zip; do unzip -tq "$archive"; done
-          {
-            echo "### Verified downloads"
-            echo 'Unsigned Apple silicon macOS (arm64), arm64 iOS Simulator, documentation and agent skill.'
-            echo ' '
-            sed 's/^/    /' SHA256SUMS
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  merge-gate:
-    name: Merge gate
-    runs-on: ubuntu-latest
-    if: always()
-    needs: [repository, verify, themes, package, delivery]
-    timeout-minutes: 5
-    steps:
-      - name: Reject skipped, cancelled or failed checks
-        env:
-          RESULTS: ${{ toJSON(needs) }}
-        run: |
-          echo "### Checks for $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-          jq -r 'to_entries[] | "- " + .key + " — " + .value.result' <<< "$RESULTS" >> "$GITHUB_STEP_SUMMARY"
-          jq -e 'length == 5 and all(.[]; .result == "success")' <<< "$RESULTS"

@@ -588,13 +588,13 @@ The production desk renders before playback and caches the result. Editing inval
 
 ## Scope and verification
 
-Run `./scripts/verify.sh --with-ios` for the [CI checks](../.github/workflows/ci.yml), including macOS and simulator builds, a 96-track export, malformed input tests, score round trips and DSP tests. See [CONTRIBUTING.md](../CONTRIBUTING.md) for individual checks.
+Run `./scripts/verify.sh --with-ios` for the [CI checks](RELEASING.md), including macOS and simulator builds, a 96-track export, malformed input tests, score round trips and DSP tests. See [CONTRIBUTING.md](../CONTRIBUTING.md) for individual checks.
 
 **Device status.** Offline rendering is tested. Default and built-in audio output timed out on the development Mac, including a separate test with the system player. Physical recording, keyboard latency, third-party Audio Units and iOS device playback still need hardware validation. The built-in samples use one recorded velocity layer per root note.
 
 ### Continuous delivery
 
-[Actions](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml) provides stress reports, local builds, the iOS Simulator and an offline kit. Use [Releases](https://github.com/budlion/bunla-studio/releases) for the notarized Mac ZIP. The simulator build cannot run on a physical iPhone. See the [release guide](RELEASING.md) to check downloads.
+The private [CI runner](RELEASING.md) gives maintainers stress reports, local builds, the iOS Simulator and an offline kit. Use [Releases](https://github.com/budlion/bunla-studio/releases) for the notarized Mac ZIP. The simulator build cannot run on a physical iPhone. See the [release guide](RELEASING.md) to check downloads.
 
 ### Licensing
 
