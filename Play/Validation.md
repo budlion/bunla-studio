@@ -16,6 +16,10 @@ Starting from 1acddfc, an input played behind the picker could advance a lesson,
 
 The library, accessibility, offline and browser suites passed. Both WebKit fixtures, including the sandboxed host, and the Mac and iOS Simulator builds passed. A development build installed on a physical iPad. Device installation alone does not verify latency, touch or external MIDI.
 
+The website check on fbf4557 looked for the former text-only Stop button. On 235177c, the check verifies the visible icon button by its localized accessible name, shortcut and help. The site workflow passed. The iPad Pro accepted development build 4. Its locked screen prevented the first launch attempt.
+
+The following images show the bundled panel under simulated host flags with MIDI and sound disabled. [Mac keyboard search, 1180 × 800](Evidence/library-mac.png) · [iPad touch picker, 820 × 1180](Evidence/library-ipad.png)
+
 ## First attempts
 
 | Instrument | Guided target | Recall | Control | Ordered comparison |
