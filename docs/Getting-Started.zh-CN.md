@@ -597,13 +597,13 @@ studio.curve(violin, "expression", [[0, 0.45], [3, 1]], "smooth")
 
 ## 验证与限制
 
-运行 `./scripts/verify.sh --with-ios` 复现 [CI](../.github/workflows/ci.yml) 的 Mac 与模拟器构建、96 轨导出、异常输入、谱面往返及音频处理检查。单项命令见[贡献指南](../CONTRIBUTING.md)。
+运行 `./scripts/verify.sh --with-ios` 复现 [CI](RELEASING.md) 的 Mac 与模拟器构建、96 轨导出、异常输入、谱面往返及音频处理检查。单项命令见[贡献指南](../CONTRIBUTING.md)。
 
 **设备状态**　已验证离线渲染。开发机的默认和内置输出均遇到启动超时，独立调用系统播放器也超时。物理录音、键盘演奏延迟、第三方 AU 兼容性和 iOS 真机播放仍需实测。内置古筝、二胡实录每个根音只有一个力度层。
 
 ### 自动构建与发行
 
-[Actions](https://github.com/budlion/bunla-studio/actions/workflows/ci.yml) 提供压力测试报告、本地构建、iOS 模拟器包和离线资料。请在 [Releases](https://github.com/budlion/bunla-studio/releases) 下载已公证的 Mac 版。模拟器包不能安装到真机。校验方式见[发行说明](RELEASING.md)。
+[私有构建机](RELEASING.md) 为维护者提供压力测试报告、本地构建、iOS 模拟器包和离线资料。请在 [Releases](https://github.com/budlion/bunla-studio/releases) 下载已公证的 Mac 版。模拟器包不能安装到真机。校验方式见[发行说明](RELEASING.md)。
 
 ### 许可
 

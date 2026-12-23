@@ -1,67 +1,32 @@
 name: Website and downloads
+run-name: Deliver ${{ inputs.revision }} · ${{ inputs.digest }}
 on:
-  push:
-    branches: [main]
-    paths: [website/**, .github/workflows/site.yml, scripts/BunlaAudio.svg, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
-  pull_request:
-    branches: [main]
-    paths: [website/**, .github/workflows/site.yml, scripts/BunlaAudio.svg, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
   workflow_dispatch:
-  schedule:
-    - cron: '17 4 * * *'
+    inputs:
+      revision:
+        description: Tested main SHA
+        type: string
+        required: true
+      blob:
+        description: Git blob containing the public website only
+        type: string
+        required: true
+      digest:
+        description: SHA-256 of the tested site archive
+        type: string
+        required: true
 
 permissions:
   contents: read
-
 concurrency:
-  group: website-${{ github.ref }}
+  group: website-production
   cancel-in-progress: false
-
-defaults:
-  run:
-    working-directory: website
-
 jobs:
-  check:
-    name: Verify site, releases and identity policy
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: |
-          npm ci --ignore-scripts
-          node scripts/canon-library.mjs --check
-          node --test checks/*.test.mjs
-          python3 -m unittest discover -s checks -p 'test_*.py'
-          python3 sync.py
-          node --test checks/score.mjs
-          node checks/engine.mjs
-          node checks/fx-engine.mjs
-          node checks/scene-engine.mjs
-          node checks/tempo-engine.mjs
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - name: Exercise the gallery, feature search, instruments, playback and duet
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-noto-cjk
-          export BROWSER_PATH="$(command -v google-chrome)"
-          DESIGN_ONLY=1 node checks/site.cjs
-          node checks/site.cjs
-          node checks/engine-browser.cjs
-          node checks/offline.cjs --html out/downloads/Bunla-Studio-Web.html
-          node checks/launch.cjs
-          node checks/fx-graph.cjs
-          node checks/automation.cjs
-          node checks/stage-strings.cjs
-          node checks/stage-winds.cjs
-          node checks/stage-drums.cjs
-          node checks/studio.cjs
   publish:
-    needs: check
-    if: github.ref == 'refs/heads/main' && github.repository == 'budlion/bunla-studio' && github.event_name != 'pull_request'
+    if: >-
+      github.repository == 'budlion/bunla-studio' &&
+      github.actor_id == '2281857' && github.triggering_actor == 'budlion' &&
+      github.ref == 'refs/heads/main' && inputs.revision == github.sha
     environment: website
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -69,13 +34,13 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: npm ci --ignore-scripts
-      - name: Sync verified public content and check both download channels
+      - name: Deliver verified public files using the existing website identity
+        working-directory: website
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$(gh api repos/budlion/bunla-studio/commits/main --jq .sha)" = "$GITHUB_SHA"
-          python3 sync.py --publish
+          PUBLIC_BLOB: ${{ inputs.blob }}
+          PUBLIC_DIGEST: ${{ inputs.digest }}
+        run: python3 -B deliver.py
