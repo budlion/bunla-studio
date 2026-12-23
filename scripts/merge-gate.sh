@@ -13,7 +13,7 @@ mkdir -p "$parent"
 out=$(cd "$parent" && mktemp -d "$(pwd -P)/bandroom-gate.XXXXXXXX")
 echo "Results: $out"
 mkdir "$out/logs" "$out/themes"
-theme_build=$(mktemp -d "$out/tmp.XXXXXXXX")
+gate="$out/verification"
 report="$out/Report.md"
 cd "$(dirname "$0")/.."
 start=$SECONDS
@@ -36,12 +36,17 @@ record() {
 finish() {
   local code=$? result=PASS
   trap - EXIT INT TERM
-  for shot in "$theme_build"/*-*.png; do
+  for log in package themes; do
+    if [[ -f "$gate/$log.log" ]]; then
+      mv "$gate/$log.log" "$out/logs/" || { if [[ $code == 0 ]]; then code=1; fi; }
+    fi
+  done
+  for shot in "$gate"/*-*.png; do
     [[ -f "$shot" ]] || continue
     mv "$shot" "$out/themes/" || { if [[ $code == 0 ]]; then code=1; fi; }
   done
   # Keep any uncollected output on failure. Delete only our temporary build.
-  if [[ $code == 0 ]]; then rm -rf -- "$theme_build"; fi
+  if [[ $code == 0 ]]; then rmdir "$gate" || code=1; fi
   if [[ $code != 0 ]]; then result="FAIL ($code)"; fi
   if [[ -n "$current" ]]; then record "$code"; fi
   {
@@ -70,7 +75,7 @@ run() {
   echo "==> $current"
   # tee must not hide the tested command's status. Also fail on a log write error.
   set +e
-  "$@" 2>&1 | tee "$out/logs/$current.log"
+  "$@" 2>&1 | tee -a "$out/logs/$current.log"
   codes=("${PIPESTATUS[@]}")
   set -e
   code=${codes[0]}
@@ -86,8 +91,19 @@ run bundle-self-test python3 -I scripts/check-bundle.py --self-test
 run offline-kit bash Tests/offline-kit.sh
 run audio-companion bash Tests/audio-companion.sh
 run notarization bash Tests/notarize-mac.sh
+version=${BANDROOM_GATE_VERSION:-3.2.0-dev.1}
 run verification env BANDROOM_REPORT="$out/stress.json" BANDROOM_DIAGNOSTICS="$out/diagnostics" \
-  bash scripts/verify.sh --with-ios
-run themes env DEST="$theme_build" bash Tests/studio3.sh --themes
-rm -rf -- "$theme_build/cache" "$theme_build/Ensemble.dat" "$theme_build/check3"
-run package bash scripts/package.sh "${BANDROOM_GATE_VERSION:-3.2.0-dev.1}" "$out/packages"
+  bash scripts/verify.sh --with-ios --gate "$version" "$gate"
+
+# Validate the actual evidence before promoting the archives to the runner.
+mv "$gate/"{themes,package}.log "$out/logs/"
+run themes python3 -I Tests/theme-evidence.py "$gate"
+check_packages() {
+  local prefix="Bunla-Studio-$version"
+  (cd "$gate/packages" &&
+    shasum -a 256 -c SHA256SUMS &&
+    shasum -a 256 "./$prefix-"{docs-and-skill,iOS-Simulator-arm64-unsigned,macOS-arm64-unsigned}.zip |
+      cmp - SHA256SUMS) || return 1
+  mv "$gate/packages" "$out/packages"
+}
+run package check_packages

@@ -10,7 +10,7 @@ A short script or a few bars of MIDI often make a useful test case. Project file
 
 ## Before merging
 
-Read [the test cases](docs/Verification.md). From a clean candidate branch run `./scripts/merge-gate.sh "$(git merge-base HEAD origin/main)"`. Attach the report for the exact candidate. Preserve a summary of failures, their fixes and any manual checks still pending. The editor suite is available separately with `./Tests/editor.sh`. The Strudel reference comparison is optional and runs outside the app build.
+Read [the test cases](docs/Verification.md). Run the focused suite while editing. Mark a pull request ready when its commits are complete. For routine changes use the private Mac mini **Merge gate** on the current merge revision as the full run and link the exact report. If you need local evidence or a release package, run `./scripts/merge-gate.sh "$(git merge-base HEAD origin/main)"` from a clean candidate. The gate already runs packaging, themes and both SDK checks. The commands below let you reproduce individual checks. Preserve a summary of failures, their fixes and any manual checks still pending. The editor suite is available separately with `./Tests/editor.sh`. The Strudel reference comparison is optional and runs outside the app build.
 
 ## Build and test
 

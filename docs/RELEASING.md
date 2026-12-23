@@ -30,7 +30,7 @@ The `unsigned` filename and update metadata mean no Developer ID signature. A lo
 
 ## Before merging
 
-Use [the verification cases](Verification.md) and run `./scripts/merge-gate.sh "$(git merge-base HEAD origin/main)"` before updating main. Inspect both language guides, review the saved UI frames and record hardware or accessibility checks that still need an operator. The kit checks the shipped documentation links and verifies the extracted launcher against the Canon pattern.
+Use [the verification cases](Verification.md). For routine integration, check the successful private job for the current PR head and merge revision. Keep work in draft during iteration. If the base changes, verify the new merge revision. For a release or gate change also run `./scripts/merge-gate.sh "$(git merge-base HEAD origin/main)"` from a clean checkout. Set `BANDROOM_GATE_VERSION` to the approved version on that run. Compare the candidate tree with the merged tree and verify the main checks. If either the source or version changes, build again. Use the verified packages from this run for signing. Keep independent signing, notarization, TestFlight and public download checks. Inspect both language guides, review the saved UI frames and record hardware or accessibility checks that still need an operator. The kit checks the shipped documentation links and verifies the extracted launcher against the Canon pattern.
 
 ## Extra device checks
 

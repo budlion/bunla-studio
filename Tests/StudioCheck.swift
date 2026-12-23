@@ -1,7 +1,10 @@
 import AVFoundation
 import SwiftUI
 
-@main struct StudioCheck {
+#if !BUNLA_DEBUG_SUITES
+@main
+#endif
+struct StudioCheck {
   // REC-01 | Production desk, Opus v3, both languages. Synthetic host times,
   // no audio device, no microphone, no wall-clock sleeps.
   @MainActor private static func checkPhraseRecording(_ check: (Bool, String) throws -> Void) throws {

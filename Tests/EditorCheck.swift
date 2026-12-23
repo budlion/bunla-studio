@@ -1,6 +1,9 @@
 import SwiftUI
 
-@main @MainActor struct EditorCheck {
+#if !BUNLA_DEBUG_SUITES
+@main
+#endif
+@MainActor struct EditorCheck {
   static func check(_ pass: Bool, _ label: String) throws {
     guard pass else { throw OpusError("Failed " + label) }
     print("PASS", label)
