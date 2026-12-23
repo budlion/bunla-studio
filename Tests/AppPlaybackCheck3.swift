@@ -61,6 +61,78 @@ enum AppPlaybackCheck3 {
     try check(driver.log == begin + end, "Playback restores the original route before releasing the tap")
   }
 
+  private static func usb(_ check: (Bool, String) throws -> Void) throws {
+    let rate = 44_100.0
+    let pcm = AudioStreamBasicDescription(mSampleRate: rate, mFormatID: kAudioFormatLinearPCM,
+      mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
+      mBytesPerPacket: 8, mFramesPerPacket: 1, mBytesPerFrame: 8, mChannelsPerFrame: 2,
+      mBitsPerChannel: 32, mReserved: 0)
+    if #available(macOS 14.2, *) {
+      var tap = pcm
+      tap.mSampleRate = 48_000
+      tap.mFormatFlags = kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked
+      var converted = tap
+      converted.mSampleRate = rate
+      try check(PlaybackHAL3.matches(tap, tap) && !PlaybackHAL3.matches(tap, converted) &&
+        !PlaybackHAL3.matches(pcm, converted), "A route rejects clock and same-width encoding changes on a stable stream ID")
+      try check(PlaybackHAL3.tapReady([tap]) && !PlaybackHAL3.tapReady([pcm]) &&
+        PlaybackPCM3(tap, rate: rate) == nil, "A compensated tap can report 48 kHz but the DAC must match 44.1 kHz")
+      tap.mChannelsPerFrame = 1
+      tap.mBytesPerFrame = 4
+      tap.mBytesPerPacket = 4
+      var skewed = tap
+      skewed.mSampleRate = rate
+      try check(PlaybackHAL3.tapReady([tap, tap]) && !PlaybackHAL3.tapReady([tap, skewed]) &&
+        !PlaybackHAL3.tapReady([tap]) && !PlaybackHAL3.tapReady([]),
+        "A split tap rejects missing, mismatched or unknown streams")
+    }
+    var invalid = pcm
+    invalid.mBitsPerChannel = 24
+    try check(PlaybackPCM3(pcm, rate: rate) == .signed32 &&
+      PlaybackPCM3(invalid, rate: rate) == nil && PlaybackPCM3(pcm, rate: 48_000) == nil,
+      "USB playback recognizes only the exact signed 32-bit virtual format at the selected clock")
+    invalid = pcm
+    invalid.mFormatFlags |= kAudioFormatFlagIsBigEndian
+    try check(PlaybackPCM3(invalid, rate: rate) == nil, "USB playback refuses swapped integer samples")
+    let src = AudioBufferList.allocate(maximumBuffers: 1)
+    let out = AudioBufferList.allocate(maximumBuffers: 1)
+    defer { free(src.unsafeMutablePointer); free(out.unsafeMutablePointer) }
+    src.unsafeMutablePointer.pointee.mNumberBuffers = 1
+    out.unsafeMutablePointer.pointee.mNumberBuffers = 1
+    let renderer = try PlaybackRender3(taps: [0], inputCount: 1, outputWidth: 2, rate: rate,
+      encoding: .signed32, process: { _, _, _ in })
+    let samples: [Float] = [0, 0.5, -0.5, 1, -1, .nan, 1.2, -.infinity]
+    var result = [Int32](repeating: 5, count: samples.count)
+    let success = samples.withUnsafeBytes { source in
+      result.withUnsafeMutableBytes { dest in
+        src[0] = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(source.count),
+          mData: UnsafeMutableRawPointer(mutating: source.baseAddress))
+        out[0] = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(dest.count), mData: dest.baseAddress)
+        return renderer.render(src.unsafePointer, out.unsafeMutablePointer)
+      }
+    }
+    try check(success && result == [0, 1 << 30, -(1 << 30), .max, .min, 0, .max, 0],
+      "Output-only 44.1 kHz USB stereo preserves L/R and saturates packed signed Int32 safely")
+    var attempts = 0
+    let ready: Int = try PlaybackStartup3.resolve(attempts: 4, pause: {}) {
+      attempts += 1
+      if attempts == 1 { throw PlaybackError3.clock }
+      if attempts < 4 { throw PlaybackError3.streams }
+      return 2
+    }
+    try check(ready == 2 && attempts == 4, "A late DAC output can settle after the tap and clock")
+    attempts = 0
+    do {
+      try PlaybackStartup3.resolve(attempts: 3, pause: {}) { () -> Void in
+        attempts += 1
+        throw PlaybackError3.streams
+      }
+      throw Failure.invalid
+    } catch PlaybackError3.streams {
+      try check(attempts == 3, "A missing stereo output fails after bounded control-queue retries")
+    }
+  }
+
   private static func render(_ check: (Bool, String) throws -> Void) throws {
     let frames = 257
     let src = AudioBufferList.allocate(maximumBuffers: 3)
@@ -157,6 +229,23 @@ enum AppPlaybackCheck3 {
     desk.populate([(music, "Music"), (player, "Player")], favorites: [(idle, "Idle")])
     desk.toggleEffects(music)
     guard let rack = desk.selected, let second = desk.rack(player) else { throw Failure.invalid }
+    let temporary = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: temporary) }
+    let usb = PlaybackRack3(bundleID: music, url: temporary)
+    usb.edit { $0.outputUID = "first" }
+    desk.routeFailure("USB", for: usb)
+    usb.edit { $0.muted = true }
+    try check(desk.notice.hasSuffix("USB"), "A mute edit keeps the route error visible")
+    usb.edit { $0.outputUID = "second" }
+    try check(desk.notice.isEmpty, "Switching DAC clears a stale error without routing")
+    desk.routeFailure("USB", for: usb)
+    usb.history(false)
+    try check(desk.notice.isEmpty, "Undoing a DAC selection clears that output failure")
+    desk.routeFailure("USB", for: usb)
+    desk.notice = "Other"
+    usb.history(true)
+    try check(desk.notice == "Other", "A new notification survives an unrelated device edit")
+    desk.notice = ""
     let original = rack.profile, other = second.profile
     try check(desk.consoleMode && !desk.active && desk.masterGain == 1 && !desk.masterMuted
       && !desk.limiterEnabled && desk.soloIDs.isEmpty && desk.meter(music) == nil,
@@ -282,6 +371,14 @@ enum AppPlaybackCheck3 {
       PlaybackRender3.tapIndices(before: [1], after: [2, 3]) == nil &&
       PlaybackRender3.tapIndices(before: [1], after: [1, 2, 2]) == nil,
       "Playback isolates newly attached streams and refuses changed or ambiguous ports")
+    try usb(check)
+    try check(ConsoleRoute3.action(nil, playing: true, output: "USB") == .route("USB") &&
+      ConsoleRoute3.action(nil, playing: true, output: nil) == .choose &&
+      ConsoleRoute3.action(nil, playing: false, output: "USB") == .wait &&
+      ConsoleRoute3.action(.starting, playing: true, output: "USB") == .cancel &&
+      ConsoleRoute3.action(.playing, playing: false, output: nil) == .restore &&
+      ConsoleRoute3.action(.stopping, playing: true, output: "USB") == .restoring,
+      "Master offers per-app routing, waiting, cancellation and restoration without a global route")
     try lifecycle(check)
     try render(check)
     try console(check)

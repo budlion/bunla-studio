@@ -30,8 +30,53 @@ struct MixerStyle3: View {
   }
 }
 
+/// Menu items may outlive the device or route that was visible when the menu
+/// opened. A stale Restore must never start playback, or vice versa.
+enum ConsoleRoute3: Equatable {
+  case wait, choose, route(String), cancel, restore, restoring
+
+  static func action(_ state: PlaybackDesk3.State?, playing: Bool, output: String?) -> Self {
+    switch state {
+    case .starting: return .cancel
+    case .playing: return .restore
+    case .stopping: return .restoring
+    case nil:
+      guard playing else { return .wait }
+      guard let output, AppPlayback3.allowsOutput(output) else { return .choose }
+      return .route(output)
+    }
+  }
+
+  var title: String {
+    switch self {
+    case .wait: return tr("等待应用播放", "Waiting for playback")
+    case .choose: return tr("先选择输出设备", "Choose an output first")
+    case .route: return tr("接管", "Route")
+    case .cancel: return tr("取消", "Cancel")
+    case .restore: return tr("还原", "Restore")
+    case .restoring: return tr("正在还原", "Restoring")
+    }
+  }
+
+  var enabled: Bool { self != .wait && self != .choose && self != .restoring }
+
+  @MainActor static func current(_ rack: PlaybackRack3, in session: LoopSession3) -> Self {
+    let id = rack.bundleID, desk = session.playback
+    let output = session.outputs.first { $0.id == rack.profile.outputUID && $0.channels >= 2 }
+    return action(desk.states[id], playing: desk.canRoute(id), output: output?.id)
+  }
+
+  @MainActor func perform(_ rack: PlaybackRack3, routeID: UUID?, in session: LoopSession3) {
+    let id = rack.bundleID, desk = session.playback
+    guard enabled, session.canAdjustPlayback, desk.rack(id) === rack, desk.routeID(id) == routeID,
+      self == Self.current(rack, in: session) else { return }
+    desk.select(id)
+    if case .route = self { session.redirect(rack) } else { desk.stop(id) }
+  }
+}
+
 /// In the toolbar this is a shortcut to the selected channel, never a change
-/// to the system output. Only the separate Route button starts a tap.
+/// to the system output. Only an explicit Route action starts a tap.
 struct ConsoleOutput3: View {
   @ObservedObject var session: LoopSession3
   @ObservedObject var rack: PlaybackRack3
@@ -87,18 +132,16 @@ struct ConsoleOutput3: View {
 
   private var route: some View {
     let state = desk.states[id]
-    let idle = !desk.canRoute(id)
-    let title = state == .starting ? tr("取消", "Cancel") : state == .stopping ? tr("正在还原", "Restoring") :
-      state == .playing ? tr("还原", "Restore") : idle ? tr("等待应用播放", "Waiting for playback") :
-      destination == nil ? tr("先选择输出设备", "Choose an output first") : tr("接管", "Route")
+    let routeID = desk.routeID(id)
+    let action = ConsoleRoute3.current(rack, in: session)
+    let title = action.title
     return Button {
-      desk.select(id)
-      if state == nil { session.redirect(rack) } else { desk.stop(id) }
+      action.perform(rack, routeID: routeID, in: session)
     } label: {
       AudioCircle3(symbol: state == nil ? "play.fill" : state == .playing ? "arrow.uturn.backward" : "xmark",
         selected: state == .playing, size: 26)
-    }.buttonStyle(.plain).disabled(state == .stopping || (state == nil && (idle || destination == nil)))
-      .help(state == .playing || (state == nil && !idle && destination != nil)
+    }.buttonStyle(.plain).disabled(!action.enabled)
+      .help(state == .playing || (state == nil && action.enabled)
         ? title + tr(" · 还原后可能恢复外放", " · Restoring can resume playback on speakers") : title).accessibilityLabel(desk.name(id) + " · " + title)
       .accessibilityIdentifier("audio.console.route." + id)
   }
@@ -162,7 +205,7 @@ struct MixerConsole3: View {
       let compact = height < 500
       HStack(spacing: 0) {
         ConsoleChannels3(session: session, width: available, height: height, capacity: count)
-        ConsoleMaster3(desk: desk, outputs: session.outputs, height: height).frame(width: master, height: height)
+        ConsoleMaster3(session: session, height: height).frame(width: master, height: height)
       }.foregroundStyle(skin.text)
         .background(LinearGradient(colors: [skin.panel.opacity(0.33), skin.panel.opacity(0.09)],
           startPoint: .top, endPoint: .bottom))
@@ -422,8 +465,8 @@ private struct ConsoleLimiter3: View {
 }
 
 private struct ConsoleMaster3: View {
-  @ObservedObject var desk: PlaybackDesk3
-  let outputs: [AudioPort3]
+  @ObservedObject var session: LoopSession3
+  private var desk: PlaybackDesk3 { session.playback }
   let height: CGFloat
   @Environment(\.studioSkin) private var skin
   private var compact: Bool { height < 500 }
@@ -433,8 +476,13 @@ private struct ConsoleMaster3: View {
     let ids = Set(desk.apps.compactMap { app in
       desk.states[app.id] == .playing ? desk.rack(app.id)?.profile.outputUID : nil
     })
-    if ids.isEmpty { return tr("未接管", "No routes") }
-    if ids.count == 1, let device = outputs.first(where: { ids.contains($0.id) }) {
+    if ids.isEmpty {
+      if desk.states.values.contains(.starting) { return tr("正在接管", "Routing") }
+      if desk.states.values.contains(.stopping) { return tr("正在还原", "Restoring") }
+      return tr("未接管", "No routes")
+    }
+    if ids.count == 1 {
+      guard let device = session.outputs.first(where: { ids.contains($0.id) }) else { return tr("离线", "Offline") }
       return device.name + " · 1–2"
     }
     return tr("\(ids.count) 个输出", "\(ids.count) outputs")
@@ -452,11 +500,8 @@ private struct ConsoleMaster3: View {
       }
       ConsoleSpectrum3(meters: meters).frame(height: compact ? 48 : min(124, height * 0.15))
       HStack {
-        Text(destinations).truncationMode(.middle).help(destinations)
-          .font(.system(size: 12, weight: .medium)).monospacedDigit().lineLimit(1)
-          .frame(maxWidth: .infinity).frame(height: 26)
-          .background(skin.grid.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-        ConsoleLimiter3(desk: desk)
+        routeMenu
+        ConsoleLimiter3(desk: desk).fixedSize()
       }
       SystemVolume3()
       HStack(spacing: compact ? 12 : 18) {
@@ -473,6 +518,57 @@ private struct ConsoleMaster3: View {
         RoundedRectangle(cornerRadius: 16).strokeBorder(desk.masterSelected ? skin.audioTint : skin.outline.opacity(0.25),
           lineWidth: desk.masterSelected ? 1.6 : 1).allowsHitTesting(false)
       }
+  }
+
+  private var routeMenu: some View {
+    let title = tr("接管或还原应用", "Route or restore an app")
+    let summary = destinations
+    return Menu {
+      ForEach(desk.apps, id: \.id) { app in
+        if let rack = desk.rack(app.id) { routeItem(rack, name: app.name) }
+      }
+      Divider()
+      Button(session.readyToEdit ? tr("刷新应用和设备", "Refresh apps and devices") : tr("刷新应用", "Refresh apps"),
+        systemImage: "arrow.clockwise") { session.refresh(); desk.scan() }
+    } label: {
+      HStack(spacing: 4) {
+        Text(summary).font(.system(size: 12, weight: .medium)).monospacedDigit()
+          .lineLimit(1).truncationMode(.middle)
+        Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+      }.padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 26)
+        .background(skin.grid.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        .contentShape(Rectangle())
+    }.menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
+      .help(summary + " · " + title).accessibilityLabel(title).accessibilityValue(summary)
+      .accessibilityIdentifier("audio.console.master.routes")
+  }
+
+  @ViewBuilder private func routeItem(_ rack: PlaybackRack3, name: String) -> some View {
+    let routeID = desk.routeID(rack.bundleID)
+    let action = ConsoleRoute3.current(rack, in: session)
+    let devices = session.outputs.filter { $0.channels >= 2 && AppPlayback3.allowsOutput($0.id) }
+    if action == .choose && !devices.isEmpty {
+      Menu(name + " · " + tr("选择输出", "Choose output")) {
+        ForEach(devices) { device in
+          Button(device.name) {
+            guard session.canAdjustPlayback, desk.rack(rack.bundleID) === rack,
+              ConsoleRoute3.current(rack, in: session) == .choose,
+              session.outputs.contains(where: { $0.id == device.id && $0.channels >= 2 }) else { return }
+            desk.select(rack.bundleID)
+            rack.edit { $0.outputUID = device.id }
+          }
+        }
+      }
+    } else {
+      let device = devices.first { $0.id == rack.profile.outputUID }
+      let text = action == .choose ? tr("未找到立体声设备", "No stereo devices found") : action.title
+      let separator = action == .restore || action == .cancel ? " · " : " → "
+      let suffix = action.enabled ? device.map { separator + $0.name } ?? "" : ""
+      Button(name + " · " + text + suffix) { action.perform(rack, routeID: routeID, in: session) }
+        .disabled(!action.enabled)
+        .help(action == .restore ? tr("还原后可能恢复外放", "Restoring can resume playback on speakers") : text)
+        .accessibilityIdentifier("audio.console.master.route." + rack.bundleID)
+    }
   }
 
   private var controls: some View {

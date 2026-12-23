@@ -2,7 +2,7 @@
 
 [Open Web Studio](https://bunla-studio.app/studio.html?lang=en) · [English PDF](pdf/Bunla-Studio-Guide-en.pdf) · [简体中文](Getting-Started.zh-CN.md) · [Release notes](../RELEASE_NOTES.md)
 
-This guide covers Web Studio and the 3.2 development build for Mac, iPad and iPhone. Chapter 4 explains which features depend on the preview version. Each chapter identifies the workspace and explains how to keep your edits.
+This guide covers Web Studio and Bunla Studio 3.3.0 for Mac, iPad and iPhone. Chapter 4 explains system requirements and updates. Each chapter identifies the workspace and explains how to keep your edits.
 
 **Start here** · [First mix](#your-first-mix) · [Record a part](#record-four-bars-with-the-project) · [Connect a keyboard](#connect-an-audio-interface-or-midi-keyboard) · [Save and export](#save-and-export) · [Solve playback problems](#troubleshooting)
 
@@ -74,13 +74,13 @@ Use **Studio** to edit a multitrack project and **Play instruments** to perform 
 
 The Mac build requires **Apple silicon and macOS 14 or later**. The iPhone and iPad builds require iOS or iPadOS 17 or later. The iOS Simulator archive runs inside Xcode on a Mac. The [download page](https://bunla-studio.app/?lang=en#download) identifies the public build.
 
-The examples use Studio 3.2.4. You can also [play the duet online](https://bunla-studio.app/duet.html?lang=en), save its JSON file and open it in Studio.
+The examples use Studio 3.3.0. You can also [play the duet online](https://bunla-studio.app/duet.html?lang=en), save its JSON file and open it in Studio.
 
 ### Update Studio and Audio on Mac
 
 Open **Check for Updates** in the Studio or Audio app menu. Each app remembers its own settings. Turn on **Beta updates** to include previews. Turning it off cancels a pending preview without downgrading. Daily checks can download and verify updates. Confirm to install on the next launch.
 
-If you use Audio 3.2.3-dev.1, install Audio 3.2.4-beta.1 manually once. For locally signed copies, save your work, quit and replace the app in Applications with the notarized download.
+If you use Audio 3.2.3-dev.1, install Audio 3.3.0 manually once. For locally signed copies, save your work, quit and replace the app in Applications with the notarized download.
 
 ### Start with a demo
 
@@ -296,15 +296,15 @@ One app fader controls both channels on all buses. Hardware inputs have separate
 
 ### Change what you hear
 
-On macOS 14.2+, Audio opens in **Mixer** (⌘2) and remembers **List** or **Console**. Studio’s title menu opens **App mixer** (list). On a card use **… → Open in App mixer**. Both suggest up to four apps. Pin up to 32 via right-click or **+**. In Console, page with arrows or click the range.
+On macOS 14.2+, Audio opens in **Mixer** (⌘2) and remembers **List** or **Console**. In Studio, choose **App mixer** (list) from the title menu. On a card use **… → Open in App mixer**. Both suggest up to four apps. Pin up to 32 with **+**. In Console, page with the arrows or click the range.
 
-Choose an output (MOTU M4 uses 1–2). Lower the volume and play a lesson. Bunla checks every three seconds. Click **Route** when it detects the player. Click the EQ graph or **FX** to edit effects. Undo applies to the selected app or Master. Restarting keeps app settings and leaves routes off.
+Play a lesson quietly. Bunla checks every three seconds. In Console, click **No routes** under **Master**. If needed, pick a device in **Choose output** and reopen the menu. Click **Route** here or on the strip. Bunla waits for stereo outputs, including USB DACs with no inputs at 44.1 or 48 kHz. MOTU M4 uses outputs 1–2.
 
-Double-click for 0 dB or center pan. **M** mutes and **S** solos. **Master** controls routed apps with a per-route limiter. Its meter and note follow processed audio. **System** follows the Mac’s default output and volume keys, outside Undo. Fixed outputs disable it.
+Click the EQ graph or **FX** for effects. Double-click for 0 dB or center pan. **M** mutes and **S** solos. **Master** controls routed apps with a per-route limiter. Its meter and note follow processed audio. Undo applies to the selected app or Master. **System** follows the Mac’s default output and volume keys, outside Undo. Fixed outputs disable it.
 
-Choose **Restore** before changing devices or adding a take. Pause private audio first. Stopping a route or unplugging headphones can restore speakers. Some helper processes are unavailable. Capture and redirection cannot use the same app at once.
+Pause private audio before unplugging or using **Restore**. Speakers may resume. Open the output menu under Master to restore a player before switching devices or recording it. Some helper apps are unavailable. Restarting keeps settings and leaves routes off.
 
-> **Important**  System audio can include alerts and calls. Check the list of connected sources before recording. To capture one app, choose it individually instead of selecting the entire system mix.
+> **Important**  System audio can include alerts and calls. Check sources before recording. To capture one app, select it individually.
 
 ## Monitor and save a routed recording
 

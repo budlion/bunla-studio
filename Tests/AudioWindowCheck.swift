@@ -315,6 +315,10 @@ import SwiftUI
     window.setContentSize(NSSize(width: 1050, height: 630))
   }
 
+  @MainActor private final class RouteMenuWatch {
+    var titles = [String]()
+  }
+
   private static func inspectMixer(_ window: NSWindow, _ session: LoopSession3) async {
     let desk = session.playback
     let voices: [PlaybackDesk3.App] = [("com.apple.Music", "Music"), ("com.spotify.client", "Spotify"),
@@ -341,6 +345,31 @@ import SwiftUI
       processors.append(dsp)
       meters[app.id] = dsp.meter
     }
+    // Exercise the actual status chip before any player is routed. Closing its
+    // native menu must leave all external routing untouched.
+    window.setContentSize(NSSize(width: 1220, height: 708))
+    try? await Task.sleep(for: .milliseconds(500))
+    require(desk.states.isEmpty, "No routes starts without playback")
+    snapshot(window, "MasterIdle")
+    let watch = RouteMenuWatch()
+    let observer = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification,
+      object: nil, queue: .main) { event in
+      MainActor.assumeIsolated {
+        guard let menu = event.object as? NSMenu else { return }
+        let timer = Timer(timeInterval: 0.12, repeats: false) { _ in
+          MainActor.assumeIsolated {
+            watch.titles = menu.items.map(\.title)
+            menu.cancelTracking()
+          }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+      }
+    }
+    await click(window, at: CGPoint(x: window.frame.width - 178, y: window.frame.height - 242), pause: 560)
+    NotificationCenter.default.removeObserver(observer)
+    require(watch.titles.contains { $0.contains("Spotify") && $0.contains("Route") }
+      && watch.titles.contains { $0.contains("Music") } && desk.states.isEmpty,
+      "No routes opens the app menu and dismissal does not start a route")
     desk.previewRoutes(meters)
     desk.toggleLimiter()
     desk.select(voices[0].id)

@@ -30,10 +30,14 @@ In **Mixer**, choose **Console** for a channel strip per app or **List** for com
 
 1. Find your player. On first use, the mixer shows up to four installed players or browsers even while silent. Use **+** to add a favorite. Right-click a strip or click the star in a row to change a favorite. Each host remembers up to 32. Removing a favorite keeps its settings and leaves it visible during playback.
 2. Choose a stereo output and lower the fader. Start the lesson in the player. Bunla checks for audio every three seconds. Once it detects the player, click the round **Route** button beside the output and grant system audio recording access if prompted. Mixer changes affect only apps you route. Check the first two output channels in your headphones before raising the level.
-
-On a MOTU M4, select **M4** as the output in the player’s channel, then click **Route**. App playback goes to outputs 1–2. Hardware inputs and loopback channels stay out of this signal. If the app reports a sync error, pause the player, refresh the device list and reconnect.
 3. Click the EQ graph in Console or **FX** in a row to open the effects rack. Add the three-band EQ and compressor. Move the compressor above the EQ, then use **Bypass all** to compare. The fader and mute follow the effects.
 4. Pause private material before clicking **Restore**. Restore before switching outputs or unplugging. If a route fails, playback can resume on speakers. A redirected app cannot simultaneously be captured in the same mix.
+
+### Choose a USB output
+
+For a stereo USB DAC with two outputs and no inputs, choose the DAC on the player’s strip. Both Studio and Audio wait briefly for the device’s channels to become available at its current rate, such as 44.1 or 48 kHz. Routing leaves the Mac’s default output and the DAC’s sample rate alone. If the connection fails, note the message, check that the device is still available in Audio MIDI Setup and retry **Route**.
+
+On a MOTU M4, select **M4** as the output in the player’s channel, then click **Route**. App playback goes to outputs 1–2. Hardware inputs and loopback channels stay out of this signal. If the app reports a sync error, pause the player, refresh the device list and reconnect.
 
 ### From a cable to a playback channel
 
@@ -44,6 +48,10 @@ To record instead, restore the player, return to **Audio routing**, arm a bus an
 ### Balance several players in Console
 
 In a narrow window, use the circular arrows or **⌘⌥← / ⌘⌥→** to move through the strips. Click the app range to jump to a named player. Horizontal trackpad scrolling also works. Master stays on the right.
+
+Click **No routes** under **Master**. If your player says **Waiting for playback**, start the lesson. If it says **Choose output**, pick a device and reopen the menu. Select **Route** beside the player to start. You can also use the round button on its strip.
+
+The menu now shows the output name or the number of outputs in use. Pause the player, click that label and choose **Restore** for that app. Other routes stay active.
 
 **System** beside Master controls the Mac’s current default output, even if an app uses a different device. The slider follows changes from the keyboard and Control Center. Fixed-volume devices show a disabled slider. Hardware volume changes stay outside Undo. A gold note by Master follows the processed signal and disappears on mute. Reduce Motion hides it.
 
@@ -95,7 +103,7 @@ The mint headphones icon opens the companion. The round waveform button adds a s
 
 In **Routing**, press the triangle at the lower right to start capture and the square to stop. Hover to see the action name. In **Overview** the button reads **Record** when any bus is armed, or **Start** for monitoring alone. Only armed buses produce a take.
 
-For a local build, run `bash scripts/package-audio.sh 3.2.5 /absolute/new-folder`. Verify the ZIP against SHA256SUMS. The local signature has no Developer ID or Apple notarization. The menu offers playback and capture controls, patch recall, Stop all, and opening Studio if installed. **Open Bunla Audio at login** is off by default in the standalone build. macOS may request approval in Login Items. The Studio launch argument `--audio` does not offer login registration.
+For a local build, run `bash scripts/package-audio.sh 3.3.0 /absolute/new-folder`. Verify the ZIP against SHA256SUMS. The local signature has no Developer ID or Apple notarization. The menu offers playback and capture controls, patch recall, Stop all, and opening Studio if installed. **Open Bunla Audio at login** is off by default in the standalone build. macOS may request approval in Login Items. The Studio launch argument `--audio` does not offer login registration.
 
 The red close button and **⌘W** stop capture. Active playback routes remain accessible from the menu bar. Choose **Review takes** there to return to pending recordings. Export each WAV to its own file, check the files and choose **Done** to release the temporary takes. **Clear** discards them after confirmation. In Studio, restore playback and choose **Add to project**, or export the WAVs and clear them.
 
