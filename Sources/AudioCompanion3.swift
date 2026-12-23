@@ -64,6 +64,10 @@ private struct AudioScenes3: Scene {
           .keyboardShortcut("1", modifiers: .command).disabled(!session.ownsWorkspace)
         Button(tr("应用混音", "App mixer")) { session.pane = .playback }
           .keyboardShortcut("2", modifiers: .command).disabled(!session.ownsWorkspace)
+        if AppPlayback3.supported {
+          Button(tr("音频总览", "Audio overview")) { session.pane = .overview }
+            .keyboardShortcut("3", modifiers: .command).disabled(!session.ownsWorkspace)
+        }
       }
       CommandMenu(tr("外观", "Appearance")) {
         Button(tr("改用英文", "Switch to Chinese")) { StudioLanguage.shared.english.toggle() }
@@ -224,6 +228,9 @@ struct AudioQuickMenu3: View {
         menuLink(.canvas, tr("查看录音", "Review takes"), "waveform")
       }
       menuLink(.playback, tr("应用混音", "App mixer"), "slider.horizontal.3")
+      if AppPlayback3.supported {
+        menuLink(.overview, tr("总览", "Overview"), "waveform")
+      }
     }
   }
 

@@ -28,6 +28,7 @@ function translate() {
   for (const link of document.querySelectorAll("[data-home]")) link.href = "./?lang=" + lang;
   one("#lang span").textContent = t("EN","中文");
   one("#lang").setAttribute("aria-label",t("Switch to English","切换到中文"));
+  one(".overview-zoom img").alt = t("总览中的吉他录音和耳机回放连线","Guitar recording and headphone playback paths in Overview");
   one("#mixer img").alt = t("放大调音台截图，查看六个应用的独立推子和主控电平表","Enlarge the Console screenshot with six app faders and a master meter");
   video.setAttribute("aria-label",t("音频路由与应用混音演示","Audio routing and App mixer demo"));
   refreshMenu();

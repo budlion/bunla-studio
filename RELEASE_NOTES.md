@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.3.0
+
+- In standalone Bunla Audio on macOS 14.2 and later, open **Overview** (⌘3) to see recording buses and app playback together. Click a source or destination to trace its cables, adjust levels and export a take. **Routing** (⌘1) and **Mixer** (⌘2) keep the same session open.
+- Adjust the backing track or mute the app master without changing the input recorded to WAV. Undo follows the last edited control. A pending take keeps its recording patch locked while playback remains adjustable.
+- Open Bunla Audio from the website navigation to try the mix, see the native console and find the stable Mac download. Both apps keep their own update channel.
+
 ## 3.2.5
 
 - Jump from an app’s routing card to its mixer strip. Recording a playing app on macOS 14.2+ uses a private audio tap when its process can be identified. Discovery errors now show the macOS code.

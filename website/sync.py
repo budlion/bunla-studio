@@ -20,6 +20,8 @@ CDN = 'https://download.bunla-studio.app'
 CHUNK = 8 * 1024 * 1024
 NOTARIZATION = 'macOS-notarization.json'
 AUDIO_TEMPLATE = 'audio-v3.2.4-beta.1'
+AUDIO_FILES = ('/audio.html','/bunla-audio.js','/bunla-audio.css','/navigation.js',
+               '/assets/BunlaAudio.svg','/assets/audio-console.png','/assets/audio-overview.png')
 TEAM_ID = '5H73P267XH'
 VERSION = re.compile(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?', re.ASCII)
 
@@ -174,6 +176,47 @@ def audio_release(releases,channels=None):
             candidates[release_rank(match)] = tag
     return candidates[max(candidates)] if candidates else None
 
+def validate_audio_pages(home: str, page: str, audio: str) -> None:
+    # The other-version and "Mac Beta" checks run only for stable tags.
+    from html.parser import HTMLParser
+
+    class Doc(HTMLParser):
+        def __init__(self, html):
+            super().__init__(convert_charrefs=True)
+            self.links, self.text = [], []
+            self.feed(html)
+            self.close()
+
+        def handle_starttag(self, tag, attrs):
+            d = dict(reversed(attrs))  # first duplicate attribute wins, as in browsers
+            self.text += [v for v in d.values() if v]
+            if d.get("href") is not None:
+                self.links.append((tag, d))
+
+        def handle_data(self, data):
+            self.text.append(data)
+
+        def hrefs(self, cls):
+            return [d["href"] for t, d in self.links
+                    if t == "a" and cls in (d.get("class") or "").split()]
+
+    match = release_match(audio)
+    check(audio.startswith('audio-v') and match, 'Invalid Audio tag')
+    base = f'https://github.com/{REPO}/releases'
+    h, p = Doc(home), Doc(page)
+    entries = [d['href'] for t,d in h.links if t=='a' and 'data-audio-page' in d]
+    check(entries == ['audio.html?lang=zh'] * 2, 'Both home links must open the Audio page')
+    for doc, cls in ((h,'audio-release'),(p,'notes-link')):
+        check(doc.hrefs(cls) == [f'{base}/tag/{audio}'], 'Wrong Audio release on '+cls)
+    if not match[4]:
+        check(p.hrefs('get') == [f'{base}/download/{audio}/{audio_package(audio)}'],
+              'Wrong stable Audio download')
+        for doc in (h,p):
+            for _, attrs in doc.links:
+                version = re.search(r'/releases/(?:tag|download)/(audio-v[^/?#]+)',attrs['href'])
+                check(not version or version[1]==audio, 'Stale Audio link '+attrs['href'])
+            check('mac beta' not in ' '.join(doc.text).lower(), 'Stale Audio beta label')
+
 def render_audio(html, audio):
     """The checked beta Installer belongs only to that exact release."""
     if not audio or audio == AUDIO_TEMPLATE:
@@ -189,6 +232,8 @@ def render_audio(html, audio):
     if not match[4]:
         link = root+'download/'+audio+'/'+audio_package(audio)
         html = html.replace('data-stable hidden','data-stable')
+        if tuple(map(int,match.groups()[:3])) >= (3,3,0):
+            html = html.replace('data-overview hidden','data-overview')
         html = html.replace('Mac Beta','Mac').replace('Console preview','Console').replace('新版调音台预览','调音台')
     elif not match[4].startswith('beta.'):
         html = html.replace('Mac Beta','Mac Preview')
@@ -250,6 +295,8 @@ def build_studio(out):
         sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in [portable,archive]))
 
 def build(channels,blobs,audio=None):
+    # A verified channel takes precedence over the legacy dev or fixture link.
+    audio = audio_release([],channels) or audio or AUDIO_TEMPLATE
     release=channels.get('stable') or channels['preview']
     out=ROOT/'out'
     out.mkdir(exist_ok=True)
@@ -271,6 +318,7 @@ def build(channels,blobs,audio=None):
     page.write_text(render_audio(page.read_text(),audio))
     home=out/'index.html'
     home.write_text(render(home.read_text(),release,audio))
+    validate_audio_pages(home.read_text(),page.read_text(),audio)
     (out/'SHA256SUMS.txt').write_text(''.join(f['sha256']+'  '+f['name']+'\n' for f in release['files'].values()))
     files={}
     for file in sorted(out.rglob('*')):
@@ -283,6 +331,8 @@ def build(channels,blobs,audio=None):
         key=sha256(data).hexdigest()
         blobs[key]=data
         files['/'+rel]=dict(sha256=key,bytes=len(data))
+    for path in AUDIO_FILES:
+        check(path in files, 'Missing Audio file '+path)
     return dict(commit=os.getenv('GITHUB_SHA','local'),files=files,channels=channels)
 
 def request(url,data=None,token=None,method=None):
@@ -338,6 +388,23 @@ def verify_mac_cdn(release):
     check(received==mac['bytes'] and digest.hexdigest()==mac['sha256'], 'CDN Mac package mismatch')
     print('Verified Mac update',url,received,digest.hexdigest())
 
+def live_pages_match(plan):
+    """Check both entry points and their assets while KV propagates."""
+    files = plan['files']
+    paths = [('/index.html','/?lang='+lang) for lang in ('en','zh')]
+    paths.extend(('/audio.html','/audio.html?lang='+lang) for lang in ('en','zh'))
+    paths.extend((path,path) for path in AUDIO_FILES if path!='/audio.html')
+    try:
+        for key,url in paths:
+            if key not in files or sha256(request(SITE+url)).hexdigest()!=files[key]['sha256']:
+                print('Waiting for website file',url)
+                return False
+    except urllib.error.HTTPError as err:
+        if err.code not in (404,429,500,502,503,504):
+            raise
+        return False
+    return True
+
 def publish(plan,blobs):
     prior=live()
     known={f['sha256'] for f in prior.get('files',{}).values()}
@@ -365,8 +432,7 @@ def publish(plan,blobs):
     put('manifest',json.dumps(plan).encode())
     for _ in range(24):
         if (current:=live()).get('run')==int(os.environ['GITHUB_RUN_NUMBER']) and current.get('channels')==plan['channels']:
-            expected=plan['files']['/index.html']['sha256']
-            if sha256(request(SITE+'/?lang=en')).hexdigest()==expected:
+            if current.get('commit')==plan['commit'] and current.get('files')==plan['files'] and live_pages_match(plan):
                 break
         time.sleep(5)
     else:

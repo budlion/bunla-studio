@@ -34,6 +34,8 @@ Every brainstorming or design task requires **Codex, Claude Code and Antigravity
 
 ## Parallel development and acceptance
 
+Delegate as much implementation and test writing as practical to **Claude Code and Antigravity CLI**. Split independent components between them and run both in parallel when possible. Give each owner a small interface, separate files and an observable acceptance case. Codex owns the final design, reviews returned code, resolves integration issues and verifies the working product. If a CLI is unavailable, times out or returns an incomplete patch, report the gap, reassess its contribution and finish the remaining work locally. Development assignments never grant release authority.
+
 - When the user assigns multiple independent tasks, start multiple agents in parallel by default. Split the work by outcome, assign each agent a bounded scope and a test case, and reserve integration and verification for the lead. Serialize dependencies and shared-file edits. Respect the host's permissions and available slots. If parallel execution is unavailable, say so and continue with the same acceptance cases.
 - For concrete programming work requested through Claude Code, use Fable 5.2 with high effort (`--model claude-fable-5-2 --effort high`). Check the reported model before attributing a result. If unavailable, disclose the fallback and have the lead review and test the local implementation.
 - For an authorized swarm, agree on shared interfaces and give each file one writer at a time. When roles outnumber available slots, work in waves. Pass the candidate and reproduction steps to the next reviewer.

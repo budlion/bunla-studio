@@ -69,6 +69,15 @@ module.exports = async function audioPage(browser, base, output) {
       const download = await page.locator(".get").getAttribute("href");
       assert.equal(await page.locator(".notes-link").getAttribute("href"), root+"tag/audio-v"+version);
       assert.equal(await page.locator("#mixer [data-stable]").isVisible(), stable);
+      const [major,minor] = version.split(".").map(Number);
+      const overview = stable && (major > 3 || (major === 3 && minor >= 3));
+      assert.equal(await page.locator("[data-overview]").isVisible(),overview);
+      if (overview) {
+        const snapshot = page.locator(".overview-zoom img");
+        await snapshot.scrollIntoViewIfNeeded();
+        await snapshot.evaluate(img => img.decode());
+        assert.ok(await snapshot.evaluate(img => img.naturalWidth >= 1220));
+      }
       if (stable) {
         assert.equal(download, root+"download/audio-v"+version+"/Bunla-Audio-"+version+"-macOS-arm64.zip");
         assert.equal(await page.locator(".identity span").textContent(),"Mac");

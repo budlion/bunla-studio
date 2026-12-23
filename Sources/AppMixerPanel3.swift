@@ -1,6 +1,5 @@
 #if os(macOS)
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct AppMixerPanel3: View {
   @ObservedObject var session: LoopSession3
@@ -146,21 +145,6 @@ struct AppMixerPanel3: View {
         }.padding(14)
       }
     }.motion3(desk.effectsID, .selection).motion3(standalone && desk.consoleMode, .selection)
-      .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle]) { result in
-        guard session.ownsWorkspace else { return }
-        switch result {
-        case .success(let url): desk.addFavorite(url)
-        case .failure(let error): desk.notice = error.localizedDescription
-        }
-      }
-      .fileDialogDefaultDirectory(URL(filePath: "/Applications", directoryHint: .isDirectory))
-      .task {
-        guard AppPlayback3.supported else { return }
-        while !Task.isCancelled {
-          do { try await Task.sleep(for: .seconds(3)) } catch { return }
-          if session.ownsWorkspace && !desk.scanning { await desk.refreshPlayers() }
-        }
-      }
   }
 }
 

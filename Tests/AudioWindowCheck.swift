@@ -4,8 +4,28 @@ import SwiftUI
 /// A SwiftUI Window scene can repaint the toolbar after its NSViewRepresentable
 /// attaches. Borderless snapshots alone cannot catch the resulting gray strip.
 @main @MainActor enum AudioWindowCheck {
+  private static var lastPointer = "none"
+
   private static func require(_ condition: Bool, _ action: String) {
-    guard condition else { print("FAIL", action); exit(1) }
+    guard condition else {
+      print("FAIL", action)
+      if let window = visible {
+        print("Window", window.frame, "key", window.isKeyWindow, "active", NSApp.isActive,
+          "sheet", window.attachedSheet != nil, "last pointer", lastPointer)
+        if let session = AudioCompanion3.testSession {
+          print("Workspace", session.pane, "phase", session.phase, "owned", session.ownsWorkspace)
+        }
+        // Only capture the fixture, never the desktop or a different key window.
+        if let frame = window.contentView?.superview,
+          let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds),
+          let output = ProcessInfo.processInfo.environment["BUNLA_WINDOW_OUTPUT"] {
+          frame.cacheDisplay(in: frame.bounds, to: image)
+          let file = URL(fileURLWithPath: output).appending(path: "Failed.png")
+          try? image.representation(using: .png, properties: [:])?.write(to: file)
+        }
+      }
+      exit(1)
+    }
     print("PASS", action)
   }
 
@@ -49,7 +69,7 @@ import SwiftUI
     // Keep clear of both selectors and the output menu. At minimum width
     // sample the lower edge between the close and minimize buttons instead.
     let center = frame.bounds.width / 2
-    let columns = [frame.bounds.width < 780 ? 31 : center - 76, center + 76].map { Int($0 * scale) }
+    let columns = [frame.bounds.width < 960 ? 31 : center - 76, center + 76].map { Int($0 * scale) }
     func surface(_ view: NSView) -> AudioWindowSurface3.Host? {
       if let host = view as? AudioWindowSurface3.Host { return host }
       return view.subviews.lazy.compactMap(surface).first
@@ -102,6 +122,7 @@ import SwiftUI
     gestureNumber += 1
     let number = gestureNumber
     let steps = offset == .zero ? 1 : 5
+    lastPointer = "#\(number) from \(start) offset \(offset)"
     func post(_ step: Int) {
       let progress = min(1, CGFloat(step) / CGFloat(max(1, steps - 1)))
       let point = CGPoint(x: start.x + offset.x * progress, y: start.y + offset.y * progress)
@@ -109,6 +130,7 @@ import SwiftUI
       let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
         context: nil, eventNumber: number, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)!
+      if gestureNumber == number { lastPointer += " \(type)" }
       NSApp.postEvent(event, atStart: false)
     }
     post(0)
@@ -129,21 +151,168 @@ import SwiftUI
   private static func switchWorkspace(_ pane: LoopSession3.Pane, in window: NSWindow,
                                       session: LoopSession3) async {
     let patch = session.edits.patch, routes = session.playback.states
-    let takes = session.takes.map(\.id)
-    let label = (pane == .canvas ? "Routing" : "Mixer") + " at \(Int(window.frame.width)) pt"
+    let takes = session.takes.map(\.id), phase = session.phase, sharing = session.sharedBus
+    let tab: (name: String, x: CGFloat)
+    switch pane {
+    case .canvas: tab = ("Routing", 136)
+    case .playback: tab = ("Mixer", 236)
+    case .overview: tab = ("Overview", 336)
+    }
+    let label = tab.name + " at \(Int(window.frame.width)) pt"
     require(session.pane != pane, label + " starts in the other workspace")
     let y = (window.frame.height + window.contentLayoutRect.maxY) / 2
-    await click(window, at: CGPoint(x: pane == .canvas ? 136 : 236, y: y))
+    await click(window, at: CGPoint(x: tab.x, y: y))
     require(session.pane == pane && window.isKeyWindow && window.attachedSheet == nil,
       label + " opens directly from the native toolbar")
-    require(AudioCompanion3.testSession === session && session.ownsWorkspace && session.phase == .idle
-      && session.sharedBus == nil && session.edits.patch == patch && session.playback.states == routes
+    require(AudioCompanion3.testSession === session && session.ownsWorkspace && session.phase == phase
+      && session.sharedBus == sharing && session.edits.patch == patch && session.playback.states == routes
       && session.takes.map(\.id) == takes,
       label + " preserves the session, patch, routes and takes without starting capture or sharing")
   }
 
   private static func drag(_ window: NSWindow, from start: CGPoint, offset: CGPoint) async {
     await pointer(window, from: start, offset: offset, pause: 360)
+  }
+
+  /// Query just the fixture's own AppKit hierarchy for a SwiftUI control.
+  /// Pointer events still travel through the window's real hit testing.
+  private static func control(_ window: NSWindow, _ identifier: String) -> CGRect {
+    func frame(_ node: Any, _ depth: Int) -> CGRect? {
+      guard depth < 40, let ax = node as? NSObject else { return nil }
+      func attribute(_ key: String) -> Any? {
+        ax.responds(to: NSSelectorFromString(key)) ? ax.value(forKey: key) : nil
+      }
+      if attribute("accessibilityIdentifier") as? String == identifier {
+        return (attribute("accessibilityFrame") as? NSValue)?.rectValue
+      }
+      for child in attribute("accessibilityChildren") as? [Any] ?? [] {
+        if let bounds = frame(child, depth + 1) { return bounds }
+      }
+      return nil
+    }
+    guard let bounds = frame(window, 0), !bounds.isEmpty else {
+      print("FAIL missing control", identifier); exit(15)
+    }
+    return window.convertFromScreen(bounds)
+  }
+
+  private static func command(_ key: CGKeyCode, in window: NSWindow) async {
+    await focus(window)
+    guard let menu = NSApp.mainMenu,
+      let press = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true) else { exit(16) }
+    for submenu in menu.items.compactMap(\.submenu) where ["View", "Edit", "显示", "编辑"].contains(submenu.title) {
+      submenu.delegate?.menuNeedsUpdate?(submenu)
+      submenu.update()
+    }
+    press.flags = .maskCommand
+    guard let event = NSEvent(cgEvent: press), menu.performKeyEquivalent(with: event) else {
+      print("FAIL no command for key", key); exit(17)
+    }
+    try? await Task.sleep(for: .milliseconds(420))
+  }
+
+  private static func inspectOverview(_ window: NSWindow, _ session: LoopSession3) async {
+    let desk = session.playback, original = session.edits.patch
+    let m4 = AudioPort3(id: "m4", name: "MOTU M4", channels: 4, labels: ["Electric guitar"])
+    let phones = AudioPort3(id: "phones", name: "USB Headphones", channels: 2)
+    let voices: [PlaybackDesk3.App] = [("com.apple.Music", "Music"), ("test.bunla.metronome", "Metronome")]
+    let music = voices[0].id
+    session.previewSession(at: FileManager.default.temporaryDirectory.appending(path: "Overview.json"))
+    session.previewDevices([phones], virtual: false, inputs: [m4], apps: voices)
+    session.edit { patch in
+      patch.graph.device = m4.id
+      patch.graph.buses[0].name = "Guitar take"
+      patch.connect(.input(0), to: original.graph.buses[0].id)
+      patch.graph.setMix(LoopSourceMix3(gainDB: -4), for: .input(0))
+    }
+    let patch = session.edits.patch
+    desk.populate(voices, favorites: voices)
+    var processors: [PlaybackRackDSP3] = []
+    var meters: [String: PlaybackMeter3] = [:]
+    for player in voices {
+      guard let rack = desk.rack(player.id) else { exit(18) }
+      rack.edit {
+        $0 = PlaybackProfile3(gain: pow(10, (player.id == music ? -12.0 : -18.0) / 20), outputUID: phones.id)
+      }
+      rack.outputLocked = true
+      let dsp = PlaybackRackDSP3(sampleRate: 48_000, profile: rack.profile, limiter: true)
+      processors.append(dsp)
+      meters[player.id] = dsp.meter
+    }
+    desk.previewRoutes(meters)
+    desk.select(voices[1].id)
+    window.setContentSize(NSSize(width: 1220, height: 760))
+    try? await Task.sleep(for: .milliseconds(480))
+    await switchWorkspace(.overview, in: window, session: session)
+    require(session.overviewRows.count == 3 && !session.locked && !session.edits.patch.monitored,
+      "Overview distinguishes the guitar from two headphone players without enabling monitoring")
+    // Feed only synthetic samples into local processors. No capture, redirect,
+    // default volume change, system audio permission or third-party apps.
+    let signal = (0..<2048).map { index -> Float in
+      let phase = Double(index) / 48_000 * 2 * .pi
+      return Float((0..<26).reduce(0.0) { sum, k in
+        sum + sin(phase * 55 * pow(1.23, Double(k)) + Double(k * k)) * 0.074
+      })
+    }
+    var elapsed = 36.0
+    for i in 0..<3 {
+      if i == 1 {
+        window.setContentSize(NSSize(width: 720, height: 468))
+        try? await Task.sleep(for: .milliseconds(450))
+        await switchWorkspace(.canvas, in: window, session: session)
+        await switchWorkspace(.playback, in: window, session: session)
+        await switchWorkspace(.overview, in: window, session: session)
+      } else if i == 2 {
+        StudioLanguage.shared.english = false
+      }
+      for step in 0..<OverviewEnvelopeHistory3.capacity {
+        for dsp in processors {
+          var left = signal, right = signal.map { $0 * 0.8 }
+          left.withUnsafeMutableBufferPointer { l in right.withUnsafeMutableBufferPointer { r in dsp.process(l, r) } }
+        }
+        let peak = 0.09 + 0.63 * abs(sin(Double(step) * 1.7) * cos(Double(step) * 0.22))
+        elapsed += 0.032
+        session.previewMeters([Float(peak)], inputs: [.input(0): .peak(-8)], elapsed: elapsed)
+        try? await Task.sleep(for: .milliseconds(32))
+      }
+      let name = ["Overview", "OverviewCompact", "OverviewCompactChinese"][i]
+      require(session.live && session.edits.patch == patch && desk.masterHasSignal
+        && meters.allSatisfy { desk.meter($0.key) === $0.value },
+        name + " keeps all simulated signals and the same routes")
+      check(window, skin: .candy, name)
+      snapshot(window, name)
+      if i == 0 {
+        guard let rack = desk.rack(music) else { exit(19) }
+        let old = rack.profile, selected = desk.selected, previousUndo = session.focusedTarget.undoTitle
+        let trace = control(window, "audio.overview.trace." + music)
+        await click(window, at: CGPoint(x: trace.midX, y: trace.midY))
+        require(desk.selected === selected && rack.profile == old && session.focusedTarget.undoTitle == previousUndo
+          && session.edits.patch == patch && session.live, "Tracing Music is passive and leaves undo focus alone")
+        let fader = control(window, "audio.overview.gain." + music)
+        await drag(window, from: CGPoint(x: fader.midX, y: fader.midY),
+          offset: CGPoint(x: -0.4 * fader.width, y: 0))
+        require(rack.profile.gain < old.gain && desk.selected === rack && session.edits.patch == patch,
+          "Dragging Music in Overview changes playback without altering the take")
+        await command(6, in: window)
+        require(rack.profile == old && session.edits.patch == patch && session.live,
+          "Command-Z restores one complete Overview gesture during a simulated take")
+        await switchWorkspace(.playback, in: window, session: session)
+        await command(20, in: window)
+        require(session.pane == .overview && session.live, "Command-3 returns to Overview during recording")
+      }
+    }
+    StudioLanguage.shared.english = true
+    session.previewMeters([])
+    desk.previewRoutes([:])
+    for app in voices {
+      desk.rack(app.id)?.outputLocked = false
+      desk.rack(app.id)?.reset()
+    }
+    session.edit { $0 = original }
+    await switchWorkspace(.playback, in: window, session: session)
+    session.previewSession(at: nil)
+    desk.clear()
+    window.setContentSize(NSSize(width: 1050, height: 630))
   }
 
   private static func inspectMixer(_ window: NSWindow, _ session: LoopSession3) async {
@@ -327,6 +496,7 @@ import SwiftUI
     session.playback.clear()
     await inspectMixer(window, session)
     session.playback.clear()
+    await inspectOverview(window, session)
     session.previewDevices([AudioPort3(id: "fixture", name: "Studio headphones", channels: 2)])
     session.playback.populate([], favorites: [("com.apple.Music", "Music"), ("com.apple.Safari", "Safari")])
     try? await Task.sleep(for: .milliseconds(650))
@@ -369,6 +539,7 @@ import SwiftUI
     session.previewPendingTake()
     try? await Task.sleep(for: .milliseconds(550))
     require(session.audioSummary.hasSuffix("Takes ready"), "Mixer reports a pending take before switching")
+    await switchWorkspace(.overview, in: window, session: session)
     await switchWorkspace(.canvas, in: window, session: session)
     check(window, skin: .candy, "after restoring Audio routing")
     guard let take = session.takes.first else { print("FAIL missing simulated take"); exit(4) }

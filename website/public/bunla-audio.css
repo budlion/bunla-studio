@@ -191,5 +191,6 @@ footer { border-top:1px solid var(--line) }
 @media (forced-colors:active) {
   .wheel,.start button,.wheel i,.wheel i::after { border:2px solid ButtonText }
 }
-.console-zoom { display:block; cursor:zoom-in }
+.console-zoom,.overview-zoom { display:block; cursor:zoom-in }
+.tour-row[hidden] { display:none }
 @media(max-width:930px) { #main-nav { max-height:calc(100dvh - 90px); overflow-y:auto } }

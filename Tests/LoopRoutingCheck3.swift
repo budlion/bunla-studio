@@ -159,11 +159,225 @@ struct LoopRoutingCheck3 {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: folder) }
     try mixerHandoff(folder: folder, check)
+    try overviewGeometry(check)
+    try overview(folder: folder, check)
     try multiDeviceEdits(folder: folder, check)
     try sourceMix(patch, folder: folder, check)
     try presets(patch, folder: folder, check)
     try recordingTime(folder: folder, check)
     try insert(folder: folder, check)
+  }
+
+  /// OV-04. The same canvas coordinates drive drawing, tracing and scrolling.
+  @MainActor private static func overviewGeometry(_ check: (Bool, String) throws -> Void) throws {
+    func fits(_ layout: OverviewLayout3) -> Bool {
+      guard let master = layout.outputRect else { return false }
+      let bounds = CGRect(origin: .zero, size: layout.size)
+      func column(_ cards: [CGRect]) -> Bool {
+        cards.allSatisfy { !$0.isEmpty && bounds.contains($0) }
+          && cards.indices.dropFirst().allSatisfy { cards[$0 - 1].maxY < cards[$0].minY }
+      }
+      let destinations = layout.busRects + [master]
+      return column(layout.sourceRects) && column(destinations)
+        && layout.sourceRects.allSatisfy { source in
+          destinations.allSatisfy { source.maxX + 30 <= $0.minX }
+        }
+    }
+    let narrow = CGSize(width: 720, height: 335), wide = CGSize(width: 1220, height: 615)
+    let small = OverviewLayout3(viewport: narrow, sources: 3, buses: 1, hasOutput: true)
+    let large = OverviewLayout3(viewport: wide, sources: 3, buses: 1, hasOutput: true)
+    try check(small.compact && !large.compact && small.size == narrow && large.size == wide
+      && fits(small) && fits(large),
+      "Overview fits a take, three sources and the master at both window sizes without port overlap")
+    let crowded = OverviewLayout3(viewport: narrow, sources: 32, buses: 8, hasOutput: true)
+    try check(crowded.sourceRects.count == 32 && crowded.busRects.count == 8
+      && crowded.size.width == narrow.width && crowded.size.height > narrow.height && fits(crowded),
+      "All 32 players, eight buses and the master fit the vertical scroll extent without horizontal clipping")
+    guard let source = crowded.sourceRects.last, let bus = crowded.busRects.first else { throw Failure.invalid }
+    let a = CGPoint(x: source.maxX, y: source.midY), b = CGPoint(x: bus.minX, y: bus.midY)
+    let forward = OverviewCable3.point(from: a, to: b, fraction: 0.25)
+    let reverse = OverviewCable3.point(from: b, to: a, fraction: 0.75)
+    try check(hypot(forward.x - reverse.x, forward.y - reverse.y) < 0.001
+      && OverviewCable3.contains(forward, from: a, to: b, tolerance: 8)
+      && !OverviewCable3.contains(CGPoint(x: a.x, y: b.y), from: a, to: b, tolerance: 8),
+      "Forward and reverse traces meet on the curved wire and reject a point outside the hit area")
+    try check(OverviewCable3.point(from: a, to: b, fraction: -0.5) == a
+      && OverviewCable3.point(from: a, to: b, fraction: 1.5) == b
+      && OverviewCable3.point(from: a, to: a, fraction: 0.5) == a
+      && OverviewCable3.contains(CGPoint(x: a.x + 3, y: a.y + 4), from: a, to: a, tolerance: 5)
+      && !OverviewCable3.contains(b, from: a, to: a, tolerance: 5),
+      "Cable travel clamps at both ports and a collapsed wire retains a bounded circular hit target")
+  }
+
+  /// OV-02/03/04. The recording graph and the app mix share a view. They
+  /// retain their own history and meters even when the same row has two sends.
+  @MainActor private static func overview(folder: URL, _ check: (Bool, String) throws -> Void) throws {
+    var history = OverviewEnvelopeHistory3()
+    history.record(peak: 1, elapsed: 0, live: true)
+    for index in 1...OverviewEnvelopeHistory3.capacity {
+      history.record(peak: 0.25, elapsed: Double(index), live: true)
+    }
+    history.record(peak: 1, elapsed: Double(OverviewEnvelopeHistory3.capacity), live: true)
+    try check(history.levels == Array(repeating: Float(0.25), count: OverviewEnvelopeHistory3.capacity),
+      "Overview keeps one reading per meter update and evicts old peaks")
+    history.record(peak: .nan, elapsed: 0, live: true)
+    history.record(peak: 2, elapsed: 1, live: true)
+    try check(history.levels == [0, 1], "A new take resets the envelope and bounds invalid levels")
+    history.record(peak: 1, elapsed: 2, live: false)
+    try check(history.levels.isEmpty && history.lastElapsed == nil, "Stopping clears the Overview envelope")
+
+    guard AppPlayback3.supported else { return }
+    let session = LoopSession3(testPresetURL: folder.appending(path: "Overview.json"))
+    let desk = session.playback
+    let m4 = AudioPort3(id: "m4", name: "MOTU M4", channels: 4)
+    let keys = AudioPort3(id: "keys", name: "Keys", channels: 2)
+    let out = AudioPort3(id: "usb", name: "USB Headphones", channels: 2)
+    let players: [PlaybackDesk3.App] = (1...6).map { ("test.overview.app\($0)", "Player \($0)") }
+    let guest: PlaybackDesk3.App = ("test.overview.guest", "Guest")
+    let music = players[0].id
+    let first = session.graph.buses[0].id, second = LoopBus3(name: "Practice")
+    session.previewDevices([m4, keys, out], inputs: [m4, keys], apps: players + [guest])
+    session.edit {
+      $0.graph.device = m4.id
+      $0.graph.buses.append(second)
+      $0.connect(.input(0), to: first)
+      $0.connect(.input(0), to: second.id)
+      $0.connect(.interface(keys.id, 0), to: second.id)
+      $0.connect(.application(guest.id, 0), to: second.id)
+      $0.connect(.application(guest.id, 1), to: second.id)
+    }
+    session.setMonitor(second.id, output: out.id)
+    let patch = session.edits.patch
+    desk.populate(players + [guest], favorites: [guest])
+    session.pane = .overview
+    let prepared = session.overviewRows
+    try check(!session.busy && prepared.count == 9 && Set(prepared.map(\.id)).count == 9
+      && prepared.filter { $0.appID == guest.id }.count == 1,
+      "Overview coalesces stereo and favorite duplicates, preserving input 1 on two devices")
+    guard let guitar = prepared.first(where: { $0.source == .input(0) }),
+      let guestRow = prepared.first(where: { $0.appID == guest.id }),
+      let rack = desk.rack(music) else { throw Failure.invalid }
+    try check(Set(guitar.buses.map(\.id)) == [first, second.id] && guitar.monitor == out.name && !guitar.monitorAudible
+      && !guestRow.playback && guestRow.buses.map(\.id) == [second.id] && !guestRow.shared,
+      "Overview names both sends, the shared monitor and the captured app's single recording bus")
+
+    // Both activation orders must reject a captured app or a secondary input UID.
+    func rejects(_ id: String, _ device: String) -> Bool {
+      (try? PlaybackDesk3.check(id: id, output: device, outputs: session.outputs, capturing: patch)) == nil
+    }
+    try check(rejects(guest.id, out.id) && rejects(music, keys.id) && !rejects(music, out.id),
+      "Capture first blocks the guest app and secondary input device but allows independent headphones")
+    var meters: [String: PlaybackMeter3] = [:]
+    for app in players {
+      desk.rack(app.id)?.edit { $0 = PlaybackProfile3(outputUID: out.id) }
+      meters[app.id] = PlaybackMeter3()
+    }
+    desk.previewRoutes(meters)
+    var conflict = patch
+    conflict.connect(.application(music, 0), to: first)
+    conflict.graph.buses[0].monitor = true
+    try check((try? desk.checkCapture(conflict)) == nil, "Playback first blocks recording the routed app")
+    rack.edit { $0.outputUID = keys.id }
+    try check((try? desk.checkCapture(patch)) == nil, "Playback first blocks a secondary input device collision")
+    rack.edit { $0.outputUID = out.id }
+    try desk.checkCapture(patch)
+    for app in players { desk.rack(app.id)?.outputLocked = true }
+    session.previewMeters([0.42, 0.25], elapsed: 36, sharing: second.id)
+    guard let song = session.overviewRows.first(where: { $0.appID == music }) else { throw Failure.invalid }
+    try check(song.playback && song.isRouted && song.output == out.name && song.buses.isEmpty && !song.shared
+      && session.overviewRows.first(where: { $0.appID == guest.id })?.shared == true,
+      "A private player has no WAV or share send while the recorded guest is on the shared bus")
+    try check(session.overviewRows.first(where: { $0.id == guitar.id })?.monitorAudible == true,
+      "The prepared headphone send becomes audible only after capture starts")
+    session.edit { $0.graph.buses[1].muted = true }
+    guard let dry = session.overviewRows.first(where: { $0.id == guitar.id }) else { throw Failure.invalid }
+    try check(dry.audible && !dry.monitorAudible && dry.mutedBusIDs == [second.id],
+      "An unmuted recording bus cannot light a separately muted monitor send")
+    session.focusedTarget.step(false)
+    try check(session.edits.patch == patch && session.live && desk.isAudible(music),
+      "Undoing monitor mute restores the live patch without disturbing playback")
+    let original = rack.profile
+    session.setOverviewGain(guitar, dB: .nan)
+    session.setOverviewGain(song, dB: 6)
+    try check(session.edits.patch == patch && rack.profile == original && session.overviewFocus == .routing,
+      "Invalid Overview levels preserve the original controls and focused history")
+    session.overviewDrag(song, true)
+    for step in 1...6 { session.setOverviewGain(song, dB: -Double(step)) }
+    session.overviewDrag(song, false)
+    let edited = rack.profile
+    try check(abs(edited.gain - pow(10.0, -6.0 / 20)) < 0.00001 && session.edits.patch == patch,
+      "Lowering accompaniment by 6 dB leaves both recording buses intact")
+    session.focusedTarget.step(false)
+    try check(rack.profile == original, "One Overview undo restores the complete app fader gesture")
+    session.focusedTarget.step(true)
+    let staleApp = session.focusedTarget
+    session.toggleOverviewMute(guitar)
+    staleApp.step(false)
+    try check(session.graph.mix(for: .input(0)).muted && rack.profile == edited,
+      "Switching to a guitar invalidates the previous app command")
+    session.focusedTarget.step(false)
+    try check(session.edits.patch == patch && rack.profile == edited, "Routing undo leaves the player at its new level")
+    session.focusOverview(.master)
+    desk.toggleMasterMute()
+    try check(desk.masterMuted && session.edits.patch == patch && rack.profile == edited,
+      "Overview master mute leaves capture and saved app controls alone")
+    session.focusedTarget.step(false)
+    try check(!desk.masterMuted && desk.isAudible(music), "Overview master has its own undo target")
+
+    let staleMaster = session.focusedTarget
+    let modes: [LoopSession3.Pane] = [.canvas, .playback, .overview]
+    for index in 0..<50 { session.pane = modes[index % modes.count] }
+    session.pane = .overview
+    staleMaster.step(true)
+    try check(staleMaster.canRedo && !desk.masterMuted && session.focusedTarget.canRedo,
+      "Returning to Overview invalidates the old master command while retaining the current redo")
+    session.setMonitor(second.id, output: nil)
+    try check(session.live && session.edits.patch == patch && session.sharedBus == second.id
+      && session.levels == [0.42, 0.25] && session.elapsed == 36 && desk.states.count == 6
+      && desk.rack(music) === rack && meters.allSatisfy { desk.meter($0.key) === $0.value },
+      "Fifty simulated workspace changes keep six meters and two live buses, with monitor wiring locked")
+    session.openOverviewMixer(song)
+    try check(session.pane == .playback && desk.selected === rack && session.edits.patch == patch
+      && desk.states.count == 6 && session.live, "Opening the exact mixer strip leaves both paths active")
+    session.pane = .overview
+    session.previewMeters([])
+    session.edit { $0 = conflict }
+    guard let held = session.overviewRows.first(where: { $0.appID == music }) else { throw Failure.invalid }
+    try check(held.playback && held.isRouted && held.audible && held.buses.map(\.id) == [first]
+      && !held.shared && !held.monitorAudible,
+      "A routed player keeps its prepared patch visible without lighting a stopped monitor")
+    desk.previewRoutes([:])
+    session.setOverviewGain(held, dB: -30)
+    try check(session.edits.patch == conflict && rack.profile == edited && !session.busy
+      && session.overviewRows.first(where: { $0.appID == music })?.playback == false,
+      "A late app drag after Restore cannot change a prepared capture source or restart a route")
+    guard let restored = session.overviewRows.first(where: { $0.appID == music }) else { throw Failure.invalid }
+    desk.previewRoutes(meters)
+    session.toggleOverviewMute(restored)
+    try check(session.edits.patch == conflict && rack.profile == edited && desk.isAudible(music),
+      "A late capture mute cannot change the same app after it moves into playback")
+    desk.previewRoutes([:])
+    session.edit { $0.graph.device = "replacement" }
+    let replacement = session.edits.patch
+    session.setOverviewGain(guitar, dB: -12)
+    try check(replacement.graph.device == "replacement" && session.edits.patch == replacement,
+      "A stale IN 1 fader cannot change channel 1 on a replacement interface")
+    session.previewPendingTake()
+    let pending = session.takes.map(\.id)
+    guard let player = session.overviewRows.first(where: { $0.playback }),
+      let id = player.appID, let channel = desk.rack(id) else { throw Failure.invalid }
+    let oldGain = channel.profile.gain
+    session.setOverviewGain(player, dB: -19)
+    try check(channel.profile.gain != oldGain && session.focusedTarget.canUndo &&
+      session.overviewRows.filter { !$0.playback }.allSatisfy { !$0.canEdit },
+      "A pending take locks recording inputs but keeps independent playback adjustable")
+    session.focusedTarget.step(false)
+    try check(channel.profile.gain == oldGain && session.takes.map(\.id) == pending && session.edits.patch == replacement,
+      "Undoing a playback adjustment preserves the pending take and its recording patch")
+    for app in players {
+      desk.rack(app.id)?.outputLocked = false
+      desk.rack(app.id)?.reset()
+    }
   }
 
   @MainActor private static func mixerHandoff(folder: URL, _ check: (Bool, String) throws -> Void) throws {

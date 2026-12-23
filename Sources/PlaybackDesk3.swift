@@ -240,6 +240,12 @@ private final class PlaybackConnection3: @unchecked Sendable {
   }
 
   #if BANDROOM_TESTING
+    private var previewApps = false
+    func usePreviewApps(_ enabled: Bool) {
+      previewApps = enabled
+      token = UUID()
+      scanning = false
+    }
     private var previewMeters = [String: PlaybackMeter3]()
     func previewRoutes(_ meters: [String: PlaybackMeter3]) {
       guard routes.isEmpty else { return }
@@ -320,6 +326,9 @@ private final class PlaybackConnection3: @unchecked Sendable {
   }
 
   func scan() {
+    #if BANDROOM_TESTING
+      if previewApps { return }
+    #endif
     guard AppPlayback3.supported else { return }
     let defaults = ["com.apple.Music", "com.google.Chrome", "com.colliderli.iina", "com.apple.logic10",
       "com.spotify.client", "com.apple.Safari", "org.videolan.vlc", "com.apple.QuickTimePlayerX"]
@@ -336,6 +345,9 @@ private final class PlaybackConnection3: @unchecked Sendable {
   /// The mixer view owns the polling task. No reads after close and no redraws
   /// when the set of exact, active Core Audio clients is unchanged.
   func refreshPlayers() async {
+    #if BANDROOM_TESTING
+      if previewApps { return }
+    #endif
     guard watching else { return }
     let request = token
     let result = await Task.detached(priority: .utility) { AppPlayback3.apps() }.value

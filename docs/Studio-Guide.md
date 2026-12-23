@@ -287,16 +287,16 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 ## Patch an app and an interface on Mac
 
-In Studio, open **Record → Audio → Audio routing**. Stop and handle takes before returning. In **Bunla Audio**, click **Routing** (⌘1) or **Mixer** (⌘2) in the title bar. One host can route per login. Use **…** for presets and undo.
+In Studio, open **Record → Audio → Audio routing**. Stop and handle takes before returning. One host can route per login. In Bunla Audio, click **Routing** (⌘1). Use **…** for presets and undo. Hover over the round button at bottom right to see **Start** or **Stop**. Reduce Transparency or Increase Contrast makes the title bar solid.
 
-1. Choose **Add source**, select an interface and open **Input channels**. Pick a bus, select individual inputs or pair adjacent channels with **Stereo**, then choose **Apply**. Use the waveform button to add another interface, a running app or **System audio**. Existing connections stay in place.
-2. Send the guitar and keys to the same mix or choose **… → Add bus** for separate recordings. Use **… → Input channels** on a hardware source card to change the channels sent to one bus. Undo reverses the change in one step. Drag between ports or click both ends to connect them. Bunla Audio also offers **… → Send to**. Escape cancels a pending cable. Select a cable to mix or disconnect it.
+1. Choose **Add source**, an interface and **Input channels**. Pick a bus. Select inputs or pair neighbors with **Stereo**, then click **Apply**. The waveform button adds another interface, a running app or **System audio** while keeping existing cables.
+2. Send guitar and keys to the same mix or use **… → Add bus** for separate recordings. On a hardware card, **… → Input channels** changes the inputs to one bus in one undoable step. Drag between ports or click both ends. Bunla Audio also offers **… → Send to**. Escape cancels a pending cable. Select a cable to mix or disconnect it.
 
 One app fader controls both channels on all buses. Hardware inputs have separate faders. Click a dB value for unity gain. In Bunla Audio a gold note marks bus signal or active, unmuted app playback above zero. Reduce Motion hides it.
 
 ### Change what you hear
 
-On macOS 14.2+, Audio opens in **Mixer** and remembers **List** or **Console**. Studio’s title menu opens **App mixer** (list). On a card use **… → Open in App mixer**. Both suggest up to four apps. Pin up to 32 via right-click or **+**. In Console, page with arrows or click the range.
+On macOS 14.2+, Audio opens in **Mixer** (⌘2) and remembers **List** or **Console**. Studio’s title menu opens **App mixer** (list). On a card use **… → Open in App mixer**. Both suggest up to four apps. Pin up to 32 via right-click or **+**. In Console, page with arrows or click the range.
 
 Choose an output (MOTU M4 uses 1–2). Lower the volume and play a lesson. Bunla checks every three seconds. Click **Route** when it detects the player. Click the EQ graph or **FX** to edit effects. Undo applies to the selected app or Master. Restarting keeps app settings and leaves routes off.
 
@@ -308,10 +308,10 @@ Choose **Restore** before changing devices or adding a take. Pause private audio
 
 ## Monitor and save a routed recording
 
-In Bunla Audio, the round button at the lower right changes from **Start** (triangle) to **Stop** (square). Hover for its name. Both desks have a translucent title bar. For solid color, enable Reduce Transparency or Increase Contrast in macOS.
+In standalone Bunla Audio on macOS 14.2+, open **Overview** (⌘3). Click a bus heading to trace its inputs. For a guitar take, connect just the guitar to **Main mix** in **Routing**. Route the backing track to headphones in **Mixer**. **App master** adjusts playback only. If you see **Patch on hold**, click **Restore** in Mixer before recording that app.
 
-1. Arm each wanted bus with **Record**. Choose **Monitor** and the shared output below, or use the bus headphone menu in Studio. Keep monitor and app outputs separate from inputs. Check external wiring too. Reconnect and refresh a missing interface or choose another. Prefer direct monitoring for live play. Software adds an 80 ms buffer.
-2. Press **Start**. Play the source first. Allow microphone access for hardware, or system audio for active apps. Other sources may need Screen & System Audio Recording. Only audio is kept. Adjust levels, mute and pan live. Stop before rewiring. Undo stays in the patch. Loading presets never starts capture.
+1. In **Routing**, arm each bus with **Record** as needed. In Overview, choose **Monitor output** and enable **Monitor**. For multiple buses use **Bus monitors**. In Studio use the bus headphone menu. Keep monitor and app outputs separate from inputs. Check external wiring. Reconnect and refresh a missing interface. Direct monitoring avoids the 80 ms software buffer.
+2. Play the source. Click **Record** in Overview or **Start** in Routing. Allow microphone access for hardware or system audio for active apps. Other sources may need Screen & System Audio Recording. Only audio is kept. Adjust levels, mute and pan live. Stop before rewiring. Loading presets never starts capture.
 3. **Stop**, export each stereo 48 kHz WAV and listen before **Done** in Bunla Audio or **Clear** in Studio. **Add to project** inserts the set in one edit. Limits are eight buses, 128 cables and 96 MiB per session.
 
 Time left reflects armed buses, project space and time after the cursor. At the limit, recording and sharing stop together. Review takes and confirm before sharing again. With **Record** off on every bus, monitoring and sharing have no recording deadline and save no WAV.
@@ -320,7 +320,7 @@ Input peaks precede gain and mute. **Silent** means incoming samples are all zer
 
 **⌘W** stops capture. App routes and **Review takes** remain in the menu bar. With only takes pending, **Quit** offers review, cancel or discard. Exported WAVs survive discard.
 
-Faders affect recordings. App playback effects stay out. On iPad or iPhone use **Record → Audio** with the current route.
+Source faders affect recordings. App effects stay out. In Overview, Undo follows the last patch, player or master control edited. On iPad or iPhone use **Record → Audio** with the current input.
 
 ### Share one bus on Mac
 

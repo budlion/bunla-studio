@@ -1,7 +1,11 @@
 import io
 import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from hashlib import sha256
 import sync
 
@@ -46,6 +50,114 @@ class SiteSync(unittest.TestCase):
         self.assertIn('调音台 · 模拟音源',page)
         self.assertNotIn('data-stable hidden',page)
         self.assertNotRegex(page,r'Mac Beta|Console preview|调音台预览|尚未包含|3\.2\.4|\.pkg"')
+
+    def test_overview_requires_a_supported_stable_audio_release(self):
+        template = (sync.ROOT/'public/audio.html').read_text()
+        for version in ['3.2.4-beta.1','3.2.6','3.3.0-beta.1','3.4.0-rc.1','3.3.0','3.10.0','4.0.0']:
+            with self.subTest(version=version):
+                html = sync.render_audio(template,'audio-v'+version)
+                self.assertIn('data-overview',html)
+                self.assertIn('assets/audio-overview.png',html)
+                self.assertEqual('data-overview hidden' in html,version.startswith('3.2.') or '-' in version)
+
+    def test_validate_audio_pages(self):
+        tag = 'audio-v3.3.0'
+        stale = 'audio-v3.2.4-beta.1'
+        home = (sync.ROOT/'public/index.html').read_text().replace(sync.AUDIO_TEMPLATE,tag)
+        page = sync.render_audio((sync.ROOT/'public/audio.html').read_text(),tag)
+        sync.validate_audio_pages(home,page,tag)
+
+        regressions = [
+            ('stale home link',home.replace(tag,stale),page),
+            ('stale audio tag link',home,page.replace('/tag/'+tag,'/tag/'+stale)),
+            ('incorrect package name',home,page.replace(sync.audio_package(tag),'wrong-audio-package.zip')),
+            ('missing data-audio-page',home.replace('data-audio-page','',1),page),
+            ('stale beta badge',home,page.replace('<span>Mac</span>','<span>Mac Beta</span>')),
+        ]
+        for label,bad_home,bad_page in regressions:
+            with self.subTest(label), self.assertRaises(ValueError):
+                sync.validate_audio_pages(bad_home,bad_page,tag)
+
+    def test_build_stages_verified_audio_pair(self):
+        blobs = {}
+        def verified(tag):
+            version = tag.removeprefix('audio-').removeprefix('v')
+            packages = sync.package_names(tag,True)
+            files = {name:name.encode() for name in packages}
+            proof = dict(version=version,file=packages[-1],sha256=sha256(files[packages[-1]]).hexdigest(),
+                         teamID=sync.TEAM_ID,status='Accepted')
+            files[sync.NOTARIZATION] = json.dumps(proof).encode()
+            files['SHA256SUMS'] = ''.join(sha256(body).hexdigest()+'  '+name+'\n'
+                                          for name,body in files.items()).encode()
+            assets = [dict(name=name,size=len(body),digest='sha256:'+sha256(body).hexdigest())
+                      for name,body in files.items()]
+            with patch('sync.gh',side_effect=lambda *args:files[args[-3]]):
+                return sync.output_assets(dict(tag_name=tag,assets=assets),blobs)
+
+        tag = 'audio-v3.3.0'
+        channels = {'stable':verified('v3.3.0'), 'audio-preview':verified('audio-v3.4.0-beta.1'),
+                    'audio-stable':verified(tag)}
+        # Isolate the real renderer and manifest walk from the working tree and the web build.
+        with TemporaryDirectory() as base:
+            root = Path(base)/'website'
+            public = root/'public'
+            (public/'assets').mkdir(parents=True)
+            assets = ('bunla-audio.css','bunla-audio.js','navigation.js','music.js','room.js',
+                      'assets/audio-console.png','assets/audio-overview.png')
+            for name in ('index.html','audio.html',*assets):
+                (public/name).write_bytes((sync.ROOT/'public'/name).read_bytes())
+            for name in ('docs/pdf/Family-Music.pdf','docs/pdf/Family-Music-zh-CN.pdf','scripts/BunlaAudio.svg'):
+                file = Path(base)/name
+                file.parent.mkdir(parents=True,exist_ok=True)
+                file.write_bytes(name.encode())
+            with patch.object(sync,'ROOT',root), patch.object(sync,'build_studio'):
+                for args in [(),('audio-v3.2.3-dev.1',)]:
+                    with self.subTest(fallback=args):
+                        plan = sync.build(channels,blobs,*args)
+                        files = plan['files']
+                        for name in ('index.html','audio.html','assets/BunlaAudio.svg',*assets):
+                            body = (root/'out'/name).read_bytes()
+                            key = files['/'+name]['sha256']
+                            self.assertEqual(sha256(body).hexdigest(),key)
+                            self.assertEqual(blobs[key],body)
+                        home = blobs[files['/index.html']['sha256']].decode()
+                        page = blobs[files['/audio.html']['sha256']].decode()
+                        for html in (home,page):
+                            self.assertIn('/releases/tag/'+tag+'"',html)
+                            self.assertNotRegex(html,r'audio-v3\.(2|4)\.')
+                        self.assertIn('/download/v3.3.0/Bunla-Studio-3.3.0-macOS-arm64-signed.zip',home)
+                        self.assertIn('/releases/download/'+tag+'/Bunla-Audio-3.3.0-macOS-arm64.zip',page)
+                        self.assertIn('data-overview',page)
+                        self.assertNotIn('data-overview hidden',page)
+
+    def test_live_pages_require_current_audio(self):
+        bodies = {path:path.encode() for path in ('/index.html','/audio.html','/bunla-audio.css',
+                  '/bunla-audio.js','/assets/BunlaAudio.svg','/room.js','/navigation.js','/music.js',
+                  '/assets/audio-console.png','/assets/audio-overview.png')}
+        plan = {'files':{path:dict(sha256=sha256(data).hexdigest()) for path,data in bodies.items()}}
+        def fetch(url):
+            path = urlsplit(url).path
+            if path == failed_path:
+                if status == 404:
+                    error = HTTPError(url,404,'Not found',{},io.BytesIO())
+                    self.addCleanup(error.close)
+                    raise error
+                if status == 'stale':
+                    return b'old Audio beta'
+            return bodies['/index.html' if path == '/' else path]
+        for failed_path,status,expected in [(None,200,True),('/audio.html','stale',False),
+                                            ('/audio.html',404,False),('/assets/audio-overview.png',404,False)]:
+            with self.subTest(path=failed_path,status=status), patch('sync.request',side_effect=fetch) as request, \
+                 patch('builtins.print'):
+                self.assertIs(sync.live_pages_match(plan),expected)
+                if expected:
+                    for lang in ('en','zh'):
+                        request.assert_any_call(sync.SITE+'/?lang='+lang)
+                        request.assert_any_call(sync.SITE+'/audio.html?lang='+lang)
+        del plan['files']['/audio.html']
+        failed_path = None
+        with patch('sync.request',side_effect=fetch), patch('builtins.print'):
+            self.assertIs(sync.live_pages_match(plan),False)
 
     def test_audio_preview_excludes_drafts_and_incomplete_uploads(self):
         def preview(version):

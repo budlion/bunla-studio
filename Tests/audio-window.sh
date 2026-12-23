@@ -16,12 +16,16 @@ cat > "$bundle/Contents/Info.plist" <<'PLIST'
 PLIST
 : >"$d/observations.log"
 : >"$d/diagnostics.log"
-python3 -c 'import subprocess,sys; sys.exit(subprocess.run(sys.argv[1:], timeout=40).returncode)' \
+# Include the live Overview, language and shortcut cases in the UI time budget.
+status=0
+python3 -c 'import subprocess,sys; sys.exit(subprocess.run(sys.argv[1:], timeout=65).returncode)' \
   open -n -W --env HOME="$HOME" --env CFFIXED_USER_HOME="$CFFIXED_USER_HOME" \
   --env TMPDIR="$TMPDIR" --env BUNLA_WINDOW_OUTPUT="$d/tmp" \
-  --stdout "$d/observations.log" --stderr "$d/diagnostics.log" "$bundle" --args -ApplePersistenceIgnoreState YES
+  --stdout "$d/observations.log" --stderr "$d/diagnostics.log" "$bundle" --args -ApplePersistenceIgnoreState YES || status=$?
 cat "$d/observations.log"
-if ! grep -Fxq "PASS Reopening restores the pending take" "$d/observations.log"; then
+if (( status != 0 )) ||
+   ! grep -Fxq "PASS Command-3 returns to Overview during recording" "$d/observations.log" ||
+   ! grep -Fxq "PASS Reopening restores the pending take" "$d/observations.log"; then
   cat "$d/diagnostics.log" >&2
   exit 1
 fi

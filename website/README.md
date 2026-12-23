@@ -23,7 +23,9 @@ Open `/audio.html` from the home navigation or the Audio section. Both links and
 
 The two-track demo waits for a gesture, then renders a 16-second guitar and piano loop in the browser. Drag a dial or use the arrow keys. Double-click a dial to restore it or choose **Reset** for all three. Starting the tour video or leaving the tab pauses the demo. The browser never taps Mac apps or asks for input access.
 
-The homepage and Audio page prefer the verified stable Audio release, even when a newer beta exists. The Audio download button links to the matching notarized ZIP on GitHub. The version below it opens the release notes. When only previews are available, the checked 3.2.4-beta.1 release links to its r2 Installer. Other previews open their GitHub release. The Console screenshot uses simulated sources. Keep the caption aligned with the build offered for download.
+The homepage and Audio page prefer the verified stable Audio release, even when a newer beta exists. The Audio download button links to the matching notarized ZIP on GitHub. The version below it opens the release notes. When only previews are available, the checked 3.2.4-beta.1 release links to its r2 Installer. Other previews open their GitHub release. The Console screenshot uses simulated sources. The Overview tour and native screenshot appear for stable Audio 3.3.0 and later.
+
+The build checks both homepage links, the release notes and the download against the same selected Audio tag. Publishing requires the Audio page, its scripts, style sheet, icon and captures. The verification step compares the live manifest and the bytes served at both entry points in both languages, then checks the supporting files. A stale homepage or a missing Audio page fails verification even when the Studio download is current.
 
 ## Browser studio
 

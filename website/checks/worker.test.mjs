@@ -7,6 +7,9 @@ import {selectBytes} from "../ranges.mjs"
 import distribution from "../distribution/worker.mjs"
 import website from "../worker.mjs"
 const sha="a".repeat(40)
+const audioFiles=["/audio.html","/bunla-audio.js","/bunla-audio.css","/navigation.js",
+  "/assets/BunlaAudio.svg","/assets/audio-console.png","/assets/audio-overview.png"]
+const siteFiles=file=>Object.fromEntries(["/index.html","/room.js","/SHA256SUMS.txt",...audioFiles].map(path=>[path,file]))
 const claims={repository:"budlion/bunla-studio",repository_id:"1501636673",repository_owner_id:"2281857",
   workflow_ref:"budlion/bunla-studio/.github/workflows/site.yml@refs/heads/main",
   event_name:"push",ref:"refs/heads/main",sha,run_number:"12",runner_environment:"github-hosted",environment:"website"}
@@ -26,9 +29,14 @@ test("unauthorized, incomplete and stale uploads cannot switch the live pointer"
     const name="Bunla-Studio-3.2.0-preview.1-"+suffix+".zip"
     files["/"+version+"/"+name]={...file,name,parts:[hash]}
   }
-  const plan={commit:sha,files:{"/index.html":file,"/room.js":file,"/SHA256SUMS.txt":file},
+  const plan={commit:sha,files:siteFiles(file),
     channels:{preview:{files,version,chunkSize:8388608}}}
   assert.equal(references(plan).size,1)
+  for (const path of audioFiles) {
+    const next = structuredClone(plan)
+    delete next.files[path]
+    assert.throws(()=>references(next), /Missing entry point/)
+  }
   const db=new Map()
   const store={get:key=>JSON.parse(db.get(key)||"null"),put:(k,v)=>db.set(k,v),
     list:()=>({keys:[...db.keys()].map(name=>({name})),list_complete:true})}
@@ -82,7 +90,7 @@ test("Studio distribution rejects versions the native client cannot parse",async
 })
 function archiveRefs(stable) {
   const file={bytes:4,sha256:"a".repeat(64)}
-  return references({channels:{stable},files:{"/index.html":file,"/room.js":file,"/SHA256SUMS.txt":file}})
+  return references({channels:{stable},files:siteFiles(file)})
 }
 
 function audioRelease(tag) {
@@ -93,8 +101,7 @@ function audioRelease(tag) {
     notarization:{version:tag,file:name,sha256:hash,teamID:"5H73P267XH",status:"Accepted"}}
 }
 const siteFile={bytes:4,sha256:"a".repeat(64)}
-const audioPlan=channels=>({commit:sha,channels,files:{
-  "/index.html":siteFile,"/room.js":siteFile,"/SHA256SUMS.txt":siteFile}})
+const audioPlan=channels=>({commit:sha,channels,files:siteFiles(siteFile)})
 const update="https://update.bunla-studio.app/"
 const download="https://download.bunla-studio.app"
 

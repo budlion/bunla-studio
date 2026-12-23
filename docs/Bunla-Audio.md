@@ -2,9 +2,27 @@
 
 For Apple silicon Macs running macOS 14 or later. No driver comes with the app. Use the Studio window or open Bunla Audio separately. Both share patches, playback settings and a single routing workspace. A busy window never takes over a recording.
 
-On macOS 14.2 and later, standalone Bunla Audio opens in **Mixer**. The **Routing** (⌘1) and **Mixer** (⌘2) buttons stay in the title bar. Click either to switch without losing your patch. Use **…** for undo and redo in the current view. In Studio, the back arrow returns to Record once you stop audio and handle pending takes.
+On macOS 14.2 and later, standalone Bunla Audio opens in **Mixer**. Use **Routing** (⌘1) to patch sources, **Mixer** (⌘2) to adjust individual players and **Overview** (⌘3) to see both paths together. Switching views leaves audio and pending takes in place. In Studio, the back arrow returns to Record once you stop audio and handle pending takes.
 
 In the standalone window, a gold note follows a bus with signal or an active, unmuted player with its fader above zero. The player symbol indicates routing state. Use the bus meter to judge signal level. Reduce Motion hides the note. Reduce Transparency gives round controls an opaque fill. The title bar softly blurs the desktop through the selected skin. The canvas stays solid. For a solid title bar, use Reduce Transparency or Increase Contrast.
+
+## Record guitar while hearing a backing track
+
+![A guitar feeds the WAV bus while two players feed headphones. Native window with simulated audio.](../website/public/assets/audio-overview.png)
+
+In standalone Audio 3.3.0 on macOS 14.2 or later, use **Overview** to check which sounds will reach the WAV. For this exercise, plug the guitar into an interface and use headphones on a separate output.
+
+1. In **Routing**, connect just the guitar input to the recording bus. The default name is **Main mix**. Turn on **Record** for that bus. Leave **System audio** and the backing track out of the patch.
+2. In **Mixer**, play the backing track in Music. Select the headphone output, lower the fader and click **Route**.
+3. Press **⌘3**. Click the recording bus heading to highlight the guitar connection. Click the headphone heading to trace Music, marked **Playback only**. You can also click a cable or a round port. In a busy patch, select a source or destination to reveal its cables. Tracing leaves the wiring and undo history untouched.
+4. If you need software monitoring, choose **Monitor output** in the title bar, then turn on **Monitor** at the bottom. Monitoring starts with capture. A dotted line to the same headphones marks a separate monitor feed. For multiple buses, **Bus monitors** opens **Routing** so you can choose which buses to hear.
+5. Click **Record**. Play a phrase, click **Stop** and select the bus under **Export WAV**. Listen for the guitar alone. After checking the file, click **Done**. Music stays routed until you choose **Restore** in **Mixer**.
+
+The guitar fader changes the recording. The Music fader and **App master** adjust routed playback only, even when the monitor uses the same headphones. Click a source’s dB value to reset its gain. Use **…** to undo or redo an edit to the patch, a player or the master. The last control you edited determines which history applies.
+
+If you see **Patch on hold**, the app is already routed for playback. Its fader changes what you hear. To record that app, pause private audio, choose **… → Open in Mixer** on its card, click **Restore** and return to **Overview**. Confirm the cable reaches the recording bus before retrying. Whole-system capture requires restoring all playback routes.
+
+Use **+** to add a capture source or favorite app. A favorite alone adds no cables. Use **… → Refresh apps and devices** after reconnecting hardware. Return to **Routing** to change cables, arm buses or set up a virtual send.
 
 ## Listen to a quieter lesson
 
@@ -75,7 +93,7 @@ Choose **Install on Next Launch** and confirm. The app keeps running until you q
 
 The mint headphones icon opens the companion. The round waveform button adds a source in Audio routing. In App mixer, use **… → Refresh apps** to scan again. A floating note marks active playback or a bus with a signal. Turn on Reduce Motion in macOS to hide it.
 
-After connecting a source, press the triangle at the lower right to start routing. Press the square in the same spot to stop. Hover to see the action name. Only buses with **Record** enabled produce a take.
+In **Routing**, press the triangle at the lower right to start capture and the square to stop. Hover to see the action name. In **Overview** the button reads **Record** when any bus is armed, or **Start** for monitoring alone. Only armed buses produce a take.
 
 For a local build, run `bash scripts/package-audio.sh 3.2.5 /absolute/new-folder`. Verify the ZIP against SHA256SUMS. The local signature has no Developer ID or Apple notarization. The menu offers playback and capture controls, patch recall, Stop all, and opening Studio if installed. **Open Bunla Audio at login** is off by default in the standalone build. macOS may request approval in Login Items. The Studio launch argument `--audio` does not offer login registration.
 

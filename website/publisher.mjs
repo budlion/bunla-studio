@@ -40,7 +40,10 @@ export function references(data) {
     if (!hex.test(hash)||!Number.isSafeInteger(bytes)||bytes<1||bytes>12*1024**2) throw Error("Invalid file")
     refs.set(hash,bytes)
   }
-  if (!data.files["/index.html"] || !data.files["/room.js"] || !data.files["/SHA256SUMS.txt"]) throw Error("Missing entry point")
+  for (const path of ["/index.html","/room.js","/SHA256SUMS.txt","/audio.html","/bunla-audio.js",
+      "/bunla-audio.css","/navigation.js","/assets/BunlaAudio.svg","/assets/audio-console.png","/assets/audio-overview.png"]) {
+    if (!data.files[path]) throw Error("Missing entry point "+path)
+  }
   for(const [path,file] of Object.entries(data.files)) {
     if(!/^\/[a-zA-Z0-9_.\/-]+$/.test(path)||path.includes("..")) throw Error("Invalid path")
     add(file.sha256,file.bytes)
