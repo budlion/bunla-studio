@@ -59,6 +59,10 @@ private struct AudioScenes3: Scene {
     .commands {
       EditCommands3()
       if let updates { MacUpdateCommands3(updates: updates) }
+      CommandGroup(replacing: .appSettings) {
+        Button(tr("输出设置…", "Output settings…")) { session.showOutputDesk = true }
+          .keyboardShortcut(",").disabled(!session.canAdjustPlayback || session.showOutputDesk)
+      }
       CommandGroup(after: .toolbar) {
         Button(tr("音频路由", "Audio routing")) { session.pane = .canvas }
           .keyboardShortcut("1", modifiers: .command).disabled(!session.ownsWorkspace)
@@ -96,6 +100,7 @@ private struct AudioScenes3: Scene {
 @MainActor final class AudioTermination3: NSObject, NSApplicationDelegate {
   private weak var session: LoopSession3?
   private var embedded = false
+  private var quitting = false
   var reopen: (() -> Void)?
 
   // A closed or reopened workspace must neither stop nor duplicate the daily check.
@@ -110,7 +115,7 @@ private struct AudioScenes3: Scene {
   }
 
   func attach(_ session: LoopSession3, embedded: Bool) {
-    guard self.session?.protectsTake != true || self.session === session else { return }
+    guard !quitting, self.session?.protectsTake != true || self.session === session else { return }
     self.session = session
     self.embedded = embedded
   }
@@ -135,33 +140,83 @@ private struct AudioScenes3: Scene {
   }
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    guard let session, session.protectsTake, !embedded else { return requestQuit() }
-    sender.activate()
-    if session.busy || session.checkingExports {
-      session.pane = session.locked || session.checkingExports ? .canvas : .playback
-      reopen?()
-      return requestQuit()
+    beginQuit(review: {
+      sender.activate()
+      return Self.reviewTakes()
+    }, reply: { sender.reply(toApplicationShouldTerminate: $0) })
+  }
+
+  /// Standalone Quit owns the whole session. Closing the window alone still
+  /// keeps menu-bar playback alive. Studio retains its document safeguards.
+  func beginQuit(timeout: Duration = .seconds(15), review: @escaping () -> NSApplication.ModalResponse,
+                 reply: @escaping (Bool) -> Void) -> NSApplication.TerminateReply {
+    guard !quitting else { return .terminateLater }
+    guard let session, !embedded else { return requestQuit() }
+    quitting = true
+    session.devices.quitting = true
+    session.devices.cancelChange()
+    session.stopAll()
+    guard session.protectsTake || session.checkingExports else {
+      session.close()
+      quitting = false
+      return .terminateNow
     }
-    // A closed window may still own unexported takes. Never infer discard from Quit.
-    let alert = NSAlert()
-    alert.messageText = tr("退出前要保留录音吗？", "Keep your recordings before quitting?")
-    alert.informativeText = tr("查看录音可导出 WAV。放弃会删除临时录音，已导出的文件不受影响。",
-      "Review the takes to export WAV files. Discard removes temporary takes only. Exported files are kept.")
-    alert.addButton(withTitle: tr("查看录音", "Review takes"))
-    alert.addButton(withTitle: tr("取消", "Cancel")).keyEquivalent = "\u{1b}"
-    alert.addButton(withTitle: tr("放弃录音并退出", "Discard takes and quit")).hasDestructiveAction = true
+    // Wait for the last route, tap, bus and recording worker. Never wait on
+    // the main thread or infer that a timed-out device has released its lease.
+    Task {
+      let confirmed = await finishQuit(session, timeout: timeout, review: review)
+      let allow = confirmed && !session.protectsTake && !session.checkingExports
+      if allow { session.close() }
+      else {
+        session.devices.quitting = false
+        session.applyOutputOrder()
+      }
+      quitting = false
+      reply(allow)
+    }
+    return .terminateLater
+  }
+
+  private func finishQuit(_ session: LoopSession3, timeout: Duration,
+                          review: () -> NSApplication.ModalResponse) async -> Bool {
+    let deadline = ContinuousClock.now.advanced(by: timeout)
+    // Reuse Done's byte comparison. A saved URL alone cannot justify dismissal.
+    session.finishSavedTakes()
+    while session.busy || session.checkingExports {
+      guard ContinuousClock.now < deadline else {
+        session.message = tr("音频或文件仍在处理中。请稍后再退出。",
+          "Audio or files are still being finalized. Try quitting again shortly.")
+        session.pane = .canvas
+        reopen?()
+        return false
+      }
+      try? await Task.sleep(for: .milliseconds(25))
+    }
+    guard !session.takes.isEmpty else { return true }
     let pending = session.takes.map(\.id)
-    switch alert.runModal() {
+    switch review() {
     case .alertFirstButtonReturn:
       session.pane = .canvas
       reopen?()
     case .alertThirdButtonReturn:
-      guard !session.busy, !session.checkingExports, pending == session.takes.map(\.id) else { return .terminateCancel }
+      guard !session.busy, !session.checkingExports, pending == session.takes.map(\.id) else { return false }
       session.discard()
-      return .terminateNow
+      return true
     default: break
     }
-    return .terminateCancel
+    return false
+  }
+
+  private static func reviewTakes() -> NSApplication.ModalResponse {
+    // A closed window may still own unexported takes. Never infer discard from Quit.
+    let alert = NSAlert()
+    alert.messageText = tr("退出前要保留录音吗？", "Keep your recordings before quitting?")
+    alert.informativeText = tr("音频路由已停止。查看录音可导出 WAV。放弃只删除临时录音，已导出的文件不受影响。",
+      "Routing has stopped. Review takes to export WAV files. Discard removes temporary takes only. Exported files are kept.")
+    alert.addButton(withTitle: tr("查看录音", "Review takes"))
+    alert.addButton(withTitle: tr("取消", "Cancel")).keyEquivalent = "\u{1b}"
+    alert.addButton(withTitle: tr("放弃录音并退出", "Discard takes and quit")).hasDestructiveAction = true
+    return alert.runModal()
   }
 }
 

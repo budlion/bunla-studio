@@ -705,6 +705,124 @@ struct LoopRoutingCheck3 {
     try check(released == nil && normal.requestQuit() == .terminateNow, "The delegate never retains a dismissed sheet")
   }
 
+  private final class QuitDriver: AppPlaybackDriver3 {
+    var cleanup = [String]()
+    func createTap(_ bundleID: String) throws {}
+    func createAggregate(_ outputUID: String) throws {}
+    func install(_ factory: (Double) -> AppPlayback3.Process, _ failed: @escaping AppPlayback3.Failure) throws {
+      _ = factory(44100)
+    }
+    func begin() throws {}
+    func end() { cleanup.append("stop") }
+    func removeIO() { cleanup.append("io") }
+    func destroyAggregate() { cleanup.append("device") }
+    func destroyTap() { cleanup.append("tap") }
+  }
+
+  /// Supply the AppKit reply and alert callbacks. No real termination, dialog or audio device.
+  @MainActor private static func autoQuit(
+    _ takes: [LoopTake3], folder: URL, _ check: (Bool, String) throws -> Void
+  ) throws {
+    let file = folder.appending(path: "Quit-automatic.json")
+    func wait(_ condition: () -> Bool) throws {
+      let deadline = Date().addingTimeInterval(5)
+      while !condition() {
+        guard Date() < deadline else { throw OpusError("D3 · Quit did not finish") }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.005))
+      }
+    }
+    let gate = AudioTermination3()
+    var replies = [Bool](), prompts = 0, reopened = 0
+    gate.reopen = { reopened += 1 }
+    func quit(_ choice: NSApplication.ModalResponse = .alertSecondButtonReturn,
+              timeout: Duration = .seconds(2)) -> NSApplication.TerminateReply {
+      gate.beginQuit(timeout: timeout, review: { prompts += 1; return choice }, reply: { replies.append($0) })
+    }
+    let idle = LoopSession3(testPresetURL: file)
+    gate.attach(idle, embedded: false)
+    try check(quit() == .terminateNow && replies.isEmpty && prompts == 0,
+      "D3 · idle Quit needs no confirmation or delayed reply")
+    let studio = LoopSession3(testPresetURL: file, phase: .running)
+    gate.attach(studio, embedded: true)
+    try check(quit() == .terminateCancel && studio.live && replies.isEmpty,
+      "D3 · embedded Studio retains its independent recording guard")
+    studio.stop()
+    try wait { !studio.busy }
+    for phase in [LoopSession3.Phase.starting, .running] {
+      let running = LoopSession3(testPresetURL: file, phase: phase)
+      gate.attach(running, embedded: false)
+      replies.removeAll()
+      try check(quit() == .terminateLater && running.phase == .stopping && quit() == .terminateLater,
+        "D3 · repeated Quit shares one cleanup during \(phase)")
+      try wait { !replies.isEmpty }
+      try check(replies == [true] && !running.busy && prompts == 0,
+        "D3 · Quit waits for routing to stop and replies once")
+    }
+    if AppPlayback3.supported {
+      let hidden = LoopSession3(testPresetURL: file)
+      let desk = hidden.playback, driver = QuitDriver()
+      let id = "test.audio.quit"
+      desk.usePreviewApps(true)
+      desk.fixtureDriver = driver
+      desk.populate([(id: id, name: "Fixture")])
+      guard let rack = desk.rack(id) else { throw Failure.invalid }
+      rack.edit { $0 = PlaybackProfile3(outputUID: "fixture.dac") }
+      desk.start(rack)
+      try wait { desk.states[id] == .playing }
+      hidden.closeWindow()
+      gate.attach(hidden, embedded: false)
+      replies.removeAll()
+      try check(hidden.busy && quit() == .terminateLater, "D3 · menu bar Quit restores a hidden route")
+      try wait { !replies.isEmpty }
+      try check(replies == [true] && !hidden.busy && !hidden.ownsWorkspace && prompts == 0 &&
+        driver.cleanup == ["stop", "io", "device", "tap"], "D3 · Quit waits for complete owned HAL teardown")
+    }
+    let pending = LoopSession3(testPresetURL: file, phase: .running)
+    gate.attach(pending, embedded: false)
+    replies.removeAll()
+    try check(quit() == .terminateLater, "D3 · Quit reserves time to finalize a take")
+    pending.previewPendingTake()
+    let take = pending.takes[0], saved = folder.appending(path: "verified-quit.wav")
+    try wait { !replies.isEmpty }
+    try check(replies == [false] && prompts == 1 && !pending.busy && pending.takes.first?.id == take.id,
+      "D3 · Cancel keeps the take that appeared during cleanup without restarting audio")
+    try pending.export(take, to: saved)
+    try Data([3, 2, 1]).write(to: saved)
+    pending.pane = .playback
+    replies.removeAll()
+    try check(quit(.alertFirstButtonReturn) == .terminateLater, "D3 · Quit verifies previously exported audio")
+    try wait { !replies.isEmpty }
+    try check(replies == [false] && prompts == 2 && pending.takes.first?.id == take.id &&
+      !pending.allTakesSaved && pending.pane == .canvas && reopened == 1,
+      "D3 · Review opens Routing and keeps a take whose WAV changed")
+    try pending.export(take, to: saved)
+    replies.removeAll()
+    try check(quit() == .terminateLater, "D3 · a repaired export can be checked again")
+    try wait { !replies.isEmpty }
+    try check(replies == [true] && prompts == 2 && pending.takes.isEmpty &&
+      (try? Data(contentsOf: saved)) == take.wav, "D3 · byte-verified files survive a one-step Quit")
+    let discard = LoopSession3(testPresetURL: file, takes: takes)
+    gate.attach(discard, embedded: false)
+    replies.removeAll()
+    _ = gate.beginQuit(review: {
+      discard.previewPendingTake()
+      return .alertThirdButtonReturn
+    }, reply: { replies.append($0) })
+    try wait { !replies.isEmpty }
+    try check(replies == [false] && !discard.takes.isEmpty, "D3 · stale confirmation cannot discard a new take")
+    replies.removeAll()
+    _ = quit(.alertThirdButtonReturn)
+    try wait { !replies.isEmpty }
+    try check(replies == [true] && discard.takes.isEmpty, "D3 · explicit discard clears only the reviewed takes")
+    let stalled = LoopSession3(testPresetURL: file, phase: .stopping, takes: takes)
+    gate.attach(stalled, embedded: false)
+    replies.removeAll()
+    _ = quit(timeout: .zero)
+    try wait { !replies.isEmpty }
+    try check(replies == [false] && !stalled.message.isEmpty && stalled.takes.map(\.id) == takes.map(\.id),
+      "D3 · stalled teardown cancels Quit without discarding or forcing termination")
+  }
+
   @MainActor private static func insert(folder: URL, _ check: (Bool, String) throws -> Void) throws {
     var score = Opus()
     score.parts[0].solo = true
@@ -723,6 +841,7 @@ struct LoopRoutingCheck3 {
       && desk.revision == selection.revision && !desk.canUndo,
       "Empty and partially invalid takes install nothing")
     try quit(takes, folder: folder, check)
+    try autoQuit(takes, folder: folder, check)
     let session = LoopSession3(testPresetURL: folder.appending(path: "Pending.json"), takes: takes, selection: selection)
     let gate = AudioTermination3()
     gate.attach(session, embedded: true)

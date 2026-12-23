@@ -250,7 +250,7 @@ import Foundation
     let legacy = PlaybackProfile3(gain: 0.75, outputUID: "legacy")
     let encoded = try JSONEncoder().encode(legacy)
     guard var object = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] else { throw Failure.invalid }
-    object.removeValue(forKey: "pan")
+    for key in ["pan", "automaticOutput", "outputPair"] { object.removeValue(forKey: key) }
     try JSONSerialization.data(withJSONObject: ["version": 1, "profiles": [key: object]]).write(to: file)
     let migrated = PlaybackRack3(bundleID: key, url: file)
     try check(migrated.profile == legacy && migrated.error.isEmpty, "PLAY-05 · legacy profiles retain centered balance")
@@ -309,6 +309,8 @@ import Foundation
     rack.transitioning = false
     try check(rack.canRedo, "PLAY-02 · pending route leaves history intact")
     rack.edit { $0.outputUID = "usb-2" }
+    rack.edit { $0.outputPair = 1 }
+    rack.edit { $0.outputUID = ""; $0.automaticOutput = true }
     rack.history(false)
     try check(rack.profile == original && !rack.canUndo, "PLAY-02 · active output cannot change via history")
     rack.reset()

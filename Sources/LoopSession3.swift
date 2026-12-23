@@ -171,6 +171,18 @@ extension Desk3 {
   private var windowHidden = false
   private var selection: PhraseSelection3?
   private var scan = UUID()
+  let devices = DeviceControl3()
+  @Published var showOutputDesk = false {
+    didSet {
+      if showOutputDesk != oldValue {
+        commandRevision &+= 1
+        devices.revision &+= 1
+      }
+    }
+  }
+  #if BANDROOM_TESTING
+    var testDefaultOutput: ((String) -> Bool)?
+  #endif
   var graph: LoopGraph3 { edits.patch.graph }
   var locked: Bool { phase != .idle }
   var live: Bool { phase == .running }
@@ -234,6 +246,16 @@ extension Desk3 {
   }
   init(initialPane: Pane = .canvas) {
     pane = initialPane
+    playback.preferred = { [weak self] pair in
+      guard let self else { return nil }
+      return devices.settings.preferred(in: outputs, pair: pair)
+    }
+    playback.maySwitch = { [weak self] in
+      guard let self else { return false }
+      return canAdjustPlayback && !locked && !devices.quitting
+    }
+    playback.readTrims = { [weak self] uid in self?.trims(uid) ?? OutputTrims3() }
+    playback.onOutputFault = { [weak self] in await self?.refreshInventory() }
     playback.onRouteEnding = { [weak self] id in
       guard let self, capturePlan?.feeds[id] != nil else { return }
       stopLinkedCapture()
@@ -261,9 +283,13 @@ extension Desk3 {
   }
 
   func redirect(_ rack: PlaybackRack3) {
-    guard ownsWorkspace, !closing, rack === playback.selected, !rack.outputLocked else { return }
+    guard ownsWorkspace, !closing, !devices.quitting, rack === playback.selected, !rack.outputLocked else { return }
+    guard !devices.invalidFile else { playback.notice = devices.notice; return }
     do {
-      try PlaybackDesk3.check(id: rack.bundleID, output: rack.profile.outputUID, outputs: outputs,
+      let uid = outputUID(rack)
+      guard outputs.contains(where: { $0.id == uid && $0.channels >= (rack.profile.outputPair + 1) * 2 })
+      else { throw PlaybackError3.output }
+      try PlaybackDesk3.check(id: rack.bundleID, output: uid, outputs: outputs,
         capturing: locked ? edits.patch : nil)
       try claimAudio()
       playback.onIdle = { [weak self] in self?.releaseAudio() }
@@ -278,7 +304,7 @@ extension Desk3 {
   private func releaseAudio() {
     guard !busy else { return }
     lease = nil
-    if closing || windowHidden { close() }
+    if closing || (windowHidden && !followSystem) { close() }
   }
 
   func stopAll() {
@@ -297,6 +323,7 @@ extension Desk3 {
     func previewSession(at url: URL?) {
       guard mixer == nil, !locked else { return }
       scan = UUID()
+      devices.inventory = nil
       overrideURL = url
       playback.usePreviewApps(url != nil)
     }
@@ -329,6 +356,8 @@ extension Desk3 {
       self.takes = takes
       self.selection = selection
       overrideURL = testPresetURL
+      devices.url = testPresetURL.appendingPathExtension("outputs.json")
+      devices.load()
       ownsWorkspace = true
     }
   #endif
@@ -388,21 +417,47 @@ extension Desk3 {
     guard !locked else { return }
     do {
       if workspace == nil { workspace = try CaptureLease3(workspace: true, english: StudioLanguage.shared.english) }
+      if !ownsWorkspace { devices.load(); devices.quitting = false }
       ownsWorkspace = true
       message = ""
+      watchDevices()
       refresh()
       presetNames = try presets().keys.sorted()
     } catch { message = error.localizedDescription }
   }
   func refresh() {
-    guard readyToEdit else { return }
-    let token = UUID()
-    scan = token
-    Task {
-      let ports = await Task.detached { (AudioPort3.inputs(), AudioPort3.outputs(), VirtualBus3.installed) }.value
-      guard scan == token && readyToEdit else { return }
-      (inputs, outputs, busInstalled) = ports
+    guard canAdjustPlayback else { return }
+    Task { [weak self] in await self?.refreshInventory() }
+  }
+
+  func refreshInventory() async {
+    guard canAdjustPlayback else { return }
+    #if BANDROOM_TESTING
+      if overrideURL != nil { return }
+    #endif
+    // A route failure and a hot-plug notification often arrive together.
+    // Await a single read so neither caller resumes with a discarded result.
+    let token = scan
+    let read = devices.inventory ?? Task.detached(priority: .utility) {
+      (AudioPort3.inputs(), AudioPort3.outputs(), VirtualBus3.installed)
     }
+    devices.inventory = read
+    let ports = await read.value
+    guard scan == token, devices.inventory == read else { return }
+    devices.inventory = nil
+    updateDevices(ports.0, ports.1, virtual: ports.2)
+  }
+
+  func updateDevices(_ incoming: [AudioPort3], _ outgoing: [AudioPort3], virtual: Bool) {
+    guard canAdjustPlayback else { return }
+    func same(_ a: AudioPort3, _ b: AudioPort3) -> Bool {
+      a.id == b.id && a.objectID == b.objectID && a.name == b.name && a.labels == b.labels &&
+        a.channels == b.channels && a.sampleRate == b.sampleRate && a.isDefault == b.isDefault
+    }
+    if !inputs.elementsEqual(incoming, by: same) { inputs = incoming }
+    if !outputs.elementsEqual(outgoing, by: same) { outputs = outgoing }
+    if busInstalled != virtual { busInstalled = virtual }
+    applyOutputOrder()
   }
   func listApps() {
     guard readyToEdit else { return }
@@ -578,7 +633,7 @@ extension Desk3 {
     return tr("剩余 \(time)", "\(time) left")
   }
   func start(_ desk: Desk3?, publication: LoopPublish3? = nil) {
-    guard readyToEdit else { return }
+    guard readyToEdit, !devices.quitting else { return }
     drag(false)
     do {
       let patch = edits.patch
@@ -605,6 +660,7 @@ extension Desk3 {
           "No room to record. Add bars, free project space or arm fewer buses."))
       }
       try claimAudio()
+      devices.cancelChange()
       capturePlan = plan
       sharedBus = publication?.bus
       desk?.stop()
@@ -743,6 +799,7 @@ extension Desk3 {
       mixer = nil
       phase = .idle
       releaseAudio()
+      applyOutputOrder()
     }
   }
   /// The menu bar keeps the session alive. Do not interrupt redirected players
@@ -755,7 +812,7 @@ extension Desk3 {
       stop()
       return
     }
-    close()
+    if !followSystem { close() }
   }
   func showWindow() {
     windowHidden = false
@@ -763,6 +820,8 @@ extension Desk3 {
     if !ownsWorkspace { open() }
   }
   func close() {
+    trimDrag(false)
+    devices.invalidate()
     closing = true
     scan = UUID()
     drag(false)

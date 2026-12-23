@@ -62,7 +62,7 @@ enum ConsoleRoute3: Equatable {
 
   @MainActor static func current(_ rack: PlaybackRack3, in session: LoopSession3) -> Self {
     let id = rack.bundleID, desk = session.playback
-    let output = session.outputs.first { $0.id == rack.profile.outputUID && $0.channels >= 2 }
+    let output = session.outputs.first { $0.id == session.outputUID(rack) && $0.channels >= (rack.profile.outputPair + 1) * 2 }
     return action(desk.states[id], playing: desk.canRoute(id), output: output?.id)
   }
 
@@ -84,47 +84,27 @@ struct ConsoleOutput3: View {
   @Environment(\.studioSkin) private var skin
   private var desk: PlaybackDesk3 { session.playback }
   private var id: String { rack.bundleID }
-  private var devices: [AudioPort3] {
-    session.outputs.filter { $0.channels >= 2 && AppPlayback3.allowsOutput($0.id) }
-  }
-  private var destination: AudioPort3? { devices.first { $0.id == rack.profile.outputUID } }
-  private var label: String {
-    destination?.name ?? (rack.profile.outputUID.isEmpty ? tr("输出", "Output") : tr("离线", "Offline"))
-  }
-  private func choose(_ uid: String) {
-    desk.select(id)
-    rack.edit { $0.outputUID = uid }
-  }
+  private var label: String { session.outputLabel3(rack) }
 
   var body: some View {
     HStack(spacing: 5) {
       Menu {
         Text(desk.name(id))
-        ForEach(devices) { device in
-          Button { choose(device.id) } label: {
-            if device.id == rack.profile.outputUID { Label(device.name, systemImage: "checkmark") }
-            else { Text(device.name) }
-          }
-        }
-        if devices.isEmpty { Text(tr("未找到立体声设备", "No stereo devices found")) }
-        Divider()
-        Button(tr("刷新设备", "Refresh devices")) { session.refresh() }
-        Button(tr("清除选择", "Clear selection")) { choose("") }.disabled(rack.profile.outputUID.isEmpty)
+        PlayerOutputOptions3(session: session, rack: rack)
       } label: {
         HStack(spacing: 5) {
           if toolbar { Image(systemName: "headphones").font(.system(size: 15)) }
           Text(label).font(.system(size: toolbar ? 13 : 12, weight: .medium))
             .lineLimit(1).truncationMode(.middle)
           Spacer(minLength: 0)
-          Image(systemName: rack.outputLocked ? "lock.fill" : "chevron.down")
+          Image(systemName: rack.profile.automaticOutput ? "arrow.triangle.2.circlepath" : "chevron.down")
             .font(.system(size: 9, weight: .semibold))
         }.padding(.horizontal, toolbar ? 10 : 7)
           .frame(maxWidth: .infinity).frame(height: toolbar ? 30 : 26).contentShape(Rectangle())
       }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-        .disabled(rack.outputLocked)
         .background(skin.grid.opacity(0.09), in: RoundedRectangle(cornerRadius: toolbar ? 16 : 10))
         .overlay { RoundedRectangle(cornerRadius: toolbar ? 16 : 10).strokeBorder(skin.grid.opacity(0.18)).allowsHitTesting(false) }
-        .help(desk.name(id) + " · " + label + (rack.outputLocked ? tr(" · 请先还原", " · Restore first") : ""))
+        .help(desk.name(id) + " · " + label + tr(" · 输出设置", " · Output settings"))
         .accessibilityLabel(desk.name(id) + tr(" · 输出", " · Output")).accessibilityValue(label)
       if !toolbar { route }
     }.frame(width: toolbar ? 132 : nil)
@@ -474,9 +454,10 @@ private struct ConsoleMaster3: View {
   private var gap: CGFloat { min(17, max(5, (height - 330) / 23)) }
   private var meters: [PlaybackMeter3] { desk.apps.compactMap { desk.meter($0.id) } }
   private var destinations: String {
-    let ids = Set(desk.apps.compactMap { app in
-      desk.states[app.id] == .playing ? desk.rack(app.id)?.profile.outputUID : nil
-    })
+    let live = desk.apps.compactMap { app in
+      desk.states[app.id] == .playing ? desk.rack(app.id) : nil
+    }
+    let ids = Set(live.map { session.outputUID($0) })
     if ids.isEmpty {
       if desk.states.values.contains(.starting) { return tr("正在接管", "Routing") }
       if desk.states.values.contains(.stopping) { return tr("正在还原", "Restoring") }
@@ -484,7 +465,9 @@ private struct ConsoleMaster3: View {
     }
     if ids.count == 1 {
       guard let device = session.outputs.first(where: { ids.contains($0.id) }) else { return tr("离线", "Offline") }
-      return device.name + " · 1–2"
+      let pairs = Set(live.map { $0.profile.outputPair })
+      guard pairs.count == 1, let pair = pairs.first else { return session.outputName3(device) }
+      return session.outputName3(device) + " · " + outputPairTitle3(pair)
     }
     return tr("\(ids.count) 个输出", "\(ids.count) outputs")
   }
@@ -551,20 +534,19 @@ private struct ConsoleMaster3: View {
     if action == .choose && !devices.isEmpty {
       Menu(name + " · " + tr("选择输出", "Choose output")) {
         ForEach(devices) { device in
-          Button(device.name) {
+          Button(session.outputName3(device)) {
             guard session.canAdjustPlayback, desk.rack(rack.bundleID) === rack,
               ConsoleRoute3.current(rack, in: session) == .choose,
               session.outputs.contains(where: { $0.id == device.id && $0.channels >= 2 }) else { return }
-            desk.select(rack.bundleID)
-            rack.edit { $0.outputUID = device.id }
+            session.selectOutput(rack, uid: device.id)
           }
         }
       }
     } else {
-      let device = devices.first { $0.id == rack.profile.outputUID }
+      let device = devices.first { $0.id == session.outputUID(rack) }
       let text = action == .choose ? tr("未找到立体声设备", "No stereo devices found") : action.title
       let separator = action == .restore || action == .cancel ? " · " : " → "
-      let suffix = action.enabled ? device.map { separator + $0.name } ?? "" : ""
+      let suffix = action.enabled ? device.map { separator + session.outputName3($0) + " · " + outputPairTitle3(rack.profile.outputPair) } ?? "" : ""
       Button(name + " · " + text + suffix) { action.perform(rack, routeID: routeID, in: session) }
         .disabled(!action.enabled)
         .help(session.restoreHint(rack.bundleID) ?? (action == .restore ? tr("还原后可能恢复外放", "Restoring can resume playback on speakers") : text))
@@ -597,6 +579,8 @@ private struct ConsoleMaster3: View {
           tint: desk.soloIDs.isEmpty ? skin.audioTint : skin.accent, size: compact ? 38 : 54)
       }.help(solo).accessibilityLabel(solo)
       Menu {
+        Button(tr("输出设置…", "Output settings…"), systemImage: "hifispeaker.2") { session.showOutputDesk = true }
+        Divider()
         Button(tr("主控恢复至 0 dB", "Reset master to 0 dB")) { desk.setMasterGain(1) }
         Toggle(tr("主控静音", "Mute master"), isOn: Binding(get: { desk.masterMuted }, set: { _ in desk.toggleMasterMute() }))
         Toggle(tr("限幅器", "Limiter"), isOn: Binding(get: { desk.limiterEnabled }, set: { _ in desk.toggleLimiter() }))

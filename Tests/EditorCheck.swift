@@ -709,6 +709,7 @@ import SwiftUI
     try LoopMixerCheck3.run(check)
     try LoopHardwareCheck3.run(check)
     try UnifiedAudioCheck3.run(check)
+    try OutputDevicesCheck3.run(check)
     try M4RoutingCheck.run()
     try TranscriptionCheck3.run(check)
     try AudioScoreCheck3.run(check)

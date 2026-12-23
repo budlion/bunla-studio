@@ -17,6 +17,12 @@ struct PlaybackProfile3: Codable, Equatable, Sendable {
   var pan = 0.0
   var muted = false
   var outputUID = ""
+  var automaticOutput = false
+  var outputPair = 0
+
+  func sameOutput(as other: Self) -> Bool {
+    automaticOutput == other.automaticOutput && outputPair == other.outputPair && outputUID == other.outputUID
+  }
   var inserts: [Insert] = []
   var bypassed = false
   var eq = EQ()
@@ -31,6 +37,7 @@ struct PlaybackProfile3: Codable, Equatable, Sendable {
 
   var valid: Bool {
     (0...1).contains(gain) && (-1...1).contains(pan) && outputUID.utf8.count <= 512
+      && (0..<48).contains(outputPair) && (!automaticOutput || outputUID.isEmpty)
       && outputUID.rangeOfCharacter(from: .controlCharacters) == nil
       && inserts.count <= 2 && Set(inserts).count == inserts.count
       && [eq.lowDB, eq.midDB, eq.highDB].allSatisfy { (-12...12).contains($0) }
@@ -53,6 +60,8 @@ extension PlaybackProfile3 {
     pan = data.contains(.pan) ? try data.decode(Double.self, forKey: .pan) : 0
     muted = try data.decode(Bool.self, forKey: .muted)
     outputUID = try data.decode(String.self, forKey: .outputUID)
+    automaticOutput = data.contains(.automaticOutput) ? try data.decode(Bool.self, forKey: .automaticOutput) : false
+    outputPair = data.contains(.outputPair) ? try data.decode(Int.self, forKey: .outputPair) : 0
     inserts = try data.decode([Insert].self, forKey: .inserts)
     bypassed = try data.decode(Bool.self, forKey: .bypassed)
     eq = try data.decode(EQ.self, forKey: .eq)
@@ -136,7 +145,7 @@ private struct PlaybackProfiles3: Codable {
 
   private func canApply(_ next: PlaybackProfile3) -> Bool {
     guard PlaybackProfile3.validID(bundleID), next.valid else { problem = .invalid; return false }
-    guard !outputLocked || next.outputUID == profile.outputUID else { problem = .locked; return false }
+    guard !outputLocked || next.sameOutput(as: profile) else { problem = .locked; return false }
     return true
   }
 
@@ -188,7 +197,7 @@ private struct PlaybackProfiles3: Codable {
 
   private func canStep(_ redo: Bool) -> Bool {
     guard !transitioning, dragOrigin == nil, let next = commands.next(forward: redo) else { return false }
-    return !outputLocked || next.outputUID == profile.outputUID
+    return !outputLocked || next.sameOutput(as: profile)
   }
 
   var canUndo: Bool { canStep(false) }
@@ -208,6 +217,8 @@ private struct PlaybackProfiles3: Codable {
         clean.gain = value.gain
         clean.pan = value.pan
         clean.outputUID = value.outputUID
+        clean.automaticOutput = value.automaticOutput
+        clean.outputPair = value.outputPair
         clean.muted = value.muted
       }
       value = clean
