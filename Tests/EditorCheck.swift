@@ -376,6 +376,16 @@ import SwiftUI
     }
     try render(LoopWorkspace3(session: windowSession(.playback, effects: true), done: {}), "EditorEffects", idleSize)
     try render(LoopWorkspace3(session: windowSession(.canvas, cable: true), done: {}), "EditorCable", idleSize)
+    for english in [true, false] {
+      StudioLanguage.shared.english = english
+      let insert = windowSession(.canvas, cable: true)
+      insert.edit { patch in
+        patch.graph.setFX(SendFX3(order: [.eq, .compressor]), for: patch.graph.cables[1])
+      }
+      try render(LoopWorkspace3(session: insert, done: {}), "EditorInsert-" + (english ? "en" : "zh"),
+        CGSize(width: 720, height: 450))
+    }
+    StudioLanguage.shared.english = true
     let two = windowSession(.canvas)
     let second = LoopBus3(name: "Mix 2")
     two.edit { $0.graph.buses.append(second) }
@@ -707,6 +717,7 @@ import SwiftUI
     try SystemVolumeCheck3.run(check)
     try AppAudioCheck3.run(check)
     try LoopMixerCheck3.run(check)
+    try SendFXCheck3.run(check)
     try LoopHardwareCheck3.run(check)
     try UnifiedAudioCheck3.run(check)
     try OutputDevicesCheck3.run(check)

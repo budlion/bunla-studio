@@ -104,6 +104,51 @@ final class LoopMixer3: @unchecked Sendable {
     var gain: Stereo
     var target: Stereo
     var audibleFrom = 0
+    var fx: SendFXDSP3?
+    var partner: Route?
+    var follows = false
+    private var previousEnd: Int?
+    private var fade = 0
+
+    func resetFX() {
+      fx?.reset()
+      fade = 240
+      previousEnd = nil
+    }
+
+    // Only the left route of a linked pair drives the detector and writes both
+    // contributions. A lone right route uses the same mono path as hardware.
+    func insert(_ input: UnsafePointer<Float>, other: UnsafePointer<Float>?, at start: Int, count: Int) {
+      guard let fx, target != .zero || (partner?.target ?? .zero) != .zero else { return }
+      let stop = start + count
+      lane.seal(before: stop - history)
+      let begin = max(start, lane.first, min(audibleFrom, partner?.audibleFrom ?? audibleFrom))
+      guard begin < stop else { return }
+      if let previousEnd, previousEnd != begin { resetFX() }
+      previousEnd = stop
+      lane.opened = true
+      lane.end = max(lane.end, stop)
+      let second = partner
+      let rightTarget = second?.target ?? .zero
+      var rightGain = second?.gain ?? .zero
+      let ramp = min(240, stop - begin)
+      let step = (target - gain) / Float(ramp)
+      let rightStep = (rightTarget - rightGain) / Float(ramp)
+      let rightStart = second?.audibleFrom ?? Int.max
+      for frame in begin..<stop {
+        if frame - begin < ramp { gain += step; rightGain += rightStep }
+        let offset = frame - start
+        let a = target != .zero && frame >= audibleFrom ? input[offset] : 0
+        let b = rightTarget != .zero && frame >= rightStart ? other?[offset] ?? 0 : 0
+        let x = Stereo(a.isFinite ? min(64, max(-64, a)) : 0, b.isFinite ? min(64, max(-64, b)) : 0)
+        var out = fx.process(x)
+        if fade > 0 { fade -= 1; out *= 1 - Float(fade) / 240 }
+        lane.ring[frame & (history - 1)] += gain * out.x + rightGain * out.y
+      }
+      gain = target
+      second?.gain = rightTarget
+    }
+
     init(_ lane: Lane, _ gain: Stereo) {
       self.lane = lane
       self.gain = gain
@@ -176,7 +221,7 @@ final class LoopMixer3: @unchecked Sendable {
   private var received = false
 
   private static func gains(_ graph: LoopGraph3) -> [Stereo]? {
-    guard graph.validSourceMix,
+    guard graph.validSourceMix, graph.invalidSend == nil,
       graph.buses.allSatisfy({ (-60...12).contains($0.gainDB) }) else { return nil }
     var gains = [Stereo]()
     for cable in graph.cables {
@@ -217,6 +262,16 @@ final class LoopMixer3: @unchecked Sendable {
       feed.routes.append(route)
       feeds[cable.source] = feed
     }
+    for (i, cable) in graph.cables.enumerated() {
+      guard let settings = cable.fx else { continue }
+      let route = routes[i]
+      if cable.source.defaultPan != 0,
+        let j = graph.cables.firstIndex(where: { $0.sameSend(as: cable) && $0.source != cable.source }) {
+        guard cable.source.defaultPan < 0 else { route.follows = true; continue }
+        route.partner = routes[j]
+      }
+      route.fx = SendFXDSP3(.init(settings))
+    }
     self.graph = graph
     self.clock = clock
     self.publishedBus = publishedBus
@@ -227,19 +282,28 @@ final class LoopMixer3: @unchecked Sendable {
   }
 
   /// Compile on the control thread. A take cannot switch sources, destinations
-  /// or record arms. Only gain, pan and mute can change under the audio lock.
+  /// or record arms. Only scalar controls and bypass can change under the audio lock.
   func update(_ graph: LoopGraph3) {
     guard graph.device == self.graph.device, graph.output == self.graph.output,
       graph.buses.count == lanes.count, graph.cables.count == routes.count,
       zip(graph.buses, self.graph.buses).allSatisfy({
         $0.id == $1.id && $0.record == $1.record && $0.monitor == $1.monitor
       }), zip(graph.cables, self.graph.cables).allSatisfy({
-        $0.id == $1.id && $0.source == $1.source && $0.bus == $1.bus
+        $0.id == $1.id && $0.source == $1.source && $0.bus == $1.bus && $0.fx?.order == $1.fx?.order
       }), let gains = Self.gains(graph) else { return }
+    let plans = graph.cables.map { $0.fx.map(SendFXDSP3.Plan.init) }
     lock.lock()
     defer { lock.unlock() }
     guard closedAt == nil else { return }
     for i in routes.indices {
+      if let plan = plans[i] {
+        routes[i].fx?.update(plan)
+        if gains[i] == .zero && routes[i].target != .zero {
+          if routes[i].follows {
+            routes.first { $0.partner === routes[i] }?.resetFX()
+          } else { routes[i].resetFX() }
+        }
+      }
       if let publishedBus, routes[i].lane.bus.id == publishedBus,
          gains[i] == .zero, routes[i].target != .zero, let origin {
         // Never re-emit a muted source already in the alignment buffer.
@@ -277,6 +341,7 @@ final class LoopMixer3: @unchecked Sendable {
     guard closedAt == nil else { return }
     for channel in 0...1 {
       guard let feed = feeds[.application(id, channel)] else { continue }
+      if generation != feed.generation { for route in feed.routes { route.resetFX() } }
       feed.generation = generation
       if let origin, let publishedBus {
         for route in feed.routes where route.lane.bus.id == publishedBus {
@@ -287,9 +352,23 @@ final class LoopMixer3: @unchecked Sendable {
   }
 
   func push(_ source: LoopSource3, host: UInt64, samples: UnsafeBufferPointer<Float>, generation: UInt64 = 0) {
-    guard host > 0, let feed = feeds[source], let base = samples.baseAddress else { return }
     lock.lock()
     defer { lock.unlock() }
+    append(source, host: host, samples: samples, other: nil, generation: generation)
+  }
+
+  func pushStereo(_ a: LoopSource3, _ b: LoopSource3, host: UInt64,
+    left: UnsafeBufferPointer<Float>, right: UnsafeBufferPointer<Float>, generation: UInt64 = 0) {
+    guard a.mixKey == b.mixKey, a.defaultPan == -1, b.defaultPan == 1, left.count == right.count else { return }
+    lock.lock()
+    defer { lock.unlock() }
+    append(a, host: host, samples: left, other: right.baseAddress, generation: generation)
+    append(b, host: host, samples: right, other: nil, generation: generation)
+  }
+
+  private func append(_ source: LoopSource3, host: UInt64, samples: UnsafeBufferPointer<Float>,
+    other: UnsafePointer<Float>?, generation: UInt64) {
+    guard host > 0, let feed = feeds[source], let base = samples.baseAddress else { return }
     guard let origin, closedAt == nil, generation == feed.generation else { return }
     var start = frame(host, from: origin)
     // The device resampler can round adjacent timestamps one frame apart.
@@ -307,8 +386,12 @@ final class LoopMixer3: @unchecked Sendable {
     var done = 0
     while done < count {
       let n = min(2048, count - done)
-      for route in feed.routes {
-        route.add(base + skip + done, at: first + done, count: n)
+      for route in feed.routes where !route.follows {
+        if route.fx != nil {
+          route.insert(base + skip + done, other: other?.advanced(by: skip + done), at: first + done, count: n)
+        } else {
+          route.add(base + skip + done, at: first + done, count: n)
+        }
       }
       done += n
     }

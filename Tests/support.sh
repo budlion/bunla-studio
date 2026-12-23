@@ -41,7 +41,7 @@ compile_debug_host() {
       ideas) inputs+=(Tests/{IdeasCheck,PluginCheck,LearningCheck,FirstPieceCheck}.swift) ;;
       editor)
         inputs+=(Tests/{EditorCheck,PartImportCheck,PlaybackRackCheck,AppPlaybackCheck3,SystemVolumeCheck3}.swift
-          Tests/{LoopRoutingCheck3,AppAudioCheck3,LoopHardwareCheck3,UnifiedAudioCheck3,OutputDevicesCheck3,M4RoutingCheck,LoopMixerCheck3}.swift
+          Tests/{LoopRoutingCheck3,AppAudioCheck3,LoopHardwareCheck3,UnifiedAudioCheck3,OutputDevicesCheck3,M4RoutingCheck,LoopMixerCheck3,SendFXCheck3}.swift
           Tests/{AudioScoreCheck3,TranscriptionCheck,TransportCheck,ArchitectureCheck,CommandHistoryCheck}.swift
           Tests/{StageHistoryCheck,NativeCodeCheck,LinkedPatternCheck,StrudelDraftCheck}.swift) ;;
       recovery) inputs+=(Tests/RecoveryCheck.swift) ;;

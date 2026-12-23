@@ -90,6 +90,19 @@ Each channel meter shows the level after processing. The Master meter summarizes
 
 App playback requires macOS 14.2 or later and a matching Core Audio process. Some browsers, helpers, protected media and devices may be unavailable. Refresh after restarting a source. The previous settings belong to its bundle identifier. No playback route starts from a saved profile, login or undo. If permission is denied, check Privacy & Security, then retry. Use the original player if a source cannot be identified.
 
+## Record dry and listen through effects
+
+In **Routing**, connect the same input to two buses. Enable **Record** on the first and **Monitor** on the second. Leave the other switch on each bus off. Select a separate headphone output.
+
+1. Click the cable to the headphones and open **+ FX**. Check the source, destination and recording warning. If the bus records, its WAV will contain these effects. A virtual send also carries the bus mix.
+2. Add **EQ** and **Compressor**. Both start neutral. Adjust the bands or bring the ratio above 1 and lower the threshold. Drag a handle or choose **Swap** to reverse the order.
+3. Click the power symbol on the FX badge to bypass this send. Use the switches in the inspector to compare individual stages. A bypassed chain keeps its settings. During capture you can adjust and bypass. Stop to insert, remove or reorder.
+4. Save a routing preset. Reconnect its sources and monitor before opening it again. Older presets open dry. Keep a separate copy before using an older app version.
+
+A player’s connected left and right channels share one chain per bus. A lone channel stays on its own. Each hardware input has its own effects. The chain precedes cable gain and pan. Bypassing it leaves any processing in the player mixer intact.
+
+One player fader controls both channels across buses. Click a dB value for unity. A gold note in Audio marks signal or unmuted playback. Reduce Motion hides it.
+
 ## Send a mix to a call
 
 In **Audio routing**, choose **Add source**, select an interface and open **Input channels**. Pick the destination bus, select individual inputs or pair adjacent channels with **Stereo**, then choose **Apply**. For example, send guitar input 1 on one interface and keys 3–4 on another to the same bus. For separate recordings, choose **… → Add bus** and send the keys there.

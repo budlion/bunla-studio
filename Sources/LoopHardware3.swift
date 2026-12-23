@@ -441,9 +441,15 @@ final class LoopInputStream3: @unchecked Sendable {
       return
     }
     lastHost = host
-    for plane in channels.indices {
-      mixer.push(sources[plane], host: host,
-        samples: UnsafeBufferPointer(start: buffer.floatChannelData![plane], count: count), generation: generation)
+    if sources.count == 2, sources[0].app != nil, let data = buffer.floatChannelData {
+      mixer.pushStereo(sources[0], sources[1], host: host,
+        left: UnsafeBufferPointer(start: data[0], count: count),
+        right: UnsafeBufferPointer(start: data[1], count: count), generation: generation)
+    } else {
+      for plane in channels.indices {
+        mixer.push(sources[plane], host: host,
+          samples: UnsafeBufferPointer(start: buffer.floatChannelData![plane], count: count), generation: generation)
+      }
     }
     outputFrames += Int64(count)
   }

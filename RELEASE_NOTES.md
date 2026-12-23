@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Mac, select a routing cable and click **+ FX** to apply EQ and compression on the way to one bus. Keep a dry recording on a second bus, bypass either processor while running and save the chain in a routing preset.
+
 - On Mac, open **… → Output settings…** to rank devices and choose **Auto · Priority order** for individual players. The device list refreshes as hardware changes. A separate opt-in switch lets the macOS default output follow the same order.
 - Choose a stereo pair on a multichannel interface. Adjust left and right separately, link a pair or move all channels together. Output trims affect routed playback only. Recordings and virtual sends keep their levels.
 - When a player already uses the selected stereo USB DAC at 44.1 or 48 kHz, Bunla can use the device clock directly. Check the active player’s output menu for the clock mode and rate. Listening tests on the Mojo 2 are still pending.

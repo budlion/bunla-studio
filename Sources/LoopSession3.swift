@@ -371,7 +371,23 @@ extension Desk3 {
     if !FileManager.default.fileExists(atPath: presetURL.path(percentEncoded: false)) { return [:] }
     let data = try Data(contentsOf: presetURL, options: .mappedIfSafe)
     guard data.count <= 4 * 1024 * 1024 else { throw Failure.invalid }
-    return try JSONDecoder().decode([String: LoopPatch3].self, from: data)
+    do { return try JSONDecoder().decode([String: LoopPatch3].self, from: data) }
+    catch let problem as DecodingError {
+      let context: DecodingError.Context
+      switch problem {
+      case .typeMismatch(_, let c), .keyNotFound(_, let c), .valueNotFound(_, let c), .dataCorrupted(let c):
+        context = c
+      @unknown default: throw problem
+      }
+      let path = context.codingPath
+      if path.count >= 5, path[2].stringValue == "cables", let index = path[3].intValue,
+        path[4].stringValue == "fx" {
+        let name = path[0].stringValue
+        throw OpusError(tr("「\(name)」的第 \(index + 1) 条连线无法读取效果器。原接线已保留。",
+          "Could not read effects on connection \(index + 1) in “\(name)”. The current patch is unchanged."))
+      }
+      throw problem
+    }
   }
   func savePreset(_ name: String) {
     guard readyToEdit else { return }
@@ -406,6 +422,21 @@ extension Desk3 {
     guard readyToEdit else { return }
     do {
       guard let saved = try presets()[name] else { throw Failure.invalid }
+      try saved.validate()
+      for (index, wire) in saved.graph.cables.enumerated() where wire.fx != nil {
+        let source = wire.source
+        let bus = saved.graph.buses.first { $0.id == wire.bus }
+        let missingInput = source.inputDevice(in: saved.graph).map { uid in
+          !inputs.contains { $0.id == uid && (0..<$0.channels).contains(source.inputIndex ?? -1) }
+        } ?? false
+        let missingPlayer = source.app.map { id in !apps.contains { $0.id == id } } ?? false
+        let missingOutput = bus?.monitor == true && !outputs.contains { $0.id == saved.graph.output && $0.channels >= 2 }
+        if missingInput || missingPlayer || missingOutput {
+          let path = "\(index + 1) → \(bus?.displayName ?? "?")"
+          throw OpusError(tr("无法恢复连线 \(path)。请先连接音源和监听设备。原接线已保留。",
+            "Cannot restore send \(path). Check the source and monitor. The current patch is unchanged."))
+        }
+      }
       focusOverview(.routing)
       try edits.edit(saved, live: false)
       selected = nil
@@ -705,8 +736,11 @@ extension Desk3 {
             let left: LoopSource3 = bundle.map { .application($0, 0) } ?? .system(0)
             let right: LoopSource3 = bundle.map { .application($0, 1) } ?? .system(1)
             try await stream.start(bundleID: bundle, receive: { stamp, l, r in
-              l.withUnsafeBufferPointer { mix.push(left, host: stamp, samples: $0) }
-              r.withUnsafeBufferPointer { mix.push(right, host: stamp, samples: $0) }
+              l.withUnsafeBufferPointer { a in
+                r.withUnsafeBufferPointer { b in
+                  mix.pushStereo(left, right, host: stamp, left: a, right: b)
+                }
+              }
             }, failed: failure)
           }
           try Task.checkCancellation()

@@ -586,6 +586,26 @@ struct LoopRoutingCheck3 {
     session.removePreset("Broken")
     let bank = try JSONDecoder().decode([String: LoopPatch3].self, from: Data(contentsOf: file))
     try check(bank.isEmpty && session.edits.patch == patch, "Removing a preset leaves the active graph intact")
+    var effected = LoopPatch3()
+    effected.graph.device = "fx-input"
+    effected.graph.buses[0].name = "Phones"
+    effected.connect(.input(0), to: effected.graph.buses[0].id)
+    effected.graph.setFX(SendFX3(order: [.eq], low: 2), for: effected.graph.cables[0])
+    let valid = try JSONEncoder().encode(["Lesson": effected])
+    try valid.write(to: file)
+    session.loadPreset("Lesson")
+    try check(session.edits.patch == patch && session.message.contains("Phones") && (try? Data(contentsOf: file)) == valid,
+      "FX5 · Missing input leaves the active patch and the saved send intact")
+    session.previewDevices([], inputs: [AudioPort3(id: "fx-input", name: "Test input", channels: 1)])
+    session.loadPreset("Lesson")
+    try check(session.edits.patch == effected && !session.live, "FX4 · Reopen restores controls without capture")
+    session.history(false)
+    let corrupt = Data(String(decoding: valid, as: UTF8.self).replacingOccurrences(of: "\"eq\"", with: "\"unknown\"").utf8)
+    try corrupt.write(to: file)
+    session.loadPreset("Lesson")
+    try check(session.edits.patch == patch && session.message.contains("Lesson") && session.message.contains("1")
+      && session.edits.canRedo && (try? Data(contentsOf: file)) == corrupt,
+      "FX5 · Unknown effect identifies the saved send without consuming redo or writing the bank")
   }
 
   @MainActor private static func quit(
