@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- In Studio on Mac, open **Audio routing → Guided setup** to record a dry part against a reference or record two parts on separate tracks. Check the takes together before adding them to the project.
+- In **Output settings**, click the device name to drag devices into order. Check the proposed destination before applying. Option–↑ and Option–↓ also move a focused row.
+- When a recording device disappears, review the captured part before starting another take. Check the warning if macOS cannot confirm a disconnected player is muted.
+
 - On Mac, select a routing cable and click **+ FX** to apply EQ and compression on the way to one bus. Keep a dry recording on a second bus, bypass either processor while running and save the chain in a routing preset.
 
 - On Mac, open **… → Output settings…** to rank devices and choose **Auto · Priority order** for individual players. The device list refreshes as hardware changes. A separate opt-in switch lets the macOS default output follow the same order.

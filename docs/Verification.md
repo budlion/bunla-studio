@@ -193,6 +193,8 @@ Run `bash Tests/editor.sh` on a logged-in Mac. The merge gate saves the director
 
 ### Recording and routing
 
+See [output priority, capture recovery and guided recording](Validation-Audio-Workflows.md) for the integrated Mac checks and hardware sign-off steps.
+
 Use `bash Tests/editor.sh` for synthetic app packets, named source scope, 44.1/48/96 kHz interface conversion, monitor shutdown, overload, cable edits, presets, take insertion, melodic conversion and MIDI/MusicXML round trips. `bash Tests/check-modules.sh` checks process contention and channel isolation. `bash Tests/audio-companion.sh` exercises packaging without launching a companion. These checks use local fixtures. For the physical acceptance checklist and limitations, see [the routing review](https://github.com/budlion/bunla-studio/issues/14). Record exact devices, driver, sample rate, OS and elapsed time in the test report.
 
 ### Recording protection and listening room
