@@ -83,3 +83,9 @@ The cover in `docs/images/Classical.webp` is Johannes Vermeer,
 ca. 1662–63. The Metropolitan Museum of Art, New York. Bequest of Collis P.
 Huntington, 1900, accession 25.110.24. [The Met Open Access](https://www.metmuseum.org/policies/image-resources)
 provides the image under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Audio product references
+
+[Loopback](https://rogueamoeba.com/loopback/) and [SoundSource](https://rogueamoeba.com/soundsource/) are products of Rogue Amoeba. Bunla is independently developed. References to those products identify audio workflows.
+
+An audio interface can also supply a channel named “loopback”. Bunla uses the channel names supplied by the driver.

@@ -9,13 +9,14 @@ private final class PlaybackConnection3: @unchecked Sendable {
   private let queue = DispatchQueue(label: "app.bunla-studio.playback.control")
   private let tap = AppPlayback3()
   private var processor: PlaybackRackDSP3?
+  let meter = PlaybackMeter3()
 
-  func start(_ id: String, profile: PlaybackProfile3,
+  func start(_ id: String, profile: PlaybackProfile3, limiter: Bool,
              started: @escaping @Sendable () -> Void, failed: @escaping AppPlayback3.Failure) {
     queue.async { [self] in
       do {
         try tap.start(bundleID: id, outputUID: profile.outputUID, makeProcess: { rate in
-          let dsp = PlaybackRackDSP3(sampleRate: rate, profile: profile)
+          let dsp = PlaybackRackDSP3(sampleRate: rate, profile: profile, limiter: limiter, meter: meter)
           processor = dsp
           return { left, right, _ in dsp.process(left, right) }
         }, failed: failed)
@@ -24,8 +25,8 @@ private final class PlaybackConnection3: @unchecked Sendable {
     }
   }
 
-  func update(_ profile: PlaybackProfile3) {
-    queue.async { [self] in processor?.update(profile) }
+  func update(_ profile: PlaybackProfile3, limiter: Bool) {
+    queue.async { [self] in processor?.update(profile, limiter: limiter) }
   }
 
   func stop(_ done: @escaping @Sendable () -> Void) {
@@ -45,9 +46,23 @@ private final class PlaybackConnection3: @unchecked Sendable {
   private var players = [App]()
   private let preferences: UserDefaults
   private let favoriteKey = "audio.playback.favorites.v1"
+  private static let consoleKey = "audio.playback.console.v1"
   private var watching = false
+  @Published private(set) var consoleMode: Bool
 
-  init(preferences: UserDefaults = .standard) { self.preferences = preferences }
+  init(preferences: UserDefaults = .standard) {
+    self.preferences = preferences
+    consoleMode = preferences.object(forKey: Self.consoleKey) as? Bool ?? true
+  }
+
+  func setConsoleMode(_ value: Bool) {
+    guard value != consoleMode else { return }
+    selected?.drag(false)
+    masterDrag(false)
+    effectsID = nil
+    preferences.set(value, forKey: Self.consoleKey)
+    consoleMode = value
+  }
 
   var savedFavorites: [String]? { preferences.stringArray(forKey: favoriteKey) }
   func isFavorite(_ id: String) -> Bool { favorites.contains { $0.id == id } }
@@ -70,12 +85,137 @@ private final class PlaybackConnection3: @unchecked Sendable {
   var active: Bool { !states.isEmpty }
   var onIdle: (() -> Void)?
 
+  /// Session controls are applied to a copy at each playback route. They never
+  /// rewrite a saved app profile, change hardware volume or touch capture.
+  private struct Master: Equatable {
+    var gain = 1.0
+    var muted = false
+    var limiter = false
+  }
+  @Published private var master = Master()
+  @Published private(set) var masterSelected = false
+  @Published private(set) var soloIDs = Set<String>()
+  private var masterCommands = CommandHistory3<Master, String>(equivalent: ==)
+  private var masterRevision = 0
+  var masterGain: Double { master.gain }
+  var masterMuted: Bool { master.muted }
+  var limiterEnabled: Bool { master.limiter }
+
+  func meter(_ id: String) -> PlaybackMeter3? {
+    guard states[id] == .playing else { return nil }
+    #if BANDROOM_TESTING
+      if let meter = previewMeters[id] { return meter }
+    #endif
+    return routes[id]?.meter
+  }
+
+  func mixedProfile(_ profile: PlaybackProfile3, for id: String) -> PlaybackProfile3 {
+    var result = profile
+    result.gain *= master.gain
+    result.muted = profile.muted || master.muted || (!soloIDs.isEmpty && !soloIDs.contains(id))
+    return result
+  }
+
+  func isAudible(_ id: String) -> Bool {
+    guard states[id] == .playing, canRoute(id), let rack = profiles[id] else { return false }
+    let result = mixedProfile(rack.profile, for: id)
+    return !result.muted && result.gain > 0
+  }
+
+  var masterAudible: Bool { states.keys.contains(where: isAudible) }
+
+  /// Ignore stale peaks on newly muted or restored routes. Read only the
+  /// post-fader peaks, so decorating the title never runs another spectrum FFT.
+  var masterHasSignal: Bool {
+    states.keys.contains { id in
+      guard isAudible(id), let peaks = meter(id)?.read(includeSpectrum: false) else { return false }
+      return max(peaks.left, peaks.right) > 0.001
+    }
+  }
+
+  private func refreshMix() {
+    for (id, route) in routes where states[id] != .stopping {
+      guard let rack = profiles[id] else { continue }
+      route.update(mixedProfile(rack.profile, for: id), limiter: limiterEnabled)
+    }
+  }
+
+  /// Solo is an audition of live routes. Restoring a route releases its solo
+  /// even if the player stays in favorites or reconnects under the same ID.
+  func toggleSolo(_ id: String) {
+    guard states[id] == .playing else { return }
+    select(id)
+    soloIDs.formSymmetricDifference([id])
+    refreshMix()
+  }
+
+  func clearSolos() {
+    guard !soloIDs.isEmpty else { return }
+    soloIDs.removeAll()
+    refreshMix()
+  }
+
+  func selectMaster() {
+    guard !masterSelected else { return }
+    selected?.drag(false)
+    masterSelected = true
+  }
+
+  func masterDrag(_ active: Bool) {
+    guard active != masterCommands.isGrouping else { return }
+    objectWillChange.send()
+    if active {
+      selectMaster()
+      masterCommands.begin()
+    } else { masterCommands.finish() }
+  }
+
+  func setMasterGain(_ value: Double) {
+    guard value.isFinite else { return }
+    editMaster { $0.gain = min(1, max(0, value)) }
+  }
+
+  func toggleMasterMute() {
+    masterDrag(false)
+    editMaster { $0.muted.toggle() }
+  }
+
+  func toggleLimiter() {
+    masterDrag(false)
+    editMaster { $0.limiter.toggle() }
+  }
+
+  private func editMaster(_ change: (inout Master) -> Void) {
+    selectMaster()
+    var next = master
+    change(&next)
+    guard next != master else { return }
+    masterCommands.record(from: master, to: next, label: "Master")
+    masterRevision &+= 1
+    master = next
+    refreshMix()
+  }
+
   var target: EditTarget3 {
-    EditTarget3(undoTitle: tr("撤销应用混音", "Undo app mix"),
+    if masterSelected {
+      let revision = masterRevision
+      return EditTarget3(undoTitle: tr("撤销主输出调整", "Undo master mix"),
+        redoTitle: tr("重做主输出调整", "Redo master mix"),
+        canUndo: !masterCommands.isGrouping && masterCommands.undoAction != nil,
+        canRedo: !masterCommands.isGrouping && masterCommands.redoAction != nil,
+        step: { [weak self] redo in
+          guard let self, masterSelected, revision == masterRevision, !masterCommands.isGrouping,
+            let next = masterCommands.step(forward: redo, current: master, validate: { _ in }) else { return }
+          masterRevision &+= 1
+          master = next
+          refreshMix()
+        })
+    }
+    return EditTarget3(undoTitle: tr("撤销应用混音", "Undo app mix"),
       redoTitle: tr("重做应用混音", "Redo app mix"),
       canUndo: selected?.canUndo == true, canRedo: selected?.canRedo == true,
       step: { [weak self, weak selected] redo in
-        guard let selected, selected === self?.selected else { return }
+        guard let self, !masterSelected, let selected, selected === self.selected else { return }
         selected.history(redo)
       })
   }
@@ -83,18 +223,39 @@ private final class PlaybackConnection3: @unchecked Sendable {
   func rack(_ id: String) -> PlaybackRack3? { profiles[id] }
   func name(_ id: String) -> String { apps.first { $0.id == id }?.name ?? id }
   func select(_ id: String) {
-    guard selected?.bundleID != id, apps.contains(where: { $0.id == id }) else { return }
+    guard let rack = profiles[id] else { return }
+    if masterSelected {
+      masterDrag(false)
+      masterSelected = false
+      masterRevision &+= 1
+    }
+    observeRack(rack)
+  }
+
+  private func observeRack(_ rack: PlaybackRack3?) {
+    guard selected !== rack else { return }
     selected?.drag(false)
-    let rack = profiles[id] ?? PlaybackRack3(bundleID: id)
-    profiles[id] = rack
     selected = rack
-    observing = rack.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+    observing = rack?.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
   }
 
   #if BANDROOM_TESTING
-    func previewPlaying(_ id: String?) {
+    private var previewApps = false
+    func usePreviewApps(_ enabled: Bool) {
+      previewApps = enabled
+      token = UUID()
+      scanning = false
+    }
+    private var previewMeters = [String: PlaybackMeter3]()
+    func previewRoutes(_ meters: [String: PlaybackMeter3]) {
       guard routes.isEmpty else { return }
-      states = id.map { [$0: .playing] } ?? [:]
+      previewMeters = meters
+      states = meters.mapValues { _ in .playing }
+      soloIDs.formIntersection(meters.keys)
+    }
+
+    func previewPlaying(_ id: String?) {
+      previewRoutes(id.map { [$0: PlaybackMeter3()] } ?? [:])
     }
   #endif
   /// Resolve a handful of familiar players through Launch Services. Never launch an
@@ -136,7 +297,38 @@ private final class PlaybackConnection3: @unchecked Sendable {
     populate(players, favorites: rows)
   }
 
+  /// Keep the requested app visible through scans even when it has no active audio
+  /// client. Only the exact client list grants routing eligibility.
+  private var routingSource: App?
+
+  func showRoutingSource(_ app: App) {
+    guard AppPlayback3.eligibleApp(app.id) else { return }
+    effectsID = nil
+    routingSource = app
+    populate(players, favorites: favorites)
+    select(app.id)
+  }
+
+  func clearRoutingSource() {
+    guard routingSource != nil else { return }
+    routingSource = nil
+    populate(players, favorites: favorites)
+  }
+
+  var routingIndex: Int? {
+    guard let source = routingSource, !masterSelected, selected?.bundleID == source.id else { return nil }
+    return apps.firstIndex { $0.id == source.id }
+  }
+
+  var waitingForSource: String? {
+    guard !scanning, let i = routingIndex, states[apps[i].id] == nil, !canRoute(apps[i].id) else { return nil }
+    return apps[i].name
+  }
+
   func scan() {
+    #if BANDROOM_TESTING
+      if previewApps { return }
+    #endif
     guard AppPlayback3.supported else { return }
     let defaults = ["com.apple.Music", "com.google.Chrome", "com.colliderli.iina", "com.apple.logic10",
       "com.spotify.client", "com.apple.Safari", "org.videolan.vlc", "com.apple.QuickTimePlayerX"]
@@ -153,6 +345,9 @@ private final class PlaybackConnection3: @unchecked Sendable {
   /// The mixer view owns the polling task. No reads after close and no redraws
   /// when the set of exact, active Core Audio clients is unchanged.
   func refreshPlayers() async {
+    #if BANDROOM_TESTING
+      if previewApps { return }
+    #endif
     guard watching else { return }
     let request = token
     let result = await Task.detached(priority: .utility) { AppPlayback3.apps() }.value
@@ -168,18 +363,16 @@ private final class PlaybackConnection3: @unchecked Sendable {
     favorites = pinned.filter { AppPlayback3.eligibleApp($0.id) && seen.insert($0.id).inserted }
     players = rows.filter { AppPlayback3.eligibleApp($0.id) }
     // Keep the user's order and preserve access to Restore while a route drains.
-    let visible = favorites + players.filter { seen.insert($0.id).inserted }
+    var visible = favorites + players.filter { seen.insert($0.id).inserted }
+    if let routingSource, seen.insert(routingSource.id).inserted { visible.append(routingSource) }
     apps = visible + apps.filter { !seen.contains($0.id) && states[$0.id] != nil }
     let keep = Set(apps.map(\.id))
-    if let selected, !keep.contains(selected.bundleID) {
-      selected.drag(false)
-      self.selected = nil
-      observing = nil
-    }
     if let effectsID, !keep.contains(effectsID) { self.effectsID = nil }
     profiles = profiles.filter { keep.contains($0.key) }
     profiles.merge(PlaybackRack3.rows(keep.subtracting(profiles.keys))) { existing, _ in existing }
-    if selected == nil, let first = apps.first { select(first.id) }
+    // A player appearing or disappearing must not steal the master fader's undo focus.
+    let retained = selected.flatMap { profiles[$0.bundleID] }
+    observeRack(retained ?? apps.first.flatMap { profiles[$0.id] })
   }
 
   static func check(id: String, output: String, outputs: [AudioPort3], capturing: LoopPatch3?) throws {
@@ -219,8 +412,12 @@ private final class PlaybackConnection3: @unchecked Sendable {
     notice = ""
     rack.transitioning = true
     rack.outputLocked = true
-    rack.onChange = { [weak route] in route?.update($0) }
-    route.start(id, profile: rack.profile, started: { [weak self, weak route] in
+    rack.onChange = { [weak self, weak route] profile in
+      guard let self else { return }
+      route?.update(mixedProfile(profile, for: id), limiter: limiterEnabled)
+    }
+    let initial = mixedProfile(rack.profile, for: id)
+    route.start(id, profile: initial, limiter: limiterEnabled, started: { [weak self, weak route] in
       Task { @MainActor in
         guard let self, let route, self.routes[id] === route, self.states[id] == .starting else { return }
         self.states[id] = .playing
@@ -247,6 +444,10 @@ private final class PlaybackConnection3: @unchecked Sendable {
         profiles[id]?.outputLocked = false
         profiles[id]?.transitioning = false
         states[id] = nil
+        if soloIDs.contains(id) {
+          soloIDs.remove(id)
+          refreshMix()
+        }
         if !canRoute(id) && !isFavorite(id) { populate(players, favorites: favorites) }
         if !active { onIdle?() }
       }
@@ -262,6 +463,12 @@ private final class PlaybackConnection3: @unchecked Sendable {
     token = UUID()
     scanning = false
     guard !active else { return }
+    masterDrag(false)
+    masterCommands = CommandHistory3(equivalent: ==)
+    masterRevision &+= 1
+    master = Master()
+    masterSelected = false
+    routingSource = nil
     populate([])
     notice = ""
   }

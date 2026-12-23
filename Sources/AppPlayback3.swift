@@ -31,14 +31,14 @@ final class AppPlayback3: @unchecked Sendable {
   }
 
   @available(macOS 14.2, *)
-  static func tapDescription(_ processIDs: [AudioObjectID]) throws -> CATapDescription {
+  static func tapDescription(_ processIDs: [AudioObjectID], recording: Bool = false) throws -> CATapDescription {
     guard !processIDs.isEmpty, !processIDs.contains(kAudioObjectUnknown) else {
       throw PlaybackError3.source
     }
     let description = CATapDescription(stereoMixdownOfProcesses: processIDs)
     description.name = "Bunla Audio"
     description.isPrivate = true
-    description.muteBehavior = .mutedWhenTapped
+    description.muteBehavior = recording ? .unmuted : .mutedWhenTapped
     #if compiler(>=6.2)
       if #available(macOS 26, *) { description.isProcessRestoreEnabled = false }
     #endif
@@ -99,7 +99,7 @@ protocol AppPlaybackDriver3: AnyObject {
 }
 
 private enum PlaybackError3: LocalizedError {
-  case unsupported, busy, source, output, permission, interrupted
+  case unsupported, busy, source, output, sync, permission, interrupted
   var errorDescription: String? {
     switch self {
     case .unsupported: return tr("应用混音器需要 macOS 14.2 或更高版本。", "App mixer requires macOS 14.2 or later.")
@@ -107,6 +107,8 @@ private enum PlaybackError3: LocalizedError {
     case .source: return tr("请让所选应用播放声音，然后刷新。", "Start audio in the selected app, then refresh.")
     case .output: return tr("请选择可用的立体声设备，输出使用声道 1–2。",
       "Select an available stereo device. Playback uses outputs 1–2.")
+    case .sync: return tr("应用音频未能与输出设备同步。请刷新后重试。",
+      "App audio could not sync with this output. Refresh and try again.")
     case .permission: return tr("无法启动应用音频。请检查隐私与安全性中的系统录音权限，然后重试。",
       "Could not start app audio. Check System Audio Recording in Privacy & Security, then retry.")
     case .interrupted: return tr("音频路由已中断。原应用可能恢复外放，请检查耳机并重新连接。",
@@ -125,6 +127,7 @@ final class PlaybackRender3: @unchecked Sendable {
   private let tap: Int
   private let second: Int
   private let inputCount: Int
+  private let widths: [Int]
   private let outputWidth: Int
 
   /// Only streams added by attaching the tap may enter the processor. If HAL rebuilt
@@ -137,15 +140,17 @@ final class PlaybackRender3: @unchecked Sendable {
     return (1...2).contains(indices.count) ? indices : nil
   }
 
-  init(taps: [Int], inputCount: Int, outputWidth: Int, rate: Double,
+  init(taps: [Int], inputCount: Int, widths: [Int] = [], outputWidth: Int, rate: Double,
        process: @escaping AppPlayback3.Process) throws {
     guard (1...2).contains(taps.count), let first = taps.first, let last = taps.last,
+      widths.isEmpty || widths.count == inputCount,
       first >= 0, last < inputCount, taps.count == 1 || first < last, (1...128).contains(outputWidth),
       (32_000...192_000).contains(rate) else { throw PlaybackError3.output }
     samples = .allocate(capacity: Self.capacity * 2)
     self.tap = first
     self.second = last
     self.inputCount = inputCount
+    self.widths = widths
     self.outputWidth = outputWidth
     self.rate = rate
     self.process = process
@@ -157,10 +162,13 @@ final class PlaybackRender3: @unchecked Sendable {
     let source = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
     let dest = UnsafeMutableAudioBufferListPointer(output)
     guard source.count == inputCount, dest.count >= (outputWidth == 1 ? 2 : 1) else { return false }
-    for i in 0..<inputCount where i != tap && i != second {
-      guard source[i].mData == nil else { return false }
-    }
     let stride = tap == second ? 2 : 1
+    // A duplex HAL may supply a buffer for a disabled stream. Only tolerate
+    // the exact, independently identifiable hardware layout. Never read it.
+    for i in 0..<inputCount where i != tap && i != second && source[i].mData != nil {
+      guard !widths.isEmpty, widths[i] > 2, source[i].mNumberChannels == widths[i]
+      else { return false }
+    }
     let frames = Int(source[tap].mDataByteSize) / (stride * 4)
     guard frames > 0, frames <= Self.capacity else { return false }
     func plane(_ buffer: AudioBuffer, _ width: Int) -> UnsafeMutablePointer<Float>? {
@@ -189,8 +197,30 @@ final class PlaybackRender3: @unchecked Sendable {
   }
 }
 
+/// Set drift correction on the private aggregate itself. Some HALs publish a
+/// sub-tap ID that cannot be used for individual property reads or writes.
 @available(macOS 14.2, *)
-private final class PlaybackHAL3: AppPlaybackDriver3 {
+enum PlaybackComposition3 {
+  static func attaching(_ tap: String, to device: [String: Any]) -> [String: Any] {
+    var config = device
+    config[kAudioAggregateDeviceTapListKey] = [
+      [kAudioSubTapUIDKey: tap, kAudioSubTapDriftCompensationKey: true] as [String: Any]
+    ]
+    return config
+  }
+
+  static func confirms(_ tap: String, in config: [String: Any]) -> Bool {
+    guard !tap.isEmpty, let entries = config[kAudioAggregateDeviceTapListKey] as? [[String: Any]],
+      entries.count == 1, let entry = entries.first,
+      entry[kAudioSubTapUIDKey] as? String == tap,
+      let enabled = entry[kAudioSubTapDriftCompensationKey] as? NSNumber
+    else { return false }
+    return enabled == 1
+  }
+}
+
+@available(macOS 14.2, *)
+final class PlaybackHAL3: AppPlaybackDriver3 {
   private static let system = AudioObjectID(kAudioObjectSystemObject)
   private static let input = kAudioDevicePropertyScopeInput
   private static let output = kAudioDevicePropertyScopeOutput
@@ -204,6 +234,7 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
   private var originalInputs = [AudioObjectID]()
   private var routedInputs = [AudioObjectID]()
   private var routedOutputs = [AudioObjectID]()
+  private var inputUsage = [Bool]()
   private var callback: AudioDeviceIOProcID?
   private var signal: DispatchSourceUserDataAdd?
   private var watchdog: DispatchSourceTimer?
@@ -215,7 +246,7 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
     AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
   }
 
-  private static func read<T>(_ id: AudioObjectID, _ key: AudioObjectPropertySelector, _ initial: T) -> T? {
+  static func read<T>(_ id: AudioObjectID, _ key: AudioObjectPropertySelector, _ initial: T) -> T? {
     var a = address(key)
     var value = initial
     var size = UInt32(MemoryLayout<T>.size)
@@ -225,12 +256,12 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
     return status == noErr && size == MemoryLayout<T>.size ? value : nil
   }
 
-  private static func text(_ id: AudioObjectID, _ key: AudioObjectPropertySelector) -> String? {
+  static func text(_ id: AudioObjectID, _ key: AudioObjectPropertySelector) -> String? {
     let empty: Unmanaged<CFString>? = nil
     return (read(id, key, empty) ?? nil)?.takeRetainedValue() as String?
   }
 
-  private static func ids(_ id: AudioObjectID, _ key: AudioObjectPropertySelector,
+  static func ids(_ id: AudioObjectID, _ key: AudioObjectPropertySelector,
     _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
   ) -> [AudioObjectID]? {
     var a = address(key, scope)
@@ -246,7 +277,7 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
 
   // Require exact bundle identity. Shared helpers with no corresponding normal app
   // must never be guessed from a prefix or replaced by a system-wide tap.
-  private static func clients(_ bundle: String? = nil) -> [String: [AudioObjectID: pid_t]] {
+  static func clients(_ bundle: String? = nil) -> [String: [AudioObjectID: pid_t]] {
     var list = [String: [AudioObjectID: pid_t]]()
     for id in ids(system, kAudioHardwarePropertyProcessObjectList) ?? [] {
       guard let name = text(id, kAudioProcessPropertyBundleID), bundle == nil || bundle == name,
@@ -258,7 +289,7 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
     return list
   }
 
-  private static func application(_ bundle: String) -> NSRunningApplication? {
+  static func application(_ bundle: String) -> NSRunningApplication? {
     NSRunningApplication.runningApplications(withBundleIdentifier: bundle)
       .first { !$0.isTerminated && $0.activationPolicy == .regular }
   }
@@ -282,12 +313,12 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
 
   // The aggregate publishes its streams asynchronously on some interfaces. Only wait on
   // the control queue. An unstable layout is refused before reading a single audio frame.
-  private func resolve<T>(_ query: () -> T?) throws -> T {
+  private func resolve<T>(_ failure: PlaybackError3 = .output, _ query: () -> T?) throws -> T {
     for _ in 0..<20 {
       if let result = query() { return result }
       Thread.sleep(forTimeInterval: 0.01)
     }
-    throw PlaybackError3.output
+    throw failure
   }
 
   func createAggregate(_ outputUID: String) throws {
@@ -323,15 +354,24 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
       else { return nil }
       return before
     }
-    var key = Self.address(kAudioAggregateDevicePropertyTapList)
-    var taps = [tapUID] as CFArray
-    let status = withUnsafePointer(to: &taps) {
-      AudioObjectSetPropertyData(aggregate, &key, 0, nil, UInt32(MemoryLayout<CFArray>.size), $0)
+    // Attach only after snapshotting the physical inputs. Reuse the same private
+    // aggregate and main clock, then verify the exact tap and its clock policy.
+    var key = Self.address(kAudioAggregateDevicePropertyComposition)
+    var config = PlaybackComposition3.attaching(tapUID, to: properties) as CFDictionary
+    let status = withUnsafePointer(to: &config) {
+      AudioObjectSetPropertyData(aggregate, &key, 0, nil, UInt32(MemoryLayout<CFDictionary>.size), $0)
     }
-    guard status == noErr else { throw PlaybackError3.permission }
+    guard status == noErr else { throw PlaybackError3.sync }
+    try resolve(.sync) { () -> Void? in
+      let empty: Unmanaged<CFDictionary>? = nil
+      guard let reported = (Self.read(aggregate, key.mSelector, empty) ?? nil)?.takeRetainedValue()
+        as? [String: Any], PlaybackComposition3.confirms(tapUID, in: reported)
+      else { return nil }
+      return ()
+    }
   }
 
-  private static func floatWidth(_ stream: AudioObjectID, rate: Double) -> Int? {
+  static func floatWidth(_ stream: AudioObjectID, rate: Double) -> Int? {
     guard let format = read(stream, kAudioStreamPropertyVirtualFormat, AudioStreamBasicDescription()),
       format.mSampleRate == rate, format.mFormatID == kAudioFormatLinearPCM,
       format.mFormatFlags & kAudioFormatFlagIsFloat != 0,
@@ -343,34 +383,29 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
 
   private func layout(_ makeProcess: (Double) -> AppPlayback3.Process)
     throws -> (render: PlaybackRender3, used: [Bool]) {
-    let (inputs, taps, subtap) = try resolve { () -> ([AudioObjectID], [Int], AudioObjectID)? in
+    let (inputs, taps) = try resolve { () -> ([AudioObjectID], [Int])? in
       guard let subtaps = Self.ids(aggregate, kAudioAggregateDevicePropertySubTapList), subtaps.count == 1,
         let inputs = Self.ids(aggregate, kAudioDevicePropertyStreams, Self.input),
         let taps = PlaybackRender3.tapIndices(before: originalInputs, after: inputs),
         taps.allSatisfy({ Self.floatWidth(inputs[$0], rate: rate) == 2 / taps.count })
       else { return nil }
-      return (inputs, taps, subtaps[0])
+      return (inputs, taps)
     }
     guard let outputs = Self.ids(aggregate, kAudioDevicePropertyStreams, Self.output),
       let first = outputs.first, let width = Self.floatWidth(first, rate: rate),
       width >= 2 || (outputs.count > 1 && Self.floatWidth(outputs[1], rate: rate) == 1)
     else { throw PlaybackError3.output }
-    var key = Self.address(kAudioSubTapPropertyDriftCompensation)
-    var on: UInt32 = 1
-    if Self.read(subtap, key.mSelector, UInt32(0)) != 1 {
-      guard AudioObjectSetPropertyData(subtap, &key, 0, nil, 4, &on) == noErr
-      else { throw PlaybackError3.output }
-    }
-    let render = try PlaybackRender3(taps: taps, inputCount: inputs.count, outputWidth: width,
-      rate: rate, process: makeProcess(rate))
+    let widths = inputs.map { Self.floatWidth($0, rate: rate) ?? 0 }
+    let render = try PlaybackRender3(taps: taps, inputCount: inputs.count, widths: widths,
+      outputWidth: width, rate: rate, process: makeProcess(rate))
     routedInputs = inputs
     routedOutputs = outputs
     return (render, inputs.indices.map(taps.contains))
   }
 
-  /// Disable every hardware input before starting a duplex interface. On return, HAL
-  /// must also supply null pointers for those streams or the renderer refuses the block.
-  private func isolate(_ used: [Bool], _ proc: AudioDeviceIOProcID) throws {
+  /// Verify the per-callback stream mask on the control queue, including after start.
+  private static func isolate(_ aggregate: AudioDeviceID, _ used: [Bool], _ proc: AudioDeviceIOProcID,
+                              configure: Bool) throws {
     guard used.contains(false) else { return }
     typealias Usage = AudioHardwareIOProcStreamUsage
     guard let offset = MemoryLayout<Usage>.offset(of: \.mStreamIsOn) else { throw PlaybackError3.output }
@@ -384,10 +419,16 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
     }
     var key = Self.address(kAudioDevicePropertyIOProcStreamUsage, Self.input)
     var size = UInt32(bytes)
-    guard AudioObjectSetPropertyData(aggregate, &key, 0, nil, size, raw) == noErr,
-      AudioObjectGetPropertyData(aggregate, &key, 0, nil, &size, raw) == noErr,
+    if configure && AudioObjectSetPropertyData(aggregate, &key, 0, nil, size, raw) != noErr {
+      throw PlaybackError3.output
+    }
+    // Require a fresh read, never the mask just sent to HAL.
+    for i in used.indices {
+      raw.storeBytes(of: UInt32.max, toByteOffset: offset + i * 4, as: UInt32.self)
+    }
+    guard AudioObjectGetPropertyData(aggregate, &key, 0, nil, &size, raw) == noErr,
       size == bytes, raw.load(as: Usage.self).mNumberStreams == used.count,
-      used.indices.allSatisfy({ (raw.load(fromByteOffset: offset + $0 * 4, as: UInt32.self) != 0) == used[$0] })
+      used.indices.allSatisfy({ raw.load(fromByteOffset: offset + $0 * 4, as: UInt32.self) == (used[$0] ? 1 : 0) })
     else { throw PlaybackError3.output }
   }
 
@@ -406,7 +447,8 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
     guard AudioDeviceCreateIOProcIDWithBlock(&callback, aggregate, nil, { _, input, _, output, _ in
       if !fault.isCancelled, !render.render(input, output) { fault.add(data: 1) }
     }) == noErr, let callback else { throw PlaybackError3.output }
-    try isolate(used, callback)
+    try Self.isolate(aggregate, used, callback, configure: true)
+    inputUsage = used
   }
 
   func begin() throws {
@@ -440,6 +482,7 @@ private final class PlaybackHAL3: AppPlaybackDriver3 {
     guard check(), !signal.isCancelled else { throw PlaybackError3.interrupted }
     guard AudioDeviceStart(aggregate, callback) == noErr else { throw PlaybackError3.permission }
     guard check(), !signal.isCancelled else { throw PlaybackError3.interrupted }
+    try Self.isolate(aggregate, inputUsage, callback, configure: false)
     // No I/O callback can be assumed after unplug or source exit. Poll only while active.
     let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
     timer.setEventHandler { [aggregate] in

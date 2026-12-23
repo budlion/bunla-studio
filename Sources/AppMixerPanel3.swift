@@ -1,6 +1,5 @@
 #if os(macOS)
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct AppMixerPanel3: View {
   @ObservedObject var session: LoopSession3
@@ -9,7 +8,7 @@ struct AppMixerPanel3: View {
   @Environment(\.accessibilityReduceMotion) private var reduced
   private var desk: PlaybackDesk3 { session.playback }
 
-  @State private var choosingApp = false
+  @Binding var choosingApp: Bool
 
   private var addFavorite: some View {
     let title = tr("添加收藏", "Add favorite")
@@ -33,6 +32,10 @@ struct AppMixerPanel3: View {
       if !desk.notice.isEmpty {
         Label(desk.notice, systemImage: "exclamationmark.triangle")
           .font(.callout).foregroundStyle(skin.accent).fixedSize(horizontal: false, vertical: true).padding(12)
+      } else if let name = desk.waitingForSource {
+        Label(tr("请先在 \(name) 中播放声音，然后选择输出设备并点「接管」。",
+          "Start playback in \(name), then choose an output and click Route."), systemImage: "play.circle")
+          .font(.callout).foregroundStyle(skin.audioHint).fixedSize(horizontal: false, vertical: true).padding(12)
       }
       if !AppPlayback3.supported {
         Text(tr("应用混音需要 macOS 14.2 或更高版本。", "App mixer requires macOS 14.2 or later."))
@@ -49,12 +52,19 @@ struct AppMixerPanel3: View {
             }
           }
         }
+      } else if standalone && desk.consoleMode {
+        if let selected = desk.selected, !selected.error.isEmpty {
+          Label(selected.error, systemImage: "exclamationmark.triangle")
+            .font(.callout).foregroundStyle(skin.accent).padding(8)
+        }
+        MixerConsole3(session: session).transition(.opacity)
       } else {
         GeometryReader { bounds in
           let metrics = AppMixColumns3(bounds.size.width, standalone: standalone)
           ScrollViewReader { proxy in
             ScrollView {
               VStack(alignment: .leading, spacing: 0) {
+                if standalone { ConsoleListMaster3(desk: desk).padding(.bottom, 8) }
                 HStack(spacing: 12) {
                   Text(tr("应用", "Application")).frame(width: metrics.name, alignment: .leading)
                   Text(tr("音量", "Volume")).padding(.leading, 36).frame(maxWidth: .infinity, alignment: .leading)
@@ -69,8 +79,7 @@ struct AppMixerPanel3: View {
                         Divider().padding(.leading, standalone ? 98 : 16).padding(.trailing, 16)
                       }
                       let row = AppMixRow3(session: session, rack: rack, index: i, metrics: metrics)
-                      if standalone { row.id("player.\(app.id)") }
-                      else { row }
+                      row.id("player.\(app.id)")
                     }
                   }
                 }
@@ -103,6 +112,10 @@ struct AppMixerPanel3: View {
               }.padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 16)
             }
             .audioScroll3(standalone: standalone)
+            .onChange(of: desk.routingIndex, initial: true) { _, index in
+              guard index != nil, let id = desk.selected?.bundleID else { return }
+              proxy.scrollTo("player.\(id)")
+            }
             .task(id: desk.effectsID) {
               guard standalone, let id = desk.effectsID else { return }
               // Wait for the rack to reach its final height before exposing its controls.
@@ -131,22 +144,7 @@ struct AppMixerPanel3: View {
             .buttonStyle(AudioAction3(color: skin.track(1))).disabled(session.phase == .stopping)
         }.padding(14)
       }
-    }.motion3(desk.effectsID, .selection)
-      .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.applicationBundle]) { result in
-        guard session.ownsWorkspace else { return }
-        switch result {
-        case .success(let url): desk.addFavorite(url)
-        case .failure(let error): desk.notice = error.localizedDescription
-        }
-      }
-      .fileDialogDefaultDirectory(URL(filePath: "/Applications", directoryHint: .isDirectory))
-      .task {
-        guard AppPlayback3.supported else { return }
-        while !Task.isCancelled {
-          do { try await Task.sleep(for: .seconds(3)) } catch { return }
-          if session.ownsWorkspace && !desk.scanning { await desk.refreshPlayers() }
-        }
-      }
+    }.motion3(desk.effectsID, .selection).motion3(standalone && desk.consoleMode, .selection)
   }
 }
 
@@ -238,7 +236,10 @@ private struct AppMixRow3: View {
     case .starting: return ("arrow.triangle.2.circlepath", tr("正在接管", "Connecting"), skin.audioHint)
     case .stopping: return ("arrow.uturn.backward", tr("正在还原", "Restoring"), skin.audioHint)
     case .playing:
-      if rack.profile.muted { return ("speaker.slash.fill", tr("已接管 · 静音", "Active · Muted"), skin.accent) }
+      if standalone && desk.soloIDs.contains(id) && desk.isAudible(id) {
+        return ("headphones", tr("独听", "Solo"), skin.accent)
+      }
+      if rack.profile.muted || (standalone && !desk.isAudible(id)) { return ("speaker.slash.fill", tr("已接管 · 静音", "Active · Muted"), skin.accent) }
       return ("waveform", tr("已接管", "Active"), skin.audioTint)
     case nil:
       if !desk.canRoute(id) { return ("pause.circle", tr("等待播放", "Idle"), skin.audioHint) }
@@ -270,7 +271,7 @@ private struct AppMixRow3: View {
       HStack(spacing: 8) {
         AudioGlyph3(symbol: ["music.note", "play.fill", "headphones", "waveform"][index % 4],
           color: color, size: standalone ? 40 : 36, app: id,
-          playing: desk.canRoute(id) && desk.states[id] == .playing && !rack.profile.muted && rack.profile.gain > 0)
+          playing: desk.canRoute(id) && desk.isAudible(id))
         if standalone {
           let info = status
           VStack(alignment: .leading, spacing: 3) {
@@ -374,7 +375,7 @@ private struct AppMixRow3: View {
     }
     .background(opened ? skin.surface.opacity(standalone ? 0.21 : 0.4) : Color.clear)
     .overlay(alignment: .leading) {
-      if desk.selected === rack {
+      if desk.selected === rack && !desk.masterSelected {
         Capsule().fill(color).frame(width: 3, height: standalone ? 32 : 26)
           .frame(maxHeight: standalone ? .infinity : nil, alignment: .top).padding(.top, standalone ? 20 : 0)
           .allowsHitTesting(false)

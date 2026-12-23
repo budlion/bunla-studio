@@ -27,13 +27,18 @@ name="Bunla-Audio-$version-macOS-arm64"
 root="$scratch/stage/$name"
 mkdir "$root"
 bash scripts/audio-companion.sh "$scratch/build/Build/Products/Release/Bunla.app" "$root/Bunla Audio.app"
-cp LICENSE NOTICE THIRD_PARTY_NOTICES.md docs/Bunla-Audio.md "$root/"
+cp LICENSE NOTICE THIRD_PARTY_NOTICES.md "$root/"
+# The standalone archive has no website tree. Keep the caption readable offline.
+sed 's|^!\(\[.*\]\)(\.\./website/public/assets/audio-overview\.png)$|\1(https://bunla-studio.app/assets/audio-overview.png)|' \
+  docs/Bunla-Audio.md > "$root/Bunla-Audio.md"
 codesign --force --sign - --timestamp=none "$root/Bunla Audio.app"
 bash Tests/native-mac.sh --sealed "$root/Bunla Audio.app"
 ditto -c -k --keepParent --norsrc --noacl --noextattr "$root" "$scratch/$name.zip"
 unzip -tq "$scratch/$name.zip"
 ditto -x -k "$scratch/$name.zip" "$scratch/check"
 app="$scratch/check/$name/Bunla Audio.app"
+grep -Fq '](https://bunla-studio.app/assets/audio-overview.png)' "$scratch/check/$name/Bunla-Audio.md"
+cmp "$root/Bunla-Audio.md" "$scratch/check/$name/Bunla-Audio.md"
 bash Tests/native-mac.sh --sealed "$app"
 [[ $(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist") == "${version%%-*}" ]]
 [[ $(plutil -extract BunlaReleaseVersion raw "$app/Contents/Info.plist") == "$version" ]]

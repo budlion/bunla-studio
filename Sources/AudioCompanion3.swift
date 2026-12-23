@@ -42,7 +42,7 @@ struct AudioShortcut3: App {
 private struct AudioScenes3: Scene {
   let termination: AudioTermination3
   let updates: MacUpdates3?
-  @StateObject private var session = LoopSession3()
+  @StateObject private var session = LoopSession3(initialPane: AppPlayback3.supported ? .playback : .canvas)
   @AppStorage(StudioSkin.key) private var skin: StudioSkin = .initial
 
   var body: some Scene {
@@ -55,7 +55,7 @@ private struct AudioScenes3: Scene {
         .onAppear { if let updates { termination.observeUpdates(updates) } }
     }
     .windowToolbarStyle(.unifiedCompact(showsTitle: false))
-    .defaultSize(width: 880, height: 436)
+    .defaultSize(width: 1100, height: 680)
     .commands {
       EditCommands3()
       if let updates { MacUpdateCommands3(updates: updates) }
@@ -64,6 +64,10 @@ private struct AudioScenes3: Scene {
           .keyboardShortcut("1", modifiers: .command).disabled(!session.ownsWorkspace)
         Button(tr("应用混音", "App mixer")) { session.pane = .playback }
           .keyboardShortcut("2", modifiers: .command).disabled(!session.ownsWorkspace)
+        if AppPlayback3.supported {
+          Button(tr("音频总览", "Audio overview")) { session.pane = .overview }
+            .keyboardShortcut("3", modifiers: .command).disabled(!session.ownsWorkspace)
+        }
       }
       CommandMenu(tr("外观", "Appearance")) {
         Button(tr("改用英文", "Switch to Chinese")) { StudioLanguage.shared.english.toggle() }
@@ -224,6 +228,9 @@ struct AudioQuickMenu3: View {
         menuLink(.canvas, tr("查看录音", "Review takes"), "waveform")
       }
       menuLink(.playback, tr("应用混音", "App mixer"), "slider.horizontal.3")
+      if AppPlayback3.supported {
+        menuLink(.overview, tr("总览", "Overview"), "waveform")
+      }
     }
   }
 
@@ -332,6 +339,19 @@ struct AudioQuickMenu3: View {
     VStack(alignment: .leading, spacing: 10) {
       header
       if session.playback.active {
+        let desk = session.playback
+        if desk.masterMuted || desk.masterGain < 1 || !desk.soloIDs.isEmpty {
+          HStack {
+            Button { desk.selectMaster(); show(.playback) } label: {
+              Label(tr("主控", "Master") + " · " + ConsoleScale3.db(desk.masterGain),
+                systemImage: desk.masterMuted ? "speaker.slash.fill" : "waveform")
+            }
+            Spacer()
+            if !desk.soloIDs.isEmpty {
+              Button(tr("取消独听", "Clear solos"), action: desk.clearSolos).foregroundStyle(skin.accent)
+            }
+          }.buttonStyle(.plain)
+        }
         ScrollView {
           VStack(spacing: 0) {
             ForEach(session.playback.states.keys.sorted(), id: \.self) { id in

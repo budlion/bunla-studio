@@ -1,5 +1,6 @@
 #if os(macOS)
   import AVFoundation
+  import ScreenCaptureKit
 
   /// Generated PCM only. Never enumerate apps, request permission or start a stream.
   struct AppAudioCheck3 {
@@ -31,9 +32,36 @@
     }
 
     static func run(_ check: (Bool, String) throws -> Void) throws {
+      let declined = NSError(domain: SCStreamErrorDomain, code: -3801)
+      let service = NSError(domain: SCStreamErrorDomain, code: -3811)
+      let refusal = AppAudioCapture3.discoveryFailure(declined, app: true)
+      let retry = AppAudioCapture3.discoveryFailure(service, app: true)
+      try check(refusal.contains("-3801") && retry.contains("-3811") &&
+        retry != AppAudioCapture3.discoveryFailure(service, app: false) &&
+        refusal != AppAudioCapture3.discoveryFailure(NSError(domain: "test", code: -3801), app: true),
+        "Only explicit ScreenCaptureKit denial reports denied access, preserving the native code")
+      if #available(macOS 14.2, *) {
+        let tap = try AppPlayback3.tapDescription([22, 71], recording: true)
+        try check(tap.isPrivate && tap.processes == [22, 71] && !tap.isExclusive &&
+          tap.isMixdown && !tap.isMono && tap.muteBehavior == .unmuted,
+          "Recording uses only the selected clients and leaves the original output audible")
+      }
       for packed in [false, true] {
         let sample = try packet(interleaved: packed)
         let result = AppAudioCapture3.decode(sample)
+        try sample.withAudioBufferList { list, _ in
+          guard let stereo = TapStereo3(UnsafePointer(list.unsafeMutablePointer)), stereo.frames == 4,
+            let buffer = AVAudioPCMBuffer(pcmFormat: AVAudioFormat(standardFormatWithSampleRate: 48000,
+              channels: 2)!, frameCapacity: 4) else { throw Failure.invalid }
+          stereo.copy(offset: 1, count: 3, into: buffer.floatChannelData!)
+          let left = Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: 3))
+          let right = Array(UnsafeBufferPointer(start: buffer.floatChannelData![1], count: 3))
+          try check(left == [-0.375, 0, 0.5] && right == [0, 0.125, -0.75],
+            "Tap preserves stereo offsets and rejects non-finite floats")
+          list[0].mDataByteSize -= 1
+          try check(TapStereo3(UnsafePointer(list.unsafeMutablePointer)) == nil,
+            "Truncated application tap buffers are refused")
+        }
         let layout = packed ? "interleaved" : "planar"
         try check(result?.0 == AVAudioTime.hostTime(forSeconds: origin.seconds),
           "App audio preserves host presentation time for \(layout) PCM")

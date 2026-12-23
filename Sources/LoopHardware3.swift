@@ -3,21 +3,24 @@ import AVFoundation
 import CoreAudio
 
 /// Called on the routing queue. One input engine per UID, one separate
-/// monitor engine. Nothing changes the system default or installs an aggregate.
+/// monitor engine. A playing app uses a private input-only aggregate.
+/// Nothing changes the system default or installs a persistent device.
 /// App-only graphs never access inputNode.
 final class LoopHardware3: @unchecked Sendable {
   private var engines = [AVAudioEngine]()
   private var observations = [NSObjectProtocol]()
+  private var stopTaps = [() -> Void]()
   private var inputStreams = [LoopInputStream3]()
   private var fault: LoopFault3?
 
   func start(
-    _ graph: LoopGraph3, mixer: LoopMixer3, failed: @escaping @Sendable (String) -> Void
+    _ graph: LoopGraph3, mixer: LoopMixer3, apps: [String] = [], failed: @escaping @Sendable (String) -> Void
   ) throws {
     stop()
+    try Task.checkCancellation()
     let inputs = graph.hardwareInputs
     let monitor = graph.buses.contains(where: \.monitor)
-    guard !inputs.isEmpty || monitor else { return }
+    guard !apps.isEmpty || !inputs.isEmpty || monitor else { return }
     guard !monitor || (!graph.output.isEmpty && inputs[graph.output] == nil) else { throw Self.unavailable }
 
     // Dispatch a single interruption off the audio thread. Never re-open a
@@ -25,11 +28,21 @@ final class LoopHardware3: @unchecked Sendable {
     let signal = LoopFault3(failed)
     fault = signal
     do {
+      for app in apps {
+        try Task.checkCancellation()
+        guard #available(macOS 14.2, *), !signal.cancelled else { throw Self.unavailable }
+        let tap = AppCaptureTap3()
+        try tap.start(bundle: app, mixer: mixer, signal: signal)
+        stopTaps.append { tap.stop() }
+      }
       for (uid, sources) in inputs {
+        try Task.checkCancellation()
         guard !signal.cancelled else { throw Self.unavailable }
         try startInput(uid, sources: sources, mixer: mixer, signal: signal)
       }
+      try Task.checkCancellation()
       if monitor { try startMonitor(graph.output, mixer: mixer, signal: signal) }
+      try Task.checkCancellation()
       for engine in engines {
         guard engine.isRunning else { throw Self.unavailable }
       }
@@ -44,6 +57,8 @@ final class LoopHardware3: @unchecked Sendable {
     fault = nil
     for observer in observations { NotificationCenter.default.removeObserver(observer) }
     observations.removeAll()
+    for stop in stopTaps.reversed() { stop() }
+    stopTaps.removeAll()
     for engine in engines { engine.stop() }
     engines.removeAll()
     // Stop every producer before draining any converter. All inputs share
@@ -211,7 +226,13 @@ final class LoopInputStream3: @unchecked Sendable {
   init(
     sources: [LoopSource3], nativeCount: Int, rate: Double, mixer: LoopMixer3, signal: LoopFault3
   ) throws {
-    let channels = sources.compactMap(\.inputIndex)
+    let channels: [Int]
+    if case let .application(app, 0) = sources.first, nativeCount == 2,
+      sources == [.application(app, 0), .application(app, 1)] {
+      channels = [0, 1]
+    } else {
+      channels = sources.compactMap(\.inputIndex)
+    }
     self.sources = sources
     self.channels = channels
     self.nativeCount = nativeCount
@@ -257,6 +278,29 @@ final class LoopInputStream3: @unchecked Sendable {
       signal.report()
       return kAudio_ParamError
     }
+    return enqueue(time, frames: frames) { block, offset, n in
+      for plane in channels.indices {
+        let src = input[channels[plane]].mData!.assumingMemoryBound(to: Float.self)
+        block.floatChannelData![plane].update(from: src + offset, count: n)
+      }
+    }
+  }
+
+  func receiveTap(_ time: AudioTimeStamp, buffers: UnsafePointer<AudioBufferList>) {
+    guard !inputFailed, !signal.cancelled else { return }
+    guard channels.count == 2, let stereo = TapStereo3(buffers) else {
+      inputFailed = true
+      signal.report()
+      return
+    }
+    _ = enqueue(time, frames: stereo.frames) { block, offset, n in
+      stereo.copy(offset: offset, count: n, into: block.floatChannelData!)
+    }
+  }
+
+  private func enqueue(_ time: AudioTimeStamp, frames: Int,
+    copy: (AVAudioPCMBuffer, Int, Int) -> Void
+  ) -> OSStatus {
     let span = AVAudioTime.hostTime(forSeconds: Double(frames) / rate)
     let host: UInt64
     if time.mFlags.contains(.hostTimeValid), time.mHostTime != 0 {
@@ -276,10 +320,7 @@ final class LoopInputStream3: @unchecked Sendable {
       let block = slot.buffer
       let n = min(Self.block, frames - offset)
       block.frameLength = UInt32(n)
-      for plane in channels.indices {
-        let src = input[channels[plane]].mData!.assumingMemoryBound(to: Float.self)
-        block.floatChannelData![plane].update(from: src + offset, count: n)
-      }
+      copy(block, offset, n)
       slot.host = host &+ AVAudioTime.hostTime(forSeconds: Double(offset) / rate)
       write = (write + 1) % Self.depth
       pending.signal()

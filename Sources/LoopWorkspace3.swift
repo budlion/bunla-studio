@@ -1,5 +1,6 @@
 #if os(macOS)
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The two hosts share controls and command scope. Closing the embedded host
 /// never changes a score unless the user explicitly accepts a finished take.
@@ -18,6 +19,13 @@ struct LoopWorkspace3: View {
   @State private var removing: String?
   @State private var busID: UUID?
   @State private var chooseApp = false
+  @State private var choosePlayer = false
+  @State private var wideToolbar = false
+  @State private var monitorChoice = ""
+  private var overview: Bool { windowToolbar && AppPlayback3.supported && session.pane == .overview }
+  private var showsPlayers: Bool {
+    session.ownsWorkspace && AppPlayback3.supported && (session.pane == .playback || overview)
+  }
   private var empty: Bool { session.edits.patch.sources.isEmpty && session.graph.buses.count == 1 && !session.protectsTake }
   private var active: LoopCable3? { session.graph.cables.first { $0.id == session.selected } }
   private var waiting: Bool { session.phase == .starting || session.phase == .stopping }
@@ -28,8 +36,16 @@ struct LoopWorkspace3: View {
         if !windowToolbar {
           header
         }
-        if session.pane == .playback {
-          AppMixerPanel3(session: session).reveal3(x: 6, y: 0)
+        if overview {
+          AudioOverview3(session: session).reveal3(y: 4)
+          if !session.playback.notice.isEmpty {
+            Label(session.playback.notice, systemImage: "exclamationmark.triangle")
+              .font(.callout).foregroundStyle(skin.accent).padding(8)
+          }
+          Divider()
+          windowTransport.padding(.horizontal, 20).padding(.vertical, 10)
+        } else if session.pane == .playback {
+          AppMixerPanel3(session: session, choosingApp: $choosePlayer).reveal3(x: 6, y: 0)
           if windowToolbar && !session.takes.isEmpty {
             Divider()
             HStack(spacing: 10) {
@@ -55,7 +71,7 @@ struct LoopWorkspace3: View {
             footer.padding(.horizontal, 20).padding(.vertical, 8)
           }
         }
-        if !session.message.isEmpty && (session.pane == .canvas || session.protectsTake) {
+        if !session.message.isEmpty && (routing || overview || session.protectsTake) {
           Text(tr(session.message)).font(.callout).foregroundStyle(skin.accent)
             .fixedSize(horizontal: false, vertical: true).padding(10).textSelection(.enabled)
         }
@@ -67,6 +83,7 @@ struct LoopWorkspace3: View {
       }
     }
     .environment(\.audioWindow3, windowToolbar)
+    .onGeometryChange(for: Bool.self) { $0.size.width >= 820 } action: { wideToolbar = $0 }
     .motion3(session.pane, .selection).motion3(empty).motion3(session.selected != nil)
     .frame(minWidth: 720, idealWidth: 880, maxWidth: .infinity, minHeight: 428, idealHeight: windowToolbar ? 436 : 480, maxHeight: .infinity)
     .foregroundStyle(skin.text)
@@ -78,11 +95,19 @@ struct LoopWorkspace3: View {
     .toolbar {
       if windowToolbar && session.ownsWorkspace {
         if #available(macOS 26, *) {
-          ToolbarItem(placement: .navigation) { workspaceTitle }
+          ToolbarItem(placement: .navigation) { AudioWorkspaces3(session: session) }
             .sharedBackgroundVisibility(.hidden)
           ToolbarSpacer(.flexible, placement: .primaryAction)
         } else {
-          ToolbarItem(placement: .navigation) { workspaceTitle }
+          ToolbarItem(placement: .navigation) { AudioWorkspaces3(session: session) }
+        }
+        if session.pane == .playback && AppPlayback3.supported {
+          if #available(macOS 26, *) {
+            ToolbarItem(placement: .principal) { MixerStyle3(desk: session.playback) }
+              .sharedBackgroundVisibility(.hidden)
+          } else {
+            ToolbarItem(placement: .principal) { MixerStyle3(desk: session.playback) }
+          }
         }
         if #available(macOS 26, *) {
           ToolbarItem(placement: .primaryAction) { windowActions }
@@ -95,12 +120,25 @@ struct LoopWorkspace3: View {
     .sheet(isPresented: $chooseApp) {
       AudioSources3(session: session, destination: $busID)
     }
+    .fileImporter(isPresented: $choosePlayer, allowedContentTypes: [.applicationBundle]) { result in
+      guard session.ownsWorkspace else { return }
+      switch result {
+      case .success(let url): session.playback.addFavorite(url)
+      case .failure(let error): session.playback.notice = error.localizedDescription
+      }
+    }
+    .fileDialogDefaultDirectory(URL(filePath: "/Applications", directoryHint: .isDirectory))
     .focusedSceneValue(\.graphEdits3, command)
     .onAppear(perform: openWorkspace)
-    .onChange(of: session.pane) { _, mode in
-      session.drag(false)
-      session.playback.selected?.drag(false)
-      if mode == .playback && session.ownsWorkspace { session.playback.scan() }
+    // A switch between Mixer and Overview keeps the same player discovery task.
+    .task(id: showsPlayers) {
+      guard showsPlayers else { return }
+      let desk = session.playback
+      if !desk.scanning { desk.scan() }
+      while !Task.isCancelled {
+        do { try await Task.sleep(for: .seconds(3)) } catch { return }
+        if showsPlayers && !desk.scanning { await desk.refreshPlayers() }
+      }
     }
     .onDisappear {
       if windowToolbar { session.closeWindow() } else { session.close() }
@@ -124,7 +162,6 @@ struct LoopWorkspace3: View {
   private func openWorkspace() {
     if windowToolbar { session.showWindow() }
     else if !session.ownsWorkspace { session.open() }
-    if session.pane == .playback && session.ownsWorkspace && session.playback.apps.isEmpty { session.playback.scan() }
   }
 
   private var routing: Bool { session.pane == .canvas }
@@ -187,7 +224,79 @@ struct LoopWorkspace3: View {
   }
 
   private var windowActions: some View {
-    HStack(spacing: 7) { primary; more }.buttonStyle(.plain).fixedSize()
+    HStack(spacing: 7) {
+      if overview {
+        overviewActions
+      } else if !routing && AppPlayback3.supported {
+        // The same output picker remains on each strip at narrow widths.
+        if wideToolbar && session.playback.consoleMode, let selected = session.playback.selected {
+          ConsoleOutput3(session: session, rack: selected, toolbar: true)
+        }
+        Button { choosePlayer = true } label: { toolbarSymbol("plus") }
+          .help(tr("添加收藏", "Add favorite")).accessibilityLabel(tr("添加收藏", "Add favorite"))
+      } else { primary }
+      more
+    }.buttonStyle(.plain).fixedSize()
+  }
+
+  @ViewBuilder private var overviewActions: some View {
+    if session.graph.buses.count == 1 && !session.graph.cables.isEmpty {
+      overviewOutput
+    } else if session.edits.patch.monitored {
+      monitorDestination.frame(width: 192)
+    }
+    Menu {
+      Button(tr("添加录音音源", "Add capture source"), systemImage: "waveform.badge.plus", action: showSources)
+        .disabled(!session.readyToEdit)
+      Button(tr("收藏播放应用", "Add favorite app"), systemImage: "star") { choosePlayer = true }
+    } label: { toolbarSymbol("plus") }
+      .menuStyle(.button).menuIndicator(.hidden)
+      .help(tr("添加音源或收藏应用", "Add source or favorite app"))
+      .accessibilityLabel(tr("添加音源或收藏应用", "Add source or favorite app"))
+  }
+
+  // With monitoring off, the output choice is only a draft. Never start
+  // monitoring or silently substitute another destination when devices change.
+  private var overviewDevice: AudioPort3? {
+    let uid = session.edits.patch.monitored ? session.graph.output : monitorChoice
+    return session.monitorOutputs.first { $0.id == uid }
+  }
+
+  private var overviewOutput: some View {
+    let title = tr("监听输出", "Monitor output")
+    let ports = session.monitorOutputs
+    let offline = overviewDevice == nil && (session.edits.patch.monitored || !monitorChoice.isEmpty)
+    let name = overviewDevice?.name ?? (offline ? tr("设备离线", "Device offline") : title)
+    return Menu {
+      Text(title)
+      if ports.isEmpty { Text(tr("请连接独立的立体声输出", "Connect a separate stereo output")) }
+      ForEach(ports) { port in
+        Button {
+          guard session.readyToEdit, let bus = session.graph.buses.first, session.graph.buses.count == 1 else { return }
+          if bus.monitor { session.setMonitor(bus.id, output: port.id) }
+          else { monitorChoice = port.id }
+        } label: {
+          if port.id == overviewDevice?.id { Label(port.name, systemImage: "checkmark") }
+          else { Text(port.name) }
+        }
+      }
+      Divider()
+      Button(tr("刷新设备", "Refresh devices")) { session.refresh() }
+    } label: {
+      HStack(spacing: 6) {
+        Image(systemName: "headphones")
+        Text(name).lineLimit(1).truncationMode(.middle)
+        Spacer(minLength: 0)
+        Image(systemName: session.readyToEdit ? "chevron.down" : "lock.fill").font(.caption)
+      }
+      .font(.system(size: 13, weight: .medium)).foregroundStyle(offline ? skin.accent : skin.text)
+      .padding(.horizontal, 10).frame(width: 166, height: 30).contentShape(Capsule())
+      .background(skin.grid.opacity(0.09), in: Capsule())
+      .overlay { Capsule().strokeBorder(skin.grid.opacity(0.18)) }
+    }
+    .menuStyle(.button).menuIndicator(.hidden).disabled(!session.readyToEdit)
+    .help(title + " · " + name).accessibilityLabel(title).accessibilityValue(name)
+    .accessibilityIdentifier("audio.overview.monitorOutput")
   }
 
   @ViewBuilder private func toolbarSymbol(_ symbol: String) -> some View {
@@ -200,7 +309,8 @@ struct LoopWorkspace3: View {
   }
 
   private var more: some View {
-    Menu {
+    let target = command
+    return Menu {
       if routing {
         Button(tr("添加总线", "Add bus"), systemImage: "plus.square.on.square", action: addBus)
           .disabled(!session.readyToEdit || session.graph.buses.count >= 8)
@@ -209,14 +319,33 @@ struct LoopWorkspace3: View {
           session.listApps()
         }.disabled(!session.readyToEdit)
         presets
-      } else if session.playback.states.count > 1 {
-        Button(tr("全部还原", "Restore all"), systemImage: "speaker.wave.2") { session.playback.stopAll() }
+      } else {
+        if windowToolbar {
+          Button(overview ? tr("刷新应用和设备", "Refresh apps and devices") : tr("刷新应用", "Refresh apps"),
+            systemImage: "arrow.clockwise") {
+            session.refresh()
+            session.playback.scan()
+          }.disabled(session.playback.scanning)
+        }
+        if overview {
+          Button(tr("编辑接线", "Edit routing"), systemImage: "point.3.connected.trianglepath.dotted") {
+            session.pane = .canvas
+          }
+          if session.playback.active {
+            Button(tr("查看接管中的应用", "Show active apps"), systemImage: "slider.vertical.3") {
+              session.pane = .playback
+            }
+          }
+        }
+        if !overview && session.playback.states.count > 1 {
+          Button(tr("全部还原", "Restore all"), systemImage: "speaker.wave.2") { session.playback.stopAll() }
+        }
       }
-      if routing || session.playback.states.count > 1 { Divider() }
-      Button(command.undoTitle, systemImage: "arrow.uturn.backward") { command.step(false) }
-        .disabled(!command.canUndo)
-      Button(command.redoTitle, systemImage: "arrow.uturn.forward") { command.step(true) }
-        .disabled(!command.canRedo)
+      Divider()
+      Button(target.undoTitle, systemImage: "arrow.uturn.backward") { target.step(false) }
+        .disabled(!target.canUndo)
+      Button(target.redoTitle, systemImage: "arrow.uturn.forward") { target.step(true) }
+        .disabled(!target.canRedo)
     } label: { toolbarSymbol("ellipsis") }
     .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
     .help(tr("更多选项", "More options")).accessibilityLabel(tr("更多选项", "More options"))
@@ -382,6 +511,11 @@ struct LoopWorkspace3: View {
         } else {
           pad(tr("清除", "Clear"), "trash") { confirmDiscard = true }
         }
+      } else if overview && session.graph.cables.isEmpty && !session.locked {
+        Label(tr("添加音源即可录音。", "Add a source to record."), systemImage: "waveform")
+          .foregroundStyle(skin.audioHint)
+        Spacer()
+        addButton
       } else {
         let records = session.edits.patch.recordings > 0
         HStack(spacing: 8) {
@@ -392,22 +526,60 @@ struct LoopWorkspace3: View {
         Text(windowStatus).font(.system(size: 12)).foregroundStyle(skin.audioHint)
           .fixedSize(horizontal: false, vertical: true).help(scope)
         Spacer(minLength: 2)
-        if session.edits.patch.monitored { monitorDestination }
-        if !session.locked {
-          Button {
-            if session.busInstalled { session.listApps() }
-            publish = true
-          } label: {
-            Label(tr("虚拟总线", "Virtual bus"), systemImage: "waveform.and.mic")
-              .font(.system(size: 12.5, weight: .medium)).fixedSize()
-          }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
-            .popover(isPresented: $publish) { VirtualSendPanel3(session: session, desk: desk) }
+        if overview {
+          overviewControls
+        } else {
+          if session.edits.patch.monitored { monitorDestination }
+          if !session.locked {
+            Button {
+              if session.busInstalled { session.listApps() }
+              publish = true
+            } label: {
+              Label(tr("虚拟总线", "Virtual bus"), systemImage: "waveform.and.mic")
+                .font(.system(size: 12.5, weight: .medium)).fixedSize()
+            }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+              .popover(isPresented: $publish) { VirtualSendPanel3(session: session, desk: desk) }
+          }
+          AudioTransport3(locked: session.locked) {
+            if session.locked { session.stop() } else { session.start(nil) }
+          }.disabled(session.phase == .stopping || session.graph.cables.isEmpty)
         }
-        AudioTransport3(locked: session.locked) {
-          if session.locked { session.stop() } else { session.start(nil) }
-        }.disabled(session.phase == .stopping || session.graph.cables.isEmpty)
       }
     }.frame(minHeight: 34)
+  }
+
+  @ViewBuilder private var overviewControls: some View {
+    let graph = session.graph
+    if graph.buses.count == 1, let bus = graph.buses.first {
+      let label = bus.displayName + " · " + tr("监听", "Monitor")
+      let output = overviewDevice
+      Toggle(isOn: Binding(get: { bus.monitor }, set: { on in
+        guard !on || output != nil else { return }
+        if !on { monitorChoice = graph.output }
+        session.setMonitor(bus.id, output: on ? output?.id : nil)
+      })) {
+        Text(label).lineLimit(1).truncationMode(.middle).frame(maxWidth: 172, alignment: .trailing)
+      }
+      .toggleStyle(.switch).controlSize(.small)
+      .disabled(!session.readyToEdit || (!bus.monitor && output == nil))
+      .help(output?.name ?? tr("请在工具栏选择监听输出", "Choose a monitor output in the toolbar"))
+      .accessibilityLabel(label).accessibilityIdentifier("audio.overview.monitor")
+    } else {
+      Button { session.pane = .canvas } label: {
+        Label(tr("总线监听", "Bus monitors"), systemImage: "headphones")
+      }.fixedSize().buttonStyle(.bordered).buttonBorderShape(.capsule)
+    }
+    let records = session.edits.patch.recordings > 0
+    let label = session.locked ? tr("停止", "Stop") : (records ? tr("录音", "Record") : tr("启动", "Start"))
+    Button {
+      if session.locked { session.stop() } else { session.start(nil) }
+    } label: {
+      Label(label, systemImage: session.locked ? "stop.fill" : (records ? "circle.fill" : "play.fill"))
+        .frame(width: 70)
+    }
+    .buttonStyle(AudioAction3(color: session.locked || records ? skin.track(1) : skin.audioTint))
+    .disabled(session.phase == .stopping || (!session.locked && !records && !session.edits.patch.monitored))
+    .help(scope).accessibilityIdentifier("audio.transport")
   }
 
   private var windowStatus: String {
@@ -703,8 +875,16 @@ extension LoopBus3 {
 }
 
 extension LoopSession3 {
+  var overviewSummary: String {
+    // The toolbar remains visible in every pane. Count unique sources without
+    // laying out an entire Overview on every level change.
+    let count = Set(graph.connectedSources).union(playback.apps.map { LoopSource3.application($0.id, 0) }).count
+    return tr("\(count) 个音源", count == 1 ? "1 source" : "\(count) sources")
+  }
+
   /// Count visible cards, including unpatched sources. A stereo pair shares a card.
   var audioSummary: String {
+    if pane == .overview { return overviewSummary }
     if pane == .playback {
       let apps = playback.apps.count, active = playback.states.count
       if playback.scanning && apps == 0 { return tr("正在查找应用…", "Finding apps…") }
@@ -719,6 +899,102 @@ extension LoopSession3 {
     if playback.active { return inputs + tr(" · 应用混音中", " · App mixer active") }
     if sources == 0 && buses == 1 { return tr("准备就绪", "Ready") }
     return inputs + " · " + tr("\(buses) 条总线", buses == 1 ? "1 bus" : "\(buses) buses")
+  }
+}
+
+/// A fixed footprint keeps workspace buttons stationary as their counts change.
+/// Use the session directly so shortcuts, card actions and clicks stay in sync.
+private struct AudioWorkspaces3: View {
+  @ObservedObject var session: LoopSession3
+  @Environment(\.studioSkin) private var skin
+  @Environment(\.accessibilityReduceTransparency) private var opaque
+  @State private var hovered: LoopSession3.Pane?
+
+  private var routingDetail: String {
+    if session.locked { return session.live ? tr("运行中", "Live") : tr("切换中", "Working…") }
+    if !session.takes.isEmpty { return tr("录音待处理", "Takes ready") }
+    let inputs = Set(session.edits.patch.sources.map(\.mixKey)).union(session.graph.connectedSources).count
+    let buses = session.graph.buses.count
+    if inputs == 0 && buses == 1 { return tr("准备就绪", "Ready") }
+    let bus = buses == 1 ? "bus" : "buses"
+    return tr("\(inputs) 源 · \(buses) 总线", "\(inputs) in · \(buses) \(bus)")
+  }
+
+  private var mixerDetail: String {
+    let desk = session.playback
+    let count = desk.apps.count
+    if desk.scanning && count == 0 { return tr("查找中", "Finding…") }
+    if desk.active { return tr("\(desk.states.count) 已接管", "\(desk.states.count) routed") }
+    return tr("\(count) 个应用", count == 1 ? "1 app" : "\(count) apps")
+  }
+
+  private var highlightOffset: CGFloat {
+    if !AppPlayback3.supported { return session.pane == .canvas ? -50 : 50 }
+    switch session.pane {
+    case .canvas: return -100
+    case .playback: return 0
+    case .overview: return 100
+    }
+  }
+
+  var body: some View {
+    HStack(spacing: 0) {
+      tab(.canvas, title: tr("路由", "Routing"), detail: routingDetail,
+        label: tr("音频路由", "Audio routing"), symbol: "point.3.connected.trianglepath.dotted", key: "⌘1")
+      tab(.playback, title: tr("混音", "Mixer"), detail: mixerDetail,
+        label: tr("应用混音", "App mixer"), symbol: "slider.vertical.3", key: "⌘2")
+      if AppPlayback3.supported {
+        tab(.overview, title: tr("总览", "Overview"), detail: session.overviewSummary,
+          label: tr("音频总览", "Audio overview"), symbol: "waveform", key: "⌘3")
+      }
+    }
+    .background {
+      Capsule().fill(skin.audioTint.opacity(skin.isLight ? 0.12 : 0.17))
+        .overlay { Capsule().strokeBorder(skin.audioTint.opacity(0.52), lineWidth: 0.8) }
+        .frame(width: 100, height: 32)
+        .offset(x: highlightOffset)
+        .allowsHitTesting(false)
+    }
+    .padding(2)
+    .background(opaque ? skin.surface : skin.base.opacity(0.38), in: Capsule())
+    .overlay { Capsule().strokeBorder(skin.grid.opacity(0.15), lineWidth: 0.65).allowsHitTesting(false) }
+    .fixedSize().motion3(session.pane, .selection)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(tr("音频工作区", "Audio workspace"))
+  }
+
+  private func tab(_ pane: LoopSession3.Pane, title: String, detail: String,
+    label: String, symbol: String, key: String) -> some View {
+    let selected = session.pane == pane
+    let ink = selected ? skin.audioTint : skin.muted
+    let summary = selected && pane != .overview ? session.audioSummary : detail
+    return Button {
+      if !selected { session.pane = pane }
+    } label: {
+      HStack(spacing: 6) {
+        Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
+          .foregroundStyle(selected ? skin.onAccent : ink)
+          .frame(width: 24, height: 24)
+          .background(selected ? ink : skin.grid.opacity(0.08), in: Circle())
+        VStack(alignment: .leading, spacing: 0) {
+          Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(skin.text)
+          Text(detail).font(.system(size: 10).monospacedDigit())
+            .foregroundStyle(selected ? ink : skin.muted).minimumScaleFactor(0.86)
+        }.lineLimit(1).frame(width: 61, alignment: .leading)
+      }.frame(width: 100, height: 32)
+        .background(skin.grid.opacity(hovered == pane && !selected ? 0.08 : 0), in: Capsule())
+        .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .onHover { inside in
+      if inside { hovered = pane } else if hovered == pane { hovered = nil }
+    }
+    .motion3(hovered == pane, .press)
+    .help("\(label)  \(key) · \(summary)")
+    .accessibilityLabel(label).accessibilityValue(summary)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+    .accessibilityIdentifier(pane == .canvas ? "audio.workspace.routing" :
+      (pane == .playback ? "audio.workspace.mixer" : "audio.workspace.overview"))
   }
 }
 
@@ -776,6 +1052,7 @@ struct AudioWindowSurface3: NSViewRepresentable {
     var skin = StudioSkin.initial
     let backdrop = NSVisualEffectView()
     private let tint = CAGradientLayer()
+    private let edge = CALayer()
     override init(frame: NSRect) {
       super.init(frame: frame)
       backdrop.material = .titlebar
@@ -785,6 +1062,7 @@ struct AudioWindowSurface3: NSViewRepresentable {
       addSubview(backdrop)
       tint.locations = [0, 0.08, 0.65, 1]
       backdrop.layer?.addSublayer(tint)
+      backdrop.layer?.addSublayer(edge)
     }
     required init?(coder: NSCoder) { nil }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -805,6 +1083,11 @@ struct AudioWindowSurface3: NSViewRepresentable {
       tint.endPoint = CGPoint(x: 0.5, y: backdrop.isFlipped ? 0 : 1)
       let color = NSColor(skin.base)
       tint.colors = [1, 1, 0.67, 0.52].map { color.withAlphaComponent($0).cgColor }
+      // Gradient dithering can vary by one color step even at full opacity.
+      // Paint the last three points in the exact canvas color.
+      edge.frame = CGRect(x: 0, y: backdrop.isFlipped ? max(0, top - 3) : 0,
+        width: bounds.width, height: min(3, top))
+      edge.backgroundColor = color.cgColor
       CATransaction.commit()
     }
     func apply() {
@@ -864,7 +1147,7 @@ struct AudioCircle3: View {
   }
 }
 
-// Only the two full-size companion panes opt into this presentation.
+// Only the full-size companion panes opt into this presentation.
 // The Studio sheet, menu extra and system panels keep their original controls.
 private struct AudioWindowKey3: EnvironmentKey {
   static let defaultValue = false
@@ -879,6 +1162,15 @@ extension EnvironmentValues {
 extension StudioSkin {
   /// A device or player keeps its hue across scans and list reordering.
   func audioColor3(for id: String) -> Color {
+    switch id {
+    case "com.apple.Music": return track(4)
+    case "com.spotify.client": return track(2)
+    case "com.apple.Safari": return track(3)
+    case "com.google.Chrome": return track(5)
+    case "com.apple.logic10": return track(1)
+    case "com.colliderli.iina": return track(0)
+    default: break
+    }
     let slot = id.utf8.reduce(UInt32(0)) { $0 &* 31 &+ UInt32($1) }
     return track([1, 3, 4, 0, 2, 5][Int(slot % 6)])
   }
@@ -955,7 +1247,7 @@ struct AudioFader3: View {
 
 /// Decorate a confirmed route without changing row measurements or hit targets.
 /// Hold across short gaps between notes. Stop and mute always clear immediately.
-private struct AudioNote3: View {
+struct AudioNote3: View {
   enum Signal { case stopped, sounding, gap }
   let signal: Signal
   @State private var feedback = PlaybackFeedback3()

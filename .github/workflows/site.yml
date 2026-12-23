@@ -2,10 +2,10 @@ name: Website and downloads
 on:
   push:
     branches: [main]
-    paths: [website/**, .github/workflows/site.yml, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
+    paths: [website/**, .github/workflows/site.yml, scripts/BunlaAudio.svg, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
   pull_request:
     branches: [main]
-    paths: [website/**, .github/workflows/site.yml, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
+    paths: [website/**, .github/workflows/site.yml, scripts/BunlaAudio.svg, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
   workflow_dispatch:
   schedule:
     - cron: '17 4 * * *'

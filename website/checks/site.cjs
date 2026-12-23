@@ -82,6 +82,7 @@ async function run() {
   try {
     console.log("Testing", base, "in Chromium", browser.version());
     if (process.env.DESIGN_ONLY) return await require("./design.cjs")(browser,base,output);
+    await require("./audio-page.cjs")(browser, base, output);
     await require("./duet.cjs")(browser, base, output);
     await checkLanguages(browser, base);
     const page = await browser.newPage({locale:"zh-CN", reducedMotion:"reduce"});
@@ -172,7 +173,7 @@ async function run() {
       assert.equal(await page.locator("#toggle").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(138, 241, 213)");
       const companion = page.locator("#bunla-audio");
       assert.match(await companion.locator("h2").innerText(), lang === "en" ? /guitar/ : /吉他/);
-      assert.match(await companion.locator("a").getAttribute("href"), /^https:\/\/github\.com\/budlion\/bunla-studio\/releases\/tag\/audio-v\d+\.\d+\.\d+-(dev|preview|beta|rc)\.\d+$/);
+      assert.match(await companion.locator(".audio-release").getAttribute("href"), /^https:\/\/github\.com\/budlion\/bunla-studio\/releases\/tag\/audio-v\d+\.\d+\.\d+(?:-(dev|preview|beta|rc)\.\d+)?$/);
       assert.equal(await companion.locator("video").getAttribute("preload"), "none");
       assert.ok(await companion.locator("video").evaluate(v => v.paused && v.muted && v.controls && !v.autoplay));
       const download = page.locator("#download");
@@ -439,7 +440,7 @@ async function run() {
     assert.ok(!await page.locator("#advanced").evaluate(el => el.open));
     assert.equal(await page.locator("#advanced-index").evaluate(el => el.open), false);
     const search = page.locator("#lookup");
-    for (const [term, id] of [["harp", "strings"], ["单旋律", "transcribe"], ["Transcribe", "transcribe"], ["Mac routing", "routing"], ["Loopback", "routing"], ["回环蓝图", "routing"], ["App mixer", "routing"], ["应用混音", "routing"]]) {
+    for (const [term, id] of [["harp", "strings"], ["单旋律", "transcribe"], ["Transcribe", "transcribe"], ["Mac routing", "routing"], ["Audio routing", "routing"], ["音频路由", "routing"], ["Routing canvas", "routing"], ["路由画布", "routing"], ["Loopback", "routing"], ["回环蓝图", "routing"], ["App mixer", "routing"], ["应用混音", "routing"]]) {
       await search.fill(term);
       assert.ok(await page.locator("#" + id).isVisible(), "Feature lookup " + term);
     }
@@ -570,4 +571,7 @@ async function run() {
 run().catch(err => {
   console.error(err);
   process.exitCode = 1;
-}).finally(() => server.close());
+}).finally(() => {
+  server.close();
+  server.closeAllConnections?.();
+});

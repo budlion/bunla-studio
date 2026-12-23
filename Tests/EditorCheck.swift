@@ -701,6 +701,7 @@ import SwiftUI
     try LoopRoutingCheck3.run(check)
     try PlaybackRackCheck.run()
     try AppPlaybackCheck3.run(check)
+    try SystemVolumeCheck3.run(check)
     try AppAudioCheck3.run(check)
     try LoopMixerCheck3.run(check)
     try LoopHardwareCheck3.run(check)

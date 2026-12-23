@@ -5,6 +5,7 @@ import Foundation
 @MainActor enum PlaybackRackCheck {
   static func run() throws {
     try audio()
+    try console()
     try settings()
     try favorites()
     try feedback()
@@ -107,6 +108,10 @@ import Foundation
       let boost = db(wet) - db(wave)
       try check(abs(boost - 9) < 0.05 && render(b, wave) == wave,
         "FX-01 · \(Int(hz)) Hz · EQ at 1200 Hz \(boost) dB, second source dry")
+      let spectrum = b.meter.read().bands
+      try check(spectrum.count == 32 && spectrum.allSatisfy { (0...1).contains($0) }
+        && spectrum[19] > 0.5 && spectrum[19] > spectrum[10] && spectrum[19] > spectrum[29],
+        "PLAY-05 · \(Int(hz)) Hz · 1200 Hz in the expected spectrum band")
       p.inserts.append(.compressor)
       p.compressor.thresholdDB = -36
       p.compressor.ratio = 6
@@ -161,6 +166,53 @@ import Foundation
     try check(render(live, [.nan, .infinity, 0.5]) == [0, 0, 0.25], "FX-04 · invalid input and settings")
   }
 
+  private static func console() throws {
+    let meter = PlaybackMeter3()
+    var profile = PlaybackProfile3(gain: 0.5)
+    let dsp = PlaybackRackDSP3(sampleRate: 48_000, profile: profile, meter: meter)
+    func stereo(_ input: [Float]) -> ([Float], [Float]) {
+      var l = input, r = input.map { -$0 }
+      l.withUnsafeMutableBufferPointer { left in
+        r.withUnsafeMutableBufferPointer { right in dsp.process(left, right) }
+      }
+      return (l, r)
+    }
+    let low = (0..<2048).map { Float(sin(2 * .pi * Double($0) / 128)) }
+    let high = (0..<2048).map { Float(sin(2 * .pi * Double($0) / 8)) }
+    try check(meter.read().bands.allSatisfy { $0 == 0 }, "PLAY-05 · idle meters are silent")
+    _ = stereo(low)
+    let snapshot = meter.read()
+    try check(snapshot.left == 0.5 && snapshot.right == 0.5 && snapshot.bands[13] > 0.9
+      && snapshot.bands[27] < 0.01 && meter.read(includeSpectrum: false).bands.isEmpty,
+      "PLAY-05 · post-fader peaks and anti-phase 375 Hz tone")
+    profile.pan = 1
+    dsp.update(profile)
+    let (l, r) = stereo(.init(repeating: 1, count: 512))
+    try check(l[0] > 0.49 && abs(l[191] - 0.25) < 1e-6 && l[383] == 0 && r.allSatisfy { $0 == -0.5 },
+      "PLAY-05 · hard right in 8 ms without crossfeed")
+    profile.pan = -1
+    dsp.update(profile)
+    let (left, right) = stereo(high)
+    _ = stereo(high)
+    let treble = meter.read()
+    try check(left[386] == 0.5 && right.suffix(1024).allSatisfy { $0 == 0 }
+      && treble.left > treble.right && treble.bands[27] > 0.85 && treble.bands[13] < 0.01,
+      "PLAY-05 · hard left moves the peak and shows 6 kHz on one side")
+    _ = stereo(.init(repeating: 0, count: 48_000))
+    let quiet = meter.read()
+    try check(quiet.left < 0.001 && quiet.right < 0.001 && quiet.bands.allSatisfy { $0 == 0 },
+      "PLAY-05 · silence releases the peak and clears the spectrum")
+
+    let hot = [Float](repeating: 2, count: 1024)
+    let processor = PlaybackRackDSP3(sampleRate: 48_000, profile: PlaybackProfile3(), limiter: true)
+    let limit = Float(pow(10.0, -1.0 / 20.0))
+    try check(render(processor, hot).allSatisfy { abs($0 - limit) < 1e-6 }
+      && abs(processor.meter.read().right - Double(limit) / 2) < 1e-6,
+      "PLAY-05 · linked −1 dBFS limiting preserves the stereo ratio")
+    processor.update(PlaybackProfile3(), limiter: false)
+    try check(render(processor, hot).last == 1, "PLAY-05 · disabled limiter retains the 0 dBFS guard")
+  }
+
   /// Optional, release-optimized wall time. Hardware and HAL overhead are excluded.
   private static func benchmark() {
     var settings = PlaybackProfile3(inserts: [.eq, .compressor])
@@ -194,12 +246,33 @@ import Foundation
     defer { try? FileManager.default.removeItem(at: directory) }
     let file = directory.appending(path: "profiles.json")
     let key = "org.bunla.fixture"
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let legacy = PlaybackProfile3(gain: 0.75, outputUID: "legacy")
+    let encoded = try JSONEncoder().encode(legacy)
+    guard var object = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] else { throw Failure.invalid }
+    object.removeValue(forKey: "pan")
+    try JSONSerialization.data(withJSONObject: ["version": 1, "profiles": [key: object]]).write(to: file)
+    let migrated = PlaybackRack3(bundleID: key, url: file)
+    try check(migrated.profile == legacy && migrated.error.isEmpty, "PLAY-05 · legacy profiles retain centered balance")
+    migrated.drag(true)
+    migrated.edit { $0.pan = 0.5 }
+    migrated.edit { $0.pan = -0.75 }
+    migrated.drag(false)
+    migrated.history(false)
+    try check(migrated.profile == legacy && !migrated.canUndo, "PLAY-05 · one undo for a balance drag")
+    migrated.history(true)
+    migrated.edit { $0.pan = .nan }
+    migrated.edit { $0.pan = 1.1 }
+    try check(migrated.profile.pan == -0.75 && PlaybackRack3(bundleID: key, url: file).profile == migrated.profile,
+      "PLAY-05 · redo persists and invalid balance is rejected")
+    migrated.reset()
     let rack = PlaybackRack3(bundleID: key, url: file)
     var updates = [PlaybackProfile3]()
     rack.onChange = { updates.append($0) }
     rack.edit { p in
       p.outputUID = "usb-1"
       p.gain = 0.7
+      p.pan = 0.3
       p.muted = true
       p.inserts = [.eq, .compressor]
       p.eq.lowDB = -7
@@ -240,8 +313,8 @@ import Foundation
     try check(rack.profile == original && !rack.canUndo, "PLAY-02 · active output cannot change via history")
     rack.reset()
     try check(rack.profile.outputUID == "usb-1" && rack.profile.inserts.isEmpty
-      && rack.profile.muted && rack.profile.gain == original.gain,
-      "PLAY-02 · active reset preserves the route, mute and level")
+      && rack.profile.muted && rack.profile.gain == original.gain && rack.profile.pan == original.pan,
+      "PLAY-02 · active reset preserves the route, mute, level and balance")
     rack.history(false)
     rack.outputLocked = false
     rack.reset()

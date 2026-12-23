@@ -1,3 +1,4 @@
+import { navigation } from "./navigation.js?v=1";
 import { initialLanguage, setLanguage, getSprite, notes, syllables, firstBar } from "./music.js?v=1";
 import { waves } from "./waveforms.js?v=3";
 
@@ -482,27 +483,7 @@ modal.onkeydown = event => {
 one("#dismiss").onclick = () => modal.close();
 modal.onclick = event => { if (event.target === modal) modal.close(); };
 
-// The compact navigation uses the desktop anchors, including the localized guide.
-const navButton = one("#nav-toggle");
-const nav = one("#main-nav");
-function menuState(open) {
-  navButton.setAttribute("aria-expanded", String(open));
-  label(navButton, open ? t("关闭菜单", "Close menu") : t("打开菜单", "Open menu"));
-}
-navButton.onclick = () => menuState(navButton.getAttribute("aria-expanded") !== "true");
-document.addEventListener("click", event => {
-  if (!navButton.contains(event.target)) menuState(false);
-});
-document.addEventListener("focusin", event => {
-  if (!nav.contains(event.target) && !navButton.contains(event.target)) menuState(false);
-});
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && navButton.getAttribute("aria-expanded") === "true") {
-    menuState(false);
-    navButton.focus();
-  }
-});
-matchMedia("(max-width:930px)").addEventListener("change", () => menuState(false));
+const refreshMenu = navigation(t);
 
 // Search both languages without throwing away the reader's place or folding preference.
 const lookup = one("#lookup");
@@ -676,8 +657,8 @@ function translate() {
   for (const link of all(".guide")) {
     link.href = t("Bunla-Studio-Guide-zh-CN.pdf", "Bunla-Studio-Guide-en.pdf");
   }
-  menuState(false);
-  label(nav, t("页面导航", "Site navigation"));
+  refreshMenu();
+  for (const link of all("[data-audio-page]")) link.href = "audio.html?lang=" + t("zh", "en");
   label(lookup, t("查找功能", "Find features"));
   lookup.placeholder = t("查找功能，例如「混响」", "Search features, e.g. reverb");
   deckLabel();

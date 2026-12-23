@@ -17,6 +17,16 @@ node checks/site.cjs
 python3 -m http.server 8080 --directory out --bind 127.0.0.1
 ```
 
+## Bunla Audio
+
+Open `/audio.html` from the home navigation or the Audio section. Both links and the return path carry the current language. The page shares the menu, typefaces, icon source and instrument samples with the other Bunla pages.
+
+The two-track demo waits for a gesture, then renders a 16-second guitar and piano loop in the browser. Drag a dial or use the arrow keys. Double-click a dial to restore it or choose **Reset** for all three. Starting the tour video or leaving the tab pauses the demo. The browser never taps Mac apps or asks for input access.
+
+The homepage and Audio page prefer the verified stable Audio release, even when a newer beta exists. The Audio download button links to the matching notarized ZIP on GitHub. The version below it opens the release notes. When only previews are available, the checked 3.2.4-beta.1 release links to its r2 Installer. Other previews open their GitHub release. The Console screenshot uses simulated sources. The Overview tour and native screenshot appear for stable Audio 3.3.0 and later.
+
+The build checks both homepage links, the release notes and the download against the same selected Audio tag. Publishing requires the Audio page, its scripts, style sheet, icon and captures. The verification step compares the live manifest and the bytes served at both entry points in both languages, then checks the supporting files. A stale homepage or a missing Audio page fails verification even when the Studio download is current.
+
 ## Browser studio
 
 The [editor](studio/README.md) and [audio engine](studio/engine/README.md) live here with the listening room. The same build stages the service worker, sound bank and both downloads. The worker handles the studio directory, serves the correct media types and limits WebAssembly to the studio. The offline menu downloads a self-contained HTML or a local server ZIP. Both files are generated in `out/downloads/` and stay out of source control.

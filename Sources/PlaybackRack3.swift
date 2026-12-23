@@ -14,6 +14,7 @@ struct PlaybackProfile3: Codable, Equatable, Sendable {
     var bypassed = false
   }
   var gain = 1.0
+  var pan = 0.0
   var muted = false
   var outputUID = ""
   var inserts: [Insert] = []
@@ -29,7 +30,7 @@ struct PlaybackProfile3: Codable, Equatable, Sendable {
   }
 
   var valid: Bool {
-    (0...1).contains(gain) && outputUID.utf8.count <= 512
+    (0...1).contains(gain) && (-1...1).contains(pan) && outputUID.utf8.count <= 512
       && outputUID.rangeOfCharacter(from: .controlCharacters) == nil
       && inserts.count <= 2 && Set(inserts).count == inserts.count
       && [eq.lowDB, eq.midDB, eq.highDB].allSatisfy { (-12...12).contains($0) }
@@ -41,6 +42,21 @@ struct PlaybackProfile3: Codable, Equatable, Sendable {
     inserts.removeAll { $0 == insert }
     if insert == .eq { eq = EQ() } else { compressor = Compressor() }
     if inserts.isEmpty { bypassed = false }
+  }
+}
+
+extension PlaybackProfile3 {
+  // Existing v1 files have no pan. A present but malformed value must still fail the read.
+  init(from decoder: Decoder) throws {
+    let data = try decoder.container(keyedBy: CodingKeys.self)
+    gain = try data.decode(Double.self, forKey: .gain)
+    pan = data.contains(.pan) ? try data.decode(Double.self, forKey: .pan) : 0
+    muted = try data.decode(Bool.self, forKey: .muted)
+    outputUID = try data.decode(String.self, forKey: .outputUID)
+    inserts = try data.decode([Insert].self, forKey: .inserts)
+    bypassed = try data.decode(Bool.self, forKey: .bypassed)
+    eq = try data.decode(EQ.self, forKey: .eq)
+    compressor = try data.decode(Compressor.self, forKey: .compressor)
   }
 }
 
@@ -190,6 +206,7 @@ private struct PlaybackProfiles3: Codable {
       var clean = PlaybackProfile3()
       if outputLocked {
         clean.gain = value.gain
+        clean.pan = value.pan
         clean.outputUID = value.outputUID
         clean.muted = value.muted
       }

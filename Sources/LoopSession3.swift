@@ -40,8 +40,19 @@ extension Desk3 {
 /// bounded mixer, never the document, history, preferences or UI.
 @MainActor final class LoopSession3: ObservableObject {
   enum Phase { case idle, starting, running, stopping }
-  enum Pane { case canvas, playback }
-  @Published var pane = Pane.canvas
+  enum Pane { case canvas, playback, overview }
+  enum OverviewFocus: Equatable { case routing, app(String), master }
+  @Published private(set) var overviewFocus = OverviewFocus.routing
+  private var commandRevision = 0
+  @Published var pane = Pane.canvas {
+    didSet {
+      guard oldValue != pane else { return }
+      finishGestures()
+      commandRevision &+= 1
+      if pane == .canvas { playback.clearRoutingSource() }
+      if pane == .overview && !overviewFocusValid { overviewFocus = .routing }
+    }
+  }
   @Published private(set) var sharedBus: UUID?
   @Published private(set) var busInstalled = false
   let playback = PlaybackDesk3()
@@ -52,7 +63,9 @@ extension Desk3 {
   @Published private(set) var inputs = [AudioPort3]()
   @Published private(set) var outputs = [AudioPort3]()
   @Published private(set) var apps = [(id: String, name: String)]()
-  @Published private(set) var edits = LoopEdits3()
+  @Published private(set) var edits = LoopEdits3() {
+    didSet { commandRevision &+= 1 }
+  }
   @Published private(set) var levels = [Float]()
   @Published private(set) var elapsed = 0.0
   private(set) var inputLevels = [LoopSource3: LoopMixer3.InputLevel]()
@@ -117,13 +130,51 @@ extension Desk3 {
   var busy: Bool { locked || playback.active }
   var protectsTake: Bool { busy || !takes.isEmpty }
   var readyToEdit: Bool { ownsWorkspace && !closing && !locked && takes.isEmpty }
+  // Reviewing a saved or pending recording locks the patch, not headphone playback.
+  var canAdjustPlayback: Bool { ownsWorkspace && !closing }
   var canMix: Bool { ownsWorkspace && !closing && (live || readyToEdit) }
+
+  private func finishGestures() {
+    drag(false)
+    playback.selected?.drag(false)
+    playback.masterDrag(false)
+  }
+
+  /// Overview traces are passive. Only editing a control changes what ⌘Z means.
+  func focusOverview(_ focus: OverviewFocus) {
+    guard pane == .overview, ownsWorkspace, !closing else { return }
+    if case .app(let id) = focus, playback.rack(id) == nil { return }
+    guard focus != overviewFocus || !overviewFocusValid else { return }
+    finishGestures()
+    switch focus {
+    case .routing: break
+    case .app(let id): playback.select(id)
+    case .master: playback.selectMaster()
+    }
+    commandRevision &+= 1
+    overviewFocus = focus
+  }
+
+  // An app disappearing during discovery must never transfer Undo to the
+  // next visible strip. Wait for the next explicit edit in this view.
+  private var overviewFocusValid: Bool {
+    switch overviewFocus {
+    case .routing: return true
+    case .app(let id): return !playback.masterSelected && playback.selected?.bundleID == id
+    case .master: return playback.masterSelected
+    }
+  }
+
   var focusedTarget: EditTarget3 {
     let expectedPane = pane
-    let current = expectedPane == .playback ? playback.target : target
-    return EditTarget3(undoTitle: current.undoTitle, redoTitle: current.redoTitle, canUndo: current.canUndo,
-      canRedo: current.canRedo, step: { [weak self] redo in
-        guard let self, ownsWorkspace, pane == expectedPane else { return }
+    let revision = commandRevision
+    let player = pane == .playback || (pane == .overview && overviewFocus != .routing)
+    let current = player ? playback.target : target
+    let valid = ownsWorkspace && !closing && (pane != .overview || overviewFocusValid)
+    return EditTarget3(undoTitle: current.undoTitle, redoTitle: current.redoTitle,
+      canUndo: valid && current.canUndo, canRedo: valid && current.canRedo, step: { [weak self] redo in
+        guard let self, valid, ownsWorkspace, !closing, pane == expectedPane,
+          revision == commandRevision, redo ? current.canRedo : current.canUndo else { return }
         current.step(redo)
       })
   }
@@ -134,8 +185,24 @@ extension Desk3 {
       canRedo: canMix && edits.canStep(true, live: live),
       step: { [weak self] in self?.history($0) })
   }
-  init() {
-    forwarding = playback.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+  init(initialPane: Pane = .canvas) {
+    pane = initialPane
+    forwarding = playback.objectWillChange.sink { [weak self] _ in
+      guard let self else { return }
+      if pane == .playback || (pane == .overview && overviewFocus != .routing) { commandRevision &+= 1 }
+      objectWillChange.send()
+    }
+  }
+
+  /// Navigation only. Taking over playback still requires an explicit Route action.
+  func openInMixer(_ source: LoopSource3) {
+    guard pane == .canvas, readyToEdit, AppPlayback3.supported,
+      let id = source.app, AppPlayback3.eligibleApp(id), edits.patch.sources.contains(source)
+    else { return }
+    // A previous capture error must not reappear when a playback route starts.
+    message = ""
+    playback.showRoutingSource((id, sourceTitle(source)))
+    pane = .playback
   }
 
   func redirect(_ rack: PlaybackRack3) {
@@ -165,6 +232,12 @@ extension Desk3 {
   }
   #if BANDROOM_TESTING
     private var overrideURL: URL?
+    func previewSession(at url: URL?) {
+      guard mixer == nil, !locked else { return }
+      scan = UUID()
+      overrideURL = url
+      playback.usePreviewApps(url != nil)
+    }
     func previewPendingTake() {
       takes = [LoopTake3(name: "Practice", wav: Data([1, 2, 3]), duration: 1)]
     }
@@ -241,6 +314,7 @@ extension Desk3 {
     guard readyToEdit else { return }
     do {
       guard let saved = try presets()[name] else { throw Failure.invalid }
+      focusOverview(.routing)
       try edits.edit(saved, live: false)
       selected = nil
       message = tr("请核对声音来源和监听设备，再手动启动。", "Check sources and monitoring before starting.")
@@ -294,7 +368,7 @@ extension Desk3 {
   }
   var monitorOutputs: [AudioPort3] {
     let inputs = graph.inputDevices
-    return outputs.filter { $0.channels >= 2 && !$0.id.isEmpty && !inputs.contains($0.id) }
+    return outputs.filter { $0.channels >= 2 && AppPlayback3.allowsOutput($0.id) && !inputs.contains($0.id) }
   }
 
   /// The device belongs to the patch. Switching it and enabling a bus undo together.
@@ -319,6 +393,7 @@ extension Desk3 {
   }
   func edit(_ change: (inout LoopPatch3) -> Void) {
     guard canMix else { return }
+    focusOverview(.routing)
     var next = edits.patch
     change(&next)
     do { try edits.edit(next, live: live); changed() } catch { message = error.localizedDescription }
@@ -330,6 +405,7 @@ extension Desk3 {
   }
   func drag(_ active: Bool) {
     guard !active || canMix else { return }
+    if active { focusOverview(.routing) }
     edits.drag(active)
   }
   func history(_ forward: Bool) {
@@ -379,6 +455,7 @@ extension Desk3 {
     for source in topology.connectedSources where source.inputDevice(in: topology) == device {
       if !patch.graph.cables.contains(where: { $0.source == source }) { patch.remove(source) }
     }
+    focusOverview(.routing)
     try edits.edit(patch, live: false)
     changed()
   }
@@ -482,7 +559,13 @@ extension Desk3 {
               self.stop(reason)
             }
           }
-          let scopes: [String?] = patch.wholeSystem ? [nil] : patch.apps.sorted().map { $0 }
+          // An already playing client can be captured directly, without asking
+          // ScreenCaptureKit for a list of windows. Never widen an app selection.
+          let playing = patch.apps.isEmpty ? [] : await Task.detached {
+            AppPlayback3.apps().map(\.id)
+          }.value
+          let taps = patch.apps.intersection(playing)
+          let scopes: [String?] = patch.wholeSystem ? [nil] : patch.apps.subtracting(taps).sorted().map { $0 }
           for bundle in scopes {
             try Task.checkCancellation()
             let stream = AppAudioCapture3()
@@ -495,9 +578,14 @@ extension Desk3 {
             }, failed: failure)
           }
           try Task.checkCancellation()
-          try await Task.detached { [hardware] in
-            try hardware.start(patch.graph, mixer: mix, failed: failure)
-          }.value
+          // A stop during an OS consent dialog must also cancel the control
+          // worker before it can connect another tap, input or monitor.
+          try await withThrowingTaskGroup(of: Void.self) { [hardware] group in
+            group.addTask {
+              try hardware.start(patch.graph, mixer: mix, apps: taps.sorted(), failed: failure)
+            }
+            try await group.waitForAll()
+          }
           try Task.checkCancellation()
           if publication != nil {
             try await Task.detached { [publisher] in
@@ -568,6 +656,7 @@ extension Desk3 {
   /// The menu bar keeps the session alive. Do not interrupt redirected players
   /// or drop takes. Stop capture so it never continues unseen.
   func closeWindow() {
+    finishGestures()
     windowHidden = true
     if busy {
       if playback.active { playback.onIdle = { [weak self] in self?.releaseAudio() } }

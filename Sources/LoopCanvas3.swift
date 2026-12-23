@@ -372,6 +372,7 @@
       let device = session.inputs.first(where: { $0.id == source.inputDevice(in: graph) })
       let channel = source.inputIndex
       let name: String = {
+        if group.count == 2, source.app != nil { return session.sourceTitle(source) }
         guard standalone, let channel, let labels = device?.labels,
           labels.indices.contains(channel), !labels[channel].isEmpty else { return session.label(source) }
         return labels[channel]
@@ -403,6 +404,12 @@
           }
           Spacer(minLength: 3)
           Menu {
+            if let id = source.app, AppPlayback3.supported, AppPlayback3.eligibleApp(id) {
+              Button(tr("在应用混音中打开", "Open in App mixer"), systemImage: "slider.horizontal.3") {
+                session.openInMixer(source)
+              }.disabled(locked)
+                .accessibilityIdentifier("audio.source.mixer." + id)
+            }
             if let device {
               Button(tr("输入通道…", "Input channels…"), systemImage: "slider.horizontal.3") {
                 channelBus = links.first?.bus

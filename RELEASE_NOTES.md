@@ -1,5 +1,23 @@
 # Bunla Studio release notes
 
+## Unreleased
+
+## 3.3.0
+
+- In standalone Bunla Audio on macOS 14.2 and later, open **Overview** (⌘3) to see recording buses and app playback together. Click a source or destination to trace its cables, adjust levels and export a take. **Routing** (⌘1) and **Mixer** (⌘2) keep the same session open.
+- Adjust the backing track or mute the app master without changing the input recorded to WAV. Undo follows the last edited control. A pending take keeps its recording patch locked while playback remains adjustable.
+- Open Bunla Audio from the website navigation to try the mix, see the native console and find the stable Mac download. Both apps keep their own update channel.
+
+## 3.2.5
+
+- Jump from an app’s routing card to its mixer strip. Recording a playing app on macOS 14.2+ uses a private audio tap when its process can be identified. Discovery errors now show the macOS code.
+- In Bunla Audio, page through a narrow console or click its range to find any app. Master stays visible and shows a note when signal passes. The separate System slider follows the default Mac output and keyboard volume controls.
+
+- Fixed app playback to the MOTU M4 on Mac. The mixer checks clock synchronization and keeps the disabled eight-channel input separate from the app signal on outputs 1–2.
+
+- Standalone Bunla Audio keeps **Routing** (⌘1) and **Mixer** (⌘2) in the title bar. On macOS 14.2+, it opens in **Mixer** and remembers your choice of **Console** or **List**. Studio keeps its existing list.
+- Choose a stereo output and click **Route** to mix a player. Use the fader, pan, mute and solo, or click the EQ graph to edit effects. **Master** controls routed apps only. Its optional limiter works per route, and its meter shows an overview of processed levels.
+
 ## 3.2.4
 
 Studio 3.2.4 is the stable Mac release. Bunla Audio 3.2.4-beta.1 is a separate public beta. Both Mac apps are for Apple silicon.
