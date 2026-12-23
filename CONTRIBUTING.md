@@ -30,7 +30,7 @@ When a guide or verification report links to a new local image, include it in `s
 
 The script builds the Release app, then exercises its CLI with 96 tracks, concurrent exports, malformed inputs and repeat renders. It also checks simulated audio and MIDI input, score exchange, notation and offline rendering. Build products, settings and exports live in a temporary directory that the script removes on exit.
 
-To match [CI](.github/workflows/ci.yml), install the iOS Simulator platform in Xcode and use the following command.
+To match the [Mac mini checks](docs/RELEASING.md), install the iOS Simulator platform in Xcode and use the following command.
 
 ```sh
 ./scripts/verify.sh --with-ios
@@ -59,7 +59,7 @@ Run `python3 -I scripts/check-repository.py` from the checkout to validate links
 
 Optional hardware diagnostics use exact device names from `"$BR" studio --devices`. Run `./Tests/check-modules.sh --hardware` to enumerate ports. Add `--probe-midi "PORT NAME"` to open and disconnect a specific MIDI source with monitoring and recording disabled. Use `--probe-output "DEVICE NAME"` to check the output of a stopped engine. The output check has an eight-second timeout. Neither check can establish latency or confirm audible playback. Keep the default CI job independent of connected hardware.
 
-Run `./Tests/studio3.sh --themes` on a Mac desktop to switch languages and cycle each desk through all nine palettes, including a compact layout. The test compares rendered pixels, restores the original palette and checks the score, cursor, selected track and undo history. To keep screenshots for inspection, set `DEST` to an empty temporary directory and add `--preview`. The hosted checks use simulated inputs and do not cover physical device latency.
+Run `./Tests/studio3.sh --themes` on a Mac desktop to switch languages and cycle each desk through all nine palettes, including a compact layout. The test compares rendered pixels, restores the original palette and checks the score, cursor, selected track and undo history. To keep screenshots for inspection, set `DEST` to an empty temporary directory and add `--preview`. The automated checks use simulated inputs and do not cover physical device latency.
 
 See [release builds and website delivery](docs/RELEASING.md) for downloadable artifacts and tag handling.
 
@@ -111,3 +111,9 @@ After editing a Canon source or its import logic, run `node scripts/canon-librar
 ### Mac Installer regression checks
 
 Run `bash Tests/mac-installer.sh "$STUDIO_ZIP" "$AUDIO_ZIP"` on Apple silicon using the Mac archives and their adjacent SHA256SUMS files. CI exercises both layouts in disposable directories and checks payload contents, refusal of changed inputs and recovery from a simulated notarization timeout. It uploads no Installer. Keep signing and public distribution separate from CI as described in the [release guide](docs/RELEASING.md#additional-mac-installer-packages).
+
+## Pull request checks
+
+GitHub runs [repository checks](.github/workflows/ci.yml) and the [website suite](.github/workflows/site.yml) on hosted Linux. A private Apple silicon runner tests the proposed merge into the current main branch in parallel. The owner’s ready, same-repository pull requests enter the queue automatically. Forks and outside submissions require maintainer review and an owner-controlled branch. Drafts do not receive a passing status. If the Mac is offline, Apple checks wait for it to reconnect. Linux checks continue.
+
+The maintainer can repeat the gate with `bash scripts/merge-gate.sh BASE_COMMIT`. Packaging in CI creates unsigned test artifacts only. Distribution, notarization and TestFlight require separate approval.
