@@ -99,11 +99,17 @@ run verification env BANDROOM_REPORT="$out/stress.json" BANDROOM_DIAGNOSTICS="$o
 mv "$gate/"{themes,package}.log "$out/logs/"
 run themes python3 -I Tests/theme-evidence.py "$gate"
 check_packages() {
-  local prefix="Bunla-Studio-$version"
-  (cd "$gate/packages" &&
-    shasum -a 256 -c SHA256SUMS &&
-    shasum -a 256 "./$prefix-"{docs-and-skill,iOS-Simulator-arm64-unsigned,macOS-arm64-unsigned}.zip |
-      cmp - SHA256SUMS) || return 1
-  mv "$gate/packages" "$out/packages"
+  local prefix="Bunla-Studio-$version" entry
+  cd "$gate/packages" || return 1
+  shopt -s nullglob dotglob
+  local files=(*)
+  [[ ${#files[@]} == 4 ]] || { echo "Expected exactly three archives and SHA256SUMS" >&2; return 1; }
+  for entry in "${files[@]}"; do
+    [[ -f "$entry" && ! -L "$entry" ]] || return 1
+  done
+  shasum -a 256 "./$prefix-"{docs-and-skill,iOS-Simulator-arm64-unsigned,macOS-arm64-unsigned}.zip |
+    cmp - SHA256SUMS || return 1
+  cd "$gate" || return 1
+  mv packages "$out/packages"
 }
 run package check_packages

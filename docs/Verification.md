@@ -71,7 +71,7 @@ Each run creates a fresh `bandroom-gate.*` directory in the chosen parent and pr
 
 The table lists standalone reproduction commands. Inside the gate, verification builds both versioned targets once with warnings treated as errors. It extracts the new Mac archive for resource corruption tests, CLI and IPC. Ideas, Editor, Recovery and Studio share one debug build. Each suite launches in its own process with isolated preferences. Studio runs once with themes and starts separately as the live server. Stage keeps its optimized build.
 
-Run `bash Tests/merge-gate-fixture.sh` on a Mac after changing the runner. It checks invocation counts, a corrupt archive, missing evidence and three injected stage failures with disposable test doubles.
+See the [build comparison](Validation-Single-Build.md). Run `bash Tests/merge-gate-fixture.sh` on a Mac after changing the runner. It checks invocation counts, a corrupt archive, a missing or truncated image, an unexpected ZIP and three injected stage failures with disposable test doubles.
 
 The verification time includes the builds and visual tests. The last two rows measure the final screenshot and checksum checks. Review `logs/package.log`, `logs/themes.log` and `logs/verification.log` for failures. Require all 70 named frames, the three ZIPs, the native code seal, and passing live clients. Never pass a previous run's binary to a new gate. To isolate failures, rerun the affected standalone command. Reverting the gate change restores separate compiles.
 

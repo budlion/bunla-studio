@@ -30,6 +30,7 @@ case "$leaf" in
       rm -rf -- "$folder"
     done
     shasum -a 256 "./Bunla-Studio-$1-"{docs-and-skill,iOS-Simulator-arm64-unsigned,macOS-arm64-unsigned}.zip > SHA256SUMS
+    if [[ $FAIL == extra ]]; then cp "$folder.zip" extra.zip; fi
     if [[ $FAIL == corrupt ]]; then echo damage >> "$folder.zip"; fi ;;
   build-debug-suites.sh) mkdir "$DEST"; touch "$DEST/suites" ;;
   ideas3.sh|editor.sh|recovery.sh|studio3.sh)
@@ -39,12 +40,22 @@ case "$leaf" in
       [[ $1 == --themes ]]
       "$REAL_PYTHON" -I - "$DEST" <<'PY'
 from pathlib import Path
-import os, runpy, sys
+import os, runpy, struct, sys, zlib
 frame = runpy.run_path("Tests/theme-evidence.py")
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+# A real 64 x 64 grayscale image. Each scanline begins with filter type zero.
+png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 0, 0, 0, 0))
+       + chunk(b"IDAT", zlib.compress(bytes(65 * 64))) + chunk(b"IEND", b""))
 for name in frame["EXPECTED"]:
-    if os.environ["FAIL"] == "missing" and name == "Side-Keys.png":
-        continue
-    (Path(sys.argv[1]) / name).write_bytes(frame["PNG_IHDR"] + b"\x00\x00\x03\x00"*2)
+    image = png
+    if name == "Side-Keys.png":
+        if os.environ["FAIL"] == "missing":
+            continue
+        if os.environ["FAIL"] == "truncated":
+            image = png[:24]
+    (Path(sys.argv[1]) / name).write_bytes(image)
 PY
     fi ;;
 esac
@@ -56,7 +67,7 @@ for file in Tests/*.sh; do cp "$root/stub" "$root/repo/$file"; done
 cp "$root/stub" "$root/repo/scripts/package.sh"
 cd "$root/repo"
 export PATH="$root/bin:$PATH" BANDROOM_GATE_VERSION=3.3.0 BUNLA_SUITE_BUILD=/invalid
-for FAIL in none corrupt missing package.sh editor.sh studio3.sh; do
+for FAIL in none corrupt missing truncated extra package.sh editor.sh studio3.sh; do
   export FAIL BANDROOM_GATE_DIR="$root/$FAIL"
   : > "$LOG"
   code=0
@@ -75,6 +86,7 @@ for FAIL in none corrupt missing package.sh editor.sh studio3.sh; do
     case "$FAIL" in
       corrupt) grep -q FAILED "$root/out" ;;
       missing) grep -q 'missing: Side-Keys.png' "$root/out" ;;
+      truncated) grep -q 'truncated PNG: Side-Keys.png' "$root/out" ;;
       *.sh) [[ $code == 97 && "$(tail -1 "$LOG")" == "$FAIL "* ]] ;;
     esac
   fi
