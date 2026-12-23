@@ -15,7 +15,7 @@ import zipfile
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
-from mac_artifact import TEAM, check_native, check_signed, digest, input_digest, require, run as run_tool, unpack
+from mac_artifact import TEAM, PLAY_ID, executable, check_native, check_signed, digest, input_digest, require, run as run_tool, unpack
 
 
 def run(*args):
@@ -32,19 +32,20 @@ def run(*args):
 def describe(name, release):
     number = r"(?:0|[1-9][0-9]*)"
     version = rf"({number}\.{number}\.{number})(?:-(dev|preview|beta|rc)\.({number})(?:\.({number}))?)?"
-    match = re.fullmatch(rf"Bunla-(Audio|Studio)-{version}-macOS-arm64(?:-(un)?signed)?\.zip", name)
+    match = re.fullmatch(rf"Bunla-(Audio|Studio|Play)-{version}-macOS-arm64(?:-(un)?signed)?\.zip", name)
     require(match, "Unexpected Mac archive name")
     product, base, stage, build, attempt, unsigned = match.groups()
     audio = product == "Audio"
-    require((audio and name.endswith("arm64.zip")) or
-            (not audio and not name.endswith("arm64.zip") and (not release or not unsigned)),
+    require((product in ("Audio", "Play") and name.endswith("arm64.zip")) or
+            (product == "Studio" and not name.endswith("arm64.zip") and (not release or not unsigned)),
             "Wrong ZIP channel for this product")
     tag = name[len("Bunla-" + product + "-"):name.index("-macOS-")]
     require(len(tag) <= 64, "Invalid release version")
     suffix = {None: 4, "dev": 0, "preview": 1, "beta": 2, "rc": 3}[stage]
     receipt = f"{base}.{suffix}.{build or '0'}" + (f".{attempt}" if attempt else "")
-    app = "Bunla Audio.app" if audio else "Bunla.app"
-    bundle = "studio.rebuilt.bandroom3" + (".audio" if audio else "")
+    require(product != "Play" or not stage, "Expected a stable Play release")
+    bundle = PLAY_ID if product == "Play" else "studio.rebuilt.bandroom3" + (".audio" if audio else "")
+    app = "Bunla.app" if product == "Studio" else f"Bunla {product}.app"
     filename = f"Bunla-{product}-{tag}-macOS-arm64" + ("" if release else "-local") + ".pkg"
     return tag, receipt, app, bundle, filename
 
@@ -67,7 +68,7 @@ def build(app, bundle, receipt, work, output, signer):
     source.chmod(0o755)
     staged = source / app.name
     run("ditto", app, staged)
-    binary = staged / "Contents/MacOS/Bunla"
+    binary = staged / "Contents/MacOS" / executable(bundle)
     for path in [staged, *staged.rglob("*")]:
         require(not path.is_symlink() and (path.is_dir() or path.is_file()), "Invalid payload entry")
         path.chmod(0o755 if path.is_dir() or path == binary else 0o644)
@@ -83,7 +84,7 @@ def build(app, bundle, receipt, work, output, signer):
     if (app.parent / "Art").is_dir():
         parts += sorted((app.parent / "Art").glob("*.txt"))
     (resources / "Notices.txt").write_text("\n\n".join(path.read_text() for path in parts))
-    title = "Bunla Audio" if app.name == "Bunla Audio.app" else "Bunla Studio"
+    title = "Bunla Studio" if app.name == "Bunla.app" else app.stem
     dist = work / "Distribution.xml"
     dist.write_text(f'''<?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
@@ -125,10 +126,11 @@ def verify_package(pkg, original, bundle, version, receipt, work, release):
     # Inspect the install receipt, independent of the extracting user's umask.
     modes = run("lsbom", "-p", "fm", contents / "Bom").decode().splitlines()
     require(modes, "Empty Installer bill of materials")
+    binary = executable(bundle)
     for record in modes:
         name, mode = record.rsplit("\t", 1)
         expected = 0o40755 if mode.startswith("4") else (
-            0o100755 if name.endswith(("/Contents/MacOS/Bunla", "/Contents/MacOS/._Bunla")) else 0o100644)
+            0o100755 if name.endswith((f"/Contents/MacOS/{binary}", f"/Contents/MacOS/._{binary}")) else 0o100644)
         require(int(mode, 8) == expected, "Unexpected Installer permissions for " + name)
     folder = contents / "Payload"
     require([f.name for f in folder.iterdir()] == [original.name], "Unexpected payload")

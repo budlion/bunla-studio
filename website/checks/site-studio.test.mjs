@@ -5,6 +5,35 @@ const base = 'https://bunla-studio.app'
 const seed = {ASSETS:{fetch:url=>new Response(new URL(url).pathname)}, CONTENT:{get:()=>Promise.resolve(null)}}
 const request = (path,env=seed,method='GET')=>worker.fetch(new Request(base+path,{method}),env)
 
+test('Play keeps its own mount, language and cache policy',async()=>{
+  for(const lang of ['zh','en']){
+    const redirect=await request('/play?lang='+lang)
+    assert.equal(redirect.status,308)
+    assert.equal(redirect.headers.get('location'),base+'/play/?lang='+lang)
+    const page=await request('/play/?lang='+lang)
+    assert.equal(await page.text(),'/play/index.html')
+    assert.match(page.headers.get('Content-Type'),/^text\/html/)
+    assert.match(page.headers.get('Content-Security-Policy'),/script-src 'self'/)
+    assert.doesNotMatch(page.headers.get('Content-Security-Policy'),/unsafe-eval/)
+    assert.match(page.headers.get('Permissions-Policy'),/microphone=\(\)/)
+  }
+  for(const [name,mime] of [['sw.js','text/javascript'],['language.js','text/javascript'],
+      ['icon.png','image/png'],['play.css','text/css']]){
+    const asset=await request('/play/'+name)
+    assert.equal(asset.headers.get('Content-Type').split(';')[0],mime)
+    assert.equal(asset.headers.get('Cache-Control'),'public, max-age=0, must-revalidate, no-transform')
+    assert.equal(asset.headers.get('Service-Worker-Allowed'),null)
+  }
+  const env={CONTENT:{get:async key=>key==='live'?{files:{'/play/index.html':{sha256:'play-page'}}}:
+    new TextEncoder().encode('Play').buffer}}
+  assert.equal(await (await request('/play/?lang=zh',env)).text(),'Play')
+  assert.equal((await request('/play/',env,'HEAD')).body,null)
+  const cached=await worker.fetch(new Request(base+'/play/',{headers:{'If-None-Match':'"play-page"'}}),env)
+  assert.equal(cached.status,304)
+  assert.equal((await request('/play/unknown',env)).status,404)
+  assert.equal((await request('/player/',env)).status,404)
+})
+
 test('keep the Studio scope, search parameters and attachment types intact',async()=>{
   const redirect=await request('/studio?lang=zh')
   assert.equal(redirect.status,308)

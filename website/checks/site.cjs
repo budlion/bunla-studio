@@ -13,12 +13,15 @@ types.woff2 = "font/woff2";
 types.pdf = "application/pdf";
 types.mp4 = "video/mp4";
 types.bandroom = "application/octet-stream";
+types.bin = "application/octet-stream";
+types.txt = "text/plain";
 
 // Exercise project-relative paths and media byte ranges at the origin.
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost").pathname;
-  const file = url === prefix ? "index.html" : url.slice(prefix.length);
-  const mime = types[path.extname(file).slice(1)];
+  const relative = url.slice(prefix.length);
+  const file = relative === "" || relative === "play/" ? relative + "index.html" : relative;
+  const mime = file === "studio/engine/LICENSE" ? "text/plain" : types[path.extname(file).slice(1)];
   const fullPath = path.join(root, file);
   if (!url.startsWith(prefix) || !mime || !fullPath.startsWith(root + path.sep) || !fs.existsSync(fullPath)) {
     res.writeHead(404).end();
@@ -47,6 +50,19 @@ async function checkLanguages(browser, base) {
   for (const [locale, expected] of [["en-US", "en"], ["ja-JP", "en"], ["zh-CN", "zh-CN"], ["zh-Hant-TW", "zh-CN"]]) {
     const reader = await browser.newPage({locale});
     await visit(reader, expected);
+    if (locale === "en-US" || locale === "zh-CN") {
+      // Switch away from the browser locale to exercise the forwarded preference.
+      const language = expected === "en" ? "zh" : "en";
+      const errors = [];
+      reader.on("pageerror", error => errors.push(error.message));
+      await reader.click("#lang");
+      await reader.locator("a[data-play-page]").press("Enter");
+      await reader.waitForURL(new URL("./play/?lang=" + language, base).href);
+      await reader.waitForSelector("#bed [data-note]");
+      assert.deepEqual(errors, []);
+      assert.equal(await reader.locator("html").getAttribute("lang"), language === "en" ? "en" : "zh-CN");
+      assert.equal(await reader.locator("#panic").innerText(), language === "en" ? "Panic" : "全停");
+    }
     await reader.close();
   }
   const reader = await browser.newPage({locale:"fr-FR"});
@@ -158,6 +174,9 @@ async function run() {
       assert.equal(await page.locator(".studio-badge").getAttribute("aria-label"), lang === "en" ? "Open Web Studio" : "打开网页编曲");
       assert.deepEqual(await page.locator("[data-studio]").evaluateAll(links => links.map(a => a.getAttribute("href"))),
         ["", "", "", "&stage=1"].map(suffix => "./studio.html?lang=" + lang + suffix), "Changing language updates every Web Studio entry");
+      const play = page.getByRole("link", { name: lang === "en" ? "Bunla Play · Instruments" : "Bunla Play · 乐器演奏", exact: true });
+      assert.equal(await play.getAttribute("href"), "./play/?lang=" + lang);
+      assert.equal(await page.locator(".play-link").getAttribute("href"), "#playground");
       assert.equal(await page.locator("#film-title").innerText(), lang === "en" ? "Three replies" : "三声应答");
       assert.match(await page.locator('[data-cue="5"]').getAttribute("aria-label"), lang === "en" ? /Play from Guzheng/ : /从古筝开始播放/);
       assert.doesNotMatch(await page.locator("body").innerText(), /bandroom/i);

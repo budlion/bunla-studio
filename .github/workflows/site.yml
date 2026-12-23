@@ -48,6 +48,12 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq fonts-noto-cjk
           export BROWSER_PATH="$(command -v google-chrome)"
+          export NODE_PATH="$PWD/node_modules"
+          python3 ../Play/package.py --check-worker
+          python3 ../Play/package.py
+          node ../Play/Tests/accessibility.cjs
+          node ../Play/Tests/offline.cjs
+          node ../Play/Tests/browser.cjs
           DESIGN_ONLY=1 node checks/site.cjs
           node checks/site.cjs
           node checks/engine-browser.cjs

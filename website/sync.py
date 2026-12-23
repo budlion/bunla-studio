@@ -1,5 +1,6 @@
 """Build the public files and optionally upload one verified revision from Actions."""
 from hashlib import sha256
+from base64 import b64encode
 import json
 import os
 from pathlib import Path
@@ -22,6 +23,10 @@ NOTARIZATION = 'macOS-notarization.json'
 AUDIO_TEMPLATE = 'audio-v3.2.4-beta.1'
 AUDIO_FILES = ('/audio.html','/bunla-audio.js','/bunla-audio.css','/navigation.js',
                '/assets/BunlaAudio.svg','/assets/audio-console.png','/assets/audio-overview.png')
+PLAY_FILES = ('index.html','icon.png','play.css','language.js','instrument.js','devices.js',
+              'surfaces.js','performance.js','practice.js','effects.js')
+PLAY_SHARED = ('bank.bin','NOTICE.txt','FluidR3-License.txt','LICENSE')
+MAX_SITE_FILE_BYTES = 12*1024**2
 TEAM_ID = '5H73P267XH'
 VERSION = re.compile(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))?', re.ASCII)
 
@@ -294,7 +299,95 @@ def build_studio(out):
     (packages/'SHA256SUMS').write_text(''.join(
         sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in [portable,archive]))
 
-def build(channels,blobs,audio=None):
+def build_play(out):
+    """Verify the checked-in Play worker against the bytes the website will serve."""
+    source, target = ROOT/'play', out/'play'
+    target.mkdir(exist_ok=True)
+    for name in (*PLAY_FILES, 'sw.js'):
+        path = source/name
+        check(path.is_file() and not path.is_symlink(), 'Missing or unsafe Play file '+name)
+        check(0<path.stat().st_size<=MAX_SITE_FILE_BYTES, 'Invalid Play file size '+name)
+        shutil.copyfile(path, target/name)
+    verify_play(target)
+
+def verify_play(target):
+    # Match the cache revision in Play/package.py without running the native bundler.
+    # The instrument bank and notices already belong to the sibling Studio mount.
+    worker = (target/'sw.js').read_text(encoding='utf-8')
+    block = re.compile(r'^// BEGIN Play assets$.*?^// END Play assets$', re.M | re.S)
+    sections = block.findall(worker)
+    check(len(sections)==1, 'Missing Play worker manifest')
+    lines = sections[0].splitlines()
+    required = set(PLAY_FILES) | {'../studio/engine/'+name for name in PLAY_SHARED}
+    rows = lines[3:-2]
+    check(len(rows)==len(required) and lines[2]=='const assets = {' and lines[-2]=='}',
+          'Incomplete Play worker manifest')
+    revision = sha256(block.sub('',worker).encode())
+    for row in rows:
+        entry = re.fullmatch(r"  '([^']+)': '(sha256-[A-Za-z0-9+/]{43}=)',",row)
+        check(entry and entry[1] in required, 'Unexpected Play worker entry')
+        name, integrity = entry.groups()
+        required.remove(name)
+        path = target/name
+        check(path.is_file() and not path.is_symlink() and 0<path.stat().st_size<=MAX_SITE_FILE_BYTES,
+              'Invalid Play asset '+name)
+        digest = sha256(path.read_bytes()).digest()
+        check('sha256-'+b64encode(digest).decode('ascii')==integrity, 'Stale Play asset '+name)
+        revision.update(name.encode())
+        revision.update(digest)
+    check(lines[1]==f"const version = '{revision.hexdigest()[:24]}'", 'Stale Play worker version')
+
+def play_mac(releases):
+    """Keep Play downloads separate from the Studio and Audio update channels."""
+    stable = []
+    for release in releases:
+        tag = release['tag_name']
+        if not tag.startswith('play-v') or release['draft'] or release['prerelease']:
+            continue
+        match = release_match(tag[5:])
+        if match and not match[4]:
+            stable.append((release_rank(match), release))
+    if not stable:
+        return ''
+    release = max(stable, key=lambda entry: entry[0])[1]
+    tag = release['tag_name']
+    version = tag[6:]
+    stem = 'Bunla-Play-'+version+'-macOS-arm64'
+    packages = [stem+'.zip', stem+'.pkg']
+    assets = {a['name']: a for a in release['assets']}
+    check(len(assets)==len(release['assets']) and
+          {*packages, NOTARIZATION, 'SHA256SUMS'} <= uploaded(release), 'Incomplete Play release')
+    def read(name):
+        data = gh('release','download',tag,'-R',REPO,'-p',name,'-O','-')
+        check(len(data)==assets[name]['size'] and
+              'sha256:'+sha256(data).hexdigest()==assets[name]['digest'], 'Bad Play metadata')
+        return data
+    record = read(NOTARIZATION)
+    digests = {name: assets[name]['digest'].removeprefix('sha256:') for name in packages}
+    check(all(re.fullmatch('[0-9a-f]{64}', digest) and assets[name]['digest']=='sha256:'+digest
+              for name, digest in digests.items()), 'Invalid Play digest')
+    check(json.loads(record)==dict(version=version, teamID=TEAM_ID, status='Accepted', files=digests),
+          'Play notarization mismatch')
+    sums = sorted(line.split() for line in read('SHA256SUMS').decode('ascii').splitlines())
+    check(sums==sorted([[digest, name] for name, digest in digests.items()] +
+                       [[sha256(record).hexdigest(), NOTARIZATION]]), 'Play checksum mismatch')
+    return version
+
+def play_links(version):
+    if not version:
+        return ''
+    base = f'https://github.com/{REPO}/releases/download/play-v{version}'
+    file = f'{base}/Bunla-Play-{version}-macOS-arm64'
+    return f'''<div class="file-links play-downloads">
+      <img loading="lazy" width="38" height="38" src="play/icon.png" alt="">
+      <div><strong>Bunla Play {version}</strong>
+        <p class="spec"><span data-en="Apple silicon · macOS 14 or later">Apple 芯片 · macOS 14 或更高版本</span></p></div>
+      <a href="{file}.pkg"><span data-en="Mac installer">Mac 安装包</span> · PKG</a>
+      <a href="{file}.zip">Mac · ZIP</a>
+      <a href="{base}/SHA256SUMS">SHA-256</a>
+    </div>'''
+
+def build(channels,blobs,audio=None,play=None):
     # A verified channel takes precedence over the legacy dev or fixture link.
     audio = audio_release([],channels) or audio or AUDIO_TEMPLATE
     release=channels.get('stable') or channels['preview']
@@ -305,6 +398,7 @@ def build(channels,blobs,audio=None):
             stale.unlink()
     shutil.copytree(ROOT/'public',out,dirs_exist_ok=True)
     build_studio(out)
+    build_play(out)
     for path in (ROOT.parent/'docs/pdf').glob('Bunla-Studio-Guide-*.pdf'):
         shutil.copyfile(path,out/path.name)
     for sheet in ('Family-Music.pdf', 'Family-Music-zh-CN.pdf'):
@@ -317,7 +411,7 @@ def build(channels,blobs,audio=None):
     page=out/'audio.html'
     page.write_text(render_audio(page.read_text(),audio))
     home=out/'index.html'
-    home.write_text(render(home.read_text(),release,audio))
+    home.write_text(render(home.read_text(),release,audio).replace('<!-- Play Mac downloads -->',play_links(play)))
     validate_audio_pages(home.read_text(),page.read_text(),audio)
     (out/'SHA256SUMS.txt').write_text(''.join(f['sha256']+'  '+f['name']+'\n' for f in release['files'].values()))
     files={}
@@ -327,7 +421,7 @@ def build(channels,blobs,audio=None):
         rel=file.relative_to(out).as_posix()
         check(not file.is_symlink() and not any(x.startswith('.') for x in file.relative_to(out).parts),rel)
         data=file.read_bytes()
-        check(0<len(data)<=12*1024**2,rel)
+        check(0<len(data)<=MAX_SITE_FILE_BYTES,rel)
         key=sha256(data).hexdigest()
         blobs[key]=data
         files['/'+rel]=dict(sha256=key,bytes=len(data))
@@ -460,7 +554,7 @@ def publish(plan,blobs):
 if __name__=='__main__':
     os.chdir(ROOT)
     blobs={}
-    audio=None
+    audio=play=None
     if '--fixture' in sys.argv:
         seed=json.loads(Path('distribution/release.json').read_text())
         channels={'preview':seed}
@@ -469,7 +563,8 @@ if __name__=='__main__':
         releases=[r for group in pages for r in group]
         channels={c:output_assets(r,blobs) for c,r in select(releases).items()}
         audio=audio_release(releases,channels)
-    plan=build(channels,blobs,audio)
+        play=play_mac(releases)
+    plan=build(channels,blobs,audio,play)
     print('Website',len(plan['files']),'files',[(c,r['version']) for c,r in channels.items()])
     if '--publish' in sys.argv:
         check('--fixture' not in sys.argv and os.getenv('GITHUB_REF')=='refs/heads/main','Only main can publish')

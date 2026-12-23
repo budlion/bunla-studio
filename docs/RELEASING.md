@@ -10,6 +10,16 @@ GitHub runs the [repository checks](../.github/workflows/ci.yml) on Linux. In pa
 | Push to `main` or manual run | Same checks and packaging | Private preview for seven days |
 | Push a version tag such as `v3.2.0-rc.1` | Same checks plus main-branch ancestry | Test artifacts only. Never publish a CI build |
 
+## Bunla Play
+
+Play uses an independent `play-vX.Y.Z` tag on the verified main commit. Record the approved channels before signing. The web product ships under `/play/`. Changes to the Worker routes require a separate deployment from the website directory with production assets. Run `python3 sync.py` with read access to releases and review the diff before deploying. Never deploy the fixture output. Confirm the production URL and all service worker file hashes after publication.
+
+1. Run [the Play suite](../Play/Validation.md) and the normal merge checks. Build in an isolated checkout. Run `bash Play/Apple/package-mac.sh "$work/internal"` and test its ZIP with `python3 -IB scripts/mac-installer.py --local "$work/internal"/Bunla-Play-*.zip "$work/test"`. The locally sealed ZIP and test Installer stay private.
+2. Use the same Developer ID identity checks and Keychain profile described below. Run `bash scripts/notarize-mac.sh "$work/internal"/Bunla-Play-*.zip "$work/signed"`. Record the resulting ZIP checksum in its own SHA256SUMS. Run `python3 -IB scripts/mac-installer.py --release "$work/signed"/Bunla-Play-*.zip "$work/installer"`. Preserve interrupted requests and inspect the original submission before using the corresponding resume flag.
+3. Run `python3 -IB Play/Apple/release-files.py "$work/signed" "$work/installer" "$work/public"`. Verify a fresh download from the draft against this folder before publishing. Leave Studio as the repository’s latest release. Rebuild the website after publication and test both Play links. Neither Studio nor Audio update feeds should change.
+4. For separately authorized TestFlight testing, generate the [Apple project](../Play/Apple/README.md) and archive both schemes for generic devices. Inspect a distribution export from each archive, then upload the same archive to App Store Connect. Confirm processing and encryption answers. Submit both builds to the approved external group for beta review only. Report processing, beta review and availability separately.
+5. Keep signed packages, archive symbols and review receipts. For a regression, restore the prior complete website, withhold the bad candidate and issue a new version or build number. Never replace a published package in place.
+
 ## Verify a preview
 
 1. In the private controller, open **Project CI** for the exact revision. A maintainer can request another run from the local dispatcher.

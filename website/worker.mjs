@@ -22,11 +22,11 @@ export default {
     if(url.pathname.startsWith("/download/")) {
       return env.RELEASES.fetch("https://download.bunla-studio.app"+url.pathname.slice(9),{method:request.method,headers:request.headers})
     }
-    if (url.pathname==="/studio") {
-      url.pathname="/studio/"
+    if (url.pathname==="/studio" || url.pathname==="/play") {
+      url.pathname+="/"
       return Response.redirect(url.href,308)
     }
-    if (url.pathname==="/studio/") url.pathname="/studio/index.html"
+    if (url.pathname==="/studio/" || url.pathname==="/play/") url.pathname+="index.html"
     const status=url.pathname==="/build.json"
     const live=await env.CONTENT.get("live","json").catch(()=>null)
     if(status)return Response.json(live||{},{headers:{"Cache-Control":"no-store"},status:live?200:503})
