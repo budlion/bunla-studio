@@ -41,6 +41,10 @@ The site build now validates both navigation links, the matching Audio release a
 
 Of 98 remote branch tips inspected before the feature push, 94 were ancestors of the candidate. All `feat/` and `feature/` branches are included. The four others are two obsolete branding archives, the generated `gh-pages` site and a historical routing terminology branch. Current names, search aliases and attribution were checked separately. Importing their old generated trees would replace newer content.
 
+## SDK regression check
+
+The macOS 27.2 compiler flagged six view-based overlay and background calls in the Overview ports, destination readout and card borders. The replacement view builders preserve the drawing order and hit targets. Run `bash Tests/current-api.sh --with-ios` with soft deprecation diagnostics enabled. Both the macOS and iOS Simulator 27.2 checks passed after the change.
+
 ## Remaining release checks
 
 The release owner must run the clean local gate with the intended package version, check CI and simulator workflows, reconcile any main changes and verify the integrated revision before signing. Hardware routing, public downloads, live site propagation, actual notarization and TestFlight review remain separate from these development checks. An absent Audio app record needs a decision before creation.

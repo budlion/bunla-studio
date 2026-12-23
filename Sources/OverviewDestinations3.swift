@@ -148,9 +148,9 @@ struct OverviewMaster3: View {
               .fixedSize()
               .padding(.horizontal, muted ? 6 : 0)
               .padding(.vertical, muted ? 1 : 0)
-              .background(
+              .background {
                 Capsule().fill(skin.accent.opacity(muted ? 0.18 : 0))
-              )
+              }
           }
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(tr("应用主输出", "App master"))

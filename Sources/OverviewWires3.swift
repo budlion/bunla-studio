@@ -94,9 +94,10 @@ private struct OverviewCard3: ViewModifier {
     let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
     let rim = selected ? tint : (hovering ? tint.opacity(0.55) : skin.outline.opacity(0.25))
     content
-      .background(shape.fill(LinearGradient(colors: [skin.surface, skin.panel],
-                          startPoint: .top, endPoint: .bottom)))
-      .overlay(shape.strokeBorder(rim, lineWidth: selected ? 1.5 : 1).allowsHitTesting(false))
+      .background {
+        shape.fill(LinearGradient(colors: [skin.surface, skin.panel], startPoint: .top, endPoint: .bottom))
+      }
+      .overlay { shape.strokeBorder(rim, lineWidth: selected ? 1.5 : 1).allowsHitTesting(false) }
       .onHover { hovering = $0 }
       .motion3(hovering)
   }

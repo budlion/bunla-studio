@@ -95,10 +95,10 @@ struct AudioOverview3: View {
     if links.contains(where: { $0.from == pin || $0.to == pin }) {
       Button { select(pin) } label: {
         Circle().fill(skin.base)
-          .overlay(Circle().strokeBorder(tint, lineWidth: 2.5))
-          .overlay(Circle().fill(tint).frame(width: 7, height: 7))
+          .overlay { Circle().strokeBorder(tint, lineWidth: 2.5) }
+          .overlay { Circle().fill(tint).frame(width: 7, height: 7) }
           .frame(width: 18, height: 18)
-          .background(Circle().fill(tint.opacity(lit(pin, links) ? 0.25 : 0)).padding(-4))
+          .background { Circle().fill(tint.opacity(lit(pin, links) ? 0.25 : 0)).padding(-4) }
           .frame(width: 30, height: 30).contentShape(Circle())
       }
       .buttonStyle(.plain)
