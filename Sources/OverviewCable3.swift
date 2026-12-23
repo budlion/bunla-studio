@@ -29,9 +29,24 @@ enum OverviewCable3 {
     guard tolerance >= 0 else { return false }
     if start == end { return hypot(p.x - start.x, p.y - start.y) <= tolerance }
     guard tolerance > 0 else { return false }
-    return path(from: start, to: end)
-      .strokedPath(StrokeStyle(lineWidth: 2 * tolerance, lineCap: .round))
-      .contains(p)
+    // SwiftUI's stroked path can miss a point on the centerline of a tall cable.
+    // Sample the same cubic as the highlight. Its second derivative is bounded
+    // by 6 * span, so n² >= 12 * span limits interpolation error to 1/16 pt.
+    // The cap exceeds the step count for the largest supported layout.
+    let span = hypot(end.x - start.x, end.y - start.y)
+    guard span.isFinite else { return false }
+    let steps = max(1, Int(min(512, ceil(sqrt(12 * span)))))
+    var a = start
+    for i in 1...steps {
+      let b = point(from: start, to: end, fraction: CGFloat(i) / CGFloat(steps))
+      let dx = b.x - a.x, dy = b.y - a.y
+      let lengthSquared = dx * dx + dy * dy
+      let dot = (p.x - a.x) * dx + (p.y - a.y) * dy
+      let t = lengthSquared > 0 ? min(1, max(0, dot / lengthSquared)) : 0
+      if hypot(p.x - a.x - t * dx, p.y - a.y - t * dy) <= tolerance { return true }
+      a = b
+    }
+    return false
   }
 }
 #endif

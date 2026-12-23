@@ -197,10 +197,22 @@ struct LoopRoutingCheck3 {
     let a = CGPoint(x: source.maxX, y: source.midY), b = CGPoint(x: bus.minX, y: bus.midY)
     let forward = OverviewCable3.point(from: a, to: b, fraction: 0.25)
     let reverse = OverviewCable3.point(from: b, to: a, fraction: 0.75)
-    try check(hypot(forward.x - reverse.x, forward.y - reverse.y) < 0.001
-      && OverviewCable3.contains(forward, from: a, to: b, tolerance: 8)
-      && !OverviewCable3.contains(CGPoint(x: a.x, y: b.y), from: a, to: b, tolerance: 8),
-      "Forward and reverse traces meet on the curved wire and reject a point outside the hit area")
+    try check(hypot(forward.x - reverse.x, forward.y - reverse.y) < 0.001,
+      "Forward and reverse traces meet on the curved wire")
+    try check(OverviewCable3.contains(forward, from: a, to: b, tolerance: 8),
+      "A tap on the long curved wire selects it")
+    try check(!OverviewCable3.contains(CGPoint(x: a.x, y: b.y), from: a, to: b, tolerance: 8),
+      "A point outside the curved wire hit area is rejected")
+    let followsWire = (0...40).allSatisfy { step in
+      let p = OverviewCable3.point(from: a, to: b, fraction: CGFloat(step) / 40)
+      return OverviewCable3.contains(p, from: a, to: b, tolerance: 0.1)
+        && OverviewCable3.contains(p, from: b, to: a, tolerance: 0.1)
+    }
+    try check(followsWire, "Tracing either direction selects the full centerline in the 32-player layout")
+    let end = CGPoint(x: a.x + 100, y: a.y)
+    try check(OverviewCable3.contains(CGPoint(x: a.x - 8, y: a.y), from: a, to: end, tolerance: 8)
+      && !OverviewCable3.contains(CGPoint(x: a.x - 6, y: a.y + 6), from: a, to: end, tolerance: 8),
+      "Cable ends use a round eight-point hit target")
     try check(OverviewCable3.point(from: a, to: b, fraction: -0.5) == a
       && OverviewCable3.point(from: a, to: b, fraction: 1.5) == b
       && OverviewCable3.point(from: a, to: a, fraction: 0.5) == a

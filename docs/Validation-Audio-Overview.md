@@ -45,6 +45,10 @@ Of 98 remote branch tips inspected before the feature push, 94 were ancestors of
 
 The macOS 27.2 compiler flagged six view-based overlay and background calls in the Overview ports, destination readout and card borders. The replacement view builders preserve the drawing order and hit targets. Run `bash Tests/current-api.sh --with-ios` with soft deprecation diagnostics enabled. Both the macOS and iOS Simulator 27.2 checks passed after the change.
 
+## Long cable selection
+
+On the macOS 26.7.3 runner, the 32-player cable check failed even though it passed on macOS 27.4. The hit test now follows the same cubic as the animated highlight and measures distance to the closest segment, including the rounded ends. In `Tests/LoopRoutingCheck3.swift`, verify both directions at 41 positions with a 0.1-point tolerance. Also check a point outside the curve and both sides of the eight-point end cap. The visible line and the interaction radius are unchanged.
+
 ## Remaining release checks
 
 The release owner must run the clean local gate with the intended package version, check CI and simulator workflows, reconcile any main changes and verify the integrated revision before signing. Hardware routing, public downloads, live site propagation, actual notarization and TestFlight review remain separate from these development checks. An absent Audio app record needs a decision before creation.
