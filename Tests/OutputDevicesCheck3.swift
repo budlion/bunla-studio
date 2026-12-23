@@ -39,9 +39,9 @@ enum OutputDevicesCheck3 {
     d.review()
     try check(!d.needsReview, "P52 review clears needsReview")
     try check(d.candidate(DevicePreferences3(), ports: [b]) != nil, "P52 candidate succeeds after review")
-    var stale = DevicePreferences3()
-    stale.order = [PreferredOutput3(id: "internal", name: "Speakers")]
-    try check(d.candidate(stale, ports: [b]) == nil, "P52 rejects stale order")
+    var staleOrder = DevicePreferences3()
+    staleOrder.order = [PreferredOutput3(id: "internal", name: "Speakers")]
+    try check(d.candidate(staleOrder, ports: [b]) == nil, "P52 rejects stale order")
     try check(d.candidate(DevicePreferences3(), ports: [a,b]) == nil, "P52 rechecks inventory on Apply")
     d.refresh([b,b])
     d.review()
