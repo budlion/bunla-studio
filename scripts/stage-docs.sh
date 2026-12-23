@@ -19,7 +19,7 @@ cp README.md CONTRIBUTING.md RELEASE_NOTES.md "$docs/"
 mkdir -p "$docs/Play"/{Apple,Evidence}
 cp Play/{README,Validation}.md "$docs/Play/"
 cp Play/Apple/README.md "$docs/Play/Apple/"
-cp Play/Evidence/{keyboard,effects}.png "$docs/Play/Evidence/"
+cp Play/Evidence/{keyboard,effects,library-mac,library-ipad}.png "$docs/Play/Evidence/"
 cp docs/Family-Music.md docs/Getting-Started.zh-CN.md docs/RELEASING.md "$docs/docs/"
 cp docs/Interaction-Motion.md docs/Studio-Guide.md "$docs/docs/"
 cp docs/{Architecture-3.2,Architecture-Review-2026-12-19,Engineering-Review,Verification,Validation-Web-Canons,Validation-Studio-3.2,Verification-2026-12-18,Strudel,Take-Transfer,Agent-Capabilities,Strudel-Live-Decision,MIDI-Clock,Validation-3.0.0}.md "$docs/docs/"

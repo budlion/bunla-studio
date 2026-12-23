@@ -3,7 +3,7 @@
 // loading the arranger, a demo, song data or an external sound library.
 ;(() => {
   'use strict'
-  const voice = { keyboard: 0, guitar: 3, drums: 6, guzheng: 2 }
+  const voice = window.PlayVoices
   const button = document.getElementById('sound')
   const status = document.getElementById('status')
   const zones = 16 + 40 * 20,
@@ -244,7 +244,7 @@
     }
     if (!bank || held.get(v.id) !== v || document.hidden || muted) return
     try {
-      const r = region(voice[kind], event.midi)
+      const r = region(voice[kind].index, event.midi)
       if (sounding.size >= 36) finish(sounding.values().next().value, true)
       const src = context.createBufferSource(),
         filter = context.createBiquadFilter(),

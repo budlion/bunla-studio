@@ -11,12 +11,14 @@
 </head>
 <body>
 
-<main>
+<main tabindex="-1">
 <header>
 <div class="brand"><img class="logo" src="icon.png" width="37" height="37" alt=""><h1>Bunla <span>Play</span></h1></div>
 <button id="sound" aria-pressed="true" aria-label="Instrument audio">Sound on</button><div class="grow"></div>
-<div class="midi"><label class="dropdown"><i class="led" id="signal"></i><select id="input" aria-label="MIDI input" disabled><option value="">MIDI input</option></select><i data-icon="down"></i></label><label class="dropdown"><select id="channel" aria-label="MIDI channel"><option value="0">Omni</option></select><i data-icon="down"></i></label><button id="connect"><i data-icon="plug"></i><span>Connect</span></button></div>
-<button id="panic" title="Clear all notes and controllers · Esc"><i data-icon="stop"></i>Panic</button>
+<div class="midi"><label class="dropdown"><i class="led" id="signal"></i><b class="midiBadge" aria-hidden="true">MIDI</b><select id="input" title="Switch MIDI keyboard" aria-label="MIDI input" disabled><option value="">MIDI input</option></select><i data-icon="down"></i></label>
+<button hidden id="nextInput" title="Next MIDI keyboard" aria-label="Next MIDI keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>
+<label class="dropdown"><select id="channel" aria-label="MIDI channel"><option value="0">Omni</option></select><i data-icon="down"></i></label><button id="connect" title="Connect MIDI"><i data-icon="plug"></i><span>Connect</span></button></div>
+<button id="panic" aria-label="Stop all notes" title="Stop notes and sustain without disconnecting MIDI · Esc"><i data-icon="stop"></i></button>
 </header>
 <div id="miniBar"><div id="liveMini"><output id="miniNote" aria-label="Current note">—</output><span id="miniMeter"></span><span id="miniVel">Ready</span></div><button id="showFX" aria-controls="rack" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v4m0 5v9m7-18v9m0 5v4m7-18v3m0 5v10"/><circle cx="5" cy="9" r="2.4"/><circle cx="12" cy="14.5" r="2.4"/><circle cx="19" cy="8.5" r="2.4"/></svg> FX</button><button id="showControls" aria-expanded="false" aria-controls="deck">Controls ＋</button></div>
 <div class="deck" id="deck" hidden>
@@ -44,6 +46,9 @@
 </section>
 <div id="teaching" hidden></div>
 <div class="bridge">
+<button id="libraryOpen" aria-haspopup="dialog" aria-controls="library" aria-expanded="false">
+<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+<span id="libraryVoice"></span><i data-icon="down"></i></button>
 <div id="instruments" role="group" aria-label="Instrument"><button data-instrument="keyboard" aria-pressed="true"><i data-icon="keyboard"></i>Keyboard</button><button data-instrument="guitar" aria-pressed="false"><i data-icon="guitar"></i>Guitar</button><button data-instrument="drums" aria-pressed="false"><i data-icon="drums"></i>Drums</button><button data-instrument="guzheng" aria-pressed="false"><i data-icon="guzheng"></i>Guzheng</button></div>
 <div id="keyTools"><label class="dropdown"><select id="count" aria-label="Key count"></select><i data-icon="down"></i></label>
 <span class="small">Start</span><label class="dropdown"><select id="anchor" aria-label="First key"></select><i data-icon="down"></i></label><span class="small" id="range"></span></div>
@@ -53,6 +58,15 @@
 <div class="well-bed"><div class="viewport" id="viewport"><div id="bed" class="bed" role="group" aria-label="Playable keyboard"></div></div><div id="surface" hidden></div></div>
 <footer><i class="rivet"></i><span id="status" role="status" class="grow">Press A or tap a key to begin. Hold Space to sustain.</span><button type="button" id="language" lang="zh-CN">中文</button><span class="stamp">BUNLA PLAY</span><i class="rivet"></i></footer>
 </main>
+<dialog id="library" aria-labelledby="libraryName">
+  <div class="libraryHead"><h2 id="libraryName">Instruments</h2><span id="libraryCount" role="status"></span>
+    <button id="libraryClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <label class="voiceSearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="voiceSearch" type="search" autocomplete="off" enterkeyhint="search" spellcheck="false" aria-controls="voiceList"></label>
+  <div id="voiceFamilies" role="group" aria-label="Instrument family"></div>
+  <div id="voiceList"></div>
+</dialog>
+<script src="voices.js"></script>
 <script src="instrument.js"></script>
 <script src="devices.js"></script>
 <script src="surfaces.js"></script>
@@ -60,5 +74,6 @@
 <script src="practice.js"></script>
 <script src="effects.js"></script>
 <script src="language.js"></script>
+<script src="library.js"></script>
 </body>
 </html>

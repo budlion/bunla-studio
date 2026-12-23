@@ -21,7 +21,10 @@ PLAY_ID = "app.bunla-studio.play"
 
 
 def capabilities(identifier):
-    return {"com.apple.security.app-sandbox": True} if identifier == PLAY_ID else GRANTS
+    if identifier == PLAY_ID:
+        # WebKit starts its networking process even for the local file URL.
+        return {"com.apple.security.app-sandbox": True, "com.apple.security.network.client": True}
+    return GRANTS
 
 
 def executable(identifier):

@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import html
+import json
 import re
 import sys
 from pathlib import Path
@@ -12,6 +13,31 @@ source = web / 'play'
 bundle = root / 'Bundle'
 worker = source / 'sw.js'
 worker_text = worker.read_text()
+# The bank stores voices in Studio's declaration order. Keep Play independent
+# of modules/network requests while preserving those indices on all hosts.
+engine = web / 'studio' / 'engine'
+voices = {}
+icons = dict(re.findall(r"^\s+(\w+):'([^']+)'", (web / 'studio' / 'ui.js').read_text(), re.M))
+rows = re.findall(r'^\s+(\w+):\s*(\[.+\]),?$', (engine / 'instruments.js').read_text(), re.M)
+for index, (key, row) in enumerate(rows):
+    _, _, _, _, en, zh, family, icon = json.loads(row)
+    layout = 'keyboard'
+    if key in ('guitar', 'nylon', 'overdrive', 'distortion'):
+        layout = 'guitar'
+    elif key in ('drums', 'guzheng'):
+        layout = key
+    voices['keyboard' if key == 'piano' else key] = dict(index=index, en=en, zh=zh,
+                                                       family=family, layout=layout, path=icons[icon])
+if len(voices) != 40 or len(rows) != len(voices):
+    raise ValueError('Unexpected voice count for the BUN2 bank')
+catalog = source / 'voices.js'
+lines = [f'  {key}: {json.dumps(row, ensure_ascii=False)},' for key, row in voices.items()]
+script = '\n'.join(['// Generated from the Studio bank by Play/package.py.',
+                    'window.PlayVoices = Object.freeze({', *lines, '})', ''])
+if not catalog.exists() or catalog.read_text() != script:
+    if sys.argv[1:] == ['--check-worker']:
+        raise SystemExit('Stale Play voices. Run python3 Play/package.py')
+    catalog.write_text(script, encoding='utf-8')
 # Derive the shell from the same page that is bundled below. The worker's
 # own logic is part of its cache version, excluding the generated block.
 page = (source / 'index.html').read_text(encoding='utf-8')
@@ -48,7 +74,6 @@ page = page.replace('<link rel="stylesheet" href="play.css">',
                     '<style>'+ (source / 'play.css').read_text()+'</style>')
 icon = base64.b64encode((source / 'icon.png').read_bytes()).decode('ascii')
 page = page.replace('"icon.png"', '"data:image/png;base64,' + icon + '"')
-engine = web / 'studio' / 'engine'
 bank = (engine / 'bank.bin').read_bytes()
 if not bank.startswith(b'BUN2'):
     raise ValueError('Missing instrument bank')

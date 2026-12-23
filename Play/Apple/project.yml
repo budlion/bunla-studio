@@ -36,8 +36,10 @@ targets:
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: app.bunla-studio.play
       PRODUCT_MODULE_NAME: BunlaPlayMac
+      CURRENT_PROJECT_VERSION: 3
       ARCHS: arm64
       ENABLE_APP_SANDBOX: YES
+      ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
       ENABLE_HARDENED_RUNTIME: YES
       INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
   BunlaPlayMobile:

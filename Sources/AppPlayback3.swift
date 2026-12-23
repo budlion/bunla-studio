@@ -260,13 +260,33 @@ struct PlaybackOutput3 {
   }
 }
 
+/// Shared by the direct and duplex tap callbacks. The recording bridge
+/// requires monotonic host time even if the HAL omits it for a block.
+struct PlaybackInputClock3 {
+  private var nextHost: UInt64 = 0
+
+  mutating func resolve(_ stamp: AudioTimeStamp, frames: Int, rate: Double) -> AudioTimeStamp {
+    var inputTime = stamp
+    let span = AVAudioTime.hostTime(forSeconds: Double(frames) / rate)
+    if !stamp.mFlags.contains(.hostTimeValid) || stamp.mHostTime == 0 {
+      // Use the frame clock across jittery callbacks. Re-anchor after a stall.
+      let now = mach_absolute_time()
+      let missed = now > nextHost && now - nextHost > max(span * 3, AVAudioTime.hostTime(forSeconds: 0.05))
+      inputTime.mHostTime = nextHost == 0 || missed ? now &- span : nextHost
+      inputTime.mFlags.insert(.hostTimeValid)
+    }
+    nextHost = inputTime.mHostTime &+ span
+    return inputTime
+  }
+}
+
 /// One stereo tap and one output pair. Other inputs must be disabled on this IOProc.
 /// The HAL supplies zeroed output buffers. Only the requested pair is written.
 final class PlaybackRender3: @unchecked Sendable {
   private static let capacity = 8192
   private let samples: UnsafeMutablePointer<Float>
   private let process: AppPlayback3.Process
-  private var nextHost: UInt64 = 0
+  private var inputClock = PlaybackInputClock3()
   private let rate: Double
   private let tap: Int
   private let second: Int
@@ -337,8 +357,15 @@ final class PlaybackRender3: @unchecked Sendable {
       } else {
         recoveryHold = max(0, recoveryHold - l.count)
       }
-      lastOutputFrame = current
-      nextOutputFrame = current + Double(l.count)
+      // A repeated or reversed stamp makes this interval unknowable. Do not
+      // mistake the next good timestamp for lost buffers and ramp from zero.
+      if let last = lastOutputFrame, current <= last {
+        lastOutputFrame = nil
+        nextOutputFrame = nil
+      } else {
+        lastOutputFrame = current
+        nextOutputFrame = current + Double(l.count)
+      }
     } else {
       lastOutputFrame = nil
       nextOutputFrame = nil
@@ -399,16 +426,7 @@ final class PlaybackRender3: @unchecked Sendable {
         r[i] = Float(y[i * stride + stride - 1]) / 2_147_483_648
       }
     }
-    var inputTime = stamp
-    let span = AVAudioTime.hostTime(forSeconds: Double(frames) / rate)
-    if !stamp.mFlags.contains(.hostTimeValid) || stamp.mHostTime == 0 {
-      // Use the frame clock across jittery callbacks. Re-anchor after a stall.
-      let now = mach_absolute_time()
-      let missed = now > nextHost && now - nextHost > max(span * 3, AVAudioTime.hostTime(forSeconds: 0.05))
-      inputTime.mHostTime = nextHost == 0 || missed ? now &- span : nextHost
-      inputTime.mFlags.insert(.hostTimeValid)
-    }
-    nextHost = inputTime.mHostTime &+ span
+    let inputTime = inputClock.resolve(stamp, frames: frames, rate: rate)
     process(l, r, rate, inputTime)
     if let outputTime { fade(outputTime, l, r) }
     @inline(__always) func bounded(_ value: Float) -> Float {
@@ -440,6 +458,25 @@ final class PlaybackRender3: @unchecked Sendable {
 /// sub-tap ID that cannot be used for individual property reads or writes.
 @available(macOS 14.2, *)
 enum PlaybackComposition3 {
+  /// Avoid registering a microphone even temporarily. The device is only
+  /// eligible as a clocked subdevice if its input inventory is known empty.
+  static func base(output: String, physicalInputs: [AudioObjectID]?, tap: String) throws -> [String: Any] {
+    guard let physicalInputs, !tap.isEmpty else { throw PlaybackError3.isolation }
+    var properties: [String: Any] = [
+      kAudioAggregateDeviceUIDKey: AppPlayback3.prefix + UUID().uuidString,
+      kAudioAggregateDeviceNameKey: "Bunla Audio",
+      kAudioAggregateDeviceIsPrivateKey: true
+    ]
+    if !physicalInputs.isEmpty {
+      // Do not block Restore or Quit when a player pauses during setup.
+      properties[kAudioAggregateDeviceTapAutoStartKey] = false
+      return attaching(tap, to: properties)
+    }
+    properties[kAudioAggregateDeviceMainSubDeviceKey] = output
+    properties[kAudioAggregateDeviceSubDeviceListKey] = [[kAudioSubDeviceUIDKey: output]]
+    return properties
+  }
+
   static func attaching(_ tap: String, to device: [String: Any], compensate: Bool = true) -> [String: Any] {
     var config = device
     config[kAudioAggregateDeviceTapListKey] = [
@@ -478,13 +515,13 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
     .init(device: device, sampleRate: rate, sameClock: nativeStream != nil)
   }
   private var aggregate = AudioDeviceID(kAudioObjectUnknown)
-  private var originalInputs = [AudioObjectID]()
+  private var separatedTap: String?
+  private var speaker: IsolatedPlaybackOutput3?
   private var routedInputs = [AudioObjectID]()
   private var routedOutputs = [AudioObjectID]()
   private var formats = [AudioObjectID: AudioStreamBasicDescription]()
   private let formatQueue = DispatchQueue(label: "app.bunla-studio.playback.format")
   private var formatListeners = [AudioObjectID: AudioObjectPropertyListenerBlock]()
-  private var inputUsage = [Bool]()
   private var callback: AudioDeviceIOProcID?
   private var signal: DispatchSourceUserDataAdd?
   private var watchdog: DispatchSourceTimer?
@@ -604,30 +641,24 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
     device = target
     uid = outputUID
     rate = nativeRate
-    let properties: [String: Any] = [
-      kAudioAggregateDeviceUIDKey: AppPlayback3.prefix + UUID().uuidString,
-      kAudioAggregateDeviceNameKey: "Bunla Audio",
-      kAudioAggregateDeviceIsPrivateKey: true,
-      kAudioAggregateDeviceMainSubDeviceKey: uid,
-      kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: uid]],
-    ]
+    let properties = try PlaybackComposition3.base(output: uid, physicalInputs: physical, tap: tapUID)
+    if !physical.isEmpty {
+      guard nativeStream == nil else { throw PlaybackError3.isolation }
+      separatedTap = tapUID
+    }
     let created = AudioHardwareCreateAggregateDevice(properties as CFDictionary, &aggregate)
     guard created == noErr, aggregate != kAudioObjectUnknown else { throw PlaybackError3.aggregate(created) }
 
-    // Resolve the existing interface streams before adding the tap. An interface can
-    // own a stereo microphone that happens to have the same format as the app.
-    originalInputs = try PlaybackStartup3.resolve {
+    if separatedTap != nil { return }
+    // The output-only aggregate must have no inputs until we attach the tap.
+    try PlaybackStartup3.resolve {
       guard Self.text(aggregate, kAudioAggregateDevicePropertyMainSubDevice) == uid,
         Self.read(aggregate, kAudioDevicePropertyNominalSampleRate, Double(0)) == rate
       else { throw PlaybackError3.clock }
-      guard let before = Self.ids(aggregate, kAudioDevicePropertyStreams, Self.input),
-        before.count == physical.count,
+      guard Self.ids(aggregate, kAudioDevicePropertyStreams, Self.input) == [],
         Self.ids(aggregate, kAudioDevicePropertyStreams, Self.output)?.isEmpty == false
       else { throw PlaybackError3.streams }
-      return before
     }
-    // Attach only after snapshotting the physical inputs. Reuse the same private
-    // aggregate and main clock, then verify the exact tap and its clock policy.
     var key = Self.address(kAudioAggregateDevicePropertyComposition)
     var config = PlaybackComposition3.attaching(tapUID, to: properties, compensate: nativeStream == nil) as CFDictionary
     let status = withUnsafePointer(to: &config) {
@@ -678,7 +709,7 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
   }
 
   private func layout(_ makeProcess: (Double) -> AppPlayback3.Process)
-    throws -> (render: PlaybackRender3, used: [Bool]) {
+    throws -> PlaybackRender3 {
     // The tap may appear before the USB output returns. Check both in the same
     // attempt and retain only the stream IDs whose formats were validated.
     let (inputs, taps, outputs, output, encoding, inputEncoding, pinned) = try PlaybackStartup3.resolve {
@@ -687,7 +718,7 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
       else { throw PlaybackError3.clock }
       guard let subtaps = Self.ids(aggregate, kAudioAggregateDevicePropertySubTapList), subtaps.count == 1,
         let inputs = Self.ids(aggregate, kAudioDevicePropertyStreams, Self.input),
-        let taps = PlaybackRender3.tapIndices(before: originalInputs, after: inputs)
+        let taps = PlaybackRender3.tapIndices(before: [], after: inputs)
       else { throw PlaybackError3.tapFormat }
       let tapFormats = taps.map {
         Self.read(inputs[$0], kAudioStreamPropertyVirtualFormat, AudioStreamBasicDescription())
@@ -734,41 +765,62 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
     routedInputs = inputs
     routedOutputs = outputs
     formats = pinned
-    return (render, inputs.indices.map(taps.contains))
+    return render
   }
 
-  /// Verify the per-callback stream mask on the control queue, including after start.
-  private static func isolate(_ aggregate: AudioDeviceID, _ used: [Bool], _ proc: AudioDeviceIOProcID,
-                              configure: Bool) throws {
-    guard used.contains(false) else { return }
-    typealias Usage = AudioHardwareIOProcStreamUsage
-    guard let offset = MemoryLayout<Usage>.offset(of: \.mStreamIsOn) else { throw PlaybackError3.isolation }
-    let bytes = offset + used.count * MemoryLayout<UInt32>.stride
-    let raw = UnsafeMutableRawPointer.allocate(byteCount: bytes, alignment: MemoryLayout<Usage>.alignment)
-    defer { raw.deallocate() }
-    raw.storeBytes(of: Usage(mIOProc: unsafeBitCast(proc, to: UnsafeMutableRawPointer.self),
-      mNumberStreams: UInt32(used.count), mStreamIsOn: 0), as: Usage.self)
-    for i in used.indices {
-      raw.storeBytes(of: used[i] ? 1 : 0, toByteOffset: offset + i * 4, as: UInt32.self)
+  private static func tapOnly(_ aggregate: AudioDeviceID, uid: String) -> Bool {
+    let empty: Unmanaged<CFDictionary>? = nil
+    guard ids(aggregate, kAudioAggregateDevicePropertyActiveSubDeviceList) == [],
+      ids(aggregate, kAudioDevicePropertyStreams, output) == [],
+      ids(aggregate, kAudioAggregateDevicePropertySubTapList)?.count == 1,
+      let config = (read(aggregate, kAudioAggregateDevicePropertyComposition, empty) ?? nil)?.takeRetainedValue()
+        as? [String: Any],
+      let entries = config[kAudioAggregateDeviceTapListKey] as? [[String: Any]], entries.count == 1
+    else { return false }
+    return entries[0][kAudioSubTapUIDKey] as? String == uid
+  }
+
+  private func prepareSpeaker(_ tapUID: String, _ makeProcess: (Double) -> AppPlayback3.Process,
+                              _ fault: DispatchSourceUserDataAdd) throws -> IsolatedPlaybackOutput3 {
+    let (inputs, outputs, sourceRate, channels, pinned) = try PlaybackStartup3.resolve {
+      guard Self.tapOnly(aggregate, uid: tapUID),
+        let inputs = Self.ids(aggregate, kAudioDevicePropertyStreams, Self.input),
+        let outputs = Self.ids(device, kAudioDevicePropertyStreams, Self.output),
+        (1...2).contains(inputs.count), !outputs.isEmpty,
+        Set(inputs + outputs).count == inputs.count + outputs.count,
+        let sourceRate = Self.read(aggregate, kAudioDevicePropertyNominalSampleRate, Double(0)),
+        (32_000...192_000).contains(sourceRate)
+      else { throw PlaybackError3.streams }
+      var pinned = [AudioObjectID: AudioStreamBasicDescription]()
+      var channels = 0
+      for id in inputs + outputs {
+        guard let format = Self.read(id, kAudioStreamPropertyVirtualFormat, AudioStreamBasicDescription())
+        else { throw PlaybackError3.streams }
+        if inputs.contains(id) {
+          guard PlaybackPCM3(format, rate: sourceRate) == .float32,
+            format.mChannelsPerFrame == 2 / inputs.count else { throw PlaybackError3.tapFormat }
+        } else {
+          guard format.mSampleRate == rate, (1...128).contains(format.mChannelsPerFrame),
+            Self.read(id, kAudioStreamPropertyStartingChannel, UInt32(0)) == UInt32(channels + 1)
+          else { throw PlaybackError3.streams }
+          channels += Int(format.mChannelsPerFrame)
+        }
+        pinned[id] = format
+      }
+      return (inputs, outputs, sourceRate, channels, pinned)
     }
-    var key = Self.address(kAudioDevicePropertyIOProcStreamUsage, Self.input)
-    var size = UInt32(bytes)
-    if configure && AudioObjectSetPropertyData(aggregate, &key, 0, nil, size, raw) != noErr {
-      throw PlaybackError3.isolation
-    }
-    // Require a fresh read, never the mask just sent to HAL.
-    for i in used.indices {
-      raw.storeBytes(of: UInt32.max, toByteOffset: offset + i * 4, as: UInt32.self)
-    }
-    guard AudioObjectGetPropertyData(aggregate, &key, 0, nil, &size, raw) == noErr,
-      size == bytes, raw.load(as: Usage.self).mNumberStreams == used.count,
-      used.indices.allSatisfy({ raw.load(fromByteOffset: offset + $0 * 4, as: UInt32.self) == (used[$0] ? 1 : 0) })
-    else { throw PlaybackError3.isolation }
+    routedInputs = inputs
+    routedOutputs = outputs
+    formats = pinned
+    let output = try IsolatedPlaybackOutput3(device: device, pair: pair, channels: channels,
+      inputRate: sourceRate, outputRate: rate, process: makeProcess(sourceRate), fault: fault)
+    speaker = output
+    try output.prepare()
+    return output
   }
 
   func install(_ makeProcess: (Double) -> AppPlayback3.Process,
                _ failed: @escaping AppPlayback3.Failure) throws {
-    let (render, used) = try layout(makeProcess)
     let fault = DispatchSource.makeUserDataAddSource(queue: .global(qos: .userInitiated))
     let message = PlaybackError3.interrupted.localizedDescription
     fault.setEventHandler {
@@ -778,31 +830,45 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
     }
     fault.activate()
     signal = fault
-    let status = AudioDeviceCreateIOProcIDWithBlock(&callback, aggregate, nil) { _, input, stamp, output, outStamp in
-      if !fault.isCancelled, !render.render(input, output, at: stamp.pointee, outputTime: outStamp.pointee) {
-        fault.add(data: 1)
+    let status: OSStatus
+    if let separatedTap {
+      let output = try prepareSpeaker(separatedTap, makeProcess, fault)
+      status = AudioDeviceCreateIOProcIDWithBlock(&callback, aggregate, nil) { _, input, stamp, _, _ in
+        output.receive(input, time: stamp.pointee)
+      }
+    } else {
+      let render = try layout(makeProcess)
+      status = AudioDeviceCreateIOProcIDWithBlock(&callback, aggregate, nil) { _, input, stamp, output, outStamp in
+        if !fault.isCancelled, !render.render(input, output, at: stamp.pointee, outputTime: outStamp.pointee) {
+          fault.add(data: 1)
+        }
       }
     }
-    guard status == noErr, let callback else { throw PlaybackError3.callback(status) }
-    try Self.isolate(aggregate, used, callback, configure: true)
-    inputUsage = used
+    guard status == noErr, callback != nil else { throw PlaybackError3.callback(status) }
   }
 
   func begin() throws {
     guard let callback, let signal else { throw PlaybackError3.output }
-    let check = { [clients, app, device, uid, aggregate, rate, routedInputs, routedOutputs, formats, nativeStream, tap] in
+    let inputRate = speaker?.inputRate ?? rate
+    let destination = speaker == nil ? aggregate : device
+    let check = { [clients, app, device, uid, aggregate, rate, routedInputs, routedOutputs, formats, nativeStream, tap, separatedTap] in
       if let nativeStream {
         guard Self.dacStream(device, clients: clients) == nativeStream,
           Self.read(tap, kAudioTapPropertyFormat, AudioStreamBasicDescription())?.mSampleRate == rate
         else { return false }
       }
+      if let separatedTap {
+        guard Self.tapOnly(aggregate, uid: separatedTap) else { return false }
+      } else {
+        guard Self.text(aggregate, kAudioAggregateDevicePropertyMainSubDevice) == uid,
+              Self.ids(device, kAudioDevicePropertyStreams, Self.input) == [] else { return false }
+      }
       guard Self.read(device, kAudioDevicePropertyDeviceIsAlive, UInt32(0)) == 1,
         Self.text(device, kAudioDevicePropertyDeviceUID) == uid,
-        Self.text(aggregate, kAudioAggregateDevicePropertyMainSubDevice) == uid,
         Self.ids(aggregate, kAudioDevicePropertyStreams, Self.input) == routedInputs,
-        Self.ids(aggregate, kAudioDevicePropertyStreams, Self.output) == routedOutputs,
+        Self.ids(destination, kAudioDevicePropertyStreams, Self.output) == routedOutputs,
         Self.read(device, kAudioDevicePropertyNominalSampleRate, Double(0)) == rate,
-        Self.read(aggregate, kAudioDevicePropertyNominalSampleRate, Double(0)) == rate
+        Self.read(aggregate, kAudioDevicePropertyNominalSampleRate, Double(0)) == inputRate
       else { return false }
       for (id, format) in formats {
         guard let current = Self.read(id, kAudioStreamPropertyVirtualFormat, AudioStreamBasicDescription()),
@@ -845,10 +911,10 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
       signal.add(data: 1)
     })
     guard check(), !signal.isCancelled else { throw PlaybackError3.interrupted }
+    try speaker?.begin()
     let status = AudioDeviceStart(aggregate, callback)
     guard status == noErr else { throw PlaybackError3.start(status) }
     guard check(), !signal.isCancelled else { throw PlaybackError3.interrupted }
-    try Self.isolate(aggregate, inputUsage, callback, configure: false)
     // No I/O callback can be assumed after unplug or source exit. Poll only while active.
     let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
     timer.setEventHandler { [aggregate] in
@@ -889,6 +955,7 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
     for observer in observers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
     observers.removeAll()
     if let callback { AudioDeviceStop(aggregate, callback) }
+    speaker?.stop()
   }
 
   func removeIO() {

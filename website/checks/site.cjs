@@ -61,7 +61,12 @@ async function checkLanguages(browser, base) {
       await reader.waitForSelector("#bed [data-note]");
       assert.deepEqual(errors, []);
       assert.equal(await reader.locator("html").getAttribute("lang"), language === "en" ? "en" : "zh-CN");
-      assert.equal(await reader.locator("#panic").innerText(), language === "en" ? "Panic" : "全停");
+      const stop = reader.getByRole("button", { name: language === "en" ? "Stop all notes" : "停止发声", exact: true });
+      assert.equal(await stop.getAttribute("id"), "panic");
+      assert.ok(await stop.isVisible());
+      assert.equal(await stop.getAttribute("title"), language === "en"
+        ? "Stop notes and sustain without disconnecting MIDI · Esc"
+        : "停止所有发声并解除延音，保留 MIDI 连接 · Esc");
     }
     await reader.close();
   }

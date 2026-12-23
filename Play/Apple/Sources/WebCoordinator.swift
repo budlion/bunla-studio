@@ -5,8 +5,16 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   private let page = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Bundle")
   private let dataStore: WKWebsiteDataStore
   private let failure: () -> Void
+  private let languageChanged: (Bool) -> Void
+  #if os(macOS)
+    private let platform = "mac"
+  #else
+    private let platform = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
+  #endif
+  private var automaticallyConnectsMIDI: Bool { platform == "mac" || platform == "ipad" }
   private weak var view: WKWebView?
   private var active = false
+  private var pageReady = false
   private var requested = false
   private var selected = ""
   private var generation: UInt64 = 0
@@ -17,9 +25,11 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
 
   init(dataStore: WKWebsiteDataStore? = nil,
        makeMIDI: @escaping (@escaping PlayMIDI.Handler) -> MIDIService = PlayMIDI.init,
+       languageChanged: @escaping (Bool) -> Void = { _ in },
        failure: @escaping () -> Void) {
     self.dataStore = dataStore ?? .default()
     self.makeMIDI = makeMIDI
+    self.languageChanged = languageChanged
     self.failure = failure
   }
 
@@ -27,6 +37,23 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = dataStore
     configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+    // Hardware notes are user input, but do not carry a WebKit click gesture.
+    if automaticallyConnectsMIDI { configuration.mediaTypesRequiringUserActionForPlayback = [] }
+    configuration.userContentController.addUserScript(WKUserScript(
+      source: "window.bunlaPlatform = '\(platform)'",
+      injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    #if os(macOS)
+      // The native Quit control follows the panel language without exposing a Quit command.
+      configuration.userContentController.add(self, name: "playLanguage")
+      configuration.userContentController.addUserScript(WKUserScript(source: """
+        (() => {
+          const root = document.documentElement
+          const report = () => window.webkit.messageHandlers.playLanguage.postMessage(root.lang)
+          new MutationObserver(report).observe(root, { attributeFilter: ['lang'] })
+          report()
+        })()
+        """, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+    #endif
     configuration.userContentController.add(self, name: "playMidi")
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
@@ -63,7 +90,14 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   }
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+    pageReady = false
     disconnect()
+  }
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    guard webView === view, PlayPage.accepts(webView.url, mainFrame: true, page: page) else { return }
+    pageReady = true
+    activateMIDI()
   }
 
   func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -76,14 +110,22 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   }
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    pageReady = false
     disconnect()
     failure()
   }
 
   func userContentController(_ userContentController: WKUserContentController,
     didReceive message: WKScriptMessage) {
-    guard message.name == "playMidi", message.webView === view,
-      PlayPage.accepts(view?.url, mainFrame: message.frameInfo.isMainFrame, page: page),
+    guard message.webView === view,
+      PlayPage.accepts(view?.url, mainFrame: message.frameInfo.isMainFrame, page: page) else { return }
+    #if os(macOS)
+      if message.name == "playLanguage", let language = message.body as? String {
+        languageChanged(language.hasPrefix("zh"))
+        return
+      }
+    #endif
+    guard message.name == "playMidi",
       let request = MIDIRequest(message.body), active || request == .disconnect else { return }
     switch request {
     case .list:
@@ -103,6 +145,15 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
     active = value
     if !value { view?.evaluateJavaScript("document.getElementById('panic')?.click()") }
     if requested { update(requestList: value) }
+    if value { activateMIDI() }
+  }
+
+  // Loading and scene activation can arrive in either order. The panel owns
+  // the one-time startup decision, including a user's explicit disconnect.
+  private func activateMIDI() {
+    guard automaticallyConnectsMIDI, pageReady, active, let view,
+      PlayPage.accepts(view.url, mainFrame: true, page: page) else { return }
+    view.evaluateJavaScript("window.bunlaActivateMIDI?.()")
   }
 
   private func update(requestList: Bool = false) {
@@ -119,8 +170,12 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   }
 
   func stop() {
+    pageReady = false
     disconnect()
     view?.configuration.userContentController.removeScriptMessageHandler(forName: "playMidi")
+    #if os(macOS)
+      view?.configuration.userContentController.removeScriptMessageHandler(forName: "playLanguage")
+    #endif
     view?.navigationDelegate = nil
     view = nil
   }

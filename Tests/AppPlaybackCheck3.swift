@@ -160,7 +160,10 @@ enum AppPlaybackCheck3 {
       for block in 0..<2048 {
         var clock = AudioTimeStamp()
         clock.mFlags = .sampleTimeValid
-        clock.mSampleTime = Double(block * 256)
+        // Simulate a duplicate or backward device timestamp followed by a
+        // normal catch-up. No input or output block is actually missing.
+        let lag = block % 32 == 8 ? 1 : block % 32 == 24 ? 2 : 0
+        clock.mSampleTime = Double((block - lag) * 256)
         let ok = words.withUnsafeBytes { samples in
           moved.withUnsafeMutableBytes { dest in
             src[0] = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(samples.count),
@@ -171,7 +174,7 @@ enum AppPlaybackCheck3 {
         }
         if !ok || (block != 0 && moved != words) { good = false; break }
       }
-      try check(good, "D1 · signed stereo through neutral DSP stays sample-exact after startup over 2,048 blocks at \(hz)")
+      try check(good, "D1 · signed stereo through neutral DSP survives repeated and backward timestamps over 2,048 blocks at \(hz)")
     }
     let size = 256
     let constant = [Float](repeating: 0.5, count: size * 2)
@@ -490,6 +493,121 @@ enum AppPlaybackCheck3 {
       "A new session remembers only the layout, not live audio overrides")
   }
 
+  @available(macOS 14.2, *)
+  private static func isolatedOutput(_ check: (Bool, String) throws -> Void) throws {
+    // Exercise the production callbacks without opening a device or a process tap.
+    let fault = DispatchSource.makeUserDataAddSource()
+    fault.activate()
+    defer { fault.cancel() }
+    let stamps = OSAllocatedUnfairLock(initialState: [UInt64]())
+    let route = try IsolatedPlaybackOutput3(device: 0, pair: 1, channels: 4,
+      inputRate: 48_000, outputRate: 48_000, process: { _, _, _, stamp in
+        stamps.withLock { $0.append(stamp.mHostTime) }
+      }, fault: fault)
+    let frames = 128
+    let input = AudioBufferList.allocate(maximumBuffers: 1)
+    let output = AudioBufferList.allocate(maximumBuffers: 4)
+    defer { free(input.unsafeMutablePointer); free(output.unsafeMutablePointer) }
+    input.unsafeMutablePointer.pointee.mNumberBuffers = 1
+    output.unsafeMutablePointer.pointee.mNumberBuffers = 4
+    let packet = (0..<(2 * frames)).map { $0.isMultiple(of: 2) ? Float(0.25) : Float(-0.5) }
+    var hardware = [Float](repeating: 1, count: frames * 4)
+    func pull() -> Bool {
+      hardware.withUnsafeMutableBufferPointer { data in
+        for i in 0..<4 {
+          output[i] = AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(frames * 4),
+            mData: data.baseAddress! + i * frames)
+        }
+        return route.fill(output.unsafeMutablePointer, frames: frames) == noErr
+      }
+    }
+    for _ in 0..<3 {
+      packet.withUnsafeBytes { data in
+        input[0] = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(data.count),
+          mData: UnsafeMutableRawPointer(mutating: data.baseAddress))
+        route.receive(input.unsafePointer, time: AudioTimeStamp())
+      }
+      try check(pull(), "Isolated output accepts planar callback")
+    }
+    let times = stamps.withLock { $0 }
+    try check(times.count == 3 && times[0] > 0 && times[0] < times[1] && times[1] < times[2],
+      "A process tap without a hardware timestamp still feeds linked recording")
+    try check(hardware.prefix(2 * frames).allSatisfy { $0 == 0 } &&
+      hardware[(frames * 2)..<(frames * 3)].allSatisfy { $0 == 0.25 } &&
+      hardware.suffix(frames).allSatisfy { $0 == -0.5 }, "Only the selected stereo pair receives tap samples")
+    fault.cancel()
+    try check(pull() && hardware.allSatisfy { $0 == 0 }, "Cancellation silences every output channel")
+  }
+
+  private static func bufferCases(_ check: (Bool, String) throws -> Void) throws {
+    do {
+      func write(_ fifo: IsolatedPlaybackBuffer3, _ count: Int, _ value: Float) -> Bool {
+        var a = [Float](repeating: value, count: count)
+        var b = [Float](repeating: -value, count: count)
+        return a.withUnsafeMutableBufferPointer { l in
+          b.withUnsafeMutableBufferPointer { r in fifo.push(l, r) }
+        }
+      }
+      func readBlock(_ fifo: IsolatedPlaybackBuffer3, _ count: Int, _ value: Float) -> Bool {
+        var a = [Float](repeating: .nan, count: count)
+        var b = a
+        let ok = a.withUnsafeMutableBufferPointer { l in
+          b.withUnsafeMutableBufferPointer { r in fifo.pull(l, r) }
+        }
+        return ok && a.allSatisfy { abs($0 - value) < 0.00001 } && b.allSatisfy { abs($0 + value) < 0.00001 }
+      }
+      for (input, output, n, m) in [(44_100.0, 44_100.0, 128, 128), (48_000, 48_000, 256, 256),
+          (44_100, 48_000, 147, 160), (48_000, 44_100, 160, 147),
+          (32_000, 192_000, 128, 768), (192_000, 32_000, 768, 128)] {
+        let fifo = IsolatedPlaybackBuffer3(inputRate: input, outputRate: output)
+        var ok = (0..<2).allSatisfy { _ in write(fifo, n, 0.25) && readBlock(fifo, m, 0) }
+        for _ in 1...512 {
+          ok = ok && write(fifo, n, 0.25) && readBlock(fifo, m, 0.25)
+        }
+        try check(ok, "Isolated playback · steady stereo and ring wrap at \(input) → \(output)")
+      }
+      for skew in [-1, 1] {
+        let fifo = IsolatedPlaybackBuffer3(inputRate: 48_000, outputRate: 48_000)
+        var ok = (0..<2).allSatisfy { _ in write(fifo, 128, 0.5) && readBlock(fifo, 128, 0) }
+        for block in 1...4000 {
+          ok = ok && write(fifo, 128 + (block % 12 == 0 ? skew : 0), 0.5) && readBlock(fifo, 128, 0.5)
+        }
+        try check(ok, "Isolated playback · 650 ppm drift \(skew) stays primed")
+      }
+      let late = IsolatedPlaybackBuffer3(inputRate: 48_000, outputRate: 48_000)
+      var clean = (0..<2).allSatisfy { _ in write(late, 128, 0.125) && readBlock(late, 128, 0) }
+      for i in 1...3200 {
+        clean = clean && (i % 1400 == 0 || write(late, 128, 0.125)) && readBlock(late, 128, 0.125)
+      }
+      try check(clean, "Isolated playback · clock skew can cost a complete callback")
+      let idle = IsolatedPlaybackBuffer3(inputRate: 48_000, outputRate: 48_000)
+      try check(write(idle, 256, 0.5) && readBlock(idle, 256, 0) && readBlock(idle, 256, 0) &&
+        readBlock(idle, 256, 0) && write(idle, 256, -0.25) && readBlock(idle, 256, 0) &&
+        write(idle, 256, -0.25) && readBlock(idle, 256, 0) && write(idle, 256, -0.25) &&
+        readBlock(idle, 256, -0.25) && readBlock(idle, 256, -0.25) && readBlock(idle, 256, 0) &&
+        write(idle, 256, 0.25) && readBlock(idle, 256, 0) && write(idle, 256, 0.25) &&
+        readBlock(idle, 256, 0) && write(idle, 256, 0.25) &&
+        readBlock(idle, 256, 0.25), "Isolated playback · idle and underrun discard stale frames")
+      let wide = IsolatedPlaybackBuffer3(inputRate: 192_000, outputRate: 32_000)
+      for tick in 0..<4 {
+        try check((0..<6).allSatisfy { _ in write(wide, 8192, 0.25) } &&
+          readBlock(wide, 8192, tick < 2 ? 0 : 0.25),
+          "Isolated playback · 192 kHz to 32 kHz primes at maximum callback size")
+      }
+      var clock = PlaybackInputClock3()
+      let initial = clock.resolve(AudioTimeStamp(), frames: 128, rate: 48_000)
+      var zero = AudioTimeStamp()
+      zero.mFlags = .hostTimeValid
+      let following = clock.resolve(zero, frames: 128, rate: 48_000)
+      try check(initial.mFlags.contains(.hostTimeValid) && initial.mHostTime > 0 &&
+        following.mHostTime == initial.mHostTime + AVAudioTime.hostTime(forSeconds: 128.0 / 48_000),
+        "App recording timestamps advance when HAL omits host time or returns zero")
+      let full = IsolatedPlaybackBuffer3(inputRate: 48_000, outputRate: 48_000)
+      try check((0..<4).allSatisfy { _ in write(full, 8192, 0) } && !write(full, 1, 0),
+        "Isolated playback · a stalled output fails closed before overwrite")
+    }
+  }
+
   @MainActor static func run(_ check: (Bool, String) throws -> Void) throws {
     try check(!AppPlayback3.allowsOutput("") &&
       !AppPlayback3.allowsOutput("app.bunla-studio.virtualbus.v1") &&
@@ -500,6 +618,23 @@ enum AppPlaybackCheck3 {
       !AppPlayback3.eligible("example.lesson", pid: getpid()) &&
       !AppPlayback3.eligible("", pid: 56), "Playback excludes Studio, its companion, itself and unknown apps")
     if #available(macOS 14.2, *) {
+      try bufferCases(check)
+      try isolatedOutput(check)
+      let duplex = try PlaybackComposition3.base(output: "M4", physicalInputs: [4], tap: "player")
+      let dac = try PlaybackComposition3.base(output: "DAC", physicalInputs: [], tap: "player")
+      try check(PlaybackComposition3.confirms("player", in: duplex) &&
+        duplex[kAudioAggregateDeviceIsPrivateKey] as? Bool == true &&
+        duplex[kAudioAggregateDeviceTapAutoStartKey] as? Bool == false &&
+        duplex[kAudioAggregateDeviceMainSubDeviceKey] == nil &&
+        duplex[kAudioAggregateDeviceSubDeviceListKey] == nil &&
+        dac[kAudioAggregateDeviceMainSubDeviceKey] as? String == "DAC" &&
+        dac[kAudioAggregateDeviceTapListKey] == nil &&
+        (try? PlaybackComposition3.base(output: "?", physicalInputs: nil, tap: "player")) == nil,
+        "Duplex playback aggregates only the app, and unknown device inventory fails closed")
+      try check(IsolatedPlaybackOutput3.firstLane(pair: 1, channels: 4) == 2 &&
+        IsolatedPlaybackOutput3.firstLane(pair: 1, channels: 3) == nil &&
+        IsolatedPlaybackOutput3.firstLane(pair: .max, channels: 96) == nil,
+        "Output-only playback never remaps an invalid pair")
       let device: [String: Any] = [kAudioAggregateDeviceIsPrivateKey: true,
         kAudioAggregateDeviceMainSubDeviceKey: "M4",
         kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: "M4"]]]
@@ -513,7 +648,7 @@ enum AppPlaybackCheck3 {
         reported[kAudioAggregateDeviceMainSubDeviceKey] as? String == "M4" &&
         reported[kAudioAggregateDeviceSubDeviceListKey] as? [[String: String]] == [[kAudioSubDeviceUIDKey: "M4"]] &&
         device[kAudioAggregateDeviceTapListKey] == nil,
-        "M4 keeps the private hardware clock and subdevice while attaching one synchronized tap")
+        "An output-only destination keeps its private clock while attaching one synchronized tap")
       let off: [String: Any] = [kAudioSubTapUIDKey: "player", kAudioSubTapDriftCompensationKey: false]
       let on: [String: Any] = [kAudioSubTapUIDKey: "player", kAudioSubTapDriftCompensationKey: 1]
       try check(PlaybackComposition3.confirms("player", in: [kAudioAggregateDeviceTapListKey: [on]]) &&

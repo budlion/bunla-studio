@@ -2,7 +2,23 @@
 
 23 December 2026 · [Development record and acceptance criteria](https://github.com/budlion/bunla-studio/issues/57)
 
-Offline page SHA-256 `c9bac15ca30a695dda669c80a082471f05605b54c7b4463a544b42022f442b5b`. The Mac and iOS Simulator builds contained this same page. The three accompanying license files were compared against the package as well.
+Local Mac build 3 uses offline page SHA-256 `63309b4a45a56a5cb37e65c9c92b110dba2221e9015dcbdddf3a1ecfe0d3349e`. Both Apple builds compare their page and three license files against the package.
+
+## Instrument library
+
+Keep the four performance surfaces visible. A permanent sidebar would narrow the keyboard and a bottom dock would take space from Split View. The Mac picker takes keyboard focus. The iPad panel leaves search unfocused until touched. MIDI hotplug must preserve the search query, focus and selected instrument. The sample bank index, playing surface and saved progress use distinct identifiers.
+
+The silent library tests cover Mac at 1180 × 800 and 680 × 480 and simulated touch at 1194 × 834, 820 × 1180 and 375 × 812. They exercise family filters, both languages, favorites after reload, rotation, keyboard navigation, reduced motion, input fallback, cycling and stopping held input. The browser fixture also checks all 40 indices and decodes a sample region for each voice. Practice uses the four sets of surface drills below.
+
+## Library integration check · 24 December 2026
+
+Starting from 1acddfc, an input played behind the picker could advance a lesson, and the Space key reopened the picker after a keyboard selection. Both regressions were reproduced in the bundled page. The updated library tests exercise a held note across the open transition, new notes under the dialog and Space after Return. In a simulated 500 × 610 iPad window with only 202 pixels above the software keyboard, the search panel leaves at least 48 pixels of a matching row visible.
+
+The library, accessibility, offline and browser suites passed. Both WebKit fixtures, including the sandboxed host, and the Mac and iOS Simulator builds passed. A development build installed on a physical iPad. Device installation alone does not verify latency, touch or external MIDI.
+
+The website check on fbf4557 looked for the former text-only Stop button. On 235177c, the check verifies the visible icon button by its localized accessible name, shortcut and help. The site workflow passed. The iPad Pro accepted development build 4. Its locked screen prevented the first launch attempt.
+
+The following images show the bundled panel under simulated host flags with MIDI and sound disabled. [Mac keyboard search, 1180 × 800](Evidence/library-mac.png) · [iPad touch picker, 820 × 1180](Evidence/library-ipad.png)
 
 ## First attempts
 
@@ -24,6 +40,7 @@ export NODE_PATH="$PWD/website/node_modules"
 python3 Play/package.py --check-worker
 python3 Play/package.py
 node Play/Tests/accessibility.cjs
+node Play/Tests/library.cjs
 node Play/Tests/browser.cjs
 node Play/Tests/offline.cjs
 bash Play/Apple/Tests/check.sh

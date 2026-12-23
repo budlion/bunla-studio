@@ -22,10 +22,25 @@ struct HostChecks {
     _ = NSApplication.shared
     Task { @MainActor in
       let device = MockMIDI()
-      let coordinator = WebCoordinator(dataStore: .nonPersistent(), makeMIDI: { device.output = $0; return device }) {
-        print("FAIL offline content could not load")
-        exit(2)
+      let sandboxed = CommandLine.arguments.contains("--sandbox-store")
+      if sandboxed {
+        precondition(Bundle.main.bundleIdentifier == "app.bunla-studio.play.hostchecks")
       }
+      let store: WKWebsiteDataStore = sandboxed ? .default() : .nonPersistent()
+      var simulateTermination = false
+      var failures = 0
+      var nativeChinese: Bool?
+      @MainActor func newCoordinator() -> WebCoordinator {
+        WebCoordinator(dataStore: store, makeMIDI: { device.output = $0; return device },
+                       languageChanged: { nativeChinese = $0 }) {
+          guard simulateTermination else {
+            print("FAIL offline content could not load")
+            exit(2)
+          }
+          failures += 1
+        }
+      }
+      let coordinator = newCoordinator()
       let view = coordinator.makeView()
       // Disable Web Audio before the page initializes, even on a failed preload
       // or if a future localization changes how the Sound toggle is presented.
@@ -35,6 +50,11 @@ struct HostChecks {
         }
         """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
       view.configuration.userContentController.addUserScript(silent)
+      // The sandbox probe has its own persistent store. Start its first page
+      // without a remembered device even on consecutive runs of this check.
+      view.configuration.userContentController.addUserScript(WKUserScript(
+        source: "localStorage.removeItem('bunla.play.port')",
+        injectionTime: .atDocumentStart, forMainFrameOnly: true))
       view.frame = NSRect(x: 0, y: 0, width: 1024, height: 768)
       coordinator.setActive(true)
       do {
@@ -44,6 +64,8 @@ struct HostChecks {
             && document.getElementById('sound')?.getAttribute('aria-busy') !== 'true'
             && !window.AudioContext && !window.webkitAudioContext && !window.OfflineAudioContext
             && typeof window.webkit?.messageHandlers?.playMidi?.postMessage === 'function'
+            && window.bunlaPlatform === 'mac'
+            && typeof window.bunlaActivateMIDI === 'function'
             && typeof window.PlaySound?.start === 'function'
             && typeof window.playMidiReceive === 'function'
             && typeof window.playMidiDevices === 'function'
@@ -54,15 +76,32 @@ struct HostChecks {
           try await Task.sleep(for: .milliseconds(100))
           if (try? await view.evaluateJavaScript(script)) as? Bool == true { break }
         }
+        for _ in 0..<50 where !device.enabled { try await Task.sleep(for: .milliseconds(20)) }
         guard try await view.evaluateJavaScript(script) as? Bool == true,
-          let url = view.url, url.isFileURL, device.version == 0 else {
-          print("FAIL initialization or unsolicited MIDI request")
+          let url = view.url, url.isFileURL, device.enabled, device.id.isEmpty else {
+          print("FAIL active native panel did not request initial MIDI discovery")
           exit(3)
+        }
+        guard let chinese = try await view.evaluateJavaScript("document.documentElement.lang.startsWith('zh')") as? Bool,
+          nativeChinese == chinese else {
+          print("FAIL native language at startup")
+          exit(9)
+        }
+        for expected in [!chinese, chinese] {
+          _ = try await view.evaluateJavaScript("document.getElementById('language').click(); true")
+          for _ in 0..<50 where nativeChinese != expected { try await Task.sleep(for: .milliseconds(20)) }
+          precondition(nativeChinese == expected, "Native Quit must follow the panel language")
         }
         _ = try await view.evaluateJavaScript("""
           const sound = document.getElementById('sound')
           if (sound.getAttribute('aria-pressed') === 'true') sound.click()
           if (sound.getAttribute('aria-pressed') !== 'false') throw Error('Expected silent fixture')
+          const picker = document.getElementById('library')
+          document.getElementById('libraryOpen').click()
+          if (!picker.open || picker.querySelectorAll('[data-voice]').length !== Object.keys(window.PlayVoices).length)
+            throw Error('Offline instrument library did not open with all voices')
+          document.getElementById('libraryClose').click()
+          if (picker.open) throw Error('Instrument library did not close')
           const dialog = document.getElementById('clearPractice')
           const cancel = document.getElementById('keepProgress')
           document.getElementById('lessonClear').click()
@@ -78,17 +117,22 @@ struct HostChecks {
             got.push([id, bytes])
             receive(id, bytes)
           }
-          document.getElementById('connect').click()
           true
           """)
-        for _ in 0..<50 where !device.enabled { try await Task.sleep(for: .milliseconds(20)) }
-        precondition(device.enabled && device.id == "")
         let source = InputSource(endpoint: 15, uid: -42, name: "🎹 '42'")
         let version = device.version
-        device.output?(version, .devices([source]))
+        device.output?(version, .devices([]))
+        guard try await view.evaluateJavaScript("""
+          document.getElementById('input').disabled
+          && !document.getElementById('signal').classList.contains('lit')
+          """) as? Bool == true, device.enabled, device.id.isEmpty else {
+          print("FAIL waiting for a keyboard after an empty scan")
+          exit(8)
+        }
+        let twin = InputSource(endpoint: 16, uid: 7, name: source.name)
+        device.output?(version, .devices([source, twin]))
         for _ in 0..<50 where device.id.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
         precondition(device.id == source.id)
-        let twin = InputSource(endpoint: 15, uid: 7, name: source.name)
         let connected = """
           document.getElementById('signal').classList.contains('lit')
           && document.getElementById('input').value === 'midi:-42'
@@ -131,8 +175,59 @@ struct HostChecks {
         _ = try await view.evaluateJavaScript("document.getElementById('connect').click(); true")
         for _ in 0..<50 where device.enabled { try await Task.sleep(for: .milliseconds(20)) }
         precondition(!device.enabled && device.id.isEmpty)
+        let disconnectedVersion = device.version
+        coordinator.setActive(false)
+        coordinator.setActive(true)
+        guard try await view.evaluateJavaScript("""
+          !document.getElementById('connect').disabled
+          && !document.getElementById('connect').classList.contains('active')
+          """) as? Bool == true, !device.enabled, device.version == disconnectedVersion else {
+          print("FAIL returning to a manually disconnected panel restarted discovery")
+          exit(10)
+        }
+        _ = try await view.evaluateJavaScript("document.getElementById('connect').click(); true")
+        for _ in 0..<50 where !device.enabled { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(device.enabled)
+        device.output?(device.version, .devices([twin, source]))
+        for _ in 0..<50 where device.id.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(device.id == source.id, "Remember the chosen keyboard across reconnects")
+        _ = try await view.evaluateJavaScript("""
+          const next = document.getElementById('nextInput')
+          if (next.hidden) throw Error('Missing switch with two keyboards')
+          next.click()
+          """)
+        for _ in 0..<50 where device.id != twin.id { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(device.id == twin.id, "Explicit switching must select the other keyboard by ID")
+        // Exercise the termination callback and the same fresh-host lifecycle as Try again.
+        simulateTermination = true
+        coordinator.webViewWebContentProcessDidTerminate(view)
+        simulateTermination = false
+        precondition(failures == 1 && !device.enabled && device.id.isEmpty)
         coordinator.stop()
-        print("PASS silent local panel, confirmation, simulated WK MIDI, stale input, navigation, interruption and disconnect")
+        let lastVersion = device.version
+        let retry = newCoordinator()
+        let reopened = retry.makeView()
+        reopened.configuration.userContentController.addUserScript(silent)
+        reopened.frame = NSRect(x: 0, y: 0, width: 680, height: 480)
+        for _ in 0..<100 {
+          try await Task.sleep(for: .milliseconds(100))
+          if (try? await reopened.evaluateJavaScript(script)) as? Bool == true { break }
+        }
+        guard reopened.url == url, try await reopened.evaluateJavaScript(script) as? Bool == true,
+          !device.enabled, device.version == lastVersion else {
+          print("FAIL inactive retry panel after termination")
+          exit(7)
+        }
+        retry.setActive(true)
+        for _ in 0..<50 where !device.enabled { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(device.enabled && device.id.isEmpty)
+        device.output?(device.version, .devices([source, twin]))
+        for _ in 0..<50 where device.id.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(device.id == twin.id, "Retry after activation must restore the remembered input")
+        retry.stop()
+        precondition(!device.enabled)
+        print("PASS active-only discovery, empty scan, hotplug and retry, sandbox store: \(sandboxed)")
+        print("PASS silent library, language, confirmation, simulated WK MIDI, stale input, navigation, interruption and disconnect")
         exit(0)
       } catch {
         print("FAIL", error)

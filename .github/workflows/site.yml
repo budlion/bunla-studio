@@ -52,6 +52,7 @@ jobs:
           python3 ../Play/package.py --check-worker
           python3 ../Play/package.py
           node ../Play/Tests/accessibility.cjs
+          node ../Play/Tests/library.cjs
           node ../Play/Tests/offline.cjs
           node ../Play/Tests/browser.cjs
           DESIGN_ONLY=1 node checks/site.cjs

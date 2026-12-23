@@ -13,7 +13,7 @@ if [[ "${KEEP_PRODUCTS:-0}" != 1 ]]; then
   trap 'rm -rf -- "${work:?}"' EXIT
 fi
 mkdir "$work/Apple"
-cp -R Sources Tests Assets.xcassets PrivacyInfo.xcprivacy project.yml "$work/Apple/"
+cp -R Sources Tests Assets.xcassets PrivacyInfo.xcprivacy DeveloperID.entitlements project.yml "$work/Apple/"
 cp -R ../Bundle "$work/"
 cd "$work/Apple"
 
@@ -25,6 +25,25 @@ compileCheck Sources/Bridge.swift Tests/BridgeChecks.swift -o "$work/bridge"
 "$work/bridge"
 compileCheck Sources/{Bridge,PlayMIDI,WebCoordinator}.swift Tests/HostChecks.swift -o "$work/host"
 "$work/host"
+
+# A bare test executable cannot catch a WebKit process denied by the Mac sandbox.
+# Use a dedicated test container, never the installed app's practice store.
+probe="$work/HostChecks.app"
+mkdir -p "$probe/Contents/MacOS" "$probe/Contents/Resources"
+cp "$work/host" "$probe/Contents/MacOS/HostChecks"
+cp -R "$work/Bundle" "$probe/Contents/Resources/"
+python3 - "$probe/Contents/Info.plist" <<'PY'
+import plistlib, sys
+with open(sys.argv[1], "wb") as output:
+    plistlib.dump(dict(CFBundleExecutable="HostChecks", CFBundlePackageType="APPL",
+                       CFBundleIdentifier="app.bunla-studio.play.hostchecks", LSUIElement=True), output)
+PY
+codesign --force --sign - --options runtime --entitlements DeveloperID.entitlements "$probe"
+codesign --verify --strict "$probe"
+python3 - "$probe/Contents/MacOS/HostChecks" <<'PY'
+import subprocess, sys
+subprocess.run([sys.argv[1], "--sandbox-store"], check=True, timeout=30)
+PY
 
 xcodegen generate
 buildApp() {

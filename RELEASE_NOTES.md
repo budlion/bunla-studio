@@ -8,6 +8,10 @@
 
 ## Unreleased
 
+- Bunla Play offers 40 offline sounds. Search in English or Chinese, filter by instrument family and star favorites. Open the picker with ⌘K on Mac or tap the instrument name on iPad.
+- Mac and iPad remember your MIDI input and start listening when Play opens. Use the arrow button to switch keyboards. The separate stop button clears sustained notes without disconnecting. Mac adds an edge-to-edge window and a separate round Quit button.
+
+- Bunla Play for Mac opens its offline instrument panel again on systems where the sandbox prevented WebKit from starting. The instruments and lessons remain available offline.
 - In Studio on Mac, open **Audio routing → Guided setup** to record a dry part against a reference or record two parts on separate tracks. Check the takes together before adding them to the project.
 - In **Output settings**, click the device name to drag devices into order. Check the proposed destination before applying. Option–↑ and Option–↓ also move a focused row.
 - When a recording device disappears, review the captured part before starting another take. Check the warning if macOS cannot confirm a disconnected player is muted.
@@ -16,6 +20,7 @@
 
 - On Mac, open **… → Output settings…** to rank devices and choose **Auto · Priority order** for individual players. The device list refreshes as hardware changes. A separate opt-in switch lets the macOS default output follow the same order.
 - Choose a stereo pair on a multichannel interface. Adjust left and right separately, link a pair or move all channels together. Output trims affect routed playback only. Recordings and virtual sends keep their levels.
+- On Mac, routing an app to an interface with microphone inputs now keeps the hardware inputs outside the app tap. Recording from a microphone remains a separate choice. Repeated or backward USB timestamps no longer trigger a second fade when playback catches up.
 - When a player already uses the selected stereo USB DAC at 44.1 or 48 kHz, Bunla can use the device clock directly. Check the active player’s output menu for the clock mode and rate. Listening tests on the Mojo 2 are still pending.
 - In standalone Bunla Audio, **⌘Q** stops capture and sharing, restores routed players and checks exported WAVs before quitting. You can review or discard unsaved takes. **⌘W** keeps player routes and optional system output switching active in the menu bar.
 - On macOS 14.2 or later, route a player in Mixer, wire it to a recording bus and leave Monitor off. Studio and Audio can record the processed sound while you listen. Mixer effects, levels, mute and solo also affect linked sends. Stop keeps playback running. Restore ends the linked session.

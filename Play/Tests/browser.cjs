@@ -305,6 +305,28 @@ async function previewAndCancel(dial, slot, cancel) {
       assert.deepEqual(await states(), [])
       assert.equal(errs.length, 0)
       assert(await p.evaluate(() => starts > 0))
+      if (width === 1220) {
+        // Exercise every voice with the disconnected AudioContext fixture.
+        await $('#connect').click()
+        const decoded = await p.evaluate(() => {
+          const ids = new Set()
+          for (const [id, voice] of Object.entries(PlayVoices)) {
+            BunlaPlay.selectInstrument(id)
+            const n = { keyboard: 60, guitar: 40, drums: 36, guzheng: 50 }[voice.layout]
+            const count = window.starts
+            dev.onmidimessage({ data: [144, n, 64] })
+            dev.onmidimessage({ data: [128, n, 0] })
+            if (BunlaPlay.instrument !== id || window.starts !== count + 1)
+              throw Error('Could not decode ' + id + ' for its playing surface')
+            ids.add(voice.index)
+          }
+          document.getElementById('panic').click()
+          return ids.size
+        })
+        assert.equal(decoded, 40)
+        assert.deepEqual(errs, [])
+        console.log('PASS all 40 offline voice indices and first-touch sample regions')
+      }
       console.log(
         'PASS',
         width,
