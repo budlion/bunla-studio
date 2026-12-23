@@ -54,7 +54,7 @@ struct OverviewSource3: View {
 
   private var moreMenu: some View {
     Menu {
-      if !row.playback {
+      if !row.buses.isEmpty {
         Button(tr("在路由中打开", "Open in Routing")) {
           guard session.pane == .overview else { return }
           session.selected = session.graph.cables.first { $0.source.mixKey == row.source }?.id
@@ -105,6 +105,7 @@ struct OverviewSource3: View {
         drag: { session.overviewDrag(row, $0) }
       )
       .accessibilityIdentifier("audio.overview.gain." + row.controlID)
+      .accessibilityHint(row.linked ? (session.linkedHint ?? "") : "")
       .id(row.playback)
       .frame(maxWidth: .infinity)
 
@@ -155,8 +156,7 @@ struct OverviewSource3: View {
   }
 
   private var destinations: [String] {
-    if row.playback { return [row.output].compactMap { $0 } }
-    var paths = row.buses.map(\.displayName)
+    var paths = [row.output].compactMap { $0 } + row.buses.map(\.displayName)
     if let monitor = row.monitor { paths.append(monitor) }
     return paths
   }

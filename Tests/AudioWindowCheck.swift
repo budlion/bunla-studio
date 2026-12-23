@@ -301,7 +301,24 @@ import SwiftUI
         require(session.pane == .overview && session.live, "Command-3 returns to Overview during recording")
       }
     }
-    StudioLanguage.shared.english = true
+    session.previewMeters([])
+    let mix = session.graph.buses[0].id
+    session.edit {
+      $0.graph.buses[0].name = "Mix"
+      $0.connect(.application(music, 0), to: mix)
+      $0.connect(.application(music, 1), to: mix)
+    }
+    for english in [false, true] {
+      StudioLanguage.shared.english = english
+      session.previewMeters([0.3], elapsed: 12, sharing: mix, linked: [music])
+      try? await Task.sleep(for: .milliseconds(380))
+      let name = english ? "LinkedCompact" : "LinkedCompactChinese"
+      let rows = session.overviewRows.filter { $0.appID == music }
+      require(rows.count == 1 && rows[0].linked && rows[0].shared && rows[0].buses.count == 1 &&
+        !rows[0].monitorAudible && rows[0].isRouted, name + " shows one linked player and one audible output")
+      check(window, skin: .candy, name)
+      snapshot(window, name)
+    }
     session.previewMeters([])
     desk.previewRoutes([:])
     for app in voices {

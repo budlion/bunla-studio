@@ -302,15 +302,17 @@ Play a lesson quietly. Bunla checks every three seconds. In Console, click **No 
 
 Click the EQ graph or **FX** for effects. Double-click for 0 dB or center pan. **M** mutes and **S** solos. **Master** controls routed apps with a per-route limiter. Its meter and note follow processed audio. Undo applies to the selected app or Master. **System** follows the Mac’s default output and volume keys, outside Undo. Fixed outputs disable it.
 
-Pause private audio before unplugging or using **Restore**. Speakers may resume. Open the output menu under Master to restore a player before switching devices or recording it. Some helper apps are unavailable. Restarting keeps settings and leaves routes off.
+Pause private audio before unplugging or using **Restore**. Speakers may resume. Restore before switching devices. Some helper apps are unavailable. Restarting keeps settings and leaves routes off.
 
 > **Important**  System audio can include alerts and calls. Check sources before recording. To capture one app, select it individually.
 
 ## Monitor and save a routed recording
 
-In standalone Bunla Audio on macOS 14.2+, open **Overview** (⌘3). Click a bus heading to trace its inputs. For a guitar take, connect just the guitar to **Main mix** in **Routing**. Route the backing track to headphones in **Mixer**. **App master** adjusts playback only. If you see **Patch on hold**, click **Restore** in Mixer before recording that app.
+On macOS 14.2+, **Overview** (⌘3) in Bunla Audio traces each player. For a private backing track, route it to headphones in **Mixer** and leave it off the recording bus.
 
-1. In **Routing**, arm each bus with **Record** as needed. In Overview, choose **Monitor output** and enable **Monitor**. For multiple buses use **Bus monitors**. In Studio use the bus headphone menu. Keep monitor and app outputs separate from inputs. Check external wiring. Reconnect and refresh a missing interface. Direct monitoring avoids the 80 ms software buffer.
+To record the processed player in either Mac app, route it first. Connect it to a recording bus with **Monitor** off. Mixer levels, effects, mute and solo affect the take and any send. **Stop** keeps playback. **Restore** or a lost route ends the linked session. Stop independent capture before routing the same app.
+
+1. In **Routing**, arm buses with **Record**. Monitor independent inputs via **Monitor output** or **Bus monitors** in Overview, or the bus headphone menu in Studio. Use outputs separate from inputs. Direct monitoring avoids the 80 ms buffer.
 2. Play the source. Click **Record** in Overview or **Start** in Routing. Allow microphone access for hardware or system audio for active apps. Other sources may need Screen & System Audio Recording. Only audio is kept. Adjust levels, mute and pan live. Stop before rewiring. Loading presets never starts capture.
 3. **Stop**, export each stereo 48 kHz WAV and listen before **Done** in Bunla Audio or **Clear** in Studio. **Add to project** inserts the set in one edit. Limits are eight buses, 128 cables and 96 MiB per session.
 
@@ -320,7 +322,7 @@ Input peaks precede gain and mute. **Silent** means incoming samples are all zer
 
 **⌘W** stops capture. App routes and **Review takes** remain in the menu bar. With only takes pending, **Quit** offers review, cancel or discard. Exported WAVs survive discard.
 
-Source faders affect recordings. App effects stay out. In Overview, Undo follows the last patch, player or master control edited. On iPad or iPhone use **Record → Audio** with the current input.
+Routing faders trim recordings and sends independently of playback. In Overview, Undo follows the last patch, player or master control edited. On iPad or iPhone use **Record → Audio** with the current input.
 
 ### Share one bus on Mac
 

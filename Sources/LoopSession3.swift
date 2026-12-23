@@ -117,6 +117,53 @@ extension Desk3 {
   @Published var presetNames = [String]()
   private var lease, workspace: CaptureLease3?
   private var mixer: LoopMixer3?
+  private var capturePlan: AudioCapturePlan3?
+  private var links = [PlaybackLink3]()
+  private var clock: @Sendable () -> UInt64 = { mach_absolute_time() }
+
+  func isLinked(_ id: String) -> Bool {
+    #if BANDROOM_TESTING
+      if overrideURL != nil && mixer == nil { return live && previewLinks.contains(id) }
+    #endif
+    return live && capturePlan?.feeds[id] != nil
+  }
+
+  var shareReview: AudioShareReview3 {
+    let patch = edits.patch
+    var owners = [String: UUID]()
+    for id in patch.apps { owners[id] = playback.routeID(id) }
+    // An unrelated solo can disappear while the panel is open. The player's
+    // route ID stays the same, but the outgoing signal may have opened.
+    return AudioShareReview3(patch: patch, owners: owners, passing: Set(owners.keys.filter(playback.passesMix)))
+  }
+
+  var hasLinks: Bool { capturePlan?.feeds.isEmpty == false }
+
+  func restoreHint(_ id: String) -> String? {
+    guard capturePlan?.feeds[id] != nil || (hasLinks && playback.soloIDs == [id]) else { return nil }
+    return tr("还原将停止本次录音与共享，可能恢复外放。",
+      "Restoring stops this take and send. Playback may resume on speakers.")
+  }
+
+  func mixerPlays(_ bus: UUID) -> Bool {
+    graph.cables.contains { cable in
+      cable.bus == bus && cable.source.app.map { playback.states[$0] == .playing } == true
+    }
+  }
+
+  var linkedHint: String? {
+    guard edits.patch.apps.contains(where: { playback.states[$0] == .playing }) else { return nil }
+    if let bus = graph.buses.first(where: { $0.monitor && mixerPlays($0.id) }) {
+      return tr("混音器已在播放，请关闭「\(bus.displayName)」的监听。",
+        "Mixer already plays this app. Turn off Monitor on \(bus.displayName).")
+    }
+    return tr("已接管应用的录音与共享跟随混音器音量和静音。",
+      "For routed apps, takes and sends follow Mixer levels and mute.")
+  }
+
+  private func stopLinkedCapture() {
+    stop(tr("混音器路由已改变，录音与共享已停止。", "Mixer routing changed. Recording and sharing stopped."))
+  }
   private let hardware = LoopHardware3()
   private var streams = [AppAudioCapture3]()
   private var starting, polling: Task<Void, Never>?
@@ -187,6 +234,14 @@ extension Desk3 {
   }
   init(initialPane: Pane = .canvas) {
     pane = initialPane
+    playback.onRouteEnding = { [weak self] id in
+      guard let self, capturePlan?.feeds[id] != nil else { return }
+      stopLinkedCapture()
+    }
+    playback.onSoloLoss = { [weak self] in
+      guard let self, capturePlan?.feeds.isEmpty == false else { return }
+      stopLinkedCapture()
+    }
     forwarding = playback.objectWillChange.sink { [weak self] _ in
       guard let self else { return }
       if pane == .playback || (pane == .overview && overviewFocus != .routing) { commandRevision &+= 1 }
@@ -232,6 +287,13 @@ extension Desk3 {
   }
   #if BANDROOM_TESTING
     private var overrideURL: URL?
+    private var fixtureClock = false
+    private var previewLinks: Set<String> = []
+    func useCaptureClock(_ fixture: @escaping @Sendable () -> UInt64) {
+      guard overrideURL != nil, readyToEdit else { return }
+      clock = fixture
+      fixtureClock = true
+    }
     func previewSession(at url: URL?) {
       guard mixer == nil, !locked else { return }
       scan = UUID()
@@ -242,13 +304,14 @@ extension Desk3 {
       takes = [LoopTake3(name: "Practice", wav: Data([1, 2, 3]), duration: 1)]
     }
     func previewMeters(_ peaks: [Float], inputs: [LoopSource3: LoopMixer3.InputLevel] = [:],
-      elapsed: Double = 0, sharing: UUID? = nil, desk: Desk3? = nil) {
+      elapsed: Double = 0, sharing: UUID? = nil, desk: Desk3? = nil, linked: Set<String> = []) {
       guard overrideURL != nil, mixer == nil else { return }
       let room = room(desk)
       activeLimit = peaks.isEmpty ? nil : LoopMixer3.recordingDuration(
         armed: edits.patch.recordings, seconds: room.seconds, bytes: room.bytes)
       self.elapsed = elapsed
       sharedBus = sharing
+      previewLinks = linked
       inputLevels = inputs
       levels = peaks
       phase = peaks.isEmpty ? .idle : .running
@@ -343,6 +406,9 @@ extension Desk3 {
   }
   func listApps() {
     guard readyToEdit else { return }
+    #if BANDROOM_TESTING
+      if fixtureClock { return }
+    #endif
     apps = AppAudioCapture3.apps().filter { !$0.id.hasPrefix("studio.rebuilt.bandroom3") }
     if apps.isEmpty { message = tr("请先打开音源应用。", "Open the source app first.") }
   }
@@ -374,6 +440,10 @@ extension Desk3 {
   /// The device belongs to the patch. Switching it and enabling a bus undo together.
   func setMonitor(_ bus: UUID, output: String?) {
     guard readyToEdit else { return }
+    if output != nil, mixerPlays(bus) {
+      message = tr("混音器已在播放此应用，无需重复监听。", "Mixer already plays this app. Leave Monitor off.")
+      return
+    }
     if let output, !monitorOutputs.contains(where: { $0.id == output }) { return }
     edit { patch in
       guard let i = patch.graph.buses.firstIndex(where: { $0.id == bus }) else { return }
@@ -519,7 +589,11 @@ extension Desk3 {
             "Check the virtual device and receiving app, then refresh."))
         }
       }
-      try playback.checkCapture(patch)
+      let plan = try playback.checkCapture(patch, publication: publication)
+      #if BANDROOM_TESTING
+        if fixtureClock && (!plan.independent.isEmpty || patch.wholeSystem || patch.needsInput ||
+          patch.monitored || publication != nil) { throw Failure.invalid }
+      #endif
       try patch.ready(inputs: inputs, outputs: outputs, available: Set(apps.map(\.id)), publication: publication)
       guard (desk?.score.parts.count ?? 0) + patch.recordings <= Opus.trackLimit else {
         throw OpusError(tr("音轨数超限。", "Not enough tracks available."))
@@ -531,6 +605,7 @@ extension Desk3 {
           "No room to record. Add bars, free project space or arm fewer buses."))
       }
       try claimAudio()
+      capturePlan = plan
       sharedBus = publication?.bus
       desk?.stop()
       selection = desk.map(PhraseSelection3.init)
@@ -548,8 +623,9 @@ extension Desk3 {
             }
           }
           try Task.checkCancellation()
-          let mix = try await Task.detached {
-            try LoopMixer3(graph: patch.graph, seconds: room.seconds, bytes: room.bytes, publishedBus: publication?.bus)
+          let mix = try await Task.detached { [clock] in
+            try LoopMixer3(graph: patch.graph, seconds: room.seconds, bytes: room.bytes,
+              publishedBus: publication?.bus, clock: clock)
           }.value
           try Task.checkCancellation()
           mixer = mix
@@ -561,11 +637,11 @@ extension Desk3 {
           }
           // An already playing client can be captured directly, without asking
           // ScreenCaptureKit for a list of windows. Never widen an app selection.
-          let playing = patch.apps.isEmpty ? [] : await Task.detached {
+          let playing = plan.independent.isEmpty ? [] : await Task.detached {
             AppPlayback3.apps().map(\.id)
           }.value
-          let taps = patch.apps.intersection(playing)
-          let scopes: [String?] = patch.wholeSystem ? [nil] : patch.apps.subtracting(taps).sorted().map { $0 }
+          let (taps, scoped) = plan.inputs(playing: Set(playing))
+          let scopes: [String?] = patch.wholeSystem ? [nil] : scoped.map { $0 }
           for bundle in scopes {
             try Task.checkCancellation()
             let stream = AppAudioCapture3()
@@ -580,9 +656,10 @@ extension Desk3 {
           try Task.checkCancellation()
           // A stop during an OS consent dialog must also cancel the control
           // worker before it can connect another tap, input or monitor.
+          guard playback.owns(plan) else { throw PlaybackError3.interrupted }
           try await withThrowingTaskGroup(of: Void.self) { [hardware] group in
             group.addTask {
-              try hardware.start(patch.graph, mixer: mix, apps: taps.sorted(), failed: failure)
+              try hardware.start(patch.graph, mixer: mix, apps: taps, failed: failure)
             }
             try await group.waitForAll()
           }
@@ -593,7 +670,15 @@ extension Desk3 {
             }.value
             try Task.checkCancellation()
           }
-          mix.begin(at: mach_absolute_time())
+          if !plan.feeds.isEmpty {
+            let prepared = try await Task.detached { try plan.prepare(mix, failed: failure) }.value
+            try Task.checkCancellation()
+            guard playback.owns(plan) else { throw PlaybackError3.interrupted }
+            // No suspension through commit. stop() rolls back any partial attach.
+            links = prepared
+            for link in links { try link.feed.attach(link.stream) }
+          }
+          mix.begin(at: clock())
           phase = .running
           polling = Task { [weak self] in
             while !Task.isCancelled {
@@ -617,6 +702,10 @@ extension Desk3 {
     let wasSharing = sharedBus != nil
     drag(false)
     mixer?.stopReceiving()
+    let draining = links
+    for link in draining { link.detach() }
+    links = []
+    capturePlan = nil
     phase = .stopping
     polling?.cancel()
     starting?.cancel()
@@ -630,7 +719,10 @@ extension Desk3 {
       }
       for stream in streams { await stream.stop() }
       streams = []
-      await Task.detached { [hardware] in hardware.stop() }.value
+      await Task.detached { [hardware] in
+        hardware.stop()
+        for link in draining { link.stream.finish() }
+      }.value
       if let current = mixer, wasRunning {
         do {
           takes = try await Task.detached {

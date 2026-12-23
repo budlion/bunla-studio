@@ -227,6 +227,7 @@ enum LoopMixerCheck3 {
       && (try? LoopMixer3(graph: graph, seconds: .nan, bytes: budget)) == nil,
       "minimum space includes the WAV header and duration must be finite")
     let live = try LoopMixer3(graph: graph, seconds: 1, bytes: budget, clock: { clock.now() })
+    clock.frame = 0
     live.begin(at: stamp(0))
     let block = [Float](repeating: 0.5, count: 480)
     push(live, mic, 0, block)
@@ -243,6 +244,7 @@ enum LoopMixerCheck3 {
     live.update(graph)
     push(live, mic, 1440, block)
     graph.cables[0].muted = false
+    clock.frame = 1920
     live.update(graph)
     graph.cables = [LoopCable3(source: app, bus: a.id)]
     live.update(graph)

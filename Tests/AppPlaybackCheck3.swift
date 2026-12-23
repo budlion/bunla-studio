@@ -1,5 +1,7 @@
 #if os(macOS)
 import CoreAudio
+import AVFAudio
+import os
 import Foundation
 
 /// Synthetic process IDs and buffers only. Never open a device or request a permission.
@@ -34,7 +36,7 @@ enum AppPlaybackCheck3 {
     func start(_ driver: Driver) throws {
       try route.connect(driver, bundleID: "example.lesson", outputUID: "USB-1", makeProcess: { rate in
         preparations.append(rate)
-        return { _, _, _ in }
+        return { _, _, _, _ in }
       }, failed: { _ in })
     }
     let begin = ["tap", "device", "prepare", "start"]
@@ -100,7 +102,7 @@ enum AppPlaybackCheck3 {
     src.unsafeMutablePointer.pointee.mNumberBuffers = 1
     out.unsafeMutablePointer.pointee.mNumberBuffers = 1
     let renderer = try PlaybackRender3(taps: [0], inputCount: 1, outputWidth: 2, rate: rate,
-      encoding: .signed32, process: { _, _, _ in })
+      encoding: .signed32, process: { _, _, _, _ in })
     let samples: [Float] = [0, 0.5, -0.5, 1, -1, .nan, 1.2, -.infinity]
     var result = [Int32](repeating: 5, count: samples.count)
     let success = samples.withUnsafeBytes { source in
@@ -147,7 +149,9 @@ enum AppPlaybackCheck3 {
       AudioBuffer(mNumberChannels: UInt32(channels), mDataByteSize: UInt32(frames * channels * 4),
         mData: channel.map { UnsafeMutableRawPointer(storage.baseAddress! + $0 * frames) })
     }
-    let processor: AppPlayback3.Process = { l, r, rate in
+    let stamps = OSAllocatedUnfairLock(initialState: [UInt64]())
+    let processor: AppPlayback3.Process = { l, r, rate, time in
+      stamps.withLock { $0.append(time.mHostTime) }
       for i in l.indices {
         l[i] *= rate == 48000 ? 0.5 : 0
         r[i] *= 0.25
@@ -172,6 +176,16 @@ enum AppPlaybackCheck3 {
         storage[2*i] == 0.375 && storage[2*i + 1] == -0.25
     }
     try check(ok && isolated, "A 257-frame stereo tap writes only USB outputs 1–2 and preserves input samples")
+    var explicit = AudioTimeStamp()
+    explicit.mFlags = .hostTimeValid
+    explicit.mHostTime = mach_absolute_time() + AVAudioTime.hostTime(forSeconds: 1)
+    let expectedHost = explicit.mHostTime
+    let stamped = io.render(src.unsafePointer, out.unsafeMutablePointer, at: explicit)
+    let predicted = io.render(src.unsafePointer, out.unsafeMutablePointer)
+    let span = AVAudioTime.hostTime(forSeconds: Double(frames) / 48000)
+    try check(stamped && predicted && stamps.withLock { $0.count == 3 && $0[0] > 0 &&
+      $0[1] == expectedHost && $0[2] == expectedHost + span },
+      "UA5 · missing callback stamps follow the frame clock after a valid HAL stamp")
     // A MOTU M4 can return storage for a disabled eight-channel input stream.
     let m4 = try PlaybackRender3(taps: [1], inputCount: 2, widths: [8, 2],
       outputWidth: 4, rate: 48000, process: processor)

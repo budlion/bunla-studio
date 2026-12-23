@@ -152,7 +152,7 @@ struct AudioOverview3: View {
       parts.append(session.live ? tr("监听 \(destination)", "Monitor \(destination)")
         : tr("启动后监听 \(destination)", "On start: monitor \(destination)"))
     }
-    let feeds = rows.filter { row in !row.playback && row.buses.contains { $0.id == bus.id } }.map(\.title)
+    let feeds = rows.filter { row in row.buses.contains { $0.id == bus.id } }.map(\.title)
     parts.append(feeds.isEmpty ? tr("无音源", "No sources") : feeds.joined(separator: " + "))
     return parts.joined(separator: " · ")
   }
@@ -165,12 +165,13 @@ struct AudioOverview3: View {
       let start = CGPoint(x: rect.maxX, y: rect.midY)
       if row.playback {
         if row.isRouted { links.append(OverviewLink3(from: from, to: .master, start: start, end: sink, tint: tint, muted: !row.audible, monitor: false)) }
-        continue
       }
       for bus in row.buses {
         guard let slot = buses.firstIndex(where: { $0.id == bus.id }), layout.busRects.indices.contains(slot) else { continue }
         let end = CGPoint(x: layout.busRects[slot].minX, y: layout.busRects[slot].midY)
-        links.append(OverviewLink3(from: from, to: .bus(bus.id), start: start, end: end, tint: tint, muted: row.muted || row.mutedBusIDs.contains(bus.id), monitor: false))
+        let active = !row.playback || (row.linked && row.audible && (bus.record || bus.id == session.sharedBus))
+        let dim = !active || row.muted || row.mutedBusIDs.contains(bus.id)
+        links.append(OverviewLink3(from: from, to: .bus(bus.id), start: start, end: end, tint: tint, muted: dim, monitor: false))
       }
       if let single, row.monitor != nil, session.graph.output == single.id {
         links.append(OverviewLink3(from: from, to: .master, start: start, end: sink, tint: skin.audioTint, muted: !row.monitorAudible, monitor: true))

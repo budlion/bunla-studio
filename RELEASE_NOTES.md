@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On macOS 14.2 or later, route a player in Mixer, wire it to a recording bus and leave Monitor off. Studio and Audio can record the processed sound while you listen. Mixer effects, levels, mute and solo also affect linked sends. Stop keeps playback running. Restore ends the linked session.
+
 ## 3.3.0
 
 - In the Bunla Audio console, click **No routes** under **Master** to open routing controls for individual apps. Once connected, click the output name or count to restore a single player.

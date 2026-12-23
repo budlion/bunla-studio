@@ -288,7 +288,7 @@ struct LoopRoutingCheck3 {
     var conflict = patch
     conflict.connect(.application(music, 0), to: first)
     conflict.graph.buses[0].monitor = true
-    try check((try? desk.checkCapture(conflict)) == nil, "Playback first blocks recording the routed app")
+    try check((try? desk.checkCapture(conflict)) == nil, "A routed player cannot also feed a monitored bus")
     rack.edit { $0.outputUID = keys.id }
     try check((try? desk.checkCapture(patch)) == nil, "Playback first blocks a secondary input device collision")
     rack.edit { $0.outputUID = out.id }

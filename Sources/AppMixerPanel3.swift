@@ -239,7 +239,8 @@ private struct AppMixRow3: View {
       if standalone && desk.soloIDs.contains(id) && desk.isAudible(id) {
         return ("headphones", tr("独听", "Solo"), skin.accent)
       }
-      if rack.profile.muted || (standalone && !desk.isAudible(id)) { return ("speaker.slash.fill", tr("已接管 · 静音", "Active · Muted"), skin.accent) }
+      if !desk.passesMix(id) { return ("speaker.slash.fill", tr("已接管 · 静音", "Active · Muted"), skin.accent) }
+      if !desk.canRoute(id) { return ("pause.circle", tr("等待播放", "Waiting for audio"), skin.audioHint) }
       return ("waveform", tr("已接管", "Active"), skin.audioTint)
     case nil:
       if !desk.canRoute(id) { return ("pause.circle", tr("等待播放", "Idle"), skin.audioHint) }
@@ -294,6 +295,14 @@ private struct AppMixRow3: View {
     desk.select(id)
     rack.edit { $0.outputUID = uid }
   }
+  private func routeHelp(_ action: String) -> String {
+    if let warning = session.restoreHint(id) { return warning }
+    if rack.transitioning { return action }
+    if desk.states[id] != nil { return tr("还原输出", "Restore output") }
+    if !desk.canRoute(id) { return tr("请先在此应用中播放声音。", "Start playback in this app first.") }
+    return tr("接管此应用的播放，停止后可能恢复外放。", "Route this app. Stopping may restore the speakers.")
+  }
+
   private func toggleFX() {
     desk.toggleEffects(id)
   }
@@ -335,9 +344,8 @@ private struct AppMixRow3: View {
         }.buttonStyle(.plain).disabled(state == .stopping || (state == nil && !available))
           .opacity(state == nil && !available ? 0.56 : 1)
           .accessibilityLabel(name + " · " + action)
-          .help(rack.transitioning ? action : idle ? tr("请先在此应用中播放声音。", "Start playback in this app first.") :
-            state == nil ? tr("接管此应用的播放，停止后可能恢复外放。",
-            "Route this app. Stopping may restore the speakers.") : tr("还原输出", "Restore output"))
+          .accessibilityHint(session.restoreHint(id) ?? "")
+          .help(routeHelp(action))
           .accessibilityIdentifier("audio.playback.route.\(id)")
         Button(action: toggleFX) {
           if standalone {
@@ -421,16 +429,19 @@ struct VirtualSendPanel3: View {
   let desk: Desk3?
   @State private var receiver = ""
   @State private var destination: UUID?
+  @State private var review: AudioShareReview3?
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     let remaining = session.remainingRecording(desk)
+    let changed = destination != nil && review != session.shareReview
     VStack(alignment: .leading, spacing: 12) {
       Label(tr("虚拟总线", "Virtual bus"), systemImage: "waveform.and.mic").font(.title3.bold())
       if session.busInstalled {
         Text(tr("在通话或直播软件中选择 Bunla Virtual Bus 作为麦克风。其他获准使用此输入的应用也能听到声音。",
           "Choose Bunla Virtual Bus as the microphone in your call or stream. Other apps with access to this input can also hear it."))
-        Picker(tr("发送总线", "Send bus"), selection: $destination) {
+        Picker(tr("发送总线", "Send bus"), selection: Binding(
+          get: { destination }, set: { destination = $0; review = session.shareReview })) {
           Text(tr("选择总线", "Select bus")).tag(nil as UUID?)
           ForEach(session.graph.buses) { bus in Text(bus.displayName).tag(Optional(bus.id)) }
         }
@@ -442,6 +453,9 @@ struct VirtualSendPanel3: View {
           let sources = session.graph.cables.filter { $0.bus == bus.id }.map { session.label($0.source) }
           Text(bus.displayName + " ← " + sources.joined(separator: ", ")).font(.callout.bold())
         }
+        if changed {
+          Button(tr("路由已改变，请重新选择总线", "Routing changed. Select the bus again.")) { destination = nil }
+        } else if let hint = session.linkedHint { Text(hint).font(.callout.bold()) }
         if remaining == 0 {
           Text(tr("录音空间不足。请先增加工程空间或关闭总线录音。",
             "No room to record. Free project space or turn off Record on every bus.")).font(.callout.bold())
@@ -463,10 +477,10 @@ struct VirtualSendPanel3: View {
         Spacer()
         if session.busInstalled {
           Button(tr("启动并共享", "Start and share")) {
-            guard let destination else { return }
+            guard let destination, review == session.shareReview else { return }
             session.start(desk, publication: LoopPublish3(bus: destination, excluding: receiver))
             dismiss()
-          }.buttonStyle(.borderedProminent).disabled(receiver.isEmpty || destination == nil || remaining == 0)
+          }.buttonStyle(.borderedProminent).disabled(changed || receiver.isEmpty || destination == nil || remaining == 0)
         } else {
           Button(tr("刷新设备", "Refresh devices")) { session.refresh(); dismiss() }
         }

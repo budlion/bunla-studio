@@ -362,7 +362,7 @@ struct AudioQuickMenu3: View {
                     Button(name) { session.playback.select(id); show(.playback) }.lineLimit(1)
                     Spacer()
                     PlaybackHistoryButtons3(rack: rack, name: name)
-                    Button(tr("还原", "Restore")) { session.playback.stop(id) }
+                    Button(session.restoreHint(id) == nil ? tr("还原", "Restore") : tr("停止并还原", "Stop & restore")) { session.playback.stop(id) }
                       .foregroundStyle(skin.audioTint)
                   }.buttonStyle(.plain)
                   PlaybackFader3(rack: rack, title: name).disabled(rack.transitioning)

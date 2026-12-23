@@ -103,6 +103,7 @@ final class LoopMixer3: @unchecked Sendable {
     let lane: Lane
     var gain: Stereo
     var target: Stereo
+    var audibleFrom = 0
     init(_ lane: Lane, _ gain: Stereo) {
       self.lane = lane
       self.gain = gain
@@ -113,7 +114,7 @@ final class LoopMixer3: @unchecked Sendable {
       guard target != .zero else { return }
       let stop = start + count
       lane.seal(before: stop - history)
-      let begin = max(start, lane.first)
+      let begin = max(start, lane.first, audibleFrom)
       guard begin < stop else { return }
       lane.opened = true
       lane.end = max(lane.end, stop)
@@ -134,6 +135,7 @@ final class LoopMixer3: @unchecked Sendable {
   private final class Feed {
     var routes = [Route]()
     var next: Int?
+    var generation: UInt64 = 0
     var peak: Float = 0
     var peakEnd = 0
 
@@ -244,6 +246,11 @@ final class LoopMixer3: @unchecked Sendable {
         // Drop the pending mix on this bus only. The local recording is unaffected.
         discardPublishedBefore = max(discardPublishedBefore, routes[i].lane.end, frame(clock(), from: origin))
       }
+      // A worker can still be converting audio from the muted interval.
+      // Trim only this path. Another send from the same source may be open.
+      if routes[i].target == .zero, gains[i] != .zero, let origin {
+        routes[i].audibleFrom = max(routes[i].audibleFrom, frame(clock(), from: origin))
+      }
       routes[i].target = gains[i]
       if gains[i] == .zero || origin == nil { routes[i].gain = gains[i] }
     }
@@ -262,11 +269,28 @@ final class LoopMixer3: @unchecked Sendable {
     return Int(min(distance.rounded(), Double(Int.max / 2))) * (host >= start ? 1 : -1)
   }
 
-  func push(_ source: LoopSource3, host: UInt64, samples: UnsafeBufferPointer<Float>) {
+  /// Switch both planes under the same lock as push and publish. The virtual
+  /// reader lags the recorder, so discard its queued mix on a privacy edge.
+  func gate(_ id: String, generation: UInt64) {
+    lock.lock()
+    defer { lock.unlock() }
+    guard closedAt == nil else { return }
+    for channel in 0...1 {
+      guard let feed = feeds[.application(id, channel)] else { continue }
+      feed.generation = generation
+      if let origin, let publishedBus {
+        for route in feed.routes where route.lane.bus.id == publishedBus {
+          discardPublishedBefore = max(discardPublishedBefore, route.lane.end, frame(clock(), from: origin))
+        }
+      }
+    }
+  }
+
+  func push(_ source: LoopSource3, host: UInt64, samples: UnsafeBufferPointer<Float>, generation: UInt64 = 0) {
     guard host > 0, let feed = feeds[source], let base = samples.baseAddress else { return }
     lock.lock()
     defer { lock.unlock() }
-    guard let origin, closedAt == nil else { return }
+    guard let origin, closedAt == nil, generation == feed.generation else { return }
     var start = frame(host, from: origin)
     // The device resampler can round adjacent timestamps one frame apart.
     if let next = feed.next, abs(start - next) <= 1 { start = next }

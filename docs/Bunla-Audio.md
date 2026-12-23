@@ -18,9 +18,18 @@ In standalone Audio 3.3.0 on macOS 14.2 or later, use **Overview** to check whic
 4. If you need software monitoring, choose **Monitor output** in the title bar, then turn on **Monitor** at the bottom. Monitoring starts with capture. A dotted line to the same headphones marks a separate monitor feed. For multiple buses, **Bus monitors** opens **Routing** so you can choose which buses to hear.
 5. Click **Record**. Play a phrase, click **Stop** and select the bus under **Export WAV**. Listen for the guitar alone. After checking the file, click **Done**. Music stays routed until you choose **Restore** in **Mixer**.
 
-The guitar fader changes the recording. The Music fader and **App master** adjust routed playback only, even when the monitor uses the same headphones. Click a source’s dB value to reset its gain. Use **…** to undo or redo an edit to the patch, a player or the master. The last control you edited determines which history applies.
+In this guitar-only patch the guitar fader changes the recording. The Music fader and **App master** adjust headphone playback. Click a source’s dB value to reset its gain. Use **…** to undo or redo an edit to the patch, a player or the master. The last control you edited determines which history applies.
 
-If you see **Patch on hold**, the app is already routed for playback. Its fader changes what you hear. To record that app, pause private audio, choose **… → Open in Mixer** on its card, click **Restore** and return to **Overview**. Confirm the cable reaches the recording bus before retrying. Whole-system capture requires restoring all playback routes.
+### Record the sound in your headphones
+
+In the next Mac build, both hosts can record an app that is already routed. This requires macOS 14.2 or later.
+
+1. In **Mixer**, route a player to headphones. Turn down the fader and check the sound.
+2. In **Routing**, connect the same player to a bus and enable **Record**. Leave **Monitor** off for every bus carrying that player. The mixer already plays it. An independent guitar bus can still have its own monitor.
+3. Start recording. In standalone **Overview**, follow the single player card to the headphones and the recording bus. The card changes from **Wired** to **Recording**. Try moving the app fader. Use **… → Open in Routing** to trim the take without changing headphone playback.
+4. Click **Stop** and export the WAV. The player keeps going. **Restore** or loss of a linked player stops the whole take and any send. Check the retained take before continuing. In Studio, restore app outputs before **Add to project**.
+
+An explicitly shared bus also receives the processed app. App effects, balance, gain, mute, solo and Master affect the linked sound. A system volume change stays local. For a private backing track, leave it disconnected. To record a separate dry signal, restore the player before starting. To move a player from independent capture to Mixer, stop the take first. Restore all players before capturing the whole system.
 
 Use **+** to add a capture source or favorite app. A favorite alone adds no cables. Use **… → Refresh apps and devices** after reconnecting hardware. Return to **Routing** to change cables, arm buses or set up a virtual send.
 
@@ -31,7 +40,7 @@ In **Mixer**, choose **Console** for a channel strip per app or **List** for com
 1. Find your player. On first use, the mixer shows up to four installed players or browsers even while silent. Use **+** to add a favorite. Right-click a strip or click the star in a row to change a favorite. Each host remembers up to 32. Removing a favorite keeps its settings and leaves it visible during playback.
 2. Choose a stereo output and lower the fader. Start the lesson in the player. Bunla checks for audio every three seconds. Once it detects the player, click the round **Route** button beside the output and grant system audio recording access if prompted. Mixer changes affect only apps you route. Check the first two output channels in your headphones before raising the level.
 3. Click the EQ graph in Console or **FX** in a row to open the effects rack. Add the three-band EQ and compressor. Move the compressor above the EQ, then use **Bypass all** to compare. The fader and mute follow the effects.
-4. Pause private material before clicking **Restore**. Restore before switching outputs or unplugging. If a route fails, playback can resume on speakers. A redirected app cannot simultaneously be captured in the same mix.
+4. Pause private material before clicking **Restore**. Restore before switching outputs or unplugging. If a route fails, playback can resume on speakers. A linked recording or send will stop.
 
 ### Choose a USB output
 
@@ -43,7 +52,7 @@ On a MOTU M4, select **M4** as the output in the player’s channel, then click 
 
 To change what you hear from Spotify, start a song. In **Audio routing**, open **… → Open in App mixer** on the Spotify card. Pick the destination in that strip, then click the round **Route** button. An idle app stays visible while you wait for playback. Opening the strip leaves your cables and favorites alone.
 
-To record instead, restore the player, return to **Audio routing**, arm a bus and press **Start**. Recording leaves the original playback audible. On macOS 14.2 and later an active, identifiable player can use a private audio tap without listing windows. A paused or unidentified player, earlier systems and **System audio** use ScreenCaptureKit. If app discovery fails, play the source before retrying. Note the error code if it persists. A failed app capture never switches to the whole system.
+For a dry recording, restore the player, return to **Audio routing**, arm a bus and press **Start**. The original playback stays audible. On macOS 14.2 and later an active, identifiable player can use a private audio tap without listing windows. A paused or unidentified player, earlier systems and **System audio** use ScreenCaptureKit. If app discovery fails, play the source before retrying. A failed app capture never switches to the whole system.
 
 ### Balance several players in Console
 
@@ -57,7 +66,7 @@ The menu now shows the output name or the number of outputs in use. Pause the pl
 
 Drag a vertical fader to adjust volume. Double-click it for unity gain (0 dB). Double-click the pan knob to center it. **M** mutes an app. **S** lets you hear one or more routed apps together while silencing the other routes. Restoring a route clears its solo.
 
-**Master** changes gain or mutes all routed apps for this session. Its optional **Limiter** processes each route separately. These controls leave recordings and hardware volume alone. Undo and redo apply to the selected app or Master. One fader drag counts as one edit.
+**Master** changes gain or mutes all routed apps for this session. Its **Limiter** processes each route separately. These controls affect linked recordings and sends. Independent inputs and hardware volume keep their own levels. Undo and redo apply to the selected app or Master. One fader drag counts as one edit.
 
 Each channel meter shows the level after processing. The Master meter summarizes route peaks. Check the output device itself for the combined level of everything playing through it.
 
@@ -71,7 +80,7 @@ The waveform button adds another device or app without replacing earlier connect
 
 Choose a stereo monitor and playback destination separate from every input device in the patch. If a device goes offline, reconnect it and refresh or choose another device. Bunla will not silently substitute a different interface.
 
-Keep the caller on a separate local path. The app playback EQ and compressor affect only local playback. In Bunla Audio, choose **Monitor** on the first bus and pick a separate stereo output. Switch on any other buses you want to hear. The device at the bottom changes the destination for all monitored buses. In Studio, use the headphone menu on a bus. Both windows share the same routing rules. For live playing, prefer hardware direct monitoring.
+Keep the caller on a separate local path. A bus carrying a routed player already has playback. For other sources, choose **Monitor** and a separate stereo output. In Studio use the headphone menu on a bus. The device at the bottom changes the destination for all monitored buses. For live playing, prefer hardware direct monitoring. If the wiring or playback owner changes during share setup, select the bus again.
 
 The optional **Bunla Virtual Bus** audio device needs separate installation on a disposable test Mac. Read the [component setup and removal guide](https://github.com/budlion/bunla-studio/blob/feat/bunla-audio-routing/AudioDriver/README.md) before testing. A local developer signature may be refused. Keep platform protections enabled.
 
