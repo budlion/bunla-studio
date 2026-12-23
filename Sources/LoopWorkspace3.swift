@@ -117,6 +117,7 @@ struct LoopWorkspace3: View {
         }
       }
     }
+    .sheet(isPresented: $session.showOutputDesk) { OutputDesk3(session: session) }
     .sheet(isPresented: $chooseApp) {
       AudioSources3(session: session, destination: $busID)
     }
@@ -311,6 +312,9 @@ struct LoopWorkspace3: View {
   private var more: some View {
     let target = command
     return Menu {
+      Button(tr("输出设置…", "Output settings…"), systemImage: "hifispeaker.2") { session.showOutputDesk = true }
+        .accessibilityIdentifier("audio.output.settings")
+      Divider()
       if routing {
         Button(tr("添加总线", "Add bus"), systemImage: "plus.square.on.square", action: addBus)
           .disabled(!session.readyToEdit || session.graph.buses.count >= 8)
@@ -1451,7 +1455,7 @@ struct AudioWelcome3<Control: View>: View {
       }.frame(width: 198, height: 86).accessibilityHidden(true)
       Text(listening ? tr("还没有应用在播放", "No apps playing") : tr("从一个音源开始", "Start with a sound"))
         .font(.system(size: 22, weight: .bold, design: .rounded))
-      Text(listening ? tr("在其他应用中播放声音，然后刷新。", "Play something in another app, then refresh.") :
+      Text(listening ? tr("在其他应用中播放声音，列表将自动刷新。", "Play something in another app to see it here.") :
         tr("接入麦克风、声卡或应用，再开始录音。", "Choose a microphone, interface or app to record."))
         .font(.body).foregroundStyle(skin.audioHint)
       control().padding(.top, 7)

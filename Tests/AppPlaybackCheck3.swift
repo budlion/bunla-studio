@@ -64,12 +64,20 @@ enum AppPlaybackCheck3 {
   }
 
   private static func usb(_ check: (Bool, String) throws -> Void) throws {
+    try outputPairs(check)
     let rate = 44_100.0
     let pcm = AudioStreamBasicDescription(mSampleRate: rate, mFormatID: kAudioFormatLinearPCM,
       mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
       mBytesPerPacket: 8, mFramesPerPacket: 1, mBytesPerFrame: 8, mChannelsPerFrame: 2,
       mBitsPerChannel: 32, mReserved: 0)
     if #available(macOS 14.2, *) {
+      let clients: [UInt32: pid_t] = [91: 402, 92: 403]
+      try check(PlaybackHAL3.matchesClients(clients, expected: nil) &&
+        PlaybackHAL3.matchesClients(clients, expected: clients) &&
+        !PlaybackHAL3.matchesClients([91: 402, 92: 404], expected: clients) &&
+        !PlaybackHAL3.matchesClients([91: 402], expected: clients) &&
+        !PlaybackHAL3.matchesClients([:], expected: nil),
+        "D2 · re-routing requires the same full set of live object IDs and process identities")
       var tap = pcm
       tap.mSampleRate = 48_000
       tap.mFormatFlags = kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked
@@ -79,6 +87,24 @@ enum AppPlaybackCheck3 {
         !PlaybackHAL3.matches(pcm, converted), "A route rejects clock and same-width encoding changes on a stable stream ID")
       try check(PlaybackHAL3.tapReady([tap]) && !PlaybackHAL3.tapReady([pcm]) &&
         PlaybackPCM3(tap, rate: rate) == nil, "A compensated tap can report 48 kHz but the DAC must match 44.1 kHz")
+      let direct = try AppPlayback3.tapDescription([91, 92], nativeUID: "test.dac")
+      try check(direct.isPrivate && !direct.isMixdown && !direct.isExclusive &&
+        direct.processes == [91, 92] && direct.deviceUID == "test.dac" && direct.stream == 0 &&
+        direct.muteBehavior == .mutedWhenTapped, "D1 · only the selected processes on USB stream zero are intercepted")
+      try check(PlaybackHAL3.sharesDAC(3, routes: [[3], [3]], format: pcm) &&
+        PlaybackHAL3.sharesDAC(3, routes: [[3]], format: tap) &&
+        !PlaybackHAL3.sharesDAC(3, routes: [[3], [4]], format: pcm) &&
+        !PlaybackHAL3.sharesDAC(3, routes: [nil], format: pcm) &&
+        !PlaybackHAL3.sharesDAC(3, routes: [[3, 4]], format: pcm),
+        "D1 · foreign devices, unknown outputs and multi-routes cannot use a shared-clock tap")
+      let same = PlaybackComposition3.attaching("dac", to: [:], compensate: false)
+      try check(PlaybackComposition3.confirms("dac", in: same, compensate: false) &&
+        !PlaybackComposition3.confirms("dac", in: same), "D1 · a shared DAC clock avoids a second drift conversion")
+      try check(PlaybackHAL3.nativeEncoding([pcm], tap: converted, rate: rate) == .signed32 &&
+        PlaybackHAL3.nativeEncoding([converted], tap: pcm, rate: rate) == .float32 &&
+        PlaybackHAL3.nativeEncoding([converted], tap: tap, rate: rate) == nil &&
+        PlaybackHAL3.nativeEncoding([tap], tap: converted, rate: rate) == nil,
+        "D1 · sample decoder follows the virtual stream and refuses a mixed clock on the same DAC")
       tap.mChannelsPerFrame = 1
       tap.mBytesPerFrame = 4
       tap.mBytesPerPacket = 4
@@ -88,6 +114,13 @@ enum AppPlaybackCheck3 {
         !PlaybackHAL3.tapReady([tap]) && !PlaybackHAL3.tapReady([]),
         "A split tap rejects missing, mismatched or unknown streams")
     }
+    var invalidFloat = pcm
+    invalidFloat.mFormatFlags = kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked
+    invalidFloat.mBytesPerPacket = 4
+    var invalidPacket = pcm
+    invalidPacket.mFramesPerPacket = 2
+    try check(PlaybackPCM3(invalidFloat, rate: rate) == nil && PlaybackPCM3(invalidPacket, rate: rate) == nil,
+      "D1 · inconsistent virtual packet sizes cannot reach the DAC")
     var invalid = pcm
     invalid.mBitsPerChannel = 24
     try check(PlaybackPCM3(pcm, rate: rate) == .signed32 &&
@@ -115,6 +148,56 @@ enum AppPlaybackCheck3 {
     }
     try check(success && result == [0, 1 << 30, -(1 << 30), .max, .min, 0, .max, 0],
       "Output-only 44.1 kHz USB stereo preserves L/R and saturates packed signed Int32 safely")
+    for hz in [44_100.0, 48_000.0] {
+      let neutral = PlaybackRackDSP3(sampleRate: hz, profile: PlaybackProfile3(), limiter: false, meter: PlaybackMeter3())
+      let route = try PlaybackRender3(taps: [0], inputCount: 1, outputWidth: 2, rate: hz,
+        encoding: .signed32, inputEncoding: .signed32, process: { l, r, _, _ in neutral.process(l, r) })
+      // Exact multiples of 256 avoid rounding in Float. Asymmetric lanes
+      // expose a wrong interleave, byte interpretation, or repeated gain ramp.
+      let words = (0..<512).map { Int32($0 - 256) * 4_194_304 }
+      var moved = [Int32](repeating: 0, count: words.count)
+      var good = true
+      for block in 0..<2048 {
+        var clock = AudioTimeStamp()
+        clock.mFlags = .sampleTimeValid
+        clock.mSampleTime = Double(block * 256)
+        let ok = words.withUnsafeBytes { samples in
+          moved.withUnsafeMutableBytes { dest in
+            src[0] = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(samples.count),
+              mData: UnsafeMutableRawPointer(mutating: samples.baseAddress))
+            out[0] = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(dest.count), mData: dest.baseAddress)
+            return route.render(src.unsafePointer, out.unsafeMutablePointer, outputTime: clock)
+          }
+        }
+        if !ok || (block != 0 && moved != words) { good = false; break }
+      }
+      try check(good, "D1 · signed stereo through neutral DSP stays sample-exact after startup over 2,048 blocks at \(hz)")
+    }
+    let size = 256
+    let constant = [Float](repeating: 0.5, count: size * 2)
+    var signed = [Int32](repeating: 0, count: size * 2)
+    func render(_ start: Int) -> Bool {
+      var stamp = AudioTimeStamp()
+      stamp.mFlags = .sampleTimeValid
+      stamp.mSampleTime = Double(start)
+      return constant.withUnsafeBytes { source in
+        signed.withUnsafeMutableBytes { dest in
+          src[0] = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(source.count),
+            mData: UnsafeMutableRawPointer(mutating: source.baseAddress))
+          out[0] = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(dest.count), mData: dest.baseAddress)
+          return renderer.render(src.unsafePointer, out.unsafeMutablePointer, outputTime: stamp)
+        }
+      }
+    }
+    try check(render(0) && signed[0] == 0 && signed[1] == 0 && signed[442] == 1 << 30 &&
+      zip(signed, signed.dropFirst()).allSatisfy { $0 <= $1 } &&
+      render(size) && signed.allSatisfy { $0 == 1 << 30 },
+      "D1 · a 44.1 kHz signed stereo output ramps once across 221 frames, then stays at unity")
+    try check(render(3 * size) && signed[0] == 0 && render(5 * size) && signed[0] == 1 << 30 &&
+      render(7 * size) && signed[0] == 1 << 30, "D1 · repeated clock gaps cannot pump the playback level")
+    for i in 8...18 { _ = render(i * size) }
+    try check(render(20 * size) && signed[0] == 0 && signed.last == 1 << 30,
+      "D1 · an isolated stall after a healthy run fades in again")
     var attempts = 0
     let ready: Int = try PlaybackStartup3.resolve(attempts: 4, pause: {}) {
       attempts += 1
@@ -132,6 +215,69 @@ enum AppPlaybackCheck3 {
       throw Failure.invalid
     } catch PlaybackError3.streams {
       try check(attempts == 3, "A missing stereo output fails after bounded control-queue retries")
+    }
+  }
+
+  private static func outputPairs(_ check: (Bool, String) throws -> Void) throws {
+    try check(PlaybackOutput3(pair: 1, widths: [2]) == nil &&
+      PlaybackOutput3(pair: -1, widths: [2]) == nil && PlaybackOutput3(pair: 48, widths: [128]) == nil &&
+      PlaybackOutput3(pair: 47, widths: [96])?.right.offset == 95,
+      "D5 · unsupported pairs are refused, never remapped to 1–2")
+    let frames = 128
+    let src = AudioBufferList.allocate(maximumBuffers: 1)
+    let out = AudioBufferList.allocate(maximumBuffers: 3)
+    let input = UnsafeMutableBufferPointer<Float>.allocate(capacity: frames * 2)
+    let data = UnsafeMutableBufferPointer<Float>.allocate(capacity: frames * 4)
+    defer {
+      input.deallocate()
+      data.deallocate()
+      free(src.unsafeMutablePointer)
+      free(out.unsafeMutablePointer)
+    }
+    src.unsafeMutablePointer.pointee.mNumberBuffers = 1
+    src[0] = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(frames * 8), mData: input.baseAddress!)
+    input.initialize(repeating: 0.5)
+    data.initialize(repeating: 0)
+    for i in 0..<frames { input[i * 2 + 1] = -0.25 }
+    let intact = OSAllocatedUnfairLock(initialState: true)
+    for widths in [[4], [2, 2], [2, 1, 1], [3, 1]] {
+      guard let output = PlaybackOutput3(pair: 1, widths: widths) else { throw Failure.invalid }
+      out.unsafeMutablePointer.pointee.mNumberBuffers = UInt32(widths.count)
+      var start = 0
+      for (index, width) in widths.enumerated() {
+        out[index] = AudioBuffer(mNumberChannels: UInt32(width), mDataByteSize: UInt32(width * frames * 4),
+          mData: data.baseAddress! + start)
+        start += frames * width
+      }
+      let io = try PlaybackRender3(taps: [0], inputCount: 1, output: output, rate: 48_000,
+        process: { l, r, _, _ in
+          if l[0] != 0.5 || r[0] != -0.25 { intact.withLock { $0 = false } }
+        })
+      var stamp = AudioTimeStamp()
+      stamp.mFlags = .sampleTimeValid
+      func render(_ first: Int) -> Bool {
+        data.update(repeating: 0)
+        stamp.mSampleTime = Double(first)
+        return io.render(src.unsafePointer, out.unsafeMutablePointer, outputTime: stamp)
+      }
+      func value(_ channel: Int, _ frame: Int) -> Float {
+        var start = 0
+        for width in widths {
+          if channel < start + width { return data[start * frames + frame * width + channel - start] }
+          start += width
+        }
+        return .nan
+      }
+      let started = render(0) && value(2, 0) == 0 && value(2, 127) > 0 && value(2, 127) < 0.5
+      let continued = render(128) && value(2, 0) > 0 && value(2, 127) == 0.5
+      try check(started && continued && render(256) && (0..<frames).allSatisfy {
+        value(0, $0) == 0 && value(1, $0) == 0 && value(2, $0) == 0.5 && value(3, $0) == -0.25
+      }, "D5 · only 3–4 sound after a smooth start, output streams \(widths)")
+      try check(render(512) && value(2, 0) == 0 && value(2, 127) > 0 && intact.withLock { $0 },
+        "D1 · a lost output block fades in again without attenuating the shared feed")
+      out[0].mNumberChannels += 1
+      try check(!render(640) && data.allSatisfy { $0 == 0 },
+        "D5 · reject changed stream widths before writing any channel")
     }
   }
 
@@ -359,6 +505,9 @@ enum AppPlaybackCheck3 {
         kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: "M4"]]]
       let config = PlaybackComposition3.attaching("player", to: device)
       let reported = (config as NSDictionary) as! [String: Any]
+      let requested = (reported[kAudioAggregateDeviceTapListKey] as? [[String: Any]])?.first
+      try check((requested?[kAudioSubTapDriftCompensationQualityKey] as? NSNumber)?.uint32Value ==
+        kAudioAggregateDriftCompensationHighQuality, "D1 · the private tap requests high-quality drift correction")
       try check(PlaybackComposition3.confirms("player", in: reported) &&
         reported[kAudioAggregateDeviceIsPrivateKey] as? Bool == true &&
         reported[kAudioAggregateDeviceMainSubDeviceKey] as? String == "M4" &&

@@ -173,25 +173,15 @@ private struct AppMixRow3: View {
   }
   private var opened: Bool { desk.effectsID == id }
 
-  private var devices: [AudioPort3] {
-    session.outputs.filter { $0.channels >= 2 && AppPlayback3.allowsOutput($0.id) }
+  private var destination: AudioPort3? {
+    session.outputs.first { $0.id == session.outputUID(rack) && $0.channels >= (rack.profile.outputPair + 1) * 2 }
   }
-  private var destination: AudioPort3? { devices.first { $0.id == rack.profile.outputUID } }
 
   @ViewBuilder private var output: some View {
-    let uid = rack.profile.outputUID
     let target = destination?.name
-    let label = target ?? (uid.isEmpty ? tr("选择设备", "Choose output") : tr("离线", "Offline"))
+    let label = session.outputLabel3(rack)
     let menu = Menu {
-      Button(tr("清除选择", "Clear selection")) { choose("") }.disabled(uid.isEmpty)
-      Divider()
-      if devices.isEmpty { Text(tr("未找到立体声设备", "No stereo devices found")) }
-      ForEach(devices) { device in
-        Button { choose(device.id) } label: {
-          if device.id == uid { Label(device.name, systemImage: "checkmark") }
-          else { Text(device.name) }
-        }
-      }
+      PlayerOutputOptions3(session: session, rack: rack)
     } label: {
       HStack(spacing: 6) {
         if standalone {
@@ -201,7 +191,7 @@ private struct AppMixRow3: View {
         Text(label).font(.callout).lineLimit(1).minimumScaleFactor(standalone ? 0.88 : 1).truncationMode(.middle)
         Spacer(minLength: 0)
         if standalone {
-          Image(systemName: rack.outputLocked ? "lock.fill" : "chevron.up.chevron.down")
+          Image(systemName: rack.profile.automaticOutput ? "arrow.triangle.2.circlepath" : "chevron.up.chevron.down")
             .font(.system(size: 10, weight: .semibold)).foregroundStyle(skin.audioHint)
         }
       }
@@ -211,20 +201,18 @@ private struct AppMixRow3: View {
         .foregroundStyle(target == nil ? skin.audioHint : skin.text)
         .padding(.horizontal, 10).frame(height: 30)
         .background(skin.grid.opacity(over ? 0.09 : 0.055), in: RoundedRectangle(cornerRadius: 10))
-        .disabled(rack.outputLocked)
-        .help(rack.outputLocked ? label + tr(" · 先还原才能更换输出", " · Restore first to change output") : label)
+        .help(label + tr(" · 输出设置", " · Output settings"))
         .accessibilityLabel(name + tr(" · 输出", " · Output")).accessibilityValue(label)
     } else {
-      menu.menuStyle(.button).buttonStyle(.borderless).menuIndicator(rack.outputLocked ? .hidden : .visible)
+      menu.menuStyle(.button).buttonStyle(.borderless).menuIndicator(.visible)
         .padding(.horizontal, 8).frame(height: 30)
         .background(skin.base.opacity(0.55), in: RoundedRectangle(cornerRadius: 9))
-        .disabled(rack.outputLocked)
         .help(target ?? tr("选择立体声输出", "Choose a stereo output")).accessibilityLabel(name + tr(" · 输出", " · Output"))
     }
   }
 
   private func deviceSymbol(_ target: String?) -> String {
-    guard let target else { return rack.profile.outputUID.isEmpty ? "speaker" : "exclamationmark.triangle" }
+    guard let target else { return session.outputUID(rack).isEmpty && !rack.profile.automaticOutput ? "speaker" : "exclamationmark.triangle" }
     if target.localizedCaseInsensitiveContains("headphone") || target.contains("耳机") { return "headphones" }
     if target.localizedCaseInsensitiveContains("AirPods") { return "airpods" }
     return "speaker.wave.2"
@@ -244,7 +232,7 @@ private struct AppMixRow3: View {
       return ("waveform", tr("已接管", "Active"), skin.audioTint)
     case nil:
       if !desk.canRoute(id) { return ("pause.circle", tr("等待播放", "Idle"), skin.audioHint) }
-      if rack.profile.outputUID.isEmpty { return ("circle", tr("未接管", "Not routed"), skin.audioHint) }
+      if session.outputUID(rack).isEmpty && !rack.profile.automaticOutput { return ("circle", tr("未接管", "Not routed"), skin.audioHint) }
       if destination == nil { return ("exclamationmark.triangle", tr("输出离线", "Offline"), skin.accent) }
       if rack.profile.muted { return ("speaker.slash", tr("预设静音", "Muted preset"), skin.audioHint) }
       return ("circle", tr("就绪", "Ready"), skin.audioHint)
@@ -291,10 +279,6 @@ private struct AppMixRow3: View {
       .accessibilityAddTraits(desk.selected === rack ? .isSelected : [])
   }
 
-  private func choose(_ uid: String) {
-    desk.select(id)
-    rack.edit { $0.outputUID = uid }
-  }
   private func routeHelp(_ action: String) -> String {
     if let warning = session.restoreHint(id) { return warning }
     if rack.transitioning { return action }

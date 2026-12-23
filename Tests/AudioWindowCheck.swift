@@ -336,6 +336,47 @@ import SwiftUI
     var titles = [String]()
   }
 
+  private static func inspectOutputs(_ window: NSWindow, _ session: LoopSession3) async {
+    let file = FileManager.default.temporaryDirectory.appending(path: "DeviceChecks.json")
+    session.previewSession(at: file)
+    let ports = [AudioPort3(id: "test.m4", name: "MOTU M4", channels: 4, isDefault: true),
+      AudioPort3(id: "test.mojo", name: "Mojo 2", channels: 2),
+      AudioPort3(id: "test.headphones", name: "Studio headphones", channels: 2)]
+    let player = "test.channels"
+    session.playback.populate([(player, "Player")])
+    session.previewDevices(ports)
+    for port in ports { session.addOutput(port) }
+    guard let rack = session.playback.rack(player) else { exit(18) }
+    session.selectOutput(rack, uid: "", automatic: true, pair: 1)
+    session.trim(ports[0].id, channel: 0, db: -4)
+    session.link(ports[0].id, pair: 1, enabled: false)
+    session.trim(ports[0].id, channel: 2, db: -9)
+    session.trim(ports[0].id, channel: 3, db: -6)
+    session.previewDevices(Array(ports.prefix(2)))
+    for english in [true, false] {
+      StudioLanguage.shared.english = english
+      try? await Task.sleep(for: .milliseconds(220))
+      await command(43, in: window)
+      guard let sheet = window.attachedSheet, let view = sheet.contentView,
+        let image = view.bitmapImageRepForCachingDisplay(in: view.bounds),
+        let output = ProcessInfo.processInfo.environment["BUNLA_WINDOW_OUTPUT"] else {
+        require(false, "D5 · Command-comma opens Output settings"); return
+      }
+      require(view.bounds.width >= 670 && !session.playback.active && !session.followSystem,
+        "D5 · Output settings opens with routing and macOS changes off")
+      view.cacheDisplay(in: view.bounds, to: image)
+      let file = URL(fileURLWithPath: output).appending(path: english ? "Outputs.png" : "OutputsChinese.png")
+      try? image.representation(using: .png, properties: [:])?.write(to: file)
+      await click(sheet, at: CGPoint(x: view.bounds.width - 52, y: view.bounds.height - 34))
+      require(window.attachedSheet == nil && !session.showOutputDesk, "D5 · Done returns to Mixer")
+    }
+    StudioLanguage.shared.english = true
+    session.resetTrims(ports[0].id)
+    for port in ports { session.removeOutput(port.id) }
+    session.previewSession(at: nil)
+    session.playback.clear()
+  }
+
   private static func inspectMixer(_ window: NSWindow, _ session: LoopSession3) async {
     let desk = session.playback
     let voices: [PlaybackDesk3.App] = [("com.apple.Music", "Music"), ("com.spotify.client", "Spotify"),
@@ -540,6 +581,7 @@ import SwiftUI
     await switchWorkspace(.playback, in: window, session: session)
     // Replace any live discovery results before taking a private fixture snapshot.
     session.playback.clear()
+    await inspectOutputs(window, session)
     await inspectMixer(window, session)
     session.playback.clear()
     await inspectOverview(window, session)

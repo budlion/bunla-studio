@@ -67,7 +67,8 @@ extension LoopSession3 {
         links.isEmpty || playback.states[id] != nil {
         let profile = rack.profile
         let state = playback.states[id]
-        let output = profile.outputUID.isEmpty ? nil : overviewOutput(profile.outputUID)
+        let uid = outputUID(rack)
+        let output = uid.isEmpty ? nil : overviewOutput(uid)
         var detail: String
         switch state {
         case .starting: detail = tr("正在接管…", "Routing…")
@@ -98,7 +99,7 @@ extension LoopSession3 {
         return AudioOverviewRow3(id: source, source: source, title: playback.name(id), detail: detail,
           buses: buses, mutedBusIDs: graph.mix(for: source).muted ? wired : muted,
           monitor: nil, shared: sharing, linked: linked, playback: true,
-          isRouted: state == .playing, outputID: state == .playing ? profile.outputUID : nil,
+          isRouted: state == .playing, outputID: state == .playing ? uid : nil,
           output: state == .playing ? output : nil,
           gainDB: profile.gain > 0 ? max(-60, 20 * log10(profile.gain)) : -60, muted: profile.muted,
           audible: playback.isAudible(id), canEdit: canAdjustPlayback && !rack.transitioning)
