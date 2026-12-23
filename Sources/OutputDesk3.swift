@@ -291,7 +291,7 @@ struct OutputDesk3: View {
     let count = min(OutputTrims3.channelCount, port.channels)
     let pairs = (count + 1) / 2
     let values = session.trims(port.id)
-    return ScrollView(.horizontal, showsIndicators: pairs > 2) {
+    return ScrollView(.horizontal) {
       LazyHStack(spacing: 8) {
         ForEach(0..<pairs, id: \.self) { pair in
           VStack(spacing: 4) {
