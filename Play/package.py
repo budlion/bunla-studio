@@ -3,29 +3,51 @@ import base64
 import hashlib
 import html
 import re
+import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
 web = root.parent / 'website'
 source = web / 'play'
 bundle = root / 'Bundle'
-bundle.mkdir(exist_ok=True)
 worker = source / 'sw.js'
 worker_text = worker.read_text()
-paths = sorted(re.findall(r"'([.\w/-]+)'", worker_text.split('const keys = [')[1].split('].map')[0]))
-digest = hashlib.sha256()
+# Derive the shell from the same page that is bundled below. The worker's
+# own logic is part of its cache version, excluding the generated block.
+page = (source / 'index.html').read_text(encoding='utf-8')
+references = re.findall(r"""(?:src|href)=["'](?:\./|/play/)?([\w.-]+\.(?:js|css|png))(?:[?#][^"']*)?["']""", page)
+paths = list(dict.fromkeys(['index.html', *references]))
+for asset in ('language.js', 'icon.png'):
+    if (source / asset).is_file() and asset not in paths:
+        paths.append(asset)
+paths += ['../studio/engine/' + f for f in ('bank.bin', 'NOTICE.txt', 'FluidR3-License.txt', 'LICENSE')]
+block = re.compile(r'^// BEGIN Play assets$.*?^// END Play assets$', re.M | re.S)
+if len(block.findall(worker_text)) != 1 or 'devices.js' not in paths or 'play.css' not in paths:
+    raise ValueError('Incomplete Play offline manifest')
+digest = hashlib.sha256(block.sub('', worker_text).encode())
+entries = []
 for path in paths:
+    asset = hashlib.sha256((source / path).read_bytes()).digest()
     digest.update(path.encode())
-    digest.update(hashlib.sha256((source / path).read_bytes()).digest())
-updated = re.sub(r"const version = '[^']+'", "const version = '"+digest.hexdigest()[:24]+"'", worker_text)
+    digest.update(asset)
+    entries.append(f"  '{path}': 'sha256-{base64.b64encode(asset).decode('ascii')}',")
+manifest = ['// BEGIN Play assets', f"const version = '{digest.hexdigest()[:24]}'",
+            'const assets = {', *entries, '}', '// END Play assets']
+updated = block.sub('\n'.join(manifest), worker_text)
+if sys.argv[1:] == ['--check-worker']:
+    if updated != worker_text:
+        raise SystemExit('Stale Play worker. Run python3 Play/package.py')
+    raise SystemExit(0)
 if updated != worker_text:
     worker.write_text(updated)
-page = (source / 'index.html').read_text(encoding='utf-8')
+bundle.mkdir(exist_ok=True)
 rules = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
          "img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'")
 page = re.sub(r'(<meta http-equiv="Content-Security-Policy" content=")[^"]+', lambda m: m[1]+rules, page)
 page = page.replace('<link rel="stylesheet" href="play.css">',
                     '<style>'+ (source / 'play.css').read_text()+'</style>')
+icon = base64.b64encode((source / 'icon.png').read_bytes()).decode('ascii')
+page = page.replace('"icon.png"', '"data:image/png;base64,' + icon + '"')
 engine = web / 'studio' / 'engine'
 bank = (engine / 'bank.bin').read_bytes()
 if not bank.startswith(b'BUN2'):

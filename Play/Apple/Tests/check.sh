@@ -13,7 +13,7 @@ if [[ "${KEEP_PRODUCTS:-0}" != 1 ]]; then
   trap 'rm -rf -- "${work:?}"' EXIT
 fi
 mkdir "$work/Apple"
-cp -R Sources Tests project.yml "$work/Apple/"
+cp -R Sources Tests Assets.xcassets PrivacyInfo.xcprivacy project.yml "$work/Apple/"
 cp -R ../Bundle "$work/"
 cd "$work/Apple"
 
@@ -38,7 +38,9 @@ buildApp BunlaPlayMobile 'generic/platform=iOS Simulator'
 
 mac="$work/Build/Build/Products/Debug/Bunla Play.app/Contents"
 mobile="$work/Build/Build/Products/Debug-iphonesimulator/Bunla Play.app"
+python3 Tests/check-products.py "$mac" "$mobile"
 for asset in index.html LICENSE NOTICE.txt FluidR3-License.txt; do
+  [[ -s "$work/Bundle/$asset" ]]
   cmp "$work/Bundle/$asset" "$mac/Resources/Bundle/$asset"
   cmp "$work/Bundle/$asset" "$mobile/Bundle/$asset"
 done
@@ -46,4 +48,4 @@ done
 [[ "$(plutil -extract LSMinimumSystemVersion raw "$mac/Info.plist")" == 14.0 ]]
 [[ "$(plutil -extract MinimumOSVersion raw "$mobile/Info.plist")" == 17.0 ]]
 [[ "$(plutil -extract UIDeviceFamily json -o - "$mobile/Info.plist")" == '[1,2]' ]]
-echo "PASS unsigned macOS arm64 and iOS Simulator builds, platform targets and offline bundles"
+echo "PASS unsigned macOS arm64 and iOS Simulator builds, platform targets, offline bundles and licenses"

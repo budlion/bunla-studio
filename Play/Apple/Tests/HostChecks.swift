@@ -27,11 +27,22 @@ struct HostChecks {
         exit(2)
       }
       let view = coordinator.makeView()
+      // Disable Web Audio before the page initializes, even on a failed preload
+      // or if a future localization changes how the Sound toggle is presented.
+      let silent = WKUserScript(source: """
+        for (const key of ['AudioContext', 'webkitAudioContext', 'OfflineAudioContext']) {
+          Object.defineProperty(window, key, { value: undefined })
+        }
+        """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+      view.configuration.userContentController.addUserScript(silent)
       view.frame = NSRect(x: 0, y: 0, width: 1024, height: 768)
       coordinator.setActive(true)
       do {
         let script = """
           !!document.getElementById('panic')
+            && !!document.getElementById('clearPractice')
+            && document.getElementById('sound')?.getAttribute('aria-busy') !== 'true'
+            && !window.AudioContext && !window.webkitAudioContext && !window.OfflineAudioContext
             && typeof window.webkit?.messageHandlers?.playMidi?.postMessage === 'function'
             && typeof window.PlaySound?.start === 'function'
             && typeof window.playMidiReceive === 'function'
@@ -50,9 +61,15 @@ struct HostChecks {
         }
         _ = try await view.evaluateJavaScript("""
           const sound = document.getElementById('sound')
-          if (sound.textContent === 'Retry sound') throw Error('Offline bank failed')
           if (sound.getAttribute('aria-pressed') === 'true') sound.click()
           if (sound.getAttribute('aria-pressed') !== 'false') throw Error('Expected silent fixture')
+          const dialog = document.getElementById('clearPractice')
+          const cancel = document.getElementById('keepProgress')
+          document.getElementById('lessonClear').click()
+          if (!dialog.open || !dialog.contains(cancel) || !cancel.autofocus)
+            throw Error('Missing in-page confirmation with a safe default')
+          cancel.click()
+          if (dialog.open) throw Error('Cancel did not dismiss confirmation')
           window.panicCount = 0
           document.getElementById('panic').addEventListener('click', () => window.panicCount++)
           window.got = []
@@ -66,7 +83,7 @@ struct HostChecks {
           """)
         for _ in 0..<50 where !device.enabled { try await Task.sleep(for: .milliseconds(20)) }
         precondition(device.enabled && device.id == "")
-        let source = InputSource(endpoint: 15, uid: -42, name: "A 'quoted' label")
+        let source = InputSource(endpoint: 15, uid: -42, name: "🎹 '42'")
         let version = device.version
         device.output?(version, .devices([source]))
         for _ in 0..<50 where device.id.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
@@ -75,7 +92,7 @@ struct HostChecks {
         let connected = """
           document.getElementById('signal').classList.contains('lit')
           && document.getElementById('input').value === 'midi:-42'
-          && document.getElementById('input').selectedOptions[0]?.textContent === "A 'quoted' label"
+          && document.getElementById('input').selectedOptions[0]?.textContent === "🎹 '42'"
           """
         device.output?(device.version, .devices([twin]))
         guard try await view.evaluateJavaScript("!document.getElementById('signal').classList.contains('lit')") as? Bool == true,
@@ -115,7 +132,7 @@ struct HostChecks {
         for _ in 0..<50 where device.enabled { try await Task.sleep(for: .milliseconds(20)) }
         precondition(!device.enabled && device.id.isEmpty)
         coordinator.stop()
-        print("PASS local panel, simulated WK MIDI, stale input, navigation, interruption and disconnect")
+        print("PASS silent local panel, confirmation, simulated WK MIDI, stale input, navigation, interruption and disconnect")
         exit(0)
       } catch {
         print("FAIL", error)

@@ -103,6 +103,9 @@ module.exports=async function(browser,base,output){
         if(!document.querySelector("main > section:nth-child(2)#web-studio .web-invite[data-studio]"))bad.push("web studio order");
         const entries=[...document.querySelectorAll("a[data-studio]")];
         if(entries.length!==4||entries.some(a=>a.href!==new URL("./studio.html?lang="+lang+(a.matches(".web-invite")?"&stage=1":""),location.href).href))bad.push("studio links");
+        const play=document.querySelectorAll("a[data-play-page]");
+        if(play.length!==1||play[0].href!==new URL("./play/?lang="+lang,location.href).href||
+          play[0].getBoundingClientRect().height<44||play[0].scrollWidth>play[0].clientWidth+2)bad.push("Play entry");
         if(rect("#top").right>rect("#lang").left+1)bad.push("mobile tools");
         if(rect("#main-nav").width && (rect("#top").right>rect("#main-nav").left-4 || rect("#main-nav").right>rect("#lang").left-4)) bad.push("nav");
         for(const e of document.querySelectorAll("h1,.web-link,.studio-badge,.mac-action,.kit-action,.gallery-choices button,.sides button")) if(e.scrollWidth>e.clientWidth+2)bad.push(e.className||e.tagName);

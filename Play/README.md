@@ -2,7 +2,11 @@
 
 Start with the highlighted key. Press and release it once. Then hide the guide and find the next key without help. Switch to guitar, drums or guzheng for a different surface and a different task. You can play on screen from the first launch.
 
-Play lives beside Studio and Audio in the same repository. This local development build uses the Studio instrument bank. It opens its own window and keeps practice progress separate from Studio projects.
+Play lives beside Studio and Audio in the same repository. It shares Studio’s instrument bank. It opens its own window and keeps practice progress separate from Studio projects.
+
+## Choose where to play
+
+[Open Play in your browser](https://bunla-studio.app/play/) or [get the Mac edition](https://github.com/budlion/bunla-studio/releases/tag/play-v1.0.0). On an Apple silicon Mac running macOS 14 or later, open the signed Installer or unzip the archive and drag Bunla Play to Applications. You only need one download.
 
 ## Run locally
 

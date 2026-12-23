@@ -8,13 +8,15 @@ set -euo pipefail
 if [[ $# == 0 ]]; then exit 0; fi
 seal=false
 if [[ $1 == --sealed ]]; then seal=true; shift; fi
-[[ $# == 1 ]] || { echo "Usage: $0 [--sealed] [Bunla.app | Bunla Audio.app]" >&2; exit 2; }
+[[ $# == 1 ]] || { echo "Usage: $0 [--sealed] [Bunla.app | Bunla Audio.app | Bunla Play.app]" >&2; exit 2; }
 contents=$1/Contents
 plist="$contents/Info.plist"
 identifier=$(plutil -extract CFBundleIdentifier raw -expect string "$plist")
+executable=Bunla
 case "$identifier" in
   studio.rebuilt.bandroom3) name="Bunla Studio"; audio=false ;;
   studio.rebuilt.bandroom3.audio) name="Bunla Audio"; audio=true ;;
+  app.bunla-studio.play) name="Bunla Play"; executable="$name"; audio=false ;;
   *) echo "Unexpected Bunla bundle identifier: $identifier" >&2; exit 1 ;;
 esac
 for key in CFBundleName CFBundleDisplayName; do
@@ -29,11 +31,11 @@ if [[ $audio == true ]] || plutil -extract BunlaAudioOnly raw "$plist" >/dev/nul
     exit 1
   }
 fi
-[[ $(plutil -extract CFBundleExecutable raw -expect string "$plist") == Bunla && -x "$contents/MacOS/Bunla" ]] || {
-  echo 'Expected an executable Contents/MacOS/Bunla' >&2
+[[ $(plutil -extract CFBundleExecutable raw -expect string "$plist") == "$executable" && -x "$contents/MacOS/$executable" ]] || {
+  echo "Expected an executable Contents/MacOS/$executable" >&2
   exit 1
 }
-architectures=$(xcrun lipo -archs "$contents/MacOS/Bunla")
+architectures=$(xcrun lipo -archs "$contents/MacOS/$executable")
 [[ "$architectures" == arm64 ]] || {
   echo "Expected only arm64, found $architectures" >&2
   exit 1

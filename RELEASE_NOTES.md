@@ -1,5 +1,11 @@
 # Bunla Studio release notes
 
+## Bunla Play 1.0.0
+
+- Choose keyboard, guitar, drums or guzheng. Play on screen or connect one MIDI input. Practice starts with a visible target and ends with a controlled gesture.
+- Compare a three-slot effects chain with the dry instrument. Drag to change order or use the arrow buttons. Undo restores the previous settings.
+- The web edition works offline after a complete first load. The Mac, iPhone and iPad editions carry their own instrument bank. English and Simplified Chinese are available in each edition.
+
 ## Unreleased
 
 ## 3.3.0

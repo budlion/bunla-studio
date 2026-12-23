@@ -106,9 +106,12 @@
       cutoff: bank.getFloat32(patch + 16, true),
     }
   }
-  // Rebuild the short serial path only on an actual edit, never on each note.
+  const stages = (rack) => (rack.dry ? [] : rack.slots.filter((slot) => slot.on))
+  const amount = (slot) => clamp(slot.value, 0, 100) / 100
+  // Reserve graph changes for adding, moving or bypassing stages. Moving a
+  // dial updates only its own parameters, including a drag through zero.
   function connectRack() {
-    const nodes = []
+    const nodes = [], controls = []
     function node(n) {
       nodes.push(n)
       return n
@@ -120,43 +123,60 @@
     }
     const begin = gain(1)
     let tail = begin
-    for (const slot of activeRack.dry ? [] : activeRack.slots) {
-      const amount = clamp(slot.value, 0, 100) / 100
-      if (!slot.on || (!amount && slot.k !== 'EQ')) continue
+    for (const slot of stages(activeRack)) {
+      const params = []
+      controls.push(params)
+      function bind(param, scale) {
+        param.value = scale(amount(slot))
+        params.push((value, time) => param.setTargetAtTime(scale(value), time, 0.005))
+      }
+      function level(scale) {
+        const g = gain(0)
+        bind(g.gain, scale)
+        return g
+      }
+      // A zero amount bypasses nonlinear processing, including its latency.
+      function bypassAtZero(effect, makeup = () => 1) {
+        const sum = gain(1)
+        tail.connect(level((v) => (v ? 0 : 1))).connect(sum)
+        effect.connect(level((v) => (v ? makeup(v) : 0))).connect(sum)
+        return sum
+      }
       if (slot.k === 'EQ') {
         const eq = node(context.createBiquadFilter())
         eq.type = 'highshelf'
         eq.frequency.value = 1800
-        eq.gain.value = amount * 18 - 9
+        bind(eq.gain, (v) => v * 18 - 9)
         tail = tail.connect(eq)
       } else if (slot.k === 'Compressor') {
         const c = node(context.createDynamicsCompressor())
-        c.threshold.value = -10 - 32 * amount
-        c.ratio.value = 1 + 10 * amount
+        bind(c.threshold, (v) => -10 - 32 * v)
+        bind(c.ratio, (v) => 1 + 10 * v)
         c.attack.value = 0.005
         c.release.value = 0.16
-        tail = tail.connect(c)
+        tail = bypassAtZero(tail.connect(c))
       } else if (slot.k === 'Drive') {
         const drive = node(context.createWaveShaper())
-        drive.curve = Float32Array.from({ length: 1025 }, (_, i) =>
-          Math.tanh((i / 512 - 1) * (1 + 15 * amount)),
-        )
+        // A fixed tanh curve spans ±16. Change the input gain instead of
+        // allocating a new WaveShaper curve for every pointer movement.
+        drive.curve = Float32Array.from({ length: 4097 }, (_, i) => Math.tanh((i - 2048) / 128))
         drive.oversample = '2x'
-        tail = tail.connect(drive).connect(gain(1 / (1 + 4 * amount)))
+        tail.connect(level((v) => (1 + 15 * v) / 16)).connect(drive)
+        tail = bypassAtZero(drive, (v) => 1 / (1 + 4 * v))
       } else if (slot.k === 'Delay' || slot.k === 'Reverb') {
         // Parallel, bounded delay lines fed only by the current instrument.
         const sum = gain(1),
           room = slot.k === 'Reverb',
           times = room ? [0.029, 0.037, 0.043, 0.053] : [0.28]
-        tail.connect(gain(1 - 0.35 * amount)).connect(sum)
+        tail.connect(level((v) => 1 - 0.35 * v)).connect(sum)
         for (const seconds of times) {
           const delay = node(context.createDelay(0.5)),
             tone = node(context.createBiquadFilter())
           delay.delayTime.value = seconds
           tone.frequency.value = room ? 4100 : 6600
           tail.connect(delay).connect(tone)
-          tone.connect(gain((amount * 0.8) / times.length)).connect(sum)
-          tone.connect(gain(room ? 0.55 + 0.22 * amount : 0.25 + 0.28 * amount)).connect(delay)
+          tone.connect(level((v) => (v * 0.8) / times.length)).connect(sum)
+          tone.connect(level((v) => (room ? 0.55 + 0.22 * v : 0.25 + 0.28 * v))).connect(delay)
         }
         tail = sum
       }
@@ -167,7 +187,7 @@
     tail.connect(out).connect(limiter)
     out.gain.linearRampToValueAtTime(1, now + 0.015)
     const old = path
-    path = { begin, out, nodes }
+    path = { begin, out, nodes, controls }
     if (old) {
       old.out.gain.cancelScheduledValues(now)
       old.out.gain.setTargetAtTime(0, now, 0.004)
@@ -287,9 +307,19 @@
       }
     },
     configure(kind, rack) {
-      if (JSON.stringify(rack) === JSON.stringify(activeRack)) return
-      activeRack = JSON.parse(JSON.stringify(rack))
-      if (context) connectRack()
+      const before = stages(activeRack)
+      activeRack = { dry: rack.dry, slots: rack.slots.map((s) => ({ ...s })) }
+      if (!context) return
+      const after = stages(activeRack)
+      if (before.length !== after.length || after.some((s, i) => s.k !== before[i].k)) {
+        connectRack()
+        return
+      }
+      const now = context.currentTime
+      for (const [i, slot] of after.entries()) {
+        if (slot.value === before[i].value) continue
+        for (const update of path.controls[i]) update(amount(slot), now)
+      }
     },
   }
   button.onclick = () => {

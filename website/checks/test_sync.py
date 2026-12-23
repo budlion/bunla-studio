@@ -10,6 +10,35 @@ from hashlib import sha256
 import sync
 
 class SiteSync(unittest.TestCase):
+    def test_play_mac_requires_signed_pair_and_stays_out_of_updater(self):
+        version = '1.0.0'
+        tag = 'play-v'+version
+        files = {'Bunla-Play-1.0.0-macOS-arm64.'+ext:ext.encode() for ext in ('zip','pkg')}
+        def hashes():
+            return {name:sha256(data).hexdigest() for name,data in files.items()}
+        record = dict(version=version,teamID=sync.TEAM_ID,status='Accepted',files=hashes())
+        files[sync.NOTARIZATION] = json.dumps(record).encode()
+        files['SHA256SUMS'] = ''.join(digest+'  '+name+'\n' for name,digest in hashes().items()).encode()
+        assets = [dict(name=k,size=len(files[k]),state='uploaded',digest='sha256:'+v)
+                  for k,v in hashes().items()]
+        release = dict(tag_name=tag,draft=False,prerelease=False,assets=assets)
+        for skip in [dict(draft=True),dict(prerelease=True),dict(tag_name='play-v1.0.0-rc.1'),
+                     dict(tag_name='play-v1.0.0/other'),dict(tag_name='audio-v1.0.0')]:
+            self.assertEqual(sync.play_links(sync.play_mac([dict(release,**skip)])),'')
+        with patch.object(sync,'gh',side_effect=lambda *args:files[args[args.index('-p')+1]]):
+            self.assertEqual(sync.play_mac([release]),version)
+            for extension in ('.pkg','.zip'):
+                self.assertIn('/play-v1.0.0/Bunla-Play-1.0.0-macOS-arm64'+extension,
+                              sync.play_links(version))
+            for problem in [assets[1:],assets+[assets[0]],
+                            [dict(assets[0],digest='sha256:'+'a'*64),*assets[1:]]]:
+                with self.assertRaises(ValueError):
+                    sync.play_mac([dict(release,assets=problem)])
+            files['SHA256SUMS'] += b'bad\n'
+            with self.assertRaises(ValueError):
+                sync.play_mac([release])
+        self.assertFalse(sync.release_match(tag))
+
     def test_channels(self):
         def release(tag,draft=False):
             return dict(tag_name=tag,draft=draft,prerelease='-' in tag)
@@ -110,7 +139,7 @@ class SiteSync(unittest.TestCase):
                 file = Path(base)/name
                 file.parent.mkdir(parents=True,exist_ok=True)
                 file.write_bytes(name.encode())
-            with patch.object(sync,'ROOT',root), patch.object(sync,'build_studio'):
+            with patch.object(sync,'ROOT',root), patch.object(sync,'build_studio'), patch.object(sync,'build_play'):
                 for args in [(),('audio-v3.2.3-dev.1',)]:
                     with self.subTest(fallback=args):
                         plan = sync.build(channels,blobs,*args)
@@ -129,6 +158,30 @@ class SiteSync(unittest.TestCase):
                         self.assertIn('/releases/download/'+tag+'/Bunla-Audio-3.3.0-macOS-arm64.zip',page)
                         self.assertIn('data-overview',page)
                         self.assertNotIn('data-overview hidden',page)
+
+    def test_play_stages_only_verified_assets(self):
+        with TemporaryDirectory() as base:
+            out = Path(base)
+            engine = out/'studio/engine'
+            engine.mkdir(parents=True)
+            for name in sync.PLAY_SHARED:
+                (engine/name).write_bytes((sync.ROOT/'studio/engine'/name).read_bytes())
+            sync.build_play(out)
+            files = {p.name for p in (out/'play').iterdir()}
+            self.assertEqual(files, {*sync.PLAY_FILES, 'sw.js'})
+            for name in files:
+                self.assertEqual((out/'play'/name).read_bytes(), (sync.ROOT/'play'/name).read_bytes())
+            worker = out/'play/sw.js'
+            original = worker.read_text()
+            worker.write_text(original.replace("'icon.png':", "'../icon.png':"))
+            with self.assertRaisesRegex(ValueError, 'Unexpected Play worker entry'):
+                sync.verify_play(out/'play')
+            worker.write_text(original+'\n// changed worker\n')
+            with self.assertRaisesRegex(ValueError, 'Stale Play worker version'):
+                sync.verify_play(out/'play')
+            (engine/'bank.bin').write_bytes(b'wrong bank')
+            with self.assertRaisesRegex(ValueError, 'Stale Play asset'):
+                sync.build_play(out)
 
     def test_live_pages_require_current_audio(self):
         bodies = {path:path.encode() for path in ('/index.html','/audio.html','/bunla-audio.css',

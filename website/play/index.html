@@ -6,13 +6,14 @@
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline' 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Bunla Play</title>
+<link rel="icon" type="image/png" href="icon.png">
 <link rel="stylesheet" href="play.css">
 </head>
 <body>
 
 <main>
 <header>
-<div class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M4 11a4 4 0 0 1 8 0v18a4 4 0 0 1-8 0zm12-5a4 4 0 0 1 8 0v10l5-3q5-3 8 2.5t-2 9L23 32q-7 4-7-4z"/><path fill="#383456" d="m22 20 6 3.5-6 3.5z"/></svg><h1>Bunla <span>Play</span></h1></div>
+<div class="brand"><img class="logo" src="icon.png" width="37" height="37" alt=""><h1>Bunla <span>Play</span></h1></div>
 <button id="sound" aria-pressed="true" aria-label="Instrument audio">Sound on</button><div class="grow"></div>
 <div class="midi"><label class="dropdown"><i class="led" id="signal"></i><select id="input" aria-label="MIDI input" disabled><option value="">MIDI input</option></select><i data-icon="down"></i></label><label class="dropdown"><select id="channel" aria-label="MIDI channel"><option value="0">Omni</option></select><i data-icon="down"></i></label><button id="connect"><i data-icon="plug"></i><span>Connect</span></button></div>
 <button id="panic" title="Clear all notes and controllers · Esc"><i data-icon="stop"></i>Panic</button>
@@ -50,7 +51,7 @@
 <button id="typing" aria-pressed="true" title="Enable computer keyboard input"><i data-icon="type"></i>Typing</button>
 </div>
 <div class="well-bed"><div class="viewport" id="viewport"><div id="bed" class="bed" role="group" aria-label="Playable keyboard"></div></div><div id="surface" hidden></div></div>
-<footer><i class="rivet"></i><span id="status" role="status" class="grow">Press A or tap a key to begin. Hold Space to sustain.</span><span class="stamp">BUNLA PLAY</span><i class="rivet"></i></footer>
+<footer><i class="rivet"></i><span id="status" role="status" class="grow">Press A or tap a key to begin. Hold Space to sustain.</span><button type="button" id="language" lang="zh-CN">中文</button><span class="stamp">BUNLA PLAY</span><i class="rivet"></i></footer>
 </main>
 <script src="instrument.js"></script>
 <script src="devices.js"></script>
@@ -58,5 +59,6 @@
 <script src="performance.js"></script>
 <script src="practice.js"></script>
 <script src="effects.js"></script>
+<script src="language.js"></script>
 </body>
 </html>

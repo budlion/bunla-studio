@@ -60,17 +60,41 @@
   }
 })()
 
-// Native and file builds already contain their entire instrument bank.
-if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
-  navigator.serviceWorker
-    .register('./sw.js', { updateViaCache: 'none' })
-    .then((reg) => {
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) reg.update().catch(() => {})
-      })
+// A bundled page inlines this script and already contains the bank.
+if (/^https?:$/.test(location.protocol) && document.currentScript?.src) {
+  // Keep the playing instructions and MIDI errors visible while caching.
+  const badge = document.querySelector('footer .stamp')
+  // The decorative stamp normally disappears below 760 px.
+  badge?.classList.remove('stamp')
+  badge?.setAttribute('role', 'status')
+  const report = (state) => {
+    if (!badge || badge.dataset.offline === state) return
+    badge.dataset.offline = state
+    badge.textContent = {
+      saving: 'Saving offline…',
+      ready: 'Offline ready',
+      unavailable: 'Online only',
+    }[state]
+  }
+  async function register() {
+    report('saving')
+    const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    // Registration can succeed before the install promise rejects. A failed
+    // upgrade leaves the previous active worker and its offline set intact.
+    const watch = () => {
+      const worker = reg.installing || reg.waiting || reg.active
+      const refresh = () => {
+        if (reg.active?.state === 'activated') report('ready')
+        else if (!worker || worker.state === 'redundant') report('unavailable')
+      }
+      worker?.addEventListener('statechange', refresh)
+      refresh()
+    }
+    reg.addEventListener('updatefound', watch)
+    watch()
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) reg.update().catch(() => {})
     })
-    .catch(() => {
-      document.getElementById('status').textContent =
-        'Offline copy unavailable. Stay online to play.'
-    })
+  }
+  register().catch(() => report('unavailable'))
 }

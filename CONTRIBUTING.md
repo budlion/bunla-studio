@@ -2,6 +2,8 @@
 
 Use Bunla.xcodeproj and the Bunla or BunlaMobile scheme. Preserve earlier preference keys and application support paths. Run Tests/StrudelCheck.py against the Mac executable to cover both generations of cycle headers.
 
+For Bunla Play, start with [the Play checks](Play/Validation.md). Keep the shared bank and its notices together. After changing Play assets run `python3 Play/package.py`, commit the refreshed service worker and check both language settings. Leave generated app bundles and Xcode projects outside Git.
+
 ## Reproduce an issue
 
 Tell us which platform, OS version and build you used. Include the smallest set of steps that reproduces the problem, what you expected and what happened. For audio issues, mention the sample rate, affected track and whether you hear the problem during playback, in the exported mix or both.

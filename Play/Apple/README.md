@@ -1,6 +1,6 @@
 # Bunla Play for Apple platforms
 
-The standalone SwiftUI app runs the same local practice panel on iPhone, iPad and Apple silicon Macs. It has no dependency on the Studio app or its document store. The two development targets are `BunlaPlayMobile` (iOS 17, device families 1 and 2) and `BunlaPlayMac` (macOS 14, arm64).
+The standalone SwiftUI app runs the same local practice panel on iPhone, iPad and Apple silicon Macs. It has no dependency on the Studio app or its document store. The two targets are `BunlaPlayMobile` (iOS 17, device families 1 and 2) and `BunlaPlayMac` (macOS 14, arm64).
 
 ## Build and verify
 
@@ -34,7 +34,7 @@ The bridge sends structured arguments to `window.playMidiDevices(rows)`, `window
 
 ## Verification record
 
-All three cases passed on the local development changes over `69c9cd6` using Xcode 27.2 and XcodeGen 2.49.0. An initial run caught an unsupported WebKit network rule. Splitting the rule by protocol restored the panel. The package check also caught a project product name mismatch, corrected for both targets. The checked inline HTML had SHA-256 `bc46e0c5df5cae34d1abe06299bade0c0a7dcfaef7dc3f4be29ba84048848360`.
+All three cases passed with Xcode 27.2 and XcodeGen 2.49.0. The [validation record](../Validation.md) identifies the offline page. Build checks also inspect app icon registration, the privacy manifest and the native architecture. See the [release guide](../../docs/RELEASING.md#bunla-play) for the separate Mac packaging and beta channels.
 
 | Case | Evidence |
 | --- | --- |

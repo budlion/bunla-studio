@@ -2,9 +2,67 @@ const { chromium } = require('playwright'),
   assert = require('node:assert/strict'),
   { pathToFileURL } = require('url'),
   path = require('path')
+
+// Inspect both the rack sent to the engine and the real (disconnected)
+// AudioParam edits. A moving percentage alone does not prove a live preview.
+async function previewAndCancel(dial, slot, cancel) {
+  const result = await dial.evaluate((el, { slot, cancel }) => {
+    const original = el.valueAsNumber
+    const configure = PlaySound.configure
+    const createGain = BaseAudioContext.prototype.createGain
+    const target = AudioParam.prototype.setTargetAtTime
+    const values = []
+    let builds = 0, changes = 0, adjustments = 0
+    const changed = () => changes++
+    el.addEventListener('change', changed)
+    PlaySound.configure = function (kind, rack) {
+      values.push(rack.slots[slot].value)
+      return configure.call(this, kind, rack)
+    }
+    BaseAudioContext.prototype.createGain = function (...args) {
+      builds++
+      return createGain.apply(this, args)
+    }
+    AudioParam.prototype.setTargetAtTime = function (...args) {
+      adjustments++
+      return target.apply(this, args)
+    }
+    try {
+      el.focus()
+      el.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7, bubbles: true }))
+      for (const value of [0, 100, 67]) {
+        el.valueAsNumber = value
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      const live = values.at(-1)
+      const liveAdjustments = adjustments
+      if (cancel === 'pointercancel')
+        el.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 7, bubbles: true }))
+      else if (cancel === 'blur') el.blur()
+      else window.dispatchEvent(new Event('blur'))
+      return {
+        original, live, restored: values.at(-1), visible: el.valueAsNumber,
+        label: el.nextElementSibling.textContent, builds, changes, liveAdjustments, adjustments,
+      }
+    } finally {
+      el.removeEventListener('change', changed)
+      PlaySound.configure = configure
+      BaseAudioContext.prototype.createGain = createGain
+      AudioParam.prototype.setTargetAtTime = target
+    }
+  }, { slot, cancel })
+  assert.equal(result.live, 67, 'the engine receives the pending value before change')
+  assert.equal(result.restored, result.original, cancel + ' restores engine value')
+  assert.equal(result.visible, result.original, cancel + ' restores slider value')
+  assert.equal(result.label, result.original + '%')
+  assert.equal(result.changes, 0)
+  assert.equal(result.builds, 0, 'parameter-only edits reuse the existing rack')
+  assert(result.liveAdjustments >= 3 && result.adjustments > result.liveAdjustments)
+}
+
 ;(async () => {
   let b = await chromium.launch({
-    executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    executablePath: process.env.BROWSER_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     headless: true,
     args: ['--mute-audio'],
   })
@@ -150,6 +208,11 @@ const { chromium } = require('playwright'),
         assert(!(await passed()))
         await play()
         assert(await passed(), k + ' FX')
+        await $('#wet').tap()
+        const dials = $('.fxDial input')
+        await previewAndCancel(dials.first(), 0, 'pointercancel')
+        await previewAndCancel(dials.nth(1), 1, 'blur')
+        assert(await passed(), 'discarded previews preserve a completed comparison')
         assert(!(await $('#teaching').evaluate((e) => e.classList.contains('passed'))))
         await btn(0, 'power').tap()
         assert(!(await passed()))
@@ -164,6 +227,19 @@ const { chromium } = require('playwright'),
         assert.deepEqual(await rack(), order)
         const dial = $('.fxDial input').first(),
           v = Number(await dial.inputValue())
+        const box = await dial.boundingBox()
+        await p.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2)
+        await p.mouse.down()
+        await p.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2, { steps: 8 })
+        await p.mouse.up()
+        const afterDrag = Number(await dial.inputValue())
+        assert.notEqual(afterDrag, v)
+        await $('#fxUndo').tap()
+        assert.equal(Number(await dial.inputValue()), v, 'one undo restores the entire drag')
+        await previewAndCancel(dial, 0, 'window')
+        await $('#fxRedo').tap()
+        assert.equal(Number(await dial.inputValue()), afterDrag, 'cancel preserves redo')
+        await $('#fxUndo').tap()
         await dial.press('ArrowRight')
         assert.equal(Number(await dial.inputValue()), v + 1)
         await $('#fxReset').tap()

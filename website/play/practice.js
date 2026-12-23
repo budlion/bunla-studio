@@ -57,11 +57,21 @@
   root.hidden = false
   const stages = [...root.querySelectorAll('[data-stage]')],
     storage = 'bunla.play.practice.v1'
-  let progress = {}
-  try {
-    const p = JSON.parse(localStorage.getItem(storage))
-    if (p && typeof p === 'object' && !Array.isArray(p)) progress = p
-  } catch {}
+  function readProgress() {
+    try {
+      const p = JSON.parse(localStorage.getItem(storage))
+      if (p && typeof p === 'object' && !Array.isArray(p)) return p
+    } catch {}
+    return {}
+  }
+  let progress = readProgress()
+  // Keep another open Play window from restoring badges after a confirmed clear.
+  window.addEventListener('storage', (event) => {
+    if (event.key !== storage && event.key !== null) return
+    progress = readProgress()
+    if (done && !(progress[kind] & (1 << stage))) begin(0)
+    else badges()
+  })
   function save() {
     try {
       localStorage.setItem(storage, JSON.stringify(progress))
@@ -189,15 +199,41 @@
     free = !free
     begin()
   }
+  // WKWebView's default window.confirm response is Cancel. Use the same
+  // accessible modal on every host, including an explicit, non-destructive default.
+  const clearDialog = document.createElement('dialog')
+  clearDialog.id = 'clearPractice'
+  clearDialog.setAttribute('aria-labelledby', 'clearPracticeTitle')
+  clearDialog.setAttribute('aria-describedby', 'clearPracticeDetail')
+  clearDialog.innerHTML = `
+    <h2 id="clearPracticeTitle">Clear practice progress?</h2>
+    <p id="clearPracticeDetail">This removes your badges for all four instruments on this device.</p>
+    <p id="clearPracticeError" role="alert" hidden>Could not clear saved progress. Please try again.</p>
+    <div><button id="keepProgress" autofocus>Cancel</button>
+    <button id="eraseProgress">Clear progress</button></div>`
+  document.body.append(clearDialog)
+  $('lessonClear').setAttribute('aria-haspopup', 'dialog')
   $('lessonClear').onclick = () => {
-    reset()
-    if (window.confirm('Clear your practice progress for all four instruments?')) {
-      progress = {}
-      save()
-      free = false
-      begin(0)
-    } else begin()
+    $('panic').click()
+    $('clearPracticeError').hidden = true
+    clearDialog.showModal()
   }
+  $('keepProgress').onclick = () => clearDialog.close()
+  $('eraseProgress').onclick = () => {
+    try {
+      localStorage.removeItem(storage)
+    } catch {
+      $('clearPracticeError').hidden = false
+      return
+    }
+    progress = {}
+    free = false
+    begin(0)
+    clearDialog.close()
+  }
+  document.addEventListener('bunla-midi-disconnect', () => {
+    if (waiting?.source === 'midi' || firstHit?.source === 'midi') cancel()
+  })
   document.addEventListener('bunla-rack', () => {
     cancel()
     if ($('rack').hidden) guide()
@@ -240,7 +276,15 @@
   })
   document.addEventListener('bunla-note', (e) => {
     const v = e.detail
-    if (!$('rack').hidden || free || done || document.hidden || v.instrument !== kind) return
+    if (
+      clearDialog.open ||
+      !$('rack').hidden ||
+      free ||
+      done ||
+      document.hidden ||
+      v.instrument !== kind
+    )
+      return
     const drums = kind === 'drums',
       controlled = stage === 2,
       now = performance.now()
@@ -253,17 +297,17 @@
         return fail('A little longer! Hold for 0.45 s before lifting.')
       clearTimeout(timeout)
       if (controlled && drums && firstHit === null) {
-        firstHit = waiting.start
+        firstHit = waiting
         waiting = null
-        if (now - firstHit >= 1500) return fail('Tap twice within 1.5 s. Try again.')
+        if (now - firstHit.start >= 1500) return fail('Tap twice within 1.5 s. Try again.')
         feedback('One hit! Tap the crash once more.', 'good')
         timeout = setTimeout(
           () => fail('A little quicker! Two hits within 1.5 s.'),
-          1500 - (now - firstHit),
+          1500 - (now - firstHit.start),
         )
         return
       }
-      if (controlled && drums && now - firstHit > 1500)
+      if (controlled && drums && now - firstHit.start > 1500)
         return fail('Try two fresh hits within 1.5 s.')
       pass(v.source)
       return
@@ -275,10 +319,11 @@
     if (waiting || api.notes.some((x) => x.id !== v.id))
       return fail('Lift all keys and the pedal. Try one at a time.')
     if (v.midi !== drill()[0]) return fail('Try again. ' + drill()[2])
-    if (firstHit !== null && now - firstHit > 1500) return fail('Try two fresh hits within 1.5 s.')
+    if (firstHit !== null && now - firstHit.start > 1500)
+      return fail('Try two fresh hits within 1.5 s.')
     clearTimeout(timeout)
     $('lessonAction').hidden = true
-    waiting = { id: v.id, start: now }
+    waiting = { id: v.id, source: v.source, start: now }
     if (controlled && !drums) {
       feedback('Keep holding…')
       timeout = setTimeout(() => {

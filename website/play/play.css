@@ -197,7 +197,8 @@ header {
 }
 .logo {
   width: 37px;
-  height: 37px;
+  height: auto;
+  border-radius: 23%;
   stroke: none;
   color: var(--mint);
   filter: drop-shadow(0 1px 3px #23203e99);
@@ -641,20 +642,71 @@ h1 span {
 }
 .viewport {
   overflow: auto hidden;
-  scrollbar-color: #777193 #262338;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   overscroll-behavior-x: contain;
   border-radius: 3px;
 }
 .viewport::-webkit-scrollbar {
-  height: 9px;
+  display: none;
 }
-.viewport::-webkit-scrollbar-thumb {
-  background: #7c7894;
-  border: 2px solid #262338;
-  border-radius: 4px;
+#keyPan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 5px auto -4px;
+  max-width: 680px;
+}
+#keyPan button {
+  width: 44px;
+  height: 44px;
+  font:
+    25px/1 system-ui,
+    sans-serif;
+  color: var(--mint);
+}
+#keyPanRange {
+  flex: 1;
+  margin: 0;
+  height: 44px;
+  accent-color: var(--mint);
+  touch-action: pan-y;
+}
+#clearPractice {
+  width: min(370px, calc(100vw - 32px));
+  padding: 22px;
+  border-radius: 18px;
+  color: var(--ink);
+  background: #302d4c;
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 44px #09081d80;
+}
+#clearPractice::backdrop {
+  background: #0e0b20ad;
+}
+#clearPractice h2 {
+  font-size: 18px;
+  margin: 0;
+}
+#clearPractice p {
+  color: #d5d0e9;
+  line-height: 1.5;
+  margin: 10px 0 18px;
+}
+#clearPractice div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#clearPractice button {
+  min-height: 44px;
+}
+#clearPractice #eraseProgress {
+  background: #ffb8b4;
+  color: #411a2a;
 }
 .bed {
+  min-width: calc(var(--white-keys, 0) * 26px);
   position: relative;
   height: clamp(212px, 34.5vh, 300px);
   background: #151328;
@@ -662,6 +714,11 @@ h1 span {
   touch-action: none;
   isolation: isolate;
   cursor: pointer;
+}
+@media (max-width: 619px) {
+  .bed {
+    min-width: calc(var(--white-keys, 0) * 32px);
+  }
 }
 .bed:after {
   content: '';
@@ -1859,4 +1916,23 @@ body {
   #teaching button {
     min-width: 32px;
   }
+}
+
+#language {
+  min-width: 44px;
+  min-height: 36px;
+  height: auto;
+  border-radius: 18px;
+  padding: 0 9px;
+  color: var(--mint);
+  font-size: 12px;
+}
+footer [data-offline] {
+  max-width: 8em;
+  font-size: 11px;
+}
+@media (max-width: 520px) {
+  footer .rivet { display: none; }
+  footer [data-offline] { max-width: 5em; }
+  footer button.stamp { display: inline-flex; font-size: 9px; padding: 0 6px; }
 }

@@ -41,22 +41,22 @@ def mock(tool, *args, details=False):
         if "--force" in args:
             assert "--deep" not in args and "--timestamp" in args
             assert args[args.index("--sign") + 1] == identity
-            assert args[args.index("--entitlements") + 1] == repo / "Config/DeveloperID.entitlements"
+            assert args[args.index("--entitlements") + 1] == repo / ("Play/Apple" if play else "Config") / "DeveloperID.entitlements"
             assert args[args.index("--options") + 1] == "runtime"
-            (args[-1] / "Contents/MacOS/Bunla").write_bytes(b"signed")
+            (args[-1] / executable).write_bytes(b"signed")
         elif "--verify" in args:
             requirement = args[args.index("-R") + 1]
             assert "--strict" in args and "5H73P267XH" in requirement
             assert f'identifier "{identifier}"' in requirement
             if f'certificate leaf = H"{identity}"' not in requirement:
                 raise ValueError("Unexpected Developer ID certificate")
-            assert (args[-1] / "Contents/MacOS/Bunla").read_bytes() == b"signed"
+            assert (args[-1] / executable).read_bytes() == b"signed"
         elif "--xml" in args:
-            grants = {"com.apple.security.device.audio-input": True}
+            grants = {"com.apple.security.app-sandbox" if play else "com.apple.security.device.audio-input": True}
             if failure == "entitlements":
                 grants["com.apple.security.get-task-allow"] = True
             return plistlib.dumps(grants)
-        elif (args[-1] / "Contents/MacOS/Bunla").read_bytes() == b"fixture":
+        elif (args[-1] / executable).read_bytes() == b"fixture":
             return b"Signature=adhoc\n"
         else:
             assert args[0] == "-dvvv" and details
@@ -131,7 +131,9 @@ with tempfile.TemporaryDirectory() as temp:
     assert not out.exists()
 print("PASS Audio packaging versions and invalid internal ZIP names")
 
-for audio, version in product((False, True), versions):
+for name, version in [*product(("Studio", "Audio"), versions), ("Play", "1.0.0")]:
+    audio, play = name == "Audio", name == "Play"
+    executable = "Contents/MacOS/Bunla Play" if play else "Contents/MacOS/Bunla"
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         out = root / "output"
@@ -144,6 +146,12 @@ for audio, version in product((False, True), versions):
                 "BunlaReleaseVersion": version, "NSMicrophoneUsageDescription": "Test",
                 "NSAudioCaptureUsageDescription": "Test",
                 "CFBundleIdentifier": identifier}
+        if play:
+            bundle = "Bunla Play.app"
+            identifier = "app.bunla-studio.play"
+            source = root / f"Bunla-Play-{version}-macOS-arm64.zip"
+            final = out / source.name
+            info = {"CFBundleVersion": "1", "CFBundleShortVersionString": version, "CFBundleIdentifier": identifier}
         sums = root / "SHA256SUMS"
         submissions, assessments = [], []
         failure = ""
@@ -154,16 +162,26 @@ for audio, version in product((False, True), versions):
         def package(meta):
             with zipfile.ZipFile(source, "w") as z:
                 for doc in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
-                            "Bunla-Audio.md" if audio else "Art/example.txt"):
+                            "Bunla-Play.md" if play else "Bunla-Audio.md" if audio else "Art/example.txt"):
                     z.writestr(f"{source.stem}/{doc}", "test")
                 z.writestr(f"{source.stem}/{bundle}/Contents/Info.plist", plistlib.dumps(meta))
-                z.writestr(f"{source.stem}/{bundle}/Contents/MacOS/Bunla", b"fixture")
+                z.writestr(f"{source.stem}/{bundle}/{executable}", b"fixture")
+                if play:
+                    for asset in ("AppIcon.icns", "PrivacyInfo.xcprivacy", "Bundle/index.html",
+                                  "Bundle/LICENSE", "Bundle/NOTICE.txt", "Bundle/FluidR3-License.txt"):
+                        z.writestr(f"{source.stem}/{bundle}/Contents/Resources/{asset}", "fixture")
 
         package(info)
         attempt("Internal checksum")
         other = "studio.rebuilt.bandroom3" + ("" if audio else ".audio")
-        for mismatch in (dict(CFBundleIdentifier=other), dict(BunlaReleaseVersion="3.2.3-beta.99"),
-                         dict(CFBundleShortVersionString="3.2.4")):
+        mismatches = [dict(CFBundleIdentifier=other), dict(CFBundleShortVersionString="3.2.4")]
+        if play:
+            package(dict(info, NSMicrophoneUsageDescription="Unexpected"))
+            sums.write_text(f"{helper['digest'](source)}  ./{source.name}\n")
+            attempt("Unexpected capture")
+        else:
+            mismatches.append(dict(BunlaReleaseVersion="3.2.3-beta.99"))
+        for mismatch in mismatches:
             package(dict(info, **mismatch))
             sums.write_text(f"{helper['digest'](source)}  ./{source.name}\n")
             attempt("Mismatched app or version")

@@ -23,8 +23,9 @@
   let kind = host.instrument,
     state,
     dragged,
+    preview = null,
     press = null
-  const index = () => state.now.slots,
+  const index = () => (preview?.rack ?? state.now).slots,
     fresh = () => {
       state.checked = 0
       state.moved = false
@@ -36,8 +37,9 @@
       (k, i) => index()[1 - i]?.k === k && index()[1 - i].on && index()[1 - i].value > 0,
     )
   function guide() {
-    window.PlaySound?.configure(kind, state.now)
+    window.PlaySound?.configure(kind, preview?.rack ?? state.now)
     const dry = state.now.dry,
+      checked = preview ? 0 : state.checked,
       [second, first] = starters[kind]
     const text = !index().length
       ? 'Choose Try preset to start the effects exercise.'
@@ -49,15 +51,15 @@
             ? 'Move a slot away and back to practice changing the order.'
             : !valid()
               ? 'Move ' + first + ' to slot 1 and ' + second + ' to slot 2. Use the arrows or drag.'
-              : state.checked === 3
+              : checked === 3
                 ? '✓ Routing check passed. You tried both paths with the same settings.'
-                : state.checked === 0
+                : checked === 0
                   ? 'Play and release a note on the instrument below.'
-                  : state.checked === (dry ? 1 : 2)
+                  : checked === (dry ? 1 : 2)
                     ? 'Select ' + (dry ? 'Chain' : 'Dry') + ', then play and release again.'
                     : 'Play and release once more to compare.'
     $('rackGuide').textContent = text
-    $('rackGuide').dataset.ok = valid() && state.checked === 3
+    $('rackGuide').dataset.ok = valid() && checked === 3
     $('rackLog').textContent = dry
       ? 'Dry → Out'
       : index()
@@ -68,6 +70,16 @@
     root.dataset.dry = dry
     $('dry').setAttribute('aria-pressed', dry)
     $('wet').setAttribute('aria-pressed', !dry)
+  }
+  // Keep history and completed exercises untouched until a native change
+  // commits the final value. An interrupted drag restores both UI and engine.
+  function discardPreview() {
+    if (!preview) return
+    const { dial, original } = preview
+    preview = null
+    dial.value = original
+    dial.nextElementSibling.textContent = original + '%'
+    guide()
   }
   function draw() {
     const slots = index()
@@ -151,13 +163,22 @@
       }
       const dial = el.querySelector('input')
       dial.oninput = () => {
-        el.querySelector('output').textContent = dial.value + '%'
-        state.checked = 0
+        if (!dial.isConnected || root.hidden) return
+        if (preview && preview.dial !== dial) discardPreview()
+        const slots = state.now.slots.slice()
+        slots[i] = { ...s, value: dial.valueAsNumber }
+        preview = { dial, original: s.value, rack: { ...state.now, slots } }
+        dial.nextElementSibling.textContent = dial.value + '%'
         press = null
         guide()
       }
+      dial.onblur = () => {
+        if (preview?.dial === dial) discardPreview()
+      }
       dial.onchange = () => {
-        const n = Number(dial.value)
+        if (preview?.dial !== dial) return
+        const n = dial.valueAsNumber
+        preview = null
         change((o) => (o.slots[i].value = n))
         $('rackSlots').children[i].querySelector('input').focus({ preventScroll: true })
       }
@@ -187,6 +208,7 @@
     guide()
   }
   function change(edit, reorder = false, restart = false) {
+    discardPreview()
     const o = JSON.parse(JSON.stringify(state.now))
     edit(o)
     if (restart) fresh()
@@ -209,6 +231,7 @@
       .focus({ preventScroll: true })
   }
   function history(from, to) {
+    discardPreview()
     if (!state[from].length) return
     state[to].push(state.now)
     state.now = state[from].pop()
@@ -216,6 +239,7 @@
     draw()
   }
   function select() {
+    discardPreview()
     kind = host.instrument
     dragged = null
     press = null
@@ -251,6 +275,7 @@
   $('fxReset').onclick = () => change((o) => Object.assign(o, initial()), false, true)
   for (const id of ['dry', 'wet'])
     $(id).onclick = () => {
+      discardPreview()
       if (state.now.dry !== (id === 'dry')) {
         press = null
         state.now.dry = id === 'dry'
@@ -259,6 +284,7 @@
       }
     }
   $('showFX').onclick = () => {
+    discardPreview()
     const open = root.hidden
     if (open && !$('deck').hidden) $('showControls').click()
     $('showFX').setAttribute('aria-expanded', open)
@@ -276,18 +302,22 @@
     select()
     if (!root.hidden) host.hint(null)
   })
-  function cancel() {
+  function cancel(event) {
+    if (event.type !== 'pointercancel' || event.target === preview?.dial) discardPreview()
     press = null
     root.dataset.lit = false
   }
   for (const event of ['blur', 'pagehide']) window.addEventListener(event, cancel)
   document.addEventListener('visibilitychange', cancel)
   document.addEventListener('pointercancel', cancel, true)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cancel(e)
+  })
   document.addEventListener('bunla-note', (e) => {
     const v = e.detail
     if (root.hidden || v.instrument !== kind || document.hidden || v.source === 'pad') return
     root.dataset.lit = !!v.velocity && !state.now.dry
-    if (!valid()) return
+    if (preview || !valid()) return
     if (
       (kind === 'guitar' && (v.midi < 40 || v.midi > 76)) ||
       (kind === 'drums' && ![36, 38, 42, 46, 41, 45, 48, 49, 51].includes(v.midi)) ||

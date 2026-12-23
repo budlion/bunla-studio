@@ -119,7 +119,7 @@
       pedals.size && !localHold() ? 'MIDI pedal' : 'Sustain'
   }
   function press(id, midi, velocity, source, channel = 0, key = midi) {
-    if (document.hidden) return
+    if (document.hidden || $('clearPractice')?.open) return
     if (midi < 0 || midi > 127 || !Number.isInteger(midi)) return
     if (voices.has(id)) release(id, true)
     const v = {
@@ -192,6 +192,49 @@
   }
   for (const c of Object.keys(starts)) $('count').add(new Option(c + ' keys', c, false, c === '49'))
   for (let i = 1; i <= 16; i++) $('channel').add(new Option('Ch ' + i, i))
+  // Keep touch slides on the playing surface available for glissando.
+  // Pan separately, including when an iPad window changes width.
+  const viewport = $('viewport')
+  const pan = document.createElement('div')
+  pan.id = 'keyPan'
+  pan.hidden = true
+  pan.innerHTML = `
+    <button id="lowerKeys" aria-label="Scroll to lower keys" aria-controls="viewport">‹</button>
+    <input id="keyPanRange" type="range" min="0" aria-label="Scroll keyboard" aria-controls="viewport">
+    <button id="higherKeys" aria-label="Scroll to higher keys" aria-controls="viewport">›</button>`
+  viewport.after(pan)
+  const slider = $('keyPanRange')
+  function syncPan() {
+    const max = viewport.scrollWidth - viewport.clientWidth
+    pan.hidden = view !== 'keyboard' || max < 1
+    if (pan.hidden) return
+    const left = Math.round(viewport.scrollLeft)
+    // One arrow-key step shifts roughly one white key.
+    const step = $('bed').querySelector('.white').offsetWidth + 1
+    slider.max = Math.ceil(max / step)
+    slider.value = Math.round((left * slider.max) / max)
+    $('lowerKeys').disabled = left <= 0
+    $('higherKeys').disabled = left >= max
+    const visible = [...keys].filter(
+      ([, key]) =>
+        key.offsetLeft >= left &&
+        key.offsetLeft + key.offsetWidth <= left + viewport.clientWidth + 1,
+    )
+    if (visible.length)
+      slider.setAttribute('aria-valuetext', name(visible[0][0]) + ' – ' + name(visible.at(-1)[0]))
+  }
+  function panTo(x) {
+    viewport.scrollLeft = x
+    syncPan()
+  }
+  slider.oninput = () =>
+    panTo(((viewport.scrollWidth - viewport.clientWidth) * slider.value) / slider.max)
+  $('lowerKeys').onclick = () => panTo(viewport.scrollLeft - viewport.clientWidth * 0.75)
+  $('higherKeys').onclick = () => panTo(viewport.scrollLeft + viewport.clientWidth * 0.75)
+  viewport.addEventListener('scroll', syncPan)
+  const resize = new ResizeObserver(syncPan)
+  resize.observe(viewport)
+  resize.observe($('bed'))
   function build() {
     keys.clear()
     $('bed').replaceChildren()
@@ -208,7 +251,7 @@
     $('range').textContent = name(start) + ' – ' + name(end)
     const range = Array.from({ length: count }, (_, i) => start + i)
     const whites = range.filter((n) => !black(n)).length
-    $('bed').style.minWidth = whites * (innerWidth < 620 ? 32 : 26) + 'px'
+    $('bed').style.setProperty('--white-keys', whites)
     let wi = 0
     for (const n of range) {
       const k = document.createElement('div'),
@@ -235,6 +278,7 @@
       0,
       (keys.get(base)?.offsetLeft || 0) - $('viewport').clientWidth * 0.34,
     )
+    syncPan()
   }
   function tuning() {
     $('octave').textContent = signed(oct)
@@ -375,6 +419,7 @@
       .querySelectorAll('[data-instrument]')
       .forEach((b) => b.setAttribute('aria-pressed', b.dataset.instrument === kind))
     if (!isKeys) {
+      pan.hidden = true
       $('surfaceHint').textContent = window.BunlaSurfaces.hint?.(kind) || ''
       surface = window.BunlaSurfaces.mount($('surface'), kind, surfaceGesture)
     } else build()
@@ -404,6 +449,7 @@
     holdChanged()
   }
   addEventListener('keydown', (e) => {
+    if (e.isComposing || !(e.target instanceof Element) || e.target.closest('dialog')) return
     if (e.code === 'Escape') {
       panic()
       return
@@ -415,11 +461,11 @@
       e.metaKey ||
       e.repeat ||
       !typing ||
-      e.target.closest('select,textarea,input,[contenteditable=true]')
+      e.target.closest('button,a,select,textarea,input,[role=button],[contenteditable=true]')
     )
       return
     if (e.code === 'Space') {
-      if (e.target.closest('button,#surface')) return
+      if (e.target.closest('#surface')) return
       e.preventDefault()
       space = true
       holdChanged()
@@ -512,7 +558,10 @@
     } else if (kind === 224) setWheel('bend', (v << 7) + n - 8192, ch)
   }
   function detach() {
-    if (port) port.onmidimessage = null
+    if (port) {
+      port.onmidimessage = null
+      fire('midi-disconnect')
+    }
     port = null
     clearMidi()
     $('signal').classList.remove('lit')
@@ -635,10 +684,8 @@
   })
   addEventListener('pagehide', panic)
   document.addEventListener('click', (e) => {
-    if (e.detail && e.target.closest('button,select,input')) document.activeElement?.blur()
-  })
-  document.addEventListener('change', (e) => {
-    if (e.target.tagName === 'SELECT') e.target.blur()
+    if (e.detail && e.target.closest('button,select,input') === document.activeElement)
+      document.activeElement.blur()
   })
   build()
   tuning()
