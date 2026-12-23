@@ -20,6 +20,7 @@
 
 - On Mac, open **… → Output settings…** to rank devices and choose **Auto · Priority order** for individual players. The device list refreshes as hardware changes. A separate opt-in switch lets the macOS default output follow the same order.
 - Choose a stereo pair on a multichannel interface. Adjust left and right separately, link a pair or move all channels together. Output trims affect routed playback only. Recordings and virtual sends keep their levels.
+- On Mac, routing an app to an interface with microphone inputs now keeps the hardware inputs outside the app tap. Recording from a microphone remains a separate choice. Repeated or backward USB timestamps no longer trigger a second fade when playback catches up.
 - When a player already uses the selected stereo USB DAC at 44.1 or 48 kHz, Bunla can use the device clock directly. Check the active player’s output menu for the clock mode and rate. Listening tests on the Mojo 2 are still pending.
 - In standalone Bunla Audio, **⌘Q** stops capture and sharing, restores routed players and checks exported WAVs before quitting. You can review or discard unsaved takes. **⌘W** keeps player routes and optional system output switching active in the menu bar.
 - On macOS 14.2 or later, route a player in Mixer, wire it to a recording bus and leave Monitor off. Studio and Audio can record the processed sound while you listen. Mixer effects, levels, mute and solo also affect linked sends. Stop keeps playback running. Restore ends the linked session.
