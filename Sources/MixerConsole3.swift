@@ -38,7 +38,7 @@ enum ConsoleRoute3: Equatable {
   static func action(_ state: PlaybackDesk3.State?, playing: Bool, output: String?) -> Self {
     switch state {
     case .starting: return .cancel
-    case .playing: return .restore
+    case .playing, .interrupted: return .restore
     case .stopping: return .restoring
     case nil:
       guard playing else { return .wait }

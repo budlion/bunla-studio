@@ -2,6 +2,53 @@
 import AVFoundation
 import CoreAudio
 
+/// A UID selects a device between takes. During a take the original object,
+/// layout and clock must also survive. Never match by name or list position.
+struct LoopEndpoints3: Sendable {
+  let inputs: [AudioPort3]
+  let monitor: AudioPort3?
+
+  static func unique(_ uid: String, in ports: [AudioPort3]) -> AudioPort3? {
+    guard let port = ports.first(where: { $0.id == uid }),
+      !ports.contains(where: { port.objectID != 0 && $0.objectID == port.objectID && $0.id != uid }),
+      ports.lazy.filter({ $0.id == uid }).count == 1 else { return nil }
+    return port
+  }
+
+  init(_ patch: LoopPatch3, inputs: [AudioPort3], outputs: [AudioPort3]) throws {
+    self.inputs = try patch.graph.inputDevices.sorted().map { uid in
+      guard let port = Self.unique(uid, in: inputs), (8000...384000).contains(port.sampleRate) else {
+        throw OpusError(tr("无法确认输入设备或采样率。", "Cannot verify the input device or sample rate."))
+      }
+      return port
+    }
+    monitor = patch.monitored ? Self.unique(patch.graph.output, in: outputs) : nil
+    if patch.monitored && monitor == nil {
+      throw OpusError(tr("无法确认监听设备。", "Cannot verify the monitor output."))
+    }
+  }
+
+  func inputProblem(_ ports: [AudioPort3]) -> String? {
+    for input in inputs {
+      guard let port = Self.unique(input.id, in: ports), input.objectID == port.objectID,
+        input.channels == port.channels, input.labels == port.labels else {
+        return input.name + tr(" · 输入已断开或通道已改变", " · Input disconnected or channels changed")
+      }
+      if input.sampleRate != port.sampleRate {
+        return input.name + tr(" · 采样率改变，无法保持同步", " · Sample rate changed, alignment lost")
+      }
+    }
+    return nil
+  }
+
+  func monitorLost(_ ports: [AudioPort3]) -> Bool {
+    guard let monitor else { return false }
+    guard let port = Self.unique(monitor.id, in: ports) else { return true }
+    return port.objectID != monitor.objectID || port.channels != monitor.channels ||
+      port.labels != monitor.labels || port.sampleRate != monitor.sampleRate
+  }
+}
+
 /// Called on the routing queue. One input engine per UID, one separate
 /// monitor engine. A playing app uses a private input-only aggregate.
 /// Nothing changes the system default or installs a persistent device.
@@ -12,9 +59,13 @@ final class LoopHardware3: @unchecked Sendable {
   private var stopTaps = [() -> Void]()
   private var inputStreams = [LoopInputStream3]()
   private var fault: LoopFault3?
+  private var monitorEngine: AVAudioEngine?
+  private var monitorFault: LoopFault3?
 
   func start(
-    _ graph: LoopGraph3, mixer: LoopMixer3, apps: [String] = [], failed: @escaping @Sendable (String) -> Void
+    _ graph: LoopGraph3, mixer: LoopMixer3, apps: [String] = [],
+    endpoints: LoopEndpoints3? = nil, monitorSignal: LoopFault3? = nil,
+    failed: @escaping @Sendable (String) -> Void
   ) throws {
     stop()
     try Task.checkCancellation()
@@ -37,14 +88,22 @@ final class LoopHardware3: @unchecked Sendable {
       }
       for (uid, sources) in inputs {
         try Task.checkCancellation()
-        guard !signal.cancelled else { throw Self.unavailable }
-        try startInput(uid, sources: sources, mixer: mixer, signal: signal)
+        guard !signal.cancelled, let input = endpoints?.inputs.first(where: { $0.id == uid })
+        else { throw Self.unavailable }
+        try startInput(input, sources: sources, mixer: mixer, signal: signal)
       }
       try Task.checkCancellation()
-      if monitor { try startMonitor(graph.output, mixer: mixer, signal: signal) }
+      if monitor {
+        guard let monitorSignal, let port = endpoints?.monitor, port.id == graph.output,
+          !monitorSignal.cancelled else { throw Self.unavailable }
+        monitorFault = monitorSignal
+        try startMonitor(port, mixer: mixer, signal: monitorSignal)
+      }
       try Task.checkCancellation()
-      for engine in engines {
-        guard engine.isRunning else { throw Self.unavailable }
+      guard !signal.cancelled, engines.allSatisfy(\.isRunning), monitorEngine?.isRunning != false,
+        monitorFault?.cancelled != true else { throw Self.unavailable }
+      if !inputs.isEmpty, let problem = endpoints?.inputProblem(AudioPort3.inputs()) {
+        throw OpusError(problem)
       }
     } catch {
       stop()
@@ -52,11 +111,19 @@ final class LoopHardware3: @unchecked Sendable {
     }
   }
 
+  func stopMonitor() {
+    monitorFault?.cancel()
+    monitorFault = nil
+    monitorEngine?.stop()
+    monitorEngine = nil
+  }
+
   func stop() {
     fault?.cancel()
     fault = nil
     for observer in observations { NotificationCenter.default.removeObserver(observer) }
     observations.removeAll()
+    stopMonitor()
     for stop in stopTaps.reversed() { stop() }
     stopTaps.removeAll()
     for engine in engines { engine.stop() }
@@ -75,13 +142,13 @@ final class LoopHardware3: @unchecked Sendable {
   }
 
   private func startInput(
-    _ uid: String, sources: [LoopSource3], mixer: LoopMixer3, signal: LoopFault3
+    _ port: AudioPort3, sources: [LoopSource3], mixer: LoopMixer3, signal: LoopFault3
   ) throws {
-    let expected = try AudioPort3.resolve(uid, outputs: false)
+    let expected = try AudioPort3.resolve(port.id, outputs: false)
     let engine = AVAudioEngine()
     engines.append(engine)
     let node = engine.inputNode
-    guard expected != kAudioObjectUnknown else { throw Self.unavailable }
+    guard expected != kAudioObjectUnknown, expected == port.objectID else { throw Self.unavailable }
     try AudioEngineAPI3.withUnit(node) { unit in
       if unit.deviceID != expected { try unit.setDeviceID(expected) }
       guard unit.deviceID == expected else { throw Self.unavailable }
@@ -90,7 +157,7 @@ final class LoopHardware3: @unchecked Sendable {
     let physical = node.inputFormat(forBus: 0)
     guard !format.isInterleaved, format.commonFormat == .pcmFormatFloat32,
       format.sampleRate == physical.sampleRate, format.channelCount == physical.channelCount,
-      (8000...384000).contains(format.sampleRate),
+      format.sampleRate == port.sampleRate, Int(format.channelCount) == port.channels,
       AudioPort3.supports(sources.compactMap(\.inputIndex), stereo: false, available: Int(format.channelCount))
     else { throw Self.unavailable }
 
@@ -109,14 +176,14 @@ final class LoopHardware3: @unchecked Sendable {
   }
 
   private func startMonitor(
-    _ uid: String, mixer: LoopMixer3, signal: LoopFault3
+    _ port: AudioPort3, mixer: LoopMixer3, signal: LoopFault3
   ) throws {
     let engine = AVAudioEngine()
-    engines.append(engine)
-    try AudioPort3.route(engine, to: uid)
+    monitorEngine = engine
+    try AudioPort3.route(engine, to: port.id)
     let output = engine.outputNode
     let format = output.outputFormat(forBus: 0)
-    guard format.channelCount > 0, format.sampleRate > 0,
+    guard format.channelCount >= 2, format.sampleRate > 0,
       let stereo = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)
     else { throw Self.unavailable }
     let source = AVAudioSourceNode(format: stereo) { _, _, frames, list in
@@ -125,10 +192,9 @@ final class LoopHardware3: @unchecked Sendable {
     engine.attach(source)
     try AudioEngineAPI3.connect(engine, source, to: engine.mainMixerNode, format: stereo)
     try run(engine, signal)
-    if !uid.isEmpty {
-      let expected = try AudioPort3.resolve(uid, outputs: true)
-      guard AudioEngineAPI3.withUnit(output, { $0.deviceID }) == expected else { throw Self.unavailable }
-    }
+    let expected = try AudioPort3.resolve(port.id, outputs: true)
+    guard expected == port.objectID, AudioEngineAPI3.withUnit(output, { $0.deviceID }) == expected
+    else { throw Self.unavailable }
   }
 
   static func monitor(
@@ -146,11 +212,10 @@ final class LoopHardware3: @unchecked Sendable {
     }
     let left = UnsafeMutableBufferPointer(start: l.assumingMemoryBound(to: Float.self), count: n)
     let right = UnsafeMutableBufferPointer(start: r.assumingMemoryBound(to: Float.self), count: n)
+    if !signal.cancelled { mixer.listen(left: left, right: right) }
     if signal.cancelled {
       left.update(repeating: 0)
       right.update(repeating: 0)
-    } else {
-      mixer.listen(left: left, right: right)
     }
     return noErr
   }
@@ -166,20 +231,23 @@ final class LoopHardware3: @unchecked Sendable {
 /// A device unplug can interrupt multiple engines and pending callbacks.
 /// Trigger one recovery on a dispatch queue, never directly on an IO thread.
 final class LoopFault3: @unchecked Sendable {
+  // Cancel this gate synchronously at the fault boundary. The notification
+  // source remains independent so reporting never waits for the main actor.
+  private let gate = DispatchSource.makeUserDataAddSource()
   private let event = DispatchSource.makeUserDataAddSource(queue: .global(qos: .userInitiated))
   init(_ failed: @escaping @Sendable (String) -> Void) {
-    let message = tr("音频设备已更改或无法及时传输，请检查输入和耳机后重新连接。",
-      "Audio routing was interrupted. Check the input and headphones before reconnecting.")
+    let message = tr("音源或时钟中断，无法保持同步。", "Source or clock interrupted. Alignment lost.")
     event.setEventHandler { [weak self] in
       guard let self, !self.event.isCancelled else { return }
       self.event.cancel()
       failed(message)
     }
+    gate.activate()
     event.activate()
   }
-  var cancelled: Bool { event.isCancelled }
-  func report() { event.add(data: 1) }
-  func cancel() { event.cancel() }
+  var cancelled: Bool { gate.isCancelled }
+  func report() { gate.cancel(); event.add(data: 1) }
+  func cancel() { gate.cancel(); event.cancel() }
 }
 
 /// Each slot belongs to the capture callback or the conversion queue, never
@@ -270,7 +338,7 @@ final class LoopInputStream3: @unchecked Sendable {
 
   func receive(_ time: AudioTimeStamp, frames: Int, buffers: UnsafePointer<AudioBufferList>) -> OSStatus {
     guard frames > 0 else { return noErr }
-    guard !inputFailed, !signal.cancelled else { return kAudio_ParamError }
+    guard !wake.isCancelled, !inputFailed, !signal.cancelled else { return kAudio_ParamError }
     let input = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: buffers))
     guard input.count == nativeCount, channels.allSatisfy({ index in
       input[index].mNumberChannels == 1 && input[index].mData != nil
@@ -289,7 +357,7 @@ final class LoopInputStream3: @unchecked Sendable {
   }
 
   func receiveTap(_ time: AudioTimeStamp, buffers: UnsafePointer<AudioBufferList>) {
-    guard !inputFailed, !signal.cancelled else { return }
+    guard !wake.isCancelled, !inputFailed, !signal.cancelled else { return }
     guard channels.count == 2, let stereo = TapStereo3(buffers) else {
       inputFailed = true
       signal.report()
@@ -309,7 +377,7 @@ final class LoopInputStream3: @unchecked Sendable {
   func receivePlayback(_ time: AudioTimeStamp, left: UnsafeMutableBufferPointer<Float>,
     right: UnsafeMutableBufferPointer<Float>, generation: UInt64, muted: Bool
   ) {
-    guard !inputFailed, !signal.cancelled else { return }
+    guard !wake.isCancelled, !inputFailed, !signal.cancelled else { return }
     guard channels.count == 2, left.count == right.count, !left.isEmpty,
       let l = left.baseAddress, let r = right.baseAddress else {
       inputFailed = true

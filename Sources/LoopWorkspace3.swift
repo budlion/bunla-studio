@@ -16,6 +16,7 @@ struct LoopWorkspace3: View {
   @State private var save = false
   @State private var name = ""
   @State private var confirmDiscard = false
+  @FocusState private var reviewingTake: Bool
   @State private var removing: String?
   @State private var busID: UUID?
   @State private var chooseApp = false
@@ -46,7 +47,7 @@ struct LoopWorkspace3: View {
           windowTransport.padding(.horizontal, 20).padding(.vertical, 10)
         } else if session.pane == .playback {
           AppMixerPanel3(session: session, choosingApp: $choosePlayer).reveal3(x: 6, y: 0)
-          if windowToolbar && !session.takes.isEmpty {
+          if windowToolbar && !session.takes.isEmpty && session.recovery == nil {
             Divider()
             HStack(spacing: 10) {
               Label(takeStatus, systemImage: "waveform")
@@ -71,7 +72,9 @@ struct LoopWorkspace3: View {
             footer.padding(.horizontal, 20).padding(.vertical, 8)
           }
         }
-        if !session.message.isEmpty && (routing || overview || session.protectsTake) {
+        recoveryBar
+        if !session.message.isEmpty && session.message != session.recovery?.reason &&
+          (routing || overview || session.protectsTake || session.recovery != nil) {
           Text(tr(session.message)).font(.callout).foregroundStyle(skin.accent)
             .fixedSize(horizontal: false, vertical: true).padding(10).textSelection(.enabled)
         }
@@ -158,6 +161,52 @@ struct LoopWorkspace3: View {
       titleVisibility: .visible) {
         Button(tr("清除录音", "Clear takes"), role: .destructive) { session.discard() }
       }
+  }
+
+  @ViewBuilder private var recoveryBar: some View {
+    let player = session.playback
+    let lost = player.lostOutputs.sorted(by: { $0.key < $1.key }).first
+    let text = [session.recoveryText, lost?.value].compactMap { $0 }.joined(separator: "\n")
+    if !text.isEmpty {
+      Divider()
+      HStack(spacing: 10) {
+        Label(text, systemImage: "exclamationmark.triangle")
+          .font(.callout).foregroundStyle(skin.accent).fixedSize(horizontal: false, vertical: true)
+          .accessibilityIdentifier("audio.recovery.status")
+          .task(id: text) { AccessibilityNotification.Announcement(text).post() }
+        Spacer(minLength: 0)
+        Button(tr("检查设备", "Review")) { session.showOutputDesk = true }
+          .keyboardShortcut(.defaultAction).accessibilityIdentifier("audio.recovery.review")
+        if session.recovery != nil {
+          if !session.takes.isEmpty {
+            Button(tr("查看录音", "Review take")) {
+              session.pane = .canvas
+              Task { @MainActor in
+                await Task.yield()
+                reviewingTake = true
+              }
+            }.accessibilityIdentifier("audio.recovery.take")
+          } else if !session.locked && (session.canRetry || session.retrying) {
+            Button(tr("重试", "Retry")) { session.retryCapture(desk) }
+              .help(tr("重新核对音源，开始新录音。共享需另行确认。",
+                "Recheck sources and start a new take. Confirm sharing separately."))
+              .disabled(session.retrying).accessibilityIdentifier("audio.recovery.retry")
+          }
+          if !session.locked {
+            Button(tr("取消", "Cancel")) { session.cancelRecovery() }
+              .accessibilityIdentifier("audio.recovery.cancel")
+          }
+        }
+        if let id = lost?.key, let token = player.routeID(id) {
+          Button(tr("还原", "Restore")) {
+            guard player.routeID(id) == token, player.states[id] == .interrupted else { return }
+            player.stop(id)
+          }.accessibilityIdentifier("audio.recovery.restore")
+            .help(player.lostOutputs[id] ?? "")
+            .accessibilityHint(player.lostOutputs[id] ?? "")
+        }
+      }.padding(.horizontal, 18).padding(.vertical, 8)
+    }
   }
 
   private func openWorkspace() {
@@ -439,8 +488,9 @@ struct LoopWorkspace3: View {
 
   private var monitorDestination: some View {
     let graph = session.graph
-    let current = session.monitorOutputs.first { $0.id == graph.output }
-    let name = current?.name ?? tr("设备离线", "Device offline")
+    let current = session.monitorInterrupted ? nil : session.monitorOutputs.first { $0.id == graph.output }
+    let name = session.monitorInterrupted ? tr("监听已停止", "Monitor off")
+      : current?.name ?? tr("设备离线", "Device offline")
     let buses = graph.buses.filter(\.monitor).map(\.displayName).joined(separator: ", ")
     let title = tr("监听输出", "Monitor output")
     return Menu {
@@ -506,7 +556,7 @@ struct LoopWorkspace3: View {
               else { Text(take.name) }
             }
           }
-        }.fixedSize().disabled(session.checkingExports)
+        }.fixedSize().disabled(session.checkingExports).focused($reviewingTake)
         if session.checkingExports {
           ProgressView().controlSize(.small).accessibilityLabel(tr("核对录音文件", "Checking exported takes"))
         } else if session.allTakesSaved {
@@ -589,6 +639,7 @@ struct LoopWorkspace3: View {
 
   private var windowStatus: String {
     let patch = session.edits.patch
+    if session.monitorInterrupted { return tr("监听已停止", "Monitor off") }
     if waiting || patch.wholeSystem || session.sharedBus != nil || session.linkedHint != nil { return scope }
     if !patch.monitored && patch.recordings == 0 { return tr("请选择录音或监听", "Choose Record or Monitor") }
     if !patch.monitored { return session.live ? scope : tr("准备录音", "Ready to record") }
@@ -606,7 +657,7 @@ struct LoopWorkspace3: View {
         if !session.takes.isEmpty {
           Menu(tr("导出 WAV", "Export WAV")) {
             ForEach(session.takes) { take in Button(take.name) { session.export(take) } }
-          }.fixedSize()
+          }.fixedSize().focused($reviewingTake)
           Text(tr("录音已就绪", "Takes ready") + " · \(session.takes.count)")
           Spacer()
           pad(tr("清除", "Clear"), "trash") { confirmDiscard = true }

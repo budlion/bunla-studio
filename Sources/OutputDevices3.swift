@@ -174,7 +174,7 @@ struct DevicePreferences3: Codable, Equatable {
 
   func preferred(in ports: [AudioPort3], pair: Int = 0) -> AudioPort3? {
     for item in order {
-      if let port = ports.first(where: { $0.id == item.id && $0.channels >= (pair + 1) * 2 }) { return port }
+      if let port = LoopEndpoints3.unique(item.id, in: ports), port.channels >= (pair + 1) * 2 { return port }
     }
     return nil
   }
