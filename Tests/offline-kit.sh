@@ -10,7 +10,7 @@ kit="$root/Offline guide"
 bash scripts/stage-docs.sh "$kit"
 python3 -I Tests/CanonSessions.py
 cmp docs/images/Bunla-Audio-Glass-Start.png "$kit/docs/images/Bunla-Audio-Glass-Start.png"
-for file in Tests/fixtures/web-answer.json docs/images/{Rehearsal-Compare,Web-Part-Import,Audio-Rehearsal,Audio-Recording-Time,Audio-Share-Limit}.png; do
+for file in website/public/assets/audio-overview.png Tests/fixtures/web-answer.json docs/images/{Rehearsal-Compare,Web-Part-Import,Audio-Rehearsal,Audio-Recording-Time,Audio-Share-Limit}.png; do
   cmp "$file" "$kit/$file"
 done
 grep -Fq '(../Tests/fixtures/web-answer.json)' "$kit/docs/Validation-Web-Part-Import.md"
