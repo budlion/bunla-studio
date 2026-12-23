@@ -111,6 +111,16 @@ async function exercise(browser, host, width, height) {
   else await search.press('Enter')
   await $('#library').waitFor({ state: 'hidden' })
   assert.equal(await page.evaluate(() => BunlaPlay.instrument), 'violin')
+  if (!touch) {
+    // Return to the instrument immediately, including Space for sustain.
+    await page.keyboard.down('a')
+    await page.keyboard.down('Space')
+    await page.keyboard.up('a')
+    assert.equal(await page.evaluate(() => BunlaPlay.notes.length), 1)
+    await page.keyboard.up('Space')
+    assert.equal(await page.evaluate(() => BunlaPlay.notes.length), 0)
+    assert.equal(await $('#library').isVisible(), false)
+  }
   assert(await $('#teaching').isVisible())
   assert.equal(await $('#lessonStages [data-stage]').count(), 3)
   await activate('#showFX')
@@ -137,6 +147,19 @@ async function exercise(browser, host, width, height) {
     await page.setViewportSize({ width: 375, height: 812 })
     await fits()
     assert.deepEqual(await voices(), ['violin'], 'rotation and Split View preserve the filter')
+  }
+  if (width === 820) {
+    await page.setViewportSize({ width: 500, height: 610 })
+    await search.fill('violin')
+    const visible = await page.evaluate(() => {
+      const vv = window.visualViewport
+      Object.defineProperty(vv, 'height', { configurable: true, value: 202 })
+      vv.dispatchEvent(new Event('resize'))
+      const row = document.querySelector('.voiceRow').getBoundingClientRect()
+      const list = document.querySelector('#voiceList').getBoundingClientRect()
+      return Math.min(row.bottom, list.bottom, vv.height) - Math.max(row.top, list.top, 0)
+    })
+    assert(visible >= 48, 'Split View must leave a tappable result above the keyboard')
   }
   assert.deepEqual(errors, [])
   await page.close()
@@ -165,6 +188,18 @@ async function hotplug(browser) {
   assert.equal(await page.locator('#voiceSearch').inputValue(), 'flute')
   await page.keyboard.press('Escape')
   await page.locator('#nextInput').click()
+  const progress = await page.locator('#lessonCount').textContent()
+  await page.evaluate(() => playMidiReceive('two', [144, 60, 80]))
+  assert.equal(await page.evaluate(() => BunlaPlay.notes.length), 1)
+  await page.keyboard.press('Meta+k')
+  await page.evaluate(() => {
+    playMidiReceive('two', [128, 60, 0])
+    playMidiReceive('two', [144, 60, 80])
+  })
+  assert.equal(await page.evaluate(() => BunlaPlay.notes.length), 0, 'no new voices under picker')
+  await page.evaluate(() => playMidiReceive('two', [128, 60, 0]))
+  assert.equal(await page.locator('#lessonCount').textContent(), progress)
+  await page.keyboard.press('Escape')
   assert.equal(await page.locator('#input').inputValue(), 'two')
   await page.evaluate(() => {
     playMidiReceive('two', [176, 64, 127])

@@ -245,6 +245,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) cancel()
   })
+  document.addEventListener('bunla-library-open', cancel)
   document.addEventListener('pointercancel', cancel, true)
   document.addEventListener(
     'keydown',
@@ -278,6 +279,7 @@
     const v = e.detail
     if (
       clearDialog.open ||
+      $('library').open ||
       !$('rack').hidden ||
       free ||
       done ||

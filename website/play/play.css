@@ -2230,6 +2230,25 @@ header .midi .dropdown:has(.lit) select {
   max-height: min(72dvh, var(--available, 100dvh) - 12px);
 }
 [data-host=ipad] #voiceSearch { height: 44px; }
+/* Keep search, dismissal and a complete result within the visual viewport. */
+[data-host=ipad] #library.compact-search[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding: 8px 12px;
+  gap: 6px;
+}
+#library.compact-search .libraryHead { grid-area: 1 / 2; }
+#library.compact-search :is(h2, #libraryCount) {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#library.compact-search .voiceSearch { grid-area: 1 / 1; }
+#library.compact-search #voiceFamilies { grid-column: 1/-1; flex-wrap: nowrap; overflow-x: auto; }
+#library.compact-search #voiceList { grid-column: 1/-1; }
 @media (pointer:coarse), (max-width: 610px), (max-height: 540px) {
   #voiceFamilies { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
   #library { padding: 12px; }

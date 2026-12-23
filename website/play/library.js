@@ -93,7 +93,9 @@
   function position() {
     // Leave the touch keyboard room without resizing the playing surface.
     const vv = window.visualViewport
-    dialog.style.setProperty('--available', (vv?.height || innerHeight) + 'px')
+    const available = vv?.height || innerHeight
+    dialog.classList.toggle('compact-search', touch && available < 290)
+    dialog.style.setProperty('--available', available + 'px')
     dialog.style.setProperty('--safe-bottom', Math.max(0, innerHeight - (vv?.height || innerHeight) - (vv?.offsetTop || 0)) + 'px')
     const {left, bottom} = opener.getBoundingClientRect()
     dialog.style.setProperty('--anchor-x', Math.max(12, left) + 'px')
@@ -109,6 +111,8 @@
       button(text(...words), 'family', id)))
     refresh()
     position()
+    document.dispatchEvent(new Event('bunla-library-open'))
+    dialog.returnValue = ''
     dialog.showModal()
     opener.setAttribute('aria-expanded', 'true')
     families.scrollLeft = 0
@@ -116,14 +120,17 @@
     if (!touch) search.focus({preventScroll: true})
   }
   function select(id) {
-    dialog.close()
+    dialog.close('selected')
     api.selectInstrument(id)
+    // Space belongs to sustain once the performer has chosen a sound.
+    document.querySelector('main').focus({preventScroll: true})
   }
   opener.onclick = open
   $('libraryClose').onclick = () => dialog.close()
   dialog.onclose = () => {
+    if (dialog.open) return
     opener.setAttribute('aria-expanded', 'false')
-    opener.focus({preventScroll: true})
+    if (dialog.returnValue !== 'selected') opener.focus({preventScroll: true})
   }
   dialog.onclick = (e) => {
     if (e.target !== dialog) return

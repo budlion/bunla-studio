@@ -10,6 +10,12 @@ Keep the four performance surfaces visible. A permanent sidebar would narrow the
 
 The silent library tests cover Mac at 1180 × 800 and 680 × 480 and simulated touch at 1194 × 834, 820 × 1180 and 375 × 812. They exercise family filters, both languages, favorites after reload, rotation, keyboard navigation, reduced motion, input fallback, cycling and stopping held input. The browser fixture also checks all 40 indices and decodes a sample region for each voice. Practice uses the four sets of surface drills below.
 
+## Library integration check · 24 December 2026
+
+Starting from 1acddfc, an input played behind the picker could advance a lesson, and the Space key reopened the picker after a keyboard selection. Both regressions were reproduced in the bundled page. The updated library tests exercise a held note across the open transition, new notes under the dialog and Space after Return. In a simulated 500 × 610 iPad window with only 202 pixels above the software keyboard, the search panel leaves at least 48 pixels of a matching row visible.
+
+The library, accessibility, offline and browser suites passed. Both WebKit fixtures, including the sandboxed host, and the Mac and iOS Simulator builds passed. A development build installed on a physical iPad. Device installation alone does not verify latency, touch or external MIDI.
+
 ## First attempts
 
 | Instrument | Guided target | Recall | Control | Ordered comparison |

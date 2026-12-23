@@ -121,7 +121,7 @@
       pedals.size && !localHold() ? 'MIDI pedal' : 'Sustain'
   }
   function press(id, midi, velocity, source, channel = 0, key = midi) {
-    if (document.hidden || $('clearPractice')?.open) return
+    if (document.hidden || $('clearPractice')?.open || $('library').open) return
     if (midi < 0 || midi > 127 || !Number.isInteger(midi)) return
     if (voices.has(id)) release(id, true)
     const v = {
