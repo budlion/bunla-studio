@@ -110,6 +110,20 @@ extension LoopSession3 {
     changeOrder { $0.system = enabled }
   }
 
+  /// Save the whole order once. The draft cannot change unrelated channel trims.
+  func commitPriority(_ draft: PriorityDraft3) -> Bool {
+    guard canAdjustPlayback else { return false }
+    trimDrag(false)
+    let old = devices.settings
+    guard let next = draft.candidate(old, ports: outputs),
+      !next.system || !next.order.isEmpty,
+      write(next, replacing: old) else { return false }
+    devices.settings = next
+    objectWillChange.send()
+    applyOutputOrder()
+    return true
+  }
+
   private func changeOrder(_ edit: (inout DevicePreferences3) -> Void) {
     guard canAdjustPlayback else { return }
     trimDrag(false)

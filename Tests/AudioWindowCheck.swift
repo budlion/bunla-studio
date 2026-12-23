@@ -407,6 +407,20 @@ import SwiftUI
       view.cacheDisplay(in: view.bounds, to: image)
       let file = URL(fileURLWithPath: output).appending(path: english ? "Outputs.png" : "OutputsChinese.png")
       try? image.representation(using: .png, properties: [:])?.write(to: file)
+      let chip = control(sheet, "output.priority")
+      let baseline = session.devices.settings
+      await click(sheet, at: CGPoint(x: chip.midX, y: chip.midY))
+      guard let pop = NSApp.windows.first(where: {
+        $0 !== window && $0 !== sheet && $0.isVisible && $0.frame.width >= 360 && $0.frame.width <= 400 && $0.frame.height > 270
+      }), let panel = pop.contentView, let capture = panel.bitmapImageRepForCachingDisplay(in: panel.bounds) else {
+        require(false, "P52 · Output chip opens an anchored priority editor"); return
+      }
+      panel.cacheDisplay(in: panel.bounds, to: capture)
+      let target = URL(fileURLWithPath: output).appending(path: english ? "Priority.png" : "PriorityChinese.png")
+      try? capture.representation(using: .png, properties: [:])?.write(to: target)
+      let cancel = control(pop, "output.priority.cancel")
+      await click(pop, at: CGPoint(x: cancel.midX, y: cancel.midY))
+      require(session.devices.settings == baseline && !pop.isVisible, "P52 · Cancelling leaves the live order untouched")
       await click(sheet, at: CGPoint(x: view.bounds.width - 52, y: view.bounds.height - 34))
       require(window.attachedSheet == nil && !session.showOutputDesk, "D5 · Done returns to Mixer")
     }
