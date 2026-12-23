@@ -292,7 +292,7 @@ Open **Record → Audio → Audio routing** in Studio or **Routing** (⌘1) in B
 1. Choose **Add source** and an interface. In **Input channels**, pick a bus and inputs. Pair adjacent inputs with **Stereo**, then click **Apply**. Use the waveform button for more interfaces, apps or **System audio**.
 2. Mix guitar and keys together or choose **… → Add bus** to record separately. On a hardware card, edit **… → Input channels**. Audio also offers **… → Send to**. Drag cables or click both ends. Escape cancels. Select a cable to adjust or disconnect it.
 
-One app fader controls both channels across buses. Hardware inputs have separate faders. Click a dB value for unity. A gold note in Audio marks signal or unmuted playback. Reduce Motion hides it.
+Select a cable → **+ FX**. Add EQ or compression to this send. For a dry take, put FX on a separate monitor bus. A recording bus prints the effects. Bypass or adjust live. Stop to swap, add or remove.
 
 ### Change what you hear
 

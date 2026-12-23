@@ -336,6 +336,46 @@ import SwiftUI
     var titles = [String]()
   }
 
+  private static func inspectSend(_ window: NSWindow, _ session: LoopSession3) async {
+    let original = session.edits.patch
+    session.previewDevices([], inputs: [AudioPort3(id: "fixture", name: "Studio interface", channels: 2)])
+    session.edit { patch in
+      patch.graph.buses[0].name = "Guitar take"
+      patch.graph.device = "fixture"
+      let bus = patch.graph.buses[0].id
+      patch.connect(.input(0), to: bus)
+      patch.graph.setFX(SendFX3(order: [.eq, .compressor], low: -3, ratio: 3), for: patch.graph.cables[0])
+    }
+    session.selected = session.graph.cables.first?.id
+    try? await Task.sleep(for: .milliseconds(900))
+    let power = control(window, "send.fx.power")
+    snapshot(window, "SendFX")
+    await click(window, at: CGPoint(x: power.midX, y: power.midY))
+    require(session.graph.cables.first?.fx?.bypass == true && !session.live,
+      "FX4 · Cable power bypasses the rack without opening capture")
+    session.history(false)
+    require(session.graph.cables.first?.fx?.bypass == false, "FX4 · Undo restores the insert chain")
+    let row = control(window, "send.fx.open")
+    await click(window, at: CGPoint(x: row.midX, y: row.midY))
+    guard let pop = NSApp.windows.first(where: {
+      $0 !== window && $0.isVisible && $0.frame.width >= 340 && $0.frame.width <= 375 && $0.frame.height >= 300
+    }), let view = pop.contentView,
+      let image = view.bitmapImageRepForCachingDisplay(in: view.bounds),
+      let output = ProcessInfo.processInfo.environment["BUNLA_WINDOW_OUTPUT"] else {
+      require(false, "FX2 · Selected send opens its inspector"); return
+    }
+    view.cacheDisplay(in: view.bounds, to: image)
+    let file = URL(fileURLWithPath: output).appending(path: "SendInspector.png")
+    try? image.representation(using: .png, properties: [:])?.write(to: file)
+    let swap = control(pop, "send.fx.swap")
+    await click(pop, at: CGPoint(x: swap.midX, y: swap.midY))
+    require(session.graph.cables.first?.fx?.order == [.compressor, .eq] && !session.live,
+      "FX2 · Swap in the native inspector preserves the idle state")
+    await click(window, at: CGPoint(x: 300, y: 136))
+    session.selected = nil
+    session.edit { $0 = original }
+  }
+
   private static func inspectOutputs(_ window: NSWindow, _ session: LoopSession3) async {
     let file = FileManager.default.temporaryDirectory.appending(path: "DeviceChecks.json")
     session.previewSession(at: file)
@@ -576,6 +616,7 @@ import SwiftUI
     await switchWorkspace(.canvas, in: window, session: session)
     require(session.audioSummary == "Ready", "An unused routing board reports Ready")
     snapshot(window, "Routing")
+    await inspectSend(window, session)
     window.setContentSize(NSSize(width: 1050, height: 630))
     try? await Task.sleep(for: .milliseconds(400))
     await switchWorkspace(.playback, in: window, session: session)

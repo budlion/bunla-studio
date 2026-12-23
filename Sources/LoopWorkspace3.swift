@@ -405,6 +405,7 @@ struct LoopWorkspace3: View {
       }
       Text(session.label(cable.source) + " → " + destination).font(.callout.bold()).lineLimit(1)
         .truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
+      SendFXButton3(session: session, cable: cable).id(cable.id)
       pad("", cable.muted ? "speaker.slash.fill" : "speaker.wave.2", cable.muted, 28) {
         edit { $0.muted.toggle() }
       }.accessibilityLabel(tr("静音", "Mute"))

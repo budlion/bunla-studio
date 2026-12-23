@@ -9,6 +9,29 @@ enum LoopSource3: Hashable, Codable {
   case system(Int)
 }
 
+enum SendStage3: String, Codable, CaseIterable, Hashable { case eq, compressor }
+
+struct SendFX3: Codable, Equatable {
+  var order: [SendStage3] = []
+  var bypass = false
+  var eqOff = false
+  var compOff = false
+  var low = 0.0
+  var mid = 0.0
+  var high = 0.0
+  var threshold = -18.0
+  var ratio = 1.0
+  var attack = 10.0
+  var release = 120.0
+
+  var valid: Bool {
+    (1...2).contains(order.count) && Set(order).count == order.count
+      && [low, mid, high].allSatisfy { (-12...12).contains($0) }
+      && (-60...0).contains(threshold) && (1...12).contains(ratio)
+      && (1...100).contains(attack) && (20...800).contains(release)
+  }
+}
+
 struct LoopCable3: Codable, Equatable, Identifiable {
   var id = UUID()
   let source: LoopSource3
@@ -16,6 +39,12 @@ struct LoopCable3: Codable, Equatable, Identifiable {
   var gainDB = 0.0
   var pan = 0.0
   var muted = false
+  // Omitted for legacy and dry sends. A stereo sibling carries the same value.
+  var fx: SendFX3?
+
+  func sameSend(as other: Self) -> Bool {
+    bus == other.bus && source.mixKey == other.source.mixKey
+  }
 }
 
 struct LoopBus3: Codable, Equatable, Identifiable {
@@ -39,6 +68,20 @@ struct LoopGraph3: Codable, Equatable {
   var cables: [LoopCable3] = []
   // Optional so older presets keep their original sound. Store overrides only.
   private(set) var sourceMix: [LoopSource3: LoopSourceMix3]?
+
+  mutating func setFX(_ fx: SendFX3, for cable: LoopCable3) {
+    guard cables.contains(where: { $0.id == cable.id && $0.sameSend(as: cable) }) else { return }
+    for i in cables.indices where cables[i].sameSend(as: cable) {
+      cables[i].fx = fx.order.isEmpty ? nil : fx
+    }
+  }
+
+  var invalidSend: LoopCable3? {
+    cables.first { c in
+      guard let fx = c.fx else { return false }
+      return !fx.valid || cables.contains { c.sameSend(as: $0) && $0.fx != fx }
+    }
+  }
 
   func inputSource(device uid: String, channel: Int) -> LoopSource3 {
     uid == device ? .input(channel) : .interface(uid, channel)
@@ -151,6 +194,11 @@ struct LoopPatch3: Codable, Equatable {
       graph.device.utf8.count <= 1024, graph.output.utf8.count <= 1024,
       graph.buses.allSatisfy({ (-60...12).contains($0.gainDB) && !$0.name.isEmpty && $0.name.utf8.count <= 100 })
     else { throw invalid }
+    if let bad = graph.invalidSend {
+      let name = graph.buses.first { $0.id == bad.bus }?.name ?? "?"
+      let number = (graph.cables.firstIndex { $0.id == bad.id } ?? 0) + 1
+      throw OpusError(tr("连线 \(number) → \(name) 的效果器无效。", "Invalid effects on connection \(number) → \(name)."))
+    }
     let groups = Set(sources.map(\.mixKey))
     guard graph.validSourceMix, graph.sourceMix?.keys.allSatisfy(groups.contains) != false else {
       throw invalid
@@ -179,7 +227,8 @@ struct LoopPatch3: Codable, Equatable {
   mutating func connect(_ source: LoopSource3, to bus: UUID) {
     if !sources.contains(source) { sources.append(source) }
     if !graph.cables.contains(where: { $0.source == source && $0.bus == bus }) {
-      graph.cables.append(LoopCable3(source: source, bus: bus, pan: source.defaultPan))
+      let fx = graph.cables.first { $0.source.mixKey == source.mixKey && $0.bus == bus }?.fx
+      graph.cables.append(LoopCable3(source: source, bus: bus, pan: source.defaultPan, fx: fx))
     }
   }
   mutating func remove(_ source: LoopSource3) {
@@ -199,6 +248,8 @@ struct LoopPatch3: Codable, Equatable {
     var other = next
     other.graph.copySourceMix(from: graph)
     for i in other.graph.cables.indices where i < graph.cables.count {
+      guard other.graph.cables[i].fx?.order == graph.cables[i].fx?.order else { return false }
+      other.graph.cables[i].fx = graph.cables[i].fx
       other.graph.cables[i].pan = graph.cables[i].pan
       other.graph.cables[i].gainDB = graph.cables[i].gainDB
       other.graph.cables[i].muted = graph.cables[i].muted
