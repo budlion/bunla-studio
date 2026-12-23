@@ -73,6 +73,7 @@ extension LoopSession3 {
         switch state {
         case .starting: detail = tr("正在接管…", "Routing…")
         case .stopping: detail = tr("正在还原…", "Restoring…")
+        case .interrupted: detail = tr("输出中断", "Output interrupted")
         case .playing:
           if !playback.canRoute(id) { detail = tr("等待播放", "Waiting for audio") }
           else if playback.masterMuted { detail = tr("主控已静音", "Master muted") }
@@ -106,7 +107,7 @@ extension LoopSession3 {
       }
 
       let mix = graph.mix(for: source)
-      let monitor = buses.contains(where: \.monitor) ? overviewOutput(graph.output) : nil
+      let monitor = !monitorInterrupted && buses.contains(where: \.monitor) ? overviewOutput(graph.output) : nil
       let shared = live && buses.contains { $0.id == sharedBus }
       let title: String, detail: String
       if let index = source.inputIndex, let uid = source.inputDevice(in: graph) {

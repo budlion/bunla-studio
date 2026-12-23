@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import AVFoundation
 import Foundation
 
 /// Local fixtures only. Never open a workspace, enumerate devices or start audio.
@@ -158,6 +159,8 @@ struct LoopRoutingCheck3 {
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: folder) }
+    try recovery(folder: folder, check)
+    try recipes(folder: folder, check)
     try mixerHandoff(folder: folder, check)
     try overviewGeometry(check)
     try overview(folder: folder, check)
@@ -166,6 +169,202 @@ struct LoopRoutingCheck3 {
     try presets(patch, folder: folder, check)
     try recordingTime(folder: folder, check)
     try insert(folder: folder, check)
+  }
+
+  @MainActor private static func recovery(folder: URL, _ check: (Bool, String) throws -> Void) throws {
+    let original = StudioLanguage.shared.english
+    defer { StudioLanguage.shared.english = original }
+    StudioLanguage.shared.english = true
+    let input = AudioPort3(id: "test.usb", name: "Interface", channels: 2, labels: ["A", "B"],
+      sampleRate: 44100, objectID: 7)
+    let other = AudioPort3(id: "test.other", name: input.name, channels: 2, labels: input.labels,
+      sampleRate: 44100, objectID: 8)
+    let monitor = AudioPort3(id: "test.cue", name: "Headphones", channels: 2, sampleRate: 48000, objectID: 9)
+    let s = LoopSession3(testPresetURL: folder.appending(path: "Recovery.json"))
+    let bus = s.graph.buses[0].id
+    s.updateDevices([input], [monitor], virtual: true)
+    s.addInput(device: input.id, channel: 1, to: bus)
+    s.setMonitor(bus, output: monitor.id)
+    let patch = s.edits.patch
+    let snapshot = try LoopEndpoints3(patch, inputs: [input], outputs: [monitor])
+    var replaced = input
+    replaced.objectID = 17
+    var relabeled = input
+    relabeled.labels.reverse()
+    try check(snapshot.inputProblem([other, input]) == nil && snapshot.inputProblem([other]) != nil &&
+      snapshot.inputProblem([replaced]) != nil && snapshot.inputProblem([relabeled]) != nil &&
+      snapshot.inputProblem([input, replaced]) != nil &&
+      (try? LoopEndpoints3(patch, inputs: [input, replaced], outputs: [monitor])) == nil,
+      "CR2 · selection survives reordering but rejects ambiguous UIDs, replacement objects and remapped channels")
+    let base = AVAudioTime.hostTime(forSeconds: 1)
+    func begin(frames: Int = 0, sharing: Bool = false) throws -> LoopMixer3 {
+      let mix = try LoopMixer3(graph: s.graph, seconds: 1, bytes: 200000, publishedBus: sharing ? bus : nil,
+        clock: { base + AVAudioTime.hostTime(forSeconds: 0.25) })
+      mix.begin(at: base)
+      if frames > 0 {
+        [Float](repeating: 0, count: frames).withUnsafeBufferPointer {
+          mix.push(.input(1), host: base, samples: $0)
+        }
+      }
+      try s.simulateCapture(mix, sharing: sharing ? bus : nil)
+      return mix
+    }
+    func drain() throws {
+      let deadline = Date().addingTimeInterval(5)
+      while s.locked || s.retrying || s.checkingExports {
+        guard Date() < deadline else { throw OpusError("Capture recovery timeout") }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.005))
+      }
+    }
+    let old = try begin(frames: 4800, sharing: true)
+    s.updateDevices([input], [other], virtual: true)
+    let warning = s.recovery?.id
+    s.updateDevices([input], [monitor], virtual: true)
+    try check(warning != nil && s.recovery?.id == warning && s.monitorInterrupted && s.sharedBus == bus &&
+      s.edits.patch == patch && !s.followSystem && s.recoveryText?.contains("Recording continues") == true,
+      "CR3 · monitor loss preserves recording and send without substituting or resuming a monitor")
+    s.updateDevices([], [], virtual: false)
+    s.updateDevices([], [], virtual: false)
+    try check(s.phase == .stopping, "CR4 · loss of input stops capture immediately despite an earlier monitor fault")
+    try drain()
+    guard let take = s.takes.first else { throw Failure.invalid }
+    let held = s.recovery?.id
+    let export = folder.appending(path: "Interrupted.wav")
+    try s.export(take, to: export)
+    s.updateDevices([input], [monitor], virtual: true)
+    s.retryCapture(nil)
+    try check(!s.locked && !s.retrying && s.sharedBus == nil && s.takes.count == 1 &&
+      s.takes.first?.id == take.id && take.wav.count == 44 + 4800 * 4 && s.savedTakes[take.id] == export &&
+      held == s.recovery?.id && s.recoveryText?.contains("1 take kept") == true &&
+      s.recoveryText?.contains("Sharing stopped") == true && (try? old.close()) == nil,
+      "CR4 · one valid span survives duplicate events, replug and a blocked Retry during export review")
+    s.cancelRecovery()
+    try check(s.recovery == nil && s.allTakesSaved && !s.busy,
+      "CR4 · Cancel dismisses the warning without discarding a take or restarting audio")
+    s.finishSavedTakes()
+    try drain()
+    try check(s.takes.isEmpty && (try? Data(contentsOf: export)) == take.wav,
+      "CR4 · verified export retains the exact interrupted recording")
+    _ = try begin()
+    var changed = input
+    changed.sampleRate = 96000
+    s.updateDevices([changed], [monitor], virtual: true)
+    try drain()
+    try check(s.takes.isEmpty && s.recoveryText?.contains("Sample rate changed") == true &&
+      s.recoveryText?.contains("No usable audio") == true && s.canRetry,
+      "CR5 · an unsafe clock change with no frames creates no WAV and explains the interruption")
+    s.updateDevices([], [], virtual: false)
+    s.retryCapture(nil)
+    try drain()
+    try check(!s.busy && s.takes.isEmpty && s.recovery != nil && !s.message.isEmpty,
+      "CR5 · Retry revalidates the original inputs and refuses an empty inventory")
+    s.updateDevices([relabeled], [monitor], virtual: true)
+    s.retryCapture(nil)
+    try drain()
+    try check(!s.busy && s.recovery != nil && s.message.contains("channels"),
+      "CR5 · Retry cannot borrow a newly labeled input from the same UID and index")
+    s.updateDevices([input], [monitor], virtual: true)
+    StudioLanguage.shared.english = false
+    s.fixtureAccess = false
+    _ = try begin(frames: 256)
+    try drain()
+    try check(s.recoveryText?.contains("麦克风授权") == true && s.takes.first?.wav.count == 44 + 256 * 4,
+      "CR6 · revoked access closes even a short valid span with localized feedback")
+  }
+
+  @MainActor private static func recipes(folder: URL, _ check: (Bool, String) throws -> Void) throws {
+    let file = folder.appending(path: "Studio-recipes.json")
+    let session = LoopSession3(testPresetURL: file)
+    let input = AudioPort3(id: "in", name: "Interface", channels: 2)
+    let other = AudioPort3(id: "other", name: "Interface", channels: 1)
+    let output = AudioPort3(id: "out", name: "Headphones", channels: 2)
+    let app = "test.reference"
+    func devices() { session.previewDevices([input, output], inputs: [input, other], apps: [(app, "Player")]) }
+    devices()
+    let directory = folder.appending(path: "Fixture-ownership")
+    let owner = try CaptureLease3(workspace: true, directory: directory)
+    try withExtendedLifetime(owner) {
+      try check((try? CaptureLease3(workspace: true, directory: directory)) == nil,
+        "R54 · a second host cannot claim the same isolated workspace")
+    }
+    let original = session.edits.patch
+    var practice = StudioRecipe3()
+    func preview(_ draft: StudioRecipe3) throws -> LoopPatch3 {
+      try session.previewRecipe(draft, replacing: original)
+    }
+    try check((try? preview(practice)) == nil, "R54 · opening a recipe grants no input or output")
+    practice.first = .channel(input.id, 1)
+    practice.second = .app(app)
+    practice.output = input.id
+    try check((try? preview(practice)) == nil, "R54 · shared input and monitor device blocked")
+    practice.output = output.id
+    let dry = try preview(practice)
+    let record = dry.graph.buses[0], phones = dry.graph.buses[1]
+    try check(record.record && !record.monitor && !phones.record && phones.monitor
+      && dry.graph.output == output.id && dry.graph.cables.filter { $0.bus == record.id }.map(\.source) == [.input(1)]
+      && dry.graph.cables.filter { $0.bus == phones.id }.map(\.source) == [.application(app, 0), .application(app, 1)]
+      && !dry.wholeSystem && dry.graph.cables.allSatisfy { $0.fx == nil }
+      && session.edits.patch == original && !session.edits.canUndo && !session.busy,
+      "R54 · preview and cancellation leave the patch intact, reference is monitor only")
+    practice.monitorInstrument = true
+    let software = try preview(practice)
+    try check(software.graph.cables.filter { $0.source == .input(1) }.count == 2
+      && software.recordings == 1 && software.graph.recordingFX.isEmpty,
+      "R54 · optional software monitor has its own instrument send")
+    session.previewDevices([output], inputs: [input])
+    try check((try? session.applyRecipe(software, replacing: original)) == nil && !session.edits.canUndo,
+      "R54 · a vanished app cannot be replaced with system audio")
+    session.previewDevices([output], apps: [(app, "Player")])
+    try check((try? session.applyRecipe(software, replacing: original)) == nil && !session.edits.canUndo,
+      "R54 · a vanished input cannot fall back to another channel")
+    session.previewDevices([], inputs: [input], apps: [(app, "Player")])
+    try check((try? session.applyRecipe(software, replacing: original)) == nil && !session.edits.canUndo,
+      "R54 · losing headphones cannot silently switch the monitor to speakers")
+    devices()
+    session.playback.populate([(app, "Player")])
+    session.playback.previewPlaying(app)
+    try check((try? session.applyRecipe(software, replacing: original)) == nil && !session.edits.canUndo,
+      "R54 · an active Mixer player cannot be monitored twice")
+    session.playback.previewPlaying(nil)
+    try session.applyRecipe(software, replacing: original)
+    try check(session.edits.patch == software && session.sharedBus == nil && session.phase == .idle
+      && (try? session.applyRecipe(dry, replacing: original)) == nil,
+      "R54 · apply leaves Start and sharing separate and rejects an obsolete preview")
+    session.history(false)
+    try check(!session.edits.canUndo && session.edits.patch == original, "R54 · practice undoes in one edit")
+    session.history(true)
+    try check(session.edits.patch == software && !session.busy, "R54 · redo never captures")
+    var printTest = software.graph
+    let fx = SendFX3(order: [.eq], mid: 4)
+    guard let monitorWire = printTest.cables.first(where: { $0.bus == printTest.buses[1].id }),
+      let recordWire = printTest.cables.first(where: { $0.bus == printTest.buses[0].id }) else { throw Failure.invalid }
+    printTest.setFX(fx, for: monitorWire)
+    try check(printTest.recordingFX.isEmpty, "R54 · headphone effects stay off the dry take")
+    printTest.setFX(fx, for: recordWire)
+    try check(printTest.recordingFX == [printTest.buses[0]], "R54 · printed effects identify the armed bus")
+    var lesson = StudioRecipe3(kind: .teaching)
+    lesson.first = .channel(input.id, 0)
+    lesson.second = lesson.first
+    try check((try? session.previewRecipe(lesson, replacing: software)) == nil,
+      "R54 · two participants cannot be assigned the same source")
+    lesson.second = .channel(input.id, 1)
+    let sameInterface = try session.previewRecipe(lesson, replacing: software)
+    try check(sameInterface.graph.cables.map(\.source) == [.input(0), .input(1)]
+      && Set(sameInterface.graph.cables.map(\.bus)).count == 2,
+      "R54 · channels on one interface can be separate teaching tracks")
+    lesson.second = .channel(other.id, 0)
+    let pair = try session.previewRecipe(lesson, replacing: software)
+    try session.applyRecipe(pair, replacing: software)
+    try check(pair.recordings == 2 && !pair.monitored && pair.graph.output.isEmpty
+      && pair.graph.cables.map(\.source) == [.input(0), .interface(other.id, 0)]
+      && pair.graph.buses.map(\.id) == pair.graph.cables.map(\.bus)
+      && pair.apps.isEmpty && !pair.wholeSystem && !session.busy,
+      "R54 · independent teaching sources keep distinct UIDs, buses and no inherited monitoring")
+    session.history(false)
+    try check(session.edits.patch == software, "R54 · teaching undoes to the complete practice patch")
+    session.previewPendingTake()
+    try check((try? session.applyRecipe(pair, replacing: software)) == nil && session.takes.count == 1,
+      "R54 · pending review blocks recipe replacement")
   }
 
   /// OV-04. The same canvas coordinates drive drawing, tracing and scrolling.
@@ -865,13 +1064,26 @@ struct LoopRoutingCheck3 {
     let session = LoopSession3(testPresetURL: folder.appending(path: "Pending.json"), takes: takes, selection: selection)
     let gate = AudioTermination3()
     gate.attach(session, embedded: true)
+    let reviewed = takes.map(\.id)
+    try check(session.insertionIssue(desk, reviewed: reviewed) == nil && session.takes.map(\.id) == reviewed
+      && desk.score == before && !desk.canUndo, "R54 · opening and cancelling review is read-only")
+    session.playback.previewPlaying("test.lesson")
+    try check(!session.insert(desk, reviewed: reviewed) && session.takes.map(\.id) == reviewed && desk.score == before,
+      "R54 · routed players must be restored before insertion")
+    session.playback.previewPlaying(nil)
+    try check(!session.insert(desk, reviewed: [reviewed[0]]) && session.takes.map(\.id) == reviewed
+      && !desk.canUndo, "R54 · a stale review cannot add a different set")
     desk.at += 1
-    try check(!session.insert(desk) && desk.score == before && gate.requestQuit() == .terminateCancel,
+    try check(!session.insert(desk, reviewed: reviewed) && desk.score == before && gate.requestQuit() == .terminateCancel,
       "A moved cursor invalidates insertion and keeps pending takes protected")
     desk.at = selection.at
-    try check(session.insert(desk) && gate.requestQuit() == .terminateNow,
+    let export = folder.appending(path: "Before-insert.wav")
+    try session.export(takes[0], to: export)
+    try check(session.insert(desk, reviewed: reviewed) && gate.requestQuit() == .terminateNow,
       "Successful insertion allows Studio to quit")
     let after = desk.score
+    try check(!session.insert(desk, reviewed: reviewed) && desk.score == after && session.takes.isEmpty,
+      "R54 · one review can only insert once")
     let parts = Array(after.parts.dropFirst(before.parts.count))
     try check(parts.count == takes.count && parts.map(\.name) == takes.map(\.name)
       && parts.allSatisfy { $0.solo && $0.instrument == 4 && $0.clips.count == 1 }
@@ -889,6 +1101,8 @@ struct LoopRoutingCheck3 {
       && desk.score == before && desk.canRedo, "Stale selection cannot overwrite the redo branch")
     desk.history(true)
     try check(desk.score == after && !desk.canRedo, "Redo restores original audio without recording")
+    try check(session.takes.isEmpty && !session.busy && (try? Data(contentsOf: export)) == takes[0].wav,
+      "R54 · project history never recreates pending audio or changes exported files")
   }
 }
 #endif

@@ -5,6 +5,9 @@ enum OutputDevicesCheck3 {
   private final class Driver: AppPlaybackDriver3 {
     var destinations = [String]()
     var ends = 0
+    var held = 0
+    var released = 0
+    func holdMute() -> Bool { held += 1; return true }
     var render: AppPlayback3.Process?
     func createTap(_ bundleID: String) throws {}
     func createAggregate(_ outputUID: String) throws { destinations.append(outputUID) }
@@ -15,7 +18,7 @@ enum OutputDevicesCheck3 {
     func end() { ends += 1 }
     func removeIO() { render = nil }
     func destroyAggregate() {}
-    func destroyTap() {}
+    func destroyTap() { released += 1 }
   }
 
   @MainActor static func run(_ check: (Bool, String) throws -> Void) throws {
@@ -24,11 +27,38 @@ enum OutputDevicesCheck3 {
     defer { try? FileManager.default.removeItem(at: preferences) }
     let a = AudioPort3(id: "test.usb", name: "Interface", channels: 4, sampleRate: 48000, objectID: 3)
     let b = AudioPort3(id: "test.dac", name: "Interface", channels: 2, sampleRate: 44100, objectID: 5)
+    var d = PriorityDraft3(DevicePreferences3(), ports: [a, b])
+    d.add(a)
+    d.add(b)
+    try check(d.order.map(\.id) == [a.id, b.id], "P52 initial draft order")
+    d.move(b.id, to: 0)
+    try check(d.order.map(\.id) == [b.id, a.id] && d.changed, "P52 move changes order and marks changed")
+    d.refresh([b])
+    try check(d.order.map(\.id) == [b.id, a.id] && d.needsReview, "P52 hotplug keeps offline rows and needs review")
+    try check(d.candidate(DevicePreferences3(), ports: [b]) == nil, "P52 refuses candidate until review")
+    d.review()
+    try check(!d.needsReview, "P52 review clears needsReview")
+    try check(d.candidate(DevicePreferences3(), ports: [b]) != nil, "P52 candidate succeeds after review")
+    var staleOrder = DevicePreferences3()
+    staleOrder.order = [PreferredOutput3(id: "internal", name: "Speakers")]
+    try check(d.candidate(staleOrder, ports: [b]) == nil, "P52 rejects stale order")
+    try check(d.candidate(DevicePreferences3(), ports: [a,b]) == nil, "P52 rechecks inventory on Apply")
+    d.refresh([b,b])
+    d.review()
+    try check(d.candidate(DevicePreferences3(), ports: [b,b]) == nil, "P52 rejects ambiguous device identity")
+    d.system = true
+    d.remove(a.id)
+    d.remove(b.id)
+    try check(!d.system && !d.changed, "P52 empty order clears opt-in")
     let s = LoopSession3(testPresetURL: url)
     var writes = [String]()
     s.testDefaultOutput = { uid in writes.append(uid); return true }
     s.updateDevices([], [a,b], virtual: false)
-    s.addOutput(a)
+    var pending = PriorityDraft3(s.devices.settings, ports: [a,b])
+    pending.add(a)
+    try check(s.outputOrder.isEmpty && writes.isEmpty && s.commitPriority(pending),
+      "P52 only Apply commits the order")
+    try check(!s.commitPriority(pending), "P52 cannot apply a draft twice")
     s.addOutput(a)
     s.addOutput(b)
     s.moveOutput(b.id, by: -1)
@@ -135,8 +165,21 @@ enum OutputDevicesCheck3 {
     s.moveOutput(b.id, by: -1)
     try check(s.outputUID(rack) == a.id && !rack.profile.automaticOutput && rack.profile.outputPair == 1 &&
       driver.destinations.count == 4, "D2 · fixed pair stays pinned across priority changes")
+    s.updateDevices([], [b], virtual: false)
+    s.updateDevices([], [b], virtual: false)
+    try check(desk.states[app] != .playing && desk.active && !desk.isAudible(app)
+      && rack.profile.outputUID == a.id && !s.followSystem && driver.destinations.count == 4,
+      "CR1 · losing a pinned pair silences its route and leaves explicit Restore")
+    s.updateDevices([], [a,b], virtual: false)
+    try check(desk.states[app] != .playing && driver.destinations.count == 4,
+      "CR1 · replug does not restart a pinned player")
+    try until { driver.ends == 4 }
+    try check(desk.lostOutputs[app]?.contains(a.name) == true && driver.held == 1 && driver.released == 3,
+      "CR1 · interrupted output closes I/O once and holds its named tap until Restore")
     s.stopAll()
     try until { !desk.active }
+    try check(driver.ends == 4 && driver.released == 4 && desk.lostOutputs.isEmpty,
+      "CR1 · explicit Restore releases the held tap once")
     s.selectOutput(rack, uid: b.id, pair: 1)
     try check(s.outputUID(rack) == a.id, "D5 · a missing pair never falls through to outputs 1–2")
     s.setSystemFollow(true)

@@ -24,6 +24,8 @@ Run the macOS checks from the repository root. If you change the family activiti
 
 When a guide or verification report links to a new local image, include it in `scripts/stage-docs.sh` and check the staged copy with `bash Tests/offline-kit.sh`. An image can resolve on GitHub and still be missing from a download.
 
+For Mac audio changes, follow the links from [the combined workflow report](docs/Validation-Audio-Workflows.md) in a freshly staged kit. Keep the two supporting reports and five native captures in the allowlist. The offline test compares each staged copy with its source.
+
 ```sh
 ./scripts/verify.sh
 ```

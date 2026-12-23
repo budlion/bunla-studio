@@ -223,6 +223,7 @@ private struct AppMixRow3: View {
     switch desk.states[id] {
     case .starting: return ("arrow.triangle.2.circlepath", tr("正在接管", "Connecting"), skin.audioHint)
     case .stopping: return ("arrow.uturn.backward", tr("正在还原", "Restoring"), skin.audioHint)
+    case .interrupted: return ("speaker.slash", tr("输出中断", "Output interrupted"), skin.accent)
     case .playing:
       if standalone && desk.soloIDs.contains(id) && desk.isAudible(id) {
         return ("headphones", tr("独听", "Solo"), skin.accent)

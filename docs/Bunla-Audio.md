@@ -52,11 +52,17 @@ If you hear digital noise, pause the player and choose **Restore**. Check the ou
 
 In the next Mac build, open **… → Output settings…** in either host. Standalone Audio also supports **⌘,**.
 
-1. Under **Output priority**, click **+** to add the devices Bunla may switch to. Put headphones above speakers with the up and down arrows. Disconnected devices keep their places. Use **−** to remove a device from the order.
+1. Hover over the device name for the current order. Click it to open **Output priority**. Add devices with **+**, then drag the handles or focus a row and press Option–↑ or Option–↓. The row menu also moves or removes a device. Offline devices keep their places. Check the proposed Auto output and click **Apply**. If the devices change, check again and click **Reviewed**. **Cancel** leaves the saved order intact.
 2. Click **Done** and return to **Mixer**. In the player’s output menu, choose **Auto · Priority order** and click **Route**. Bunla uses the first connected device with the selected stereo pair. To keep one destination, select its name instead. Choose **Restore** before changing an active player’s selection. Bunla remembers the choice but requires **Route** again after relaunch.
 3. Connect the higher-priority device. An audible Auto player can move to it while the same app is playing. Bunla defers automatic moves during recording or sharing. Muted or silent strips and an active Solo can also delay a move. If the destination disappears and the route stops, check the output and click **Route** again.
 
 **Follow order for macOS output** is a separate switch, off by default. Enable it only if other apps should use the same device order. It changes the Mac’s default playback destination without adjusting volume, mute, input or alert settings. Turn it off to manage the default yourself. The last system selection stays in place. If macOS declines a change, check the device and toggle Follow off and on to retry.
+
+### Recover from a disconnect
+
+Pause sensitive playback first. When a pinned output disappears, Bunla keeps the app tap until **Restore**. If macOS cannot confirm mute, the player may be audible. **Review** opens device settings. Check the output and stereo pair before routing again.
+
+If the input disappears or changes format, recording stops. **Review take** lets you check the audio already captured. An interruption before the first buffer leaves no file. Reconnect the device, check the inputs and use **Retry** for a new take. Sharing stays off.
 
 ### Adjust a stereo pair
 

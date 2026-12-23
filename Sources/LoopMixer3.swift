@@ -486,19 +486,23 @@ final class LoopMixer3: @unchecked Sendable {
     stopAt = min(capacity, max(0, frame(clock(), from: origin)))
   }
 
-  func close() throws -> [(bus: LoopBus3, wav: Data, duration: Double)] {
+  func close(interrupted: Bool = false) throws -> [(bus: LoopBus3, wav: Data, duration: Double)] {
     lock.lock()
     guard let origin, closedAt == nil else {
       lock.unlock()
       throw OpusError("No active loopback take.")
     }
-    let n = stopAt ?? min(capacity, max(0, frame(clock(), from: origin)))
+    let deadline = stopAt ?? min(capacity, max(0, frame(clock(), from: origin)))
+    // A watchdog may report a lost device well after its last block. Keep the
+    // common timeline through the last valid recorded frame, even on short takes.
+    let n = interrupted ? min(deadline, lanes.reduce(0) { max($0, $1.bus.record ? $1.end : 0) }) : deadline
     closedAt = n
     lock.unlock()
     // No callback can mutate a sealed take. Final conversion and ownership
     // transfer happen outside the critical section, on the caller's worker.
     guard lanes.contains(where: { $0.bus.record }) else { return [] }
-    guard n >= Self.minimum else { throw OpusError("Record at least 0.1 seconds.") }
+    if interrupted && n == 0 { return [] }
+    guard interrupted || n >= Self.minimum else { throw OpusError("Record at least 0.1 seconds.") }
     guard received else {
       throw OpusError("No audio buffers arrived. Check the selected sources.")
     }

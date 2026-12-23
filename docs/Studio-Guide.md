@@ -287,7 +287,7 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 ## Patch an app and an interface on Mac
 
-Open **Record → Audio → Audio routing** in Studio or **Routing** (⌘1) in Bunla Audio. One host can route per login. Use **…** for presets and undo. Hover over the round button for **Start** or **Stop**. Reduce Transparency makes the title bar solid. Stop and review takes before returning to Studio.
+Open **Record → Audio → Audio routing** in Studio or **Routing** (⌘1) in Audio. Only one host can route. In Studio, use **Guided setup** to record dry with a reference or record two parts separately. Check the source app’s own output to avoid hearing it twice. Stop and **Review takes** before insertion. After a disconnect, review the partial take before **Retry**.
 
 1. Choose **Add source** and an interface. In **Input channels**, pick a bus and inputs. Pair adjacent inputs with **Stereo**, then click **Apply**. Use the waveform button for more interfaces, apps or **System audio**.
 2. Mix guitar and keys together or choose **… → Add bus** to record separately. On a hardware card, edit **… → Input channels**. Audio also offers **… → Send to**. Drag cables or click both ends. Escape cancels. Select a cable to adjust or disconnect it.
@@ -298,7 +298,7 @@ Select a cable → **+ FX**. Add EQ or compression to this send. For a dry take,
 
 On macOS 14.2+, open **Mixer** (⌘2) in Audio or **App mixer** in Studio’s title menu. Audio remembers **List** or **Console**. Pin up to 32 apps with **+**. Use the arrows to page through strips. Play quietly, choose an output and stereo pair (e.g. 3–4), then click **Route**. Click **Restore** before switching manually. Route again after relaunch.
 
-Open **… → Output settings**. Devices refresh automatically. Under **Output priority**, add devices with **+** and reorder with the arrows. Bunla remembers the list. Choose **Auto · Priority order** per app for the first available device with that pair. Switching pauses during capture. Enable **Follow order for macOS output** to change the system default too. Pause private audio before switching, restoring or unplugging. Speakers may resume.
+Open **… → Output settings**. Click the device name, add devices with **+**, drag to rank and click **Apply**. Check again if devices change. **Auto · Priority order** uses the first device with that pair per app. Switching pauses during capture. **Follow order for macOS output** also changes the system default. Pause private audio before switching, restoring or unplugging. Speakers may resume.
 
 Under **Channels**, select a device. Click the chain below L/R to trim separately. The top chain links all channels and preserves level differences. Trims affect routed playback only. Recordings, sends and system volume stay unchanged.
 

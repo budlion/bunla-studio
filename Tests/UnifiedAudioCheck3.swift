@@ -219,6 +219,14 @@ enum UnifiedAudioCheck3 {
     // must be silent. Pin test stamps after the real control edge.
     session.start(nil)
     try until { session.live }
+    session.stop("Fixture interruption")
+    try until { !session.locked }
+    try check(session.takes.isEmpty && session.canRetry && desk.owns(plan),
+      "CR7 · an empty interrupted take leaves the original player alone")
+    session.retryCapture(nil)
+    try until { session.live }
+    try check(session.recovery == nil && session.isLinked(id) && driver.starts == 1 && session.sharedBus == nil,
+      "CR7 · explicit Retry opens only a new take against the same player, without sharing")
     desk.toggleMasterMute()
     let mutedStart = mach_absolute_time()
     let offset = AVAudioTime.seconds(forHostTime: mutedStart - base) + 0.01

@@ -174,9 +174,98 @@ struct DevicePreferences3: Codable, Equatable {
 
   func preferred(in ports: [AudioPort3], pair: Int = 0) -> AudioPort3? {
     for item in order {
-      if let port = ports.first(where: { $0.id == item.id && $0.channels >= (pair + 1) * 2 }) { return port }
+      if let port = LoopEndpoints3.unique(item.id, in: ports), port.channels >= (pair + 1) * 2 { return port }
     }
     return nil
+  }
+}
+
+/// Local review state, independent of the live playback order.
+struct PriorityDraft3 {
+  private struct Mark: Hashable {
+    let object: UInt32
+    let channels: Int
+  }
+  private typealias Inventory = [String: [Mark: Int]]
+  private static let limit = 64
+
+  private(set) var order: [PreferredOutput3]
+  var system: Bool
+  private(set) var needsReview = false
+  private let originalOrder: [PreferredOutput3]
+  private let originalSystem: Bool
+  private var inventory: Inventory
+
+  var changed: Bool { order != originalOrder || system != originalSystem }
+
+  init(_ settings: DevicePreferences3, ports: [AudioPort3]) {
+    order = settings.order
+    system = settings.system
+    originalOrder = settings.order
+    originalSystem = settings.system
+    inventory = Self.scan(ports)
+  }
+
+  private static func usable(_ port: AudioPort3) -> Bool {
+    port.channels > 1 && DevicePreferences3.eligible(port.id)
+  }
+
+  private static func scan(_ ports: [AudioPort3]) -> Inventory {
+    var result = Inventory()
+    for port in ports where usable(port) {
+      let mark = Mark(object: port.objectID, channels: port.channels)
+      result[port.id, default: [:]][mark, default: 0] += 1
+    }
+    return result
+  }
+
+  private static func unique(_ entry: [Mark: Int]?) -> Mark? {
+    guard let entry = entry, entry.count == 1, let only = entry.first, only.value == 1 else { return nil }
+    return only.key
+  }
+
+  mutating func refresh(_ ports: [AudioPort3]) {
+    let next = Self.scan(ports)
+    guard next != inventory else { return }
+    inventory = next
+    needsReview = true
+  }
+
+  mutating func review() {
+    needsReview = false
+  }
+
+  mutating func move(_ uid: String, to index: Int) {
+    guard let from = order.firstIndex(where: { $0.id == uid }),
+       order.indices.contains(index), from != index else { return }
+    let item = order.remove(at: from)
+    order.insert(item, at: index)
+  }
+
+  mutating func add(_ port: AudioPort3) {
+    let mark = Mark(object: port.objectID, channels: port.channels)
+    guard Self.usable(port), order.count < Self.limit,
+       !order.contains(where: { $0.id == port.id }),
+       Self.unique(inventory[port.id]) == mark else { return }
+    order.append(PreferredOutput3(id: port.id, name: port.name))
+  }
+
+  mutating func remove(_ uid: String) {
+    let before = order.count
+    order.removeAll(where: { $0.id == uid })
+    if order.count != before && order.isEmpty { system = false }
+  }
+
+  func candidate(_ current: DevicePreferences3, ports: [AudioPort3]) -> DevicePreferences3? {
+    guard !needsReview, changed, order.count <= Self.limit,
+       Set(order.map(\.id)).count == order.count,
+       Self.scan(ports) == inventory,
+       inventory.values.allSatisfy({ Self.unique($0) != nil }),
+       current.order == originalOrder, current.system == originalSystem else { return nil }
+    var next = current
+    next.order = order
+    next.system = system
+    return next.valid ? next : nil
   }
 }
 
