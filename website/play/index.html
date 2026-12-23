@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline' 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Bunla Play</title>
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+
+<main>
+<header>
+<div class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M4 11a4 4 0 0 1 8 0v18a4 4 0 0 1-8 0zm12-5a4 4 0 0 1 8 0v10l5-3q5-3 8 2.5t-2 9L23 32q-7 4-7-4z"/><path fill="#383456" d="m22 20 6 3.5-6 3.5z"/></svg><h1>Bunla <span>Play</span></h1></div>
+<button id="sound" aria-pressed="true" aria-label="Instrument audio">Sound on</button><div class="grow"></div>
+<div class="midi"><label class="dropdown"><i class="led" id="signal"></i><select id="input" aria-label="MIDI input" disabled><option value="">MIDI input</option></select><i data-icon="down"></i></label><label class="dropdown"><select id="channel" aria-label="MIDI channel"><option value="0">Omni</option></select><i data-icon="down"></i></label><button id="connect"><i data-icon="plug"></i><span>Connect</span></button></div>
+<button id="panic" title="Clear all notes and controllers · Esc"><i data-icon="stop"></i>Panic</button>
+</header>
+<div id="miniBar"><div id="liveMini"><output id="miniNote" aria-label="Current note">—</output><span id="miniMeter"></span><span id="miniVel">Ready</span></div><button id="showFX" aria-controls="rack" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v4m0 5v9m7-18v9m0 5v4m7-18v3m0 5v10"/><circle cx="5" cy="9" r="2.4"/><circle cx="12" cy="14.5" r="2.4"/><circle cx="19" cy="8.5" r="2.4"/></svg> FX</button><button id="showControls" aria-expanded="false" aria-controls="deck">Controls ＋</button></div>
+<div class="deck" id="deck" hidden>
+<div class="wheels">
+<label class="wheel"><span class="caps">Pitch</span><span class="well"><input type="range" aria-label="Pitch bend" id="bend" min="-8192" max="8191" value="0" step="1"></span><output for="bend" id="pitchValue">0</output></label>
+<label class="wheel"><span class="caps">Mod</span><span class="well"><input type="range" aria-label="Modulation" id="mod" min="0" max="127" value="0" step="1"></span><output for="mod" id="modValue">0</output></label>
+</div>
+<div class="tuning">
+<div class="adjust"><span class="caps">Octave</span><div class="row"><button id="octDown" aria-label="Octave down" title="Octave down · Z"><i data-icon="minus"></i></button><button class="reset" id="octave" title="Reset octave">0</button><button id="octUp" aria-label="Octave up" title="Octave up · X"><i data-icon="plus"></i></button></div></div>
+<div class="adjust"><span class="caps">Transpose</span><div class="row"><button id="semiDown" aria-label="Transpose down" title="Down one semitone"><i data-icon="minus"></i></button><button class="reset" id="transpose" title="Reset transpose">0</button><button id="semiUp" aria-label="Transpose up" title="Up one semitone"><i data-icon="plus"></i></button></div></div>
+</div>
+<div class="screen" id="screen">
+<div class="readouts"><div><span class="caps" id="noteLabel">Note</span><output id="note" class="reading">—</output></div><div><span class="caps">Velocity</span><output id="velocity" class="reading">—</output></div></div>
+<div class="meter" id="meter"></div><div class="row bottom"><span id="source">Ready</span><span id="voices">0 active</span></div>
+</div>
+<div class="pad-area"><div class="pad-head"><span class="caps">Pads</span><span>36 – 43</span></div><div class="pad-bank" id="pads"></div></div>
+<div class="pedal"><span class="caps">Pedal</span><button id="sustain" aria-pressed="false" title="Toggle local sustain · Hold Space"><i class="light"></i><i data-icon="pedal"></i><span>Sustain</span></button></div>
+</div>
+<section id="rack" aria-label="Effects practice" hidden>
+<div id="rackTitle"><strong id="rackName">Effects</strong><small>Practice</small>
+<div id="rackActions"><div id="rackCompare" role="group" aria-label="Compare the signal path"><button id="dry" aria-pressed="true">Dry</button><button id="wet" aria-pressed="false">Chain</button></div>
+<button id="starter">Try preset</button><select id="fxAdd" aria-label="Add an effect"><option value="">＋ Add</option></select>
+</div><div id="rackUndo"><button id="fxUndo" title="Undo" aria-label="Undo effects edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 1 1 0 10h-2"/></svg></button><button id="fxRedo" title="Redo" aria-label="Redo effects edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5m5-5H10a5 5 0 1 0 0 10h2"/></svg></button><button id="fxReset" title="Remove all effects and return to dry">Reset</button></div></div>
+<div id="rackSlots"></div><div id="rackFoot"><span id="rackGuide" role="status"></span><span id="rackLog"></span></div>
+</section>
+<div id="teaching" hidden></div>
+<div class="bridge">
+<div id="instruments" role="group" aria-label="Instrument"><button data-instrument="keyboard" aria-pressed="true"><i data-icon="keyboard"></i>Keyboard</button><button data-instrument="guitar" aria-pressed="false"><i data-icon="guitar"></i>Guitar</button><button data-instrument="drums" aria-pressed="false"><i data-icon="drums"></i>Drums</button><button data-instrument="guzheng" aria-pressed="false"><i data-icon="guzheng"></i>Guzheng</button></div>
+<div id="keyTools"><label class="dropdown"><select id="count" aria-label="Key count"></select><i data-icon="down"></i></label>
+<span class="small">Start</span><label class="dropdown"><select id="anchor" aria-label="First key"></select><i data-icon="down"></i></label><span class="small" id="range"></span></div>
+<span id="surfaceHint" hidden></span><span class="grow"></span><span class="hint small"><kbd>Z</kbd><kbd>X</kbd> Octave</span>
+<button id="typing" aria-pressed="true" title="Enable computer keyboard input"><i data-icon="type"></i>Typing</button>
+</div>
+<div class="well-bed"><div class="viewport" id="viewport"><div id="bed" class="bed" role="group" aria-label="Playable keyboard"></div></div><div id="surface" hidden></div></div>
+<footer><i class="rivet"></i><span id="status" role="status" class="grow">Press A or tap a key to begin. Hold Space to sustain.</span><span class="stamp">BUNLA PLAY</span><i class="rivet"></i></footer>
+</main>
+<script src="instrument.js"></script>
+<script src="devices.js"></script>
+<script src="surfaces.js"></script>
+<script src="performance.js"></script>
+<script src="practice.js"></script>
+<script src="effects.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+import AppKit
+import WebKit
+
+private final class MockMIDI: MIDIService {
+  var output: PlayMIDI.Handler?
+  var version: UInt64 = 0
+  var enabled = false
+  var id = ""
+
+  func update(enabled: Bool, selected: String, generation: UInt64, requestList: Bool) {
+    self.enabled = enabled
+    version = generation
+    id = selected
+  }
+}
+
+// Place the executable beside the packaged Bundle directory. Inject a synthetic
+// service before loading the page. The checks never open a MIDI client or play sound.
+@main
+struct HostChecks {
+  @MainActor static func main() {
+    _ = NSApplication.shared
+    Task { @MainActor in
+      let device = MockMIDI()
+      let coordinator = WebCoordinator(dataStore: .nonPersistent(), makeMIDI: { device.output = $0; return device }) {
+        print("FAIL offline content could not load")
+        exit(2)
+      }
+      let view = coordinator.makeView()
+      view.frame = NSRect(x: 0, y: 0, width: 1024, height: 768)
+      coordinator.setActive(true)
+      do {
+        let script = """
+          !!document.getElementById('panic')
+            && typeof window.webkit?.messageHandlers?.playMidi?.postMessage === 'function'
+            && typeof window.PlaySound?.start === 'function'
+            && typeof window.playMidiReceive === 'function'
+            && typeof window.playMidiDevices === 'function'
+            && typeof window.playMidiError === 'function'
+            && document.querySelectorAll('[data-instrument]').length === 4
+          """
+        for _ in 0..<100 {
+          try await Task.sleep(for: .milliseconds(100))
+          if (try? await view.evaluateJavaScript(script)) as? Bool == true { break }
+        }
+        guard try await view.evaluateJavaScript(script) as? Bool == true,
+          let url = view.url, url.isFileURL, device.version == 0 else {
+          print("FAIL initialization or unsolicited MIDI request")
+          exit(3)
+        }
+        _ = try await view.evaluateJavaScript("""
+          const sound = document.getElementById('sound')
+          if (sound.textContent === 'Retry sound') throw Error('Offline bank failed')
+          if (sound.getAttribute('aria-pressed') === 'true') sound.click()
+          if (sound.getAttribute('aria-pressed') !== 'false') throw Error('Expected silent fixture')
+          window.panicCount = 0
+          document.getElementById('panic').addEventListener('click', () => window.panicCount++)
+          window.got = []
+          const receive = window.playMidiReceive
+          window.playMidiReceive = (id, bytes) => {
+            got.push([id, bytes])
+            receive(id, bytes)
+          }
+          document.getElementById('connect').click()
+          true
+          """)
+        for _ in 0..<50 where !device.enabled { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(device.enabled && device.id == "")
+        let source = InputSource(endpoint: 15, uid: -42, name: "A 'quoted' label")
+        let version = device.version
+        device.output?(version, .devices([source]))
+        for _ in 0..<50 where device.id.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(device.id == source.id)
+        let twin = InputSource(endpoint: 15, uid: 7, name: source.name)
+        let connected = """
+          document.getElementById('signal').classList.contains('lit')
+          && document.getElementById('input').value === 'midi:-42'
+          && document.getElementById('input').selectedOptions[0]?.textContent === "A 'quoted' label"
+          """
+        device.output?(device.version, .devices([twin]))
+        guard try await view.evaluateJavaScript("!document.getElementById('signal').classList.contains('lit')") as? Bool == true,
+          device.id == source.id else {
+          print("FAIL switched to another device with the same name")
+          exit(5)
+        }
+        device.output?(device.version, .devices([twin, source]))
+        guard try await view.evaluateJavaScript(connected) as? Bool == true else {
+          print("FAIL reconnect by unique ID")
+          exit(6)
+        }
+        device.output?(version, .input(source.id, [[176, 64, 127]]))
+        device.output?(device.version, .input("midi:7", [[176, 64, 127]]))
+        device.output?(device.version, .input(source.id, [[176, 64, 0], [228, 4, 64]]))
+        device.output?(device.version, .input(source.id, [[144, 32, 1], [128, 32, 0]]))
+        _ = try await view.evaluateJavaScript("location.assign('data:text/html,untrusted'); true")
+        try await Task.sleep(for: .milliseconds(300))
+        coordinator.setActive(false)
+        precondition(!device.enabled)
+        device.output?(device.version, .input(source.id, [[176, 64, 127]]))
+        let expected = """
+          window.panicCount === 1
+          && document.getElementById('sound').getAttribute('aria-pressed') === 'false'
+          && JSON.stringify(got) === JSON.stringify([
+            ['midi:-42',[176,64,0]], ['midi:-42',[228,4,64]],
+            ['midi:-42',[144,32,1]], ['midi:-42',[128,32,0]]
+          ])
+          """
+        guard view.url == url, try await view.evaluateJavaScript(expected) as? Bool == true else {
+          print("FAIL navigation, message filtering or interruption")
+          exit(4)
+        }
+        coordinator.setActive(true)
+        precondition(device.enabled && device.id == source.id)
+        _ = try await view.evaluateJavaScript("document.getElementById('connect').click(); true")
+        for _ in 0..<50 where device.enabled { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(!device.enabled && device.id.isEmpty)
+        coordinator.stop()
+        print("PASS local panel, simulated WK MIDI, stale input, navigation, interruption and disconnect")
+        exit(0)
+      } catch {
+        print("FAIL", error)
+        exit(1)
+      }
+    }
+    NSApp.run()
+  }
+}

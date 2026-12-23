@@ -1,0 +1,43 @@
+name: BunlaPlay
+settings:
+  base:
+    PRODUCT_NAME: Bunla Play
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: 1
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: Bunla Play
+    INFOPLIST_KEY_CFBundleName: Bunla Play
+    INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+targetTemplates:
+  Play:
+    type: application
+    productName: Bunla Play
+    sources:
+      - path: Sources
+      - path: ../Bundle
+        type: folder
+        buildPhase: resources
+targets:
+  BunlaPlayMac:
+    templates: [Play]
+    platform: macOS
+    deploymentTarget: "14.0"
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: studio.bunla.play.mac
+      PRODUCT_MODULE_NAME: BunlaPlayMac
+      ARCHS: arm64
+      ENABLE_APP_SANDBOX: YES
+      INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
+  BunlaPlayMobile:
+    templates: [Play]
+    platform: iOS
+    deploymentTarget: "17.0"
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: studio.bunla.play.mobile
+      PRODUCT_MODULE_NAME: BunlaPlayMobile
+      TARGETED_DEVICE_FAMILY: "1,2"
+      SUPPORTS_MACCATALYST: NO
+      INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

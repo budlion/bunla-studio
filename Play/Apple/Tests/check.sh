@@ -1,0 +1,49 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+if [[ ! -s ../Bundle/index.html ]]; then
+  echo "Missing Play/Bundle/index.html. Run python3 Play/package.py at the repository root." >&2
+  exit 1
+fi
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/BunlaPlay.XXXXXXXX")
+echo "Working directory: $work"
+if [[ "${KEEP_PRODUCTS:-0}" != 1 ]]; then
+  trap 'rm -rf -- "${work:?}"' EXIT
+fi
+mkdir "$work/Apple"
+cp -R Sources Tests project.yml "$work/Apple/"
+cp -R ../Bundle "$work/"
+cd "$work/Apple"
+
+# Compile the small native fixtures and the same offscreen host used in the app.
+compileCheck() {
+  swiftc -parse-as-library -warnings-as-errors -module-cache-path "$work/Modules" "$@"
+}
+compileCheck Sources/Bridge.swift Tests/BridgeChecks.swift -o "$work/bridge"
+"$work/bridge"
+compileCheck Sources/{Bridge,PlayMIDI,WebCoordinator}.swift Tests/HostChecks.swift -o "$work/host"
+"$work/host"
+
+xcodegen generate
+buildApp() {
+  local scheme="$1" destination="$2"
+  xcodebuild -quiet -project BunlaPlay.xcodeproj -scheme "$scheme" -configuration Debug \
+    -destination "$destination" -derivedDataPath "$work/Build" \
+    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+}
+buildApp BunlaPlayMac 'generic/platform=macOS'
+buildApp BunlaPlayMobile 'generic/platform=iOS Simulator'
+
+mac="$work/Build/Build/Products/Debug/Bunla Play.app/Contents"
+mobile="$work/Build/Build/Products/Debug-iphonesimulator/Bunla Play.app"
+for asset in index.html LICENSE NOTICE.txt FluidR3-License.txt; do
+  cmp "$work/Bundle/$asset" "$mac/Resources/Bundle/$asset"
+  cmp "$work/Bundle/$asset" "$mobile/Bundle/$asset"
+done
+[[ "$(xcrun lipo -archs "$mac/MacOS/Bunla Play")" == arm64 ]]
+[[ "$(plutil -extract LSMinimumSystemVersion raw "$mac/Info.plist")" == 14.0 ]]
+[[ "$(plutil -extract MinimumOSVersion raw "$mobile/Info.plist")" == 17.0 ]]
+[[ "$(plutil -extract UIDeviceFamily json -o - "$mobile/Info.plist")" == '[1,2]' ]]
+echo "PASS unsigned macOS arm64 and iOS Simulator builds, platform targets and offline bundles"
