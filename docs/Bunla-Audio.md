@@ -18,32 +18,65 @@ In standalone Audio 3.3.0 on macOS 14.2 or later, use **Overview** to check whic
 4. If you need software monitoring, choose **Monitor output** in the title bar, then turn on **Monitor** at the bottom. Monitoring starts with capture. A dotted line to the same headphones marks a separate monitor feed. For multiple buses, **Bus monitors** opens **Routing** so you can choose which buses to hear.
 5. Click **Record**. Play a phrase, click **Stop** and select the bus under **Export WAV**. Listen for the guitar alone. After checking the file, click **Done**. Music stays routed until you choose **Restore** in **Mixer**.
 
-The guitar fader changes the recording. The Music fader and **App master** adjust routed playback only, even when the monitor uses the same headphones. Click a source’s dB value to reset its gain. Use **…** to undo or redo an edit to the patch, a player or the master. The last control you edited determines which history applies.
+In this guitar-only patch the guitar fader changes the recording. The Music fader and **App master** adjust headphone playback. Click a source’s dB value to reset its gain. Use **…** to undo or redo an edit to the patch, a player or the master. The last control you edited determines which history applies.
 
-If you see **Patch on hold**, the app is already routed for playback. Its fader changes what you hear. To record that app, pause private audio, choose **… → Open in Mixer** on its card, click **Restore** and return to **Overview**. Confirm the cable reaches the recording bus before retrying. Whole-system capture requires restoring all playback routes.
+### Record the sound in your headphones
 
-Use **+** to add a capture source or favorite app. A favorite alone adds no cables. Use **… → Refresh apps and devices** after reconnecting hardware. Return to **Routing** to change cables, arm buses or set up a virtual send.
+In the next Mac build, both hosts can record an app that is already routed. This requires macOS 14.2 or later.
+
+1. In **Mixer**, route a player to headphones. Turn down the fader and check the sound.
+2. In **Routing**, connect the same player to a bus and enable **Record**. Leave **Monitor** off for every bus carrying that player. The mixer already plays it. An independent guitar bus can still have its own monitor.
+3. Start recording. In standalone **Overview**, follow the single player card to the headphones and the recording bus. The card changes from **Wired** to **Recording**. Try moving the app fader. Use **… → Open in Routing** to trim the take without changing headphone playback.
+4. Click **Stop** and export the WAV. The player keeps going. **Restore** or loss of a linked player stops the whole take and any send. Check the retained take before continuing. In Studio, restore app outputs before **Add to project**.
+
+An explicitly shared bus also receives the processed app. App effects, balance, gain, mute, solo and Master affect the linked sound. A system volume change stays local. For a private backing track, leave it disconnected. To record a separate dry signal, restore the player before starting. To move a player from independent capture to Mixer, stop the take first. Restore all players before capturing the whole system.
+
+Use **+** to add a capture source or favorite app. A favorite alone adds no cables. The input and output lists refresh when you connect or disconnect hardware. If a device is slow to appear, use **… → Output settings… → Refresh devices**. Return to **Routing** to change cables, arm buses or set up a virtual send.
 
 ## Listen to a quieter lesson
 
 In **Mixer**, choose **Console** for a channel strip per app or **List** for compact rows. Bunla remembers the layout and keeps your routes and settings. In Studio, open **Record → Audio → Audio routing**, click the title and choose **App mixer**. Studio keeps the list layout.
 
 1. Find your player. On first use, the mixer shows up to four installed players or browsers even while silent. Use **+** to add a favorite. Right-click a strip or click the star in a row to change a favorite. Each host remembers up to 32. Removing a favorite keeps its settings and leaves it visible during playback.
-2. Choose a stereo output and lower the fader. Start the lesson in the player. Bunla checks for audio every three seconds. Once it detects the player, click the round **Route** button beside the output and grant system audio recording access if prompted. Mixer changes affect only apps you route. Check the first two output channels in your headphones before raising the level.
+2. Choose a stereo output and lower the fader. Start the lesson in the player. Bunla checks for audio every three seconds. Once it detects the player, click the round **Route** button beside the output and grant system audio recording access if prompted. Mixer changes affect only apps you route. Check the selected output pair in your headphones before raising the level.
 3. Click the EQ graph in Console or **FX** in a row to open the effects rack. Add the three-band EQ and compressor. Move the compressor above the EQ, then use **Bypass all** to compare. The fader and mute follow the effects.
-4. Pause private material before clicking **Restore**. Restore before switching outputs or unplugging. If a route fails, playback can resume on speakers. A redirected app cannot simultaneously be captured in the same mix.
+4. Pause private material before clicking **Restore**, unplugging or changing device priority. Playback can briefly return to the Mac’s speakers when switching outputs. Restoring a player or losing its route stops a linked recording or send.
 
 ### Choose a USB output
 
-For a stereo USB DAC with two outputs and no inputs, choose the DAC on the player’s strip. Both Studio and Audio wait briefly for the device’s channels to become available at its current rate, such as 44.1 or 48 kHz. Routing leaves the Mac’s default output and the DAC’s sample rate alone. If the connection fails, note the message, check that the device is still available in Audio MIDI Setup and retry **Route**.
+Choose the DAC on the player’s strip. Studio and Audio wait briefly for the output channels at the DAC’s current sample rate. The next Mac build checks the stream format and fades in playback over about 5 ms at startup and after a detected gap in the output clock. These changes leave the DAC’s sample rate alone.
 
-On a MOTU M4, select **M4** as the output in the player’s channel, then click **Route**. App playback goes to outputs 1–2. Hardware inputs and loopback channels stay out of this signal. If the app reports a sync error, pause the player, refresh the device list and reconnect.
+If you hear digital noise, pause the player and choose **Restore**. Check the output, channel count and sample rate in Audio MIDI Setup. Compare direct playback with **Route** at low volume. If noise appears only with Bunla, note the device, format and whether the noise persists beyond startup. While routed, open the app’s output menu to see **Device clock** or **Clock compensation** and the output rate. Device clock applies only when the player already uses the same output-only USB DAC with one stereo stream at 44.1 or 48 kHz. Listening tests on the Mojo 2 are still pending.
+
+### Remember headphones and speakers
+
+In the next Mac build, open **… → Output settings…** in either host. Standalone Audio also supports **⌘,**.
+
+1. Hover over the device name for the current order. Click it to open **Output priority**. Add devices with **+**, then drag the handles or focus a row and press Option–↑ or Option–↓. The row menu also moves or removes a device. Offline devices keep their places. Check the proposed Auto output and click **Apply**. If the devices change, check again and click **Reviewed**. **Cancel** leaves the saved order intact.
+2. Click **Done** and return to **Mixer**. In the player’s output menu, choose **Auto · Priority order** and click **Route**. Bunla uses the first connected device with the selected stereo pair. To keep one destination, select its name instead. Choose **Restore** before changing an active player’s selection. Bunla remembers the choice but requires **Route** again after relaunch.
+3. Connect the higher-priority device. An audible Auto player can move to it while the same app is playing. Bunla defers automatic moves during recording or sharing. Muted or silent strips and an active Solo can also delay a move. If the destination disappears and the route stops, check the output and click **Route** again.
+
+**Follow order for macOS output** is a separate switch, off by default. Enable it only if other apps should use the same device order. It changes the Mac’s default playback destination without adjusting volume, mute, input or alert settings. Turn it off to manage the default yourself. The last system selection stays in place. If macOS declines a change, check the device and toggle Follow off and on to retry.
+
+### Recover from a disconnect
+
+Pause sensitive playback first. When a pinned output disappears, Bunla keeps the app tap until **Restore**. If macOS cannot confirm mute, the player may be audible. **Review** opens device settings. Check the output and stereo pair before routing again.
+
+If the input disappears or changes format, recording stops. **Review take** lets you check the audio already captured. An interruption before the first buffer leaves no file. Reconnect the device, check the inputs and use **Retry** for a new take. Sharing stays off.
+
+### Adjust a stereo pair
+
+On a MOTU M4, select **M4** in the player’s output menu. Under **Output pair**, choose **1–2** or **3–4** before routing. Hardware inputs and loopback channels stay out of this signal. A saved pair must be available on the destination. Auto skips devices without that pair.
+
+In **Output settings…**, choose the device beside **Channels**. Selecting a bank lets you inspect it without redirecting a player. Scroll sideways for more channels. Each fader trims one physical playback channel from 0 to −60 dB, across all Bunla players using that channel. This leaves hardware volume, recordings and virtual sends unchanged.
+
+Pairs start linked. Click the chain below a pair to adjust left and right independently. Relink to keep the difference as you move either fader. **Link all channels** moves the entire bank until one channel reaches a limit. The sheet’s undo and redo arrows cover trims and links. One drag counts as one edit. **Reset all to 0 dB** restores the bank’s original levels and pair links.
 
 ### From a cable to a playback channel
 
 To change what you hear from Spotify, start a song. In **Audio routing**, open **… → Open in App mixer** on the Spotify card. Pick the destination in that strip, then click the round **Route** button. An idle app stays visible while you wait for playback. Opening the strip leaves your cables and favorites alone.
 
-To record instead, restore the player, return to **Audio routing**, arm a bus and press **Start**. Recording leaves the original playback audible. On macOS 14.2 and later an active, identifiable player can use a private audio tap without listing windows. A paused or unidentified player, earlier systems and **System audio** use ScreenCaptureKit. If app discovery fails, play the source before retrying. Note the error code if it persists. A failed app capture never switches to the whole system.
+For a dry recording, restore the player, return to **Audio routing**, arm a bus and press **Start**. The original playback stays audible. On macOS 14.2 and later an active, identifiable player can use a private audio tap without listing windows. A paused or unidentified player, earlier systems and **System audio** use ScreenCaptureKit. If app discovery fails, play the source before retrying. A failed app capture never switches to the whole system.
 
 ### Balance several players in Console
 
@@ -57,11 +90,24 @@ The menu now shows the output name or the number of outputs in use. Pause the pl
 
 Drag a vertical fader to adjust volume. Double-click it for unity gain (0 dB). Double-click the pan knob to center it. **M** mutes an app. **S** lets you hear one or more routed apps together while silencing the other routes. Restoring a route clears its solo.
 
-**Master** changes gain or mutes all routed apps for this session. Its optional **Limiter** processes each route separately. These controls leave recordings and hardware volume alone. Undo and redo apply to the selected app or Master. One fader drag counts as one edit.
+**Master** changes gain or mutes all routed apps for this session. Its **Limiter** processes each route separately. These controls affect linked recordings and sends. Independent inputs and hardware volume keep their own levels. Undo and redo apply to the selected app or Master. One fader drag counts as one edit.
 
 Each channel meter shows the level after processing. The Master meter summarizes route peaks. Check the output device itself for the combined level of everything playing through it.
 
 App playback requires macOS 14.2 or later and a matching Core Audio process. Some browsers, helpers, protected media and devices may be unavailable. Refresh after restarting a source. The previous settings belong to its bundle identifier. No playback route starts from a saved profile, login or undo. If permission is denied, check Privacy & Security, then retry. Use the original player if a source cannot be identified.
+
+## Record dry and listen through effects
+
+In **Routing**, connect the same input to two buses. Enable **Record** on the first and **Monitor** on the second. Leave the other switch on each bus off. Select a separate headphone output.
+
+1. Click the cable to the headphones and open **+ FX**. Check the source, destination and recording warning. If the bus records, its WAV will contain these effects. A virtual send also carries the bus mix.
+2. Add **EQ** and **Compressor**. Both start neutral. Adjust the bands or bring the ratio above 1 and lower the threshold. Drag a handle or choose **Swap** to reverse the order.
+3. Click the power symbol on the FX badge to bypass this send. Use the switches in the inspector to compare individual stages. A bypassed chain keeps its settings. During capture you can adjust and bypass. Stop to insert, remove or reorder.
+4. Save a routing preset. Reconnect its sources and monitor before opening it again. Older presets open dry. Keep a separate copy before using an older app version.
+
+A player’s connected left and right channels share one chain per bus. A lone channel stays on its own. Each hardware input has its own effects. The chain precedes cable gain and pan. Bypassing it leaves any processing in the player mixer intact.
+
+One player fader controls both channels across buses. Click a dB value for unity. A gold note in Audio marks signal or unmuted playback. Reduce Motion hides it.
 
 ## Send a mix to a call
 
@@ -71,7 +117,7 @@ The waveform button adds another device or app without replacing earlier connect
 
 Choose a stereo monitor and playback destination separate from every input device in the patch. If a device goes offline, reconnect it and refresh or choose another device. Bunla will not silently substitute a different interface.
 
-Keep the caller on a separate local path. The app playback EQ and compressor affect only local playback. In Bunla Audio, choose **Monitor** on the first bus and pick a separate stereo output. Switch on any other buses you want to hear. The device at the bottom changes the destination for all monitored buses. In Studio, use the headphone menu on a bus. Both windows share the same routing rules. For live playing, prefer hardware direct monitoring.
+Keep the caller on a separate local path. A bus carrying a routed player already has playback. For other sources, choose **Monitor** and a separate stereo output. In Studio use the headphone menu on a bus. The device at the bottom changes the destination for all monitored buses. For live playing, prefer hardware direct monitoring. If the wiring or playback owner changes during share setup, select the bus again.
 
 The optional **Bunla Virtual Bus** audio device needs separate installation on a disposable test Mac. Read the [component setup and removal guide](https://github.com/budlion/bunla-studio/blob/feat/bunla-audio-routing/AudioDriver/README.md) before testing. A local developer signature may be refused. Keep platform protections enabled.
 
@@ -107,7 +153,9 @@ For a local build, run `bash scripts/package-audio.sh 3.3.0 /absolute/new-folder
 
 The red close button and **⌘W** stop capture. Active playback routes remain accessible from the menu bar. Choose **Review takes** there to return to pending recordings. Export each WAV to its own file, check the files and choose **Done** to release the temporary takes. **Clear** discards them after confirmation. In Studio, restore playback and choose **Add to project**, or export the WAVs and clear them.
 
-If only pending takes remain, **Quit** offers **Review takes**, **Cancel** or **Discard takes and quit**. Discarding leaves exported WAVs in place. Before switching hosts, stop capture, restore active apps, finish your takes and close the window.
+In the next Mac build, closing the window also leaves **Follow order for macOS output** running if enabled. To release the workspace for Studio, choose **Quit Bunla Audio** from the waveform menu or press **⌘Q**. Pause private material first. Quit stops capture and sharing, restores routed apps to normal playback and waits for recordings to finish.
+
+When every take has a matching exported WAV, Audio can quit without another prompt. For missing, changed or unsaved files, choose **Review takes** to return to Routing, **Cancel** to stay in Audio, or **Discard takes and quit** to remove temporary takes. Exported files stay in place. Cancelling leaves routing stopped. If cleanup takes more than 15 seconds, Audio stays open so you can retry.
 
 To remove the companion, switch off login, quit, and remove only Bunla Audio.app. Preserve Application Support/Bunla Audio for the other host. Remove an optional driver separately. Back up settings before rolling back. Keep a copy of the earlier patches if you need to reopen them in an older build.
 

@@ -31,6 +31,8 @@ cp docs/images/{Bunla-Studio.png,Session.png,Jiangyue.webp,Twin.webp,Classical.w
 cp docs/pdf/Bandroom-Studio-{Architecture-zh-CN,Guide-en,Guide-zh-CN}.pdf "$docs/docs/pdf/"
 cp docs/images/{Automation,BlueprintEN,Mixer,Stage,PianoHints,CandyPurple,CandyPink,CandyBlue,CandyGreen,Celadon,Mint,Rose,Sky}.png "$docs/docs/images/"
 cp docs/images/{Audio-Routing-Preview,App-Mixer-Preview,App-Mixer-Effects,Bunla-Audio-Toolbar,Bunla-Audio-Mixer-Compact}.png "$docs/docs/images/"
+cp docs/Validation-{Audio-Workflows,Capture-Recovery,Studio-Recipes}.md "$docs/docs/"
+cp docs/images/{Audio-Outputs,Audio-Priority,Studio-Recipe-Practice,Studio-Recipe-Teaching,Studio-Recipe-Review}.png "$docs/docs/images/"
 cp docs/images/Bunla-Audio-Glass-Start.png "$docs/docs/images/"
 cp docs/Validation-{Rehearsal,Web-Part-Import,Audio-Deadline,Single-Build}.md "$docs/docs/"
 cp docs/images/{Rehearsal-Compare,Web-Part-Import,Audio-Rehearsal,Audio-Recording-Time,Audio-Share-Limit}.png "$docs/docs/images/"

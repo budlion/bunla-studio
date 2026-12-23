@@ -7,27 +7,64 @@ import Foundation
 /// The audio thread receives an already prepared processor.
 private final class PlaybackConnection3: @unchecked Sendable {
   let id = UUID()
+  let feed = PlaybackFeed3()
+  let outputUID: String
+  var outputName = ""
+  let pair: Int
+  let gain: PlaybackOutputGain3
+  @MainActor var clients: [UInt32: pid_t]?
+  @MainActor var info: AppPlayback3.OutputInfo?
+
+  init(uid: String, pair: Int, trims: OutputTrims3) {
+    outputUID = uid
+    self.pair = pair
+    gain = PlaybackOutputGain3(trims.gains(pair))
+  }
+  @MainActor private var silent = false
+
+  @MainActor private func applyMute(_ profile: PlaybackProfile3) {
+    let next = profile.muted || profile.gain <= 0
+    guard silent != next else { return }
+    silent = next
+    feed.setMuted(next)
+  }
   private let queue = DispatchQueue(label: "app.bunla-studio.playback.control")
-  private let tap = AppPlayback3()
+  let tap = AppPlayback3()
   private var processor: PlaybackRackDSP3?
   let meter = PlaybackMeter3()
 
-  func start(_ id: String, profile: PlaybackProfile3, limiter: Bool,
-             started: @escaping @Sendable () -> Void, failed: @escaping AppPlayback3.Failure) {
+  @MainActor func start(_ id: String, profile: PlaybackProfile3, limiter: Bool,
+             expected: [UInt32: pid_t]?, started: @escaping @Sendable ([UInt32: pid_t]?, AppPlayback3.OutputInfo?) -> Void,
+             failed: @escaping AppPlayback3.Failure) {
+    applyMute(profile)
     queue.async { [self] in
       do {
-        try tap.start(bundleID: id, outputUID: profile.outputUID, makeProcess: { rate in
+        try tap.start(bundleID: id, outputUID: outputUID, pair: pair, expectedClients: expected, makeProcess: { rate in
           let dsp = PlaybackRackDSP3(sampleRate: rate, profile: profile, limiter: limiter, meter: meter)
           processor = dsp
-          return { left, right, _ in dsp.process(left, right) }
+          feed.configure(rate)
+          return { [feed, gain] left, right, _, stamp in
+            dsp.process(left, right)
+            feed.offer(stamp, left: left, right: right)
+            gain.process(left, right, rate: rate)
+          }
         }, failed: failed)
-        started()
+        started(tap.activeClients, tap.outputInfo)
       } catch { failed(error.localizedDescription) }
     }
   }
 
-  func update(_ profile: PlaybackProfile3, limiter: Bool) {
+  @MainActor func update(_ profile: PlaybackProfile3, limiter: Bool) {
+    applyMute(profile)
     queue.async { [self] in processor?.update(profile, limiter: limiter) }
+  }
+
+  func holdOutput(_ done: @escaping @Sendable (Bool) -> Void) {
+    queue.async { [self] in
+      let silenced = tap.holdOutput()
+      processor = nil
+      done(silenced)
+    }
   }
 
   func stop(_ done: @escaping @Sendable () -> Void) {
@@ -40,7 +77,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
 }
 
 @MainActor final class PlaybackDesk3: ObservableObject {
-  enum State { case starting, playing, stopping }
+  enum State { case starting, playing, interrupted, stopping }
   typealias App = (id: String, name: String)
   @Published private(set) var apps = [App]()
   private var favorites = [App]()
@@ -79,7 +116,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
   /// Clear only the error tied to the old destination, including on undo.
   func routeFailure(_ reason: String, for rack: PlaybackRack3) {
     notice = name(rack.bundleID) + " · " + reason
-    failedDestination = rack.$profile.map(\.outputUID).removeDuplicates().dropFirst()
+    failedDestination = rack.$profile.removeDuplicates(by: { $0.sameOutput(as: $1) }).dropFirst()
       .sink { [weak self] _ in self?.notice = "" }
   }
 
@@ -97,9 +134,72 @@ private final class PlaybackConnection3: @unchecked Sendable {
   func routeID(_ id: String) -> UUID? { routes[id]?.id }
   var active: Bool { !states.isEmpty }
   var onIdle: (() -> Void)?
+  var preferred: ((Int) -> AudioPort3?)?
+  var outputPort: ((String) -> AudioPort3?)?
+  @Published private(set) var lostOutputs = [String: String]()
+  var maySwitch: (() -> Bool)?
+  var readTrims: ((String) -> OutputTrims3)?
+  private var switching = Set<String>()
+
+  func activeUID(_ id: String) -> String? { routes[id]?.outputUID }
+
+  func outputInfo(_ id: String) -> AppPlayback3.OutputInfo? {
+    states[id] == .playing ? routes[id]?.info : nil
+  }
+
+  func updateTrims() {
+    for route in routes.values {
+      if let trims = readTrims?(route.outputUID) { route.gain.update(trims.gains(route.pair)) }
+    }
+  }
+
+  /// An automatic change is continuation of one explicit playback request.
+  /// Recheck the same process set in createTap. Never resume a stopped player.
+  func reconcileOutputs() {
+    guard maySwitch?() == true, soloIDs.isEmpty else { return }
+    for id in Array(routes.keys) {
+      guard let route = routes[id], states[id] == .playing, let rack = profiles[id],
+        rack.profile.automaticOutput, canRoute(id), passesMix(id),
+        let target = preferred?(route.pair),
+        route.outputUID != target.id || (route.info != nil && route.info?.device != target.objectID)
+      else { continue }
+      stop(id, switchingOutput: true)
+    }
+  }
+
+  /// A missed HAL notification must not leave a dead output marked playing.
+  /// A successful automatic switch has already moved its route to .stopping.
+  func checkOutputs(_ ports: [AudioPort3]) {
+    for id in Array(routes.keys) {
+      guard let route = routes[id], states[id] == .playing else { continue }
+      if let port = LoopEndpoints3.unique(route.outputUID, in: ports),
+        port.channels >= (route.pair + 1) * 2,
+        route.info.map({ $0.device == port.objectID && $0.sampleRate == port.sampleRate }) ?? true { continue }
+      interruptOutput(id, route)
+    }
+  }
+
+  private func interruptOutput(_ id: String, _ route: PlaybackConnection3) {
+    states[id] = .interrupted
+    onRouteEnding?(id)
+    profiles[id]?.onChange = nil
+    profiles[id]?.drag(false)
+    let label = name(id) + " · " + route.outputName
+    lostOutputs[id] = label + tr(" · 输出中断", " · Output interrupted")
+    route.holdOutput { [weak self, weak route] muted in
+      Task { @MainActor in
+        guard let self, let route, self.routes[id] === route, self.states[id] == .interrupted else { return }
+        self.lostOutputs[id] = label + (muted
+          ? tr(" · 路由已静音，还原后可能外放", " · Route muted. Restore may use speakers.")
+          : tr(" · 输出中断，应用可能外放", " · Output lost. The app may use speakers."))
+      }
+    }
+  }
+  var onRouteEnding: ((String) -> Void)?
+  var onSoloLoss: (() -> Void)?
 
   /// Session controls are applied to a copy at each playback route. They never
-  /// rewrite a saved app profile, change hardware volume or touch capture.
+  /// rewrite a saved profile or hardware volume. Linked takes follow this mix.
   private struct Master: Equatable {
     var gain = 1.0
     var muted = false
@@ -130,7 +230,11 @@ private final class PlaybackConnection3: @unchecked Sendable {
   }
 
   func isAudible(_ id: String) -> Bool {
-    guard states[id] == .playing, canRoute(id), let rack = profiles[id] else { return false }
+    canRoute(id) && passesMix(id)
+  }
+
+  func passesMix(_ id: String) -> Bool {
+    guard states[id] == .playing, let rack = profiles[id] else { return false }
     let result = mixedProfile(rack.profile, for: id)
     return !result.muted && result.gain > 0
   }
@@ -147,6 +251,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
   }
 
   private func refreshMix() {
+    reconcileOutputs()
     for (id, route) in routes where states[id] != .stopping {
       guard let rack = profiles[id] else { continue }
       route.update(mixedProfile(rack.profile, for: id), limiter: limiterEnabled)
@@ -253,6 +358,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
   }
 
   #if BANDROOM_TESTING
+    var fixtureDriver: AppPlaybackDriver3?
     private var previewApps = false
     func usePreviewApps(_ enabled: Bool) {
       previewApps = enabled
@@ -400,26 +506,59 @@ private final class PlaybackConnection3: @unchecked Sendable {
     }
   }
 
-  func checkCapture(_ patch: LoopPatch3) throws {
-    for id in states.keys {
+  @discardableResult
+  func checkCapture(_ patch: LoopPatch3, publication: LoopPublish3? = nil) throws -> AudioCapturePlan3 {
+    var feeds = [String: PlaybackFeed3]()
+    for (id, state) in states {
       guard let rack = profiles[id] else { throw Failure.invalid }
-      let uid = rack.profile.outputUID
-      if patch.wholeSystem || patch.apps.contains(id) || patch.graph.inputDevices.contains(uid) {
+      let uid = activeUID(id) ?? rack.profile.outputUID
+      if patch.wholeSystem || patch.graph.inputDevices.contains(uid) {
         throw OpusError(tr("请在应用混音器中停止冲突的输出。", "Stop the conflicting output in App mixer."))
       }
+      guard patch.apps.contains(id) else { continue }
+      let buses = patch.graph.buses.filter { bus in
+        patch.graph.cables.contains { $0.source.app == id && $0.bus == bus.id }
+      }
+      if let bus = buses.first(where: \.monitor) {
+        throw OpusError(tr("混音器正在播放此应用，请关闭「\(bus.displayName)」的监听。",
+          "Mixer already plays this app. Turn off Monitor on \(bus.displayName)."))
+      }
+      guard buses.contains(where: { $0.record || $0.id == publication?.bus }) else {
+        throw OpusError(tr("请为已接管的应用启用录音或共享。", "Arm a bus or share it for the routed app."))
+      }
+      guard state == .playing, let feed = routes[id]?.feed, !uid.isEmpty else {
+        throw OpusError(tr("请等待应用接管完成后再试。", "Wait for playback routing to finish and try again."))
+      }
+      feeds[id] = feed
     }
+    return AudioCapturePlan3(feeds: feeds, independent: patch.apps.subtracting(feeds.keys))
+  }
+
+  func owns(_ plan: AudioCapturePlan3) -> Bool {
+    plan.feeds.allSatisfy { id, feed in states[id] == .playing && routes[id]?.feed === feed }
   }
 
   func start(_ rack: PlaybackRack3) {
+    guard rack === selected else { return }
+    let uid = rack.profile.automaticOutput ? preferred?(rack.profile.outputPair)?.id ?? "" : rack.profile.outputUID
+    start(rack, uid: uid, expected: nil)
+  }
+
+  private func start(_ rack: PlaybackRack3, uid: String, expected: [UInt32: pid_t]?) {
     let id = rack.bundleID
-    guard rack === selected, routes[id] == nil else { return }
+    guard routes[id] == nil else { return }
     guard canRoute(id) else {
       notice = tr("请先在此应用中播放声音。", "Start playback in this app first.")
       if !active { onIdle?() }
       return
     }
     rack.drag(false)
-    let route = PlaybackConnection3()
+    let route = PlaybackConnection3(uid: uid, pair: rack.profile.outputPair,
+      trims: readTrims?(uid) ?? OutputTrims3())
+    route.outputName = outputPort?(uid)?.name ?? tr("所选输出", "Selected output")
+    #if BANDROOM_TESTING
+      route.tap.fixtureDriver = fixtureDriver
+    #endif
     routes[id] = route
     states[id] = .starting
     notice = ""
@@ -427,37 +566,86 @@ private final class PlaybackConnection3: @unchecked Sendable {
     rack.outputLocked = true
     rack.onChange = { [weak self, weak route] profile in
       guard let self else { return }
+      reconcileOutputs()
+      guard states[id] != .stopping else { return }
       route?.update(mixedProfile(profile, for: id), limiter: limiterEnabled)
     }
     let initial = mixedProfile(rack.profile, for: id)
-    route.start(id, profile: initial, limiter: limiterEnabled, started: { [weak self, weak route] in
+    route.start(id, profile: initial, limiter: limiterEnabled, expected: expected, started: { [weak self, weak route] clients, info in
       Task { @MainActor in
         guard let self, let route, self.routes[id] === route, self.states[id] == .starting else { return }
+        route.clients = clients
+        route.info = info
+        #if BANDROOM_TESTING
+          if self.fixtureDriver != nil {
+            route.clients = [1: 2]
+            if let port = self.preferred?(route.pair), port.id == uid {
+              route.info = .init(device: port.objectID, sampleRate: port.sampleRate, sameClock: false)
+            }
+          }
+        #endif
         self.states[id] = .playing
         self.profiles[id]?.transitioning = false
+        self.reconcileOutputs()
       }
     }, failed: { [weak self, weak route] reason in
       Task { @MainActor in
         guard let self, let route, self.routes[id] === route, self.states[id] != .stopping else { return }
+        guard self.states[id] != .interrupted else { return }
+        if self.states[id] == .playing {
+          // A borrowed feed must close before any output discovery delay.
+          self.onRouteEnding?(id)
+          // The watchdog can beat the device list notification on removal.
+          try? await Task.sleep(for: .milliseconds(135))
+          guard self.routes[id] === route, self.states[id] == .playing else { return }
+          await self.onOutputFault?()
+          guard self.routes[id] === route, self.states[id] == .playing else { return }
+          // A stale device list does not authorize restoring a pinned route.
+          if self.profiles[id]?.profile.automaticOutput == false && self.canRoute(id) {
+            self.interruptOutput(id, route)
+            return
+          }
+        }
         if let rack = self.profiles[id] { self.routeFailure(reason, for: rack) }
         self.stop(id)
       }
     })
   }
 
-  func stop(_ id: String) {
+  var onOutputFault: (() async -> Void)?
+  func stop(_ id: String) { stop(id, switchingOutput: false) }
+
+  private func stop(_ id: String, switchingOutput: Bool) {
+    if !switchingOutput { switching.remove(id) }
     guard let route = routes[id], states[id] != .stopping else { return }
+    if switchingOutput {
+      guard route.clients?.isEmpty == false else { return }
+      switching.insert(id)
+    }
+    let clients = route.clients
+    // A drag may roll back if its final save loses a race. Retire the
+    // callback before that rollback can request a second automatic switch.
+    profiles[id]?.onChange = nil
+    lostOutputs[id] = nil
+    states[id] = .stopping
+    onRouteEnding?(id)
     profiles[id]?.drag(false)
     profiles[id]?.transitioning = true
-    states[id] = .stopping
-    profiles[id]?.onChange = nil
     route.stop { [self] in
       Task { @MainActor in
         routes[id] = nil
         profiles[id]?.outputLocked = false
         profiles[id]?.transitioning = false
         states[id] = nil
+        if switching.remove(id) != nil, maySwitch?() == true, soloIDs.isEmpty,
+          let clients, let rack = profiles[id], rack.profile.automaticOutput,
+          let target = preferred?(rack.profile.outputPair), canRoute(id),
+          !rack.profile.muted, !master.muted, master.gain > 0, rack.profile.gain > 0 {
+          start(rack, uid: target.id, expected: clients)
+          return
+        }
         if soloIDs.contains(id) {
+          if soloIDs.count == 1 { onSoloLoss?() }
           soloIDs.remove(id)
           refreshMix()
         }

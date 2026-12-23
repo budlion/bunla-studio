@@ -245,6 +245,25 @@
       if port != hoveredPort { hoveredPort = port }
     }
 
+    // Midpoints of these symmetric cubics are exact. At crossings, give the
+    // selected send the space. All other sends remain reachable from the card.
+    private struct Badge {
+      let wire: LoopCable3
+      let point: CGPoint
+    }
+    private func badges(_ layout: LoopLayout3) -> [Badge] {
+      var result = [Badge]()
+      let candidates = [selected, hoveredCable].compactMap { id in graph.cables.first { $0.id == id } }
+      for cable in candidates + graph.cables.filter({ $0.fx != nil }) {
+        guard let a = layout.sockets[.source(cable.source)], let b = layout.sockets[.bus(cable.bus)],
+          !result.contains(where: { $0.wire.sameSend(as: cable) }) else { continue }
+        let y = (a.y + b.y) / 2
+        guard !result.contains(where: { abs($0.point.y - y) < 30 }) else { continue }
+        result.append(Badge(wire: cable, point: CGPoint(x: (a.x + b.x) / 2, y: y)))
+      }
+      return result
+    }
+
     private func traced(_ cable: LoopCable3) -> Bool {
       guard standalone else { return false }
       if let hoveredPort { return cable.source == hoveredPort }
@@ -286,6 +305,11 @@
           armed = nil
           selected = layout.hit(point, cables: graph.cables, selected: selected)
           if standalone && selected != nil { patchFocus = true }
+        }
+        if pending == nil && session.canMix {
+          ForEach(badges(layout), id: \.wire.id) { badge in
+            SendFXButton3(session: session, cable: badge.wire, onWire: true).position(badge.point)
+          }
         }
         if graph.cables.isEmpty && pending == nil && !locked {
           Text(armed == nil ? tr("拖动连线，或依次点按两端", "Drag a cable or tap both ports")

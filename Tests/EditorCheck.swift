@@ -376,6 +376,37 @@ import SwiftUI
     }
     try render(LoopWorkspace3(session: windowSession(.playback, effects: true), done: {}), "EditorEffects", idleSize)
     try render(LoopWorkspace3(session: windowSession(.canvas, cable: true), done: {}), "EditorCable", idleSize)
+    for english in [true, false] {
+      StudioLanguage.shared.english = english
+      let insert = windowSession(.canvas, cable: true)
+      insert.edit { patch in
+        patch.graph.setFX(SendFX3(order: [.eq, .compressor]), for: patch.graph.cables[1])
+      }
+      try render(LoopWorkspace3(session: insert, done: {}), "EditorInsert-" + (english ? "en" : "zh"),
+        CGSize(width: 720, height: 450))
+      let suffix = english ? "-en" : "-zh"
+      let recipeSize = CGSize(width: 536, height: 455)
+      let recipe = LoopSession3(testPresetURL: URL(filePath: "Recipe.json"))
+      recipe.previewDevices([port], inputs: [m4, other], apps: voices)
+      let previous = recipe.edits.patch
+      try render(StudioRecipeSheet3(session: recipe, previous: previous),
+        "EditorRecipeEmpty" + suffix, recipeSize)
+      let practiceDraft = StudioRecipe3(first: .channel(m4.id, 1), second: .app(voices[1].0), output: port.id)
+      try render(StudioRecipeSheet3(session: recipe, previous: previous, draft: practiceDraft),
+        "EditorRecipePractice" + suffix, recipeSize)
+      let teaching = StudioRecipe3(kind: .teaching, first: .channel(m4.id, 0), second: .channel(other.id, 0))
+      try render(StudioRecipeSheet3(session: recipe, previous: previous, draft: teaching),
+        "EditorRecipeTeaching" + suffix, recipeSize, skin: .sky)
+      let pair = try recipe.previewRecipe(teaching, replacing: previous)
+      let pending = pair.graph.buses.map { LoopTake3(name: $0.name, wav: Data(), duration: 12.5) }
+      let review = LoopSession3(testPresetURL: URL(filePath: "Recipe-review.json"),
+        takes: pending, selection: PhraseSelection3(desk))
+      try render(StudioTakeReview3(session: review, desk: desk, reviewed: pending.map(\.id)) {},
+        "EditorRecipeReview" + suffix, CGSize(width: 480, height: 390))
+      try check(recipe.edits.patch == previous && !recipe.busy && review.takes.map(\.id) == pending.map(\.id),
+        "R54 · rendering Studio setup and review keeps routing, transport and takes unchanged")
+    }
+    StudioLanguage.shared.english = true
     let two = windowSession(.canvas)
     let second = LoopBus3(name: "Mix 2")
     two.edit { $0.graph.buses.append(second) }
@@ -707,7 +738,10 @@ import SwiftUI
     try SystemVolumeCheck3.run(check)
     try AppAudioCheck3.run(check)
     try LoopMixerCheck3.run(check)
+    try SendFXCheck3.run(check)
     try LoopHardwareCheck3.run(check)
+    try UnifiedAudioCheck3.run(check)
+    try OutputDevicesCheck3.run(check)
     try M4RoutingCheck.run()
     try TranscriptionCheck3.run(check)
     try AudioScoreCheck3.run(check)

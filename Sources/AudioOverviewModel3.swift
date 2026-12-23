@@ -14,6 +14,7 @@ struct AudioOverviewRow3: Identifiable {
   let mutedBusIDs: Set<UUID>
   let monitor: String?
   let shared: Bool
+  let linked: Bool
   let playback: Bool
   let isRouted: Bool
   let outputID: String?
@@ -61,17 +62,18 @@ extension LoopSession3 {
       let muted = Set(buses.filter { bus in
         bus.muted || !links.contains(where: { $0.bus == bus.id && !$0.muted })
       }.map(\.id))
-      // A playing app can be wired into a stopped patch. Until Restore, its
-      // visible fader must adjust playback and leave the prepared take alone.
+      // One row owns the app fader. Routing retains a separate downstream trim.
       if let id = source.app, let rack = playback.rack(id),
         links.isEmpty || playback.states[id] != nil {
         let profile = rack.profile
         let state = playback.states[id]
-        let output = profile.outputUID.isEmpty ? nil : overviewOutput(profile.outputUID)
+        let uid = outputUID(rack)
+        let output = uid.isEmpty ? nil : overviewOutput(uid)
         var detail: String
         switch state {
         case .starting: detail = tr("正在接管…", "Routing…")
         case .stopping: detail = tr("正在还原…", "Restoring…")
+        case .interrupted: detail = tr("输出中断", "Output interrupted")
         case .playing:
           if !playback.canRoute(id) { detail = tr("等待播放", "Waiting for audio") }
           else if playback.masterMuted { detail = tr("主控已静音", "Master muted") }
@@ -82,17 +84,30 @@ extension LoopSession3 {
           detail = playback.canRoute(id) ? tr("未接管", "Not routed") : tr("空闲", "Idle")
           if let output { detail += " · " + output }
         }
-        if !links.isEmpty { detail += tr(" · 接线待用", " · Patch on hold") }
+        let linked = isLinked(id)
+        let sharing = linked && buses.contains { $0.id == sharedBus }
+        if state == .playing && !links.isEmpty {
+          if linked {
+            let recording = buses.contains(where: \.record)
+            if sharing && recording { detail = tr("录音与共享", "Rec + share") }
+            else { detail = sharing ? tr("共享中", "Sharing") : tr("录音中", "Recording") }
+            if !playback.passesMix(id) { detail += tr(" · 静音", " · Muted") }
+            else if !playback.canRoute(id) { detail += tr(" · 等待播放", " · Waiting") }
+          } else {
+            detail += tr(" · 已接线", " · Wired")
+          }
+        }
         return AudioOverviewRow3(id: source, source: source, title: playback.name(id), detail: detail,
-          buses: buses, mutedBusIDs: muted, monitor: nil, shared: false, playback: true,
-          isRouted: state == .playing, outputID: state == .playing ? profile.outputUID : nil,
+          buses: buses, mutedBusIDs: graph.mix(for: source).muted ? wired : muted,
+          monitor: nil, shared: sharing, linked: linked, playback: true,
+          isRouted: state == .playing, outputID: state == .playing ? uid : nil,
           output: state == .playing ? output : nil,
           gainDB: profile.gain > 0 ? max(-60, 20 * log10(profile.gain)) : -60, muted: profile.muted,
           audible: playback.isAudible(id), canEdit: canAdjustPlayback && !rack.transitioning)
       }
 
       let mix = graph.mix(for: source)
-      let monitor = buses.contains(where: \.monitor) ? overviewOutput(graph.output) : nil
+      let monitor = !monitorInterrupted && buses.contains(where: \.monitor) ? overviewOutput(graph.output) : nil
       let shared = live && buses.contains { $0.id == sharedBus }
       let title: String, detail: String
       if let index = source.inputIndex, let uid = source.inputDevice(in: graph) {
@@ -112,7 +127,7 @@ extension LoopSession3 {
           : tr("保留原始播放", "Original playback retained")
       }
       return AudioOverviewRow3(id: overviewIdentity(source), source: source, title: title, detail: detail,
-        buses: buses, mutedBusIDs: muted, monitor: monitor, shared: shared, playback: false,
+        buses: buses, mutedBusIDs: muted, monitor: monitor, shared: shared, linked: false, playback: false,
         isRouted: false, outputID: nil, output: nil, gainDB: mix.gainDB, muted: mix.muted,
         audible: live && !mix.muted && muted.count < buses.count, canEdit: canMix)
     }

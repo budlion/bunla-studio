@@ -301,7 +301,24 @@ import SwiftUI
         require(session.pane == .overview && session.live, "Command-3 returns to Overview during recording")
       }
     }
-    StudioLanguage.shared.english = true
+    session.previewMeters([])
+    let mix = session.graph.buses[0].id
+    session.edit {
+      $0.graph.buses[0].name = "Mix"
+      $0.connect(.application(music, 0), to: mix)
+      $0.connect(.application(music, 1), to: mix)
+    }
+    for english in [false, true] {
+      StudioLanguage.shared.english = english
+      session.previewMeters([0.3], elapsed: 12, sharing: mix, linked: [music])
+      try? await Task.sleep(for: .milliseconds(380))
+      let name = english ? "LinkedCompact" : "LinkedCompactChinese"
+      let rows = session.overviewRows.filter { $0.appID == music }
+      require(rows.count == 1 && rows[0].linked && rows[0].shared && rows[0].buses.count == 1 &&
+        !rows[0].monitorAudible && rows[0].isRouted, name + " shows one linked player and one audible output")
+      check(window, skin: .candy, name)
+      snapshot(window, name)
+    }
     session.previewMeters([])
     desk.previewRoutes([:])
     for app in voices {
@@ -317,6 +334,101 @@ import SwiftUI
 
   @MainActor private final class RouteMenuWatch {
     var titles = [String]()
+  }
+
+  private static func inspectSend(_ window: NSWindow, _ session: LoopSession3) async {
+    let original = session.edits.patch
+    session.previewDevices([], inputs: [AudioPort3(id: "fixture", name: "Studio interface", channels: 2)])
+    session.edit { patch in
+      patch.graph.buses[0].name = "Guitar take"
+      patch.graph.device = "fixture"
+      let bus = patch.graph.buses[0].id
+      patch.connect(.input(0), to: bus)
+      patch.graph.setFX(SendFX3(order: [.eq, .compressor], low: -3, ratio: 3), for: patch.graph.cables[0])
+    }
+    session.selected = session.graph.cables.first?.id
+    try? await Task.sleep(for: .milliseconds(900))
+    let power = control(window, "send.fx.power")
+    snapshot(window, "SendFX")
+    await click(window, at: CGPoint(x: power.midX, y: power.midY))
+    require(session.graph.cables.first?.fx?.bypass == true && !session.live,
+      "FX4 · Cable power bypasses the rack without opening capture")
+    session.history(false)
+    require(session.graph.cables.first?.fx?.bypass == false, "FX4 · Undo restores the insert chain")
+    let row = control(window, "send.fx.open")
+    await click(window, at: CGPoint(x: row.midX, y: row.midY))
+    guard let pop = NSApp.windows.first(where: {
+      $0 !== window && $0.isVisible && $0.frame.width >= 340 && $0.frame.width <= 375 && $0.frame.height >= 300
+    }), let view = pop.contentView,
+      let image = view.bitmapImageRepForCachingDisplay(in: view.bounds),
+      let output = ProcessInfo.processInfo.environment["BUNLA_WINDOW_OUTPUT"] else {
+      require(false, "FX2 · Selected send opens its inspector"); return
+    }
+    view.cacheDisplay(in: view.bounds, to: image)
+    let file = URL(fileURLWithPath: output).appending(path: "SendInspector.png")
+    try? image.representation(using: .png, properties: [:])?.write(to: file)
+    let swap = control(pop, "send.fx.swap")
+    await click(pop, at: CGPoint(x: swap.midX, y: swap.midY))
+    require(session.graph.cables.first?.fx?.order == [.compressor, .eq] && !session.live,
+      "FX2 · Swap in the native inspector preserves the idle state")
+    await click(window, at: CGPoint(x: 300, y: 136))
+    session.selected = nil
+    session.edit { $0 = original }
+  }
+
+  private static func inspectOutputs(_ window: NSWindow, _ session: LoopSession3) async {
+    let file = FileManager.default.temporaryDirectory.appending(path: "DeviceChecks.json")
+    session.previewSession(at: file)
+    let ports = [AudioPort3(id: "test.m4", name: "MOTU M4", channels: 4, isDefault: true),
+      AudioPort3(id: "test.mojo", name: "Mojo 2", channels: 2),
+      AudioPort3(id: "test.headphones", name: "Studio headphones", channels: 2)]
+    let player = "test.channels"
+    session.playback.populate([(player, "Player")])
+    session.previewDevices(ports)
+    for port in ports { session.addOutput(port) }
+    guard let rack = session.playback.rack(player) else { exit(18) }
+    session.selectOutput(rack, uid: "", automatic: true, pair: 1)
+    session.trim(ports[0].id, channel: 0, db: -4)
+    session.link(ports[0].id, pair: 1, enabled: false)
+    session.trim(ports[0].id, channel: 2, db: -9)
+    session.trim(ports[0].id, channel: 3, db: -6)
+    session.previewDevices(Array(ports.prefix(2)))
+    for english in [true, false] {
+      StudioLanguage.shared.english = english
+      try? await Task.sleep(for: .milliseconds(220))
+      await command(43, in: window)
+      guard let sheet = window.attachedSheet, let view = sheet.contentView,
+        let image = view.bitmapImageRepForCachingDisplay(in: view.bounds),
+        let output = ProcessInfo.processInfo.environment["BUNLA_WINDOW_OUTPUT"] else {
+        require(false, "D5 · Command-comma opens Output settings"); return
+      }
+      require(view.bounds.width >= 670 && !session.playback.active && !session.followSystem,
+        "D5 · Output settings opens with routing and macOS changes off")
+      view.cacheDisplay(in: view.bounds, to: image)
+      let file = URL(fileURLWithPath: output).appending(path: english ? "Outputs.png" : "OutputsChinese.png")
+      try? image.representation(using: .png, properties: [:])?.write(to: file)
+      let chip = control(sheet, "output.priority")
+      let baseline = session.devices.settings
+      await click(sheet, at: CGPoint(x: chip.midX, y: chip.midY))
+      guard let pop = NSApp.windows.first(where: {
+        $0 !== window && $0 !== sheet && $0.isVisible && $0.frame.width >= 360 && $0.frame.width <= 400 && $0.frame.height > 270
+      }), let panel = pop.contentView, let capture = panel.bitmapImageRepForCachingDisplay(in: panel.bounds) else {
+        require(false, "P52 · Output chip opens an anchored priority editor"); return
+      }
+      panel.cacheDisplay(in: panel.bounds, to: capture)
+      let target = URL(fileURLWithPath: output).appending(path: english ? "Priority.png" : "PriorityChinese.png")
+      try? capture.representation(using: .png, properties: [:])?.write(to: target)
+      let cancel = control(pop, "output.priority.cancel")
+      await click(pop, at: CGPoint(x: cancel.midX, y: cancel.midY))
+      require(session.devices.settings == baseline && !pop.isVisible, "P52 · Cancelling leaves the live order untouched")
+      await click(sheet, at: CGPoint(x: view.bounds.width - 52, y: view.bounds.height - 34))
+      require(window.attachedSheet == nil && !session.showOutputDesk, "D5 · Done returns to Mixer")
+    }
+    StudioLanguage.shared.english = true
+    session.resetTrims(ports[0].id)
+    for port in ports { session.removeOutput(port.id) }
+    session.previewSession(at: nil)
+    session.playback.clear()
   }
 
   private static func inspectMixer(_ window: NSWindow, _ session: LoopSession3) async {
@@ -518,11 +630,13 @@ import SwiftUI
     await switchWorkspace(.canvas, in: window, session: session)
     require(session.audioSummary == "Ready", "An unused routing board reports Ready")
     snapshot(window, "Routing")
+    await inspectSend(window, session)
     window.setContentSize(NSSize(width: 1050, height: 630))
     try? await Task.sleep(for: .milliseconds(400))
     await switchWorkspace(.playback, in: window, session: session)
     // Replace any live discovery results before taking a private fixture snapshot.
     session.playback.clear()
+    await inspectOutputs(window, session)
     await inspectMixer(window, session)
     session.playback.clear()
     await inspectOverview(window, session)
