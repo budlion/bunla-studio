@@ -576,10 +576,10 @@ struct StudioCheck {
     }
     let size = CGSize(width: 366, height: 536)
     let points = BlueprintViewport3.layout(rig, in: size)
-    let boxes = points.map { BlueprintViewport3.box($0.key, at: $0.value) }
+    let boxes = points.map { BlueprintViewport3.box($0.key, at: $0.value, rig: rig) }
     let overview = BlueprintViewport3.fit(boxes, in: size)
     guard let point = points[rig.pedals[5].id.uuidString] else { throw Failure.invalid }
-    let detail = BlueprintViewport3.focused(on: point, in: size)
+    let detail = BlueprintViewport3.focused(on: point, in: size, pedal: rig.pedals[5].kind.hardware.pedalSize)
     let wide = CGSize(width: 700, height: 310)
     let resized = detail.resized(from: size, to: wide)
     try check(overview.overview && !detail.overview && BlueprintViewport3.jackSize >= 44,
@@ -641,13 +641,13 @@ struct StudioCheck {
         height: size.height - (short ? 98 : size.width < 550 ? 220 : 146))
       for graph in [GuitarRig.crunch, .parallel, rig] {
         let points = BlueprintViewport3.layout(graph, in: canvas)
-        let boxes = points.map { BlueprintViewport3.box($0.key, at: $0.value) }
+        let boxes = points.map { BlueprintViewport3.box($0.key, at: $0.value, rig: graph) }
         let camera = BlueprintViewport3.fit(boxes, in: canvas)
         let visible = boxes.allSatisfy { box in
           let a = camera.screen(box.origin)
           let b = camera.screen(CGPoint(x: box.maxX, y: box.maxY))
           let p = CGPoint(x: box.midX, y: box.midY)
-          let detail = BlueprintViewport3.focused(on: p, in: canvas)
+          let detail = BlueprintViewport3.focused(on: p, in: canvas, pedal: box.size)
           return a.x >= 23.99 && a.y >= 23.99 && b.x <= canvas.width - 23.99 &&
             b.y <= canvas.height - 23.99 && !detail.overview &&
             abs(detail.screen(p).x - canvas.width / 2) < 0.001 &&

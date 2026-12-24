@@ -168,6 +168,95 @@ import SwiftUI
     try check(desk.score == score && desk.canRedo && !desk.canUndo, "One undo removes only the blue note")
     return desk
   }
+  /// Pure geometry and parameter checks, also runnable without a window server.
+  static func blueprintPedals() throws {
+    typealias Viewport = BlueprintViewport3
+    try check(Viewport(zoom: 0.99).overview && !Viewport(zoom: 1).overview,
+      "Blueprint switches from overview to editable pedals at actual size")
+    let kinds = EffectKind.allCases
+    try check(kinds.count == 13, "Blueprint covers all 13 Studio pedal kinds")
+    let values = [0.13, 0.57, 0.91]
+    let pedals = kinds.map { Pedal(kind: $0, values) }
+    let center = CGPoint(x: -83, y: 47)
+    let canvas = CGSize(width: 320, height: 300)
+    for pedal in pedals {
+      guard let kind = FXGraph3.Kind(rawValue: pedal.kind.rawValue) else {
+        throw OpusError("Missing pedal case for " + pedal.kind.rawValue)
+      }
+      let rig = GuitarRig(pedals: [pedal])
+      let box = Viewport.box(pedal.id.uuidString, at: center, rig: rig)
+      let face = FXPedalFace3(pedal: pedal, number: 1, english: true)
+      try check(box.size == kind.pedalSize && box.midX == center.x && box.midY == center.y &&
+        face.kind == kind && face.values == values,
+        "Blueprint \(kind.rawValue) uses its own centered case and preserves three Studio settings")
+      let focus = Viewport.focused(on: center, in: canvas, pedal: box.size)
+      let start = focus.screen(box.origin)
+      let end = focus.screen(CGPoint(x: box.maxX, y: box.maxY))
+      try check(!focus.overview && start.x >= Viewport.jackSize / 2 && start.y >= 0 &&
+        end.x <= canvas.width - Viewport.jackSize / 2 && end.y <= canvas.height,
+        "Blueprint focus keeps \(kind.rawValue) and both jacks on the compact canvas")
+    }
+    let node = FXGraph3.Node(id: 1, kind: .compressor, a: 0, values: [-24, 4, 12, 165])
+    let audio = FXPedalFace3(node: node)
+    try check(audio.kind == .compressor && audio.values == node.values,
+      "Audio compressor still exposes its four native controls")
+    let rowBoxes = [
+      CGRect(x: 0, y: 0, width: 264, height: 230),
+      CGRect(x: 330, y: 25, width: 220, height: 180),
+      CGRect(x: 0, y: 296, width: 108, height: 92)
+    ]
+    try check(Viewport.returnY(115, 342, boxes: rowBoxes) == 263 &&
+      Viewport.returnY(342, 115, boxes: rowBoxes) == 263,
+      "Blueprint return cables clear the tallest case on either side of a row break")
+
+    // A valid Studio rig holds at most 12 pedals. Exercise all 13 cases across
+    // two chains, including the widest and tallest cases in both layouts.
+    let chains = [Array(pedals.prefix(12)), Array(pedals.suffix(12).reversed())]
+    for (index, chain) in chains.enumerated() {
+      let rig = GuitarRig(pedals: chain)
+      for size in [CGSize(width: 320, height: 540), CGSize(width: 1280, height: 690)] {
+        let nodes = Viewport.layout(rig, in: size)
+        let frames = Dictionary(uniqueKeysWithValues: nodes.map {
+          ($0.key, Viewport.box($0.key, at: $0.value, rig: rig))
+        })
+        let matches = chain.allSatisfy { pedal in
+          guard let kind = FXGraph3.Kind(rawValue: pedal.kind.rawValue) else { return false }
+          return frames[pedal.id.uuidString]?.size == kind.pedalSize
+        }
+        let boxes = Array(frames.values)
+        let separate = boxes.indices.allSatisfy { i in
+          boxes.prefix(i).allSatisfy { !boxes[i].intersects($0) }
+        }
+        try check(rig.valid && nodes["in"] != nil && nodes["out"] != nil && matches &&
+          boxes.count == chain.count + 2 && separate && rig.positions.isEmpty,
+          "Blueprint chain \(index + 1) fits mixed cases and ports without collisions at \(Int(size.width)) pt")
+      }
+    }
+    let size = CGSize(width: 655, height: 210)
+    for count in [1, 5, 12] {
+      let rig = GuitarRig(pedals: (0..<count).map { _ in Pedal(kind: .delay) })
+      let nodes = Viewport.layout(rig, in: size)
+      let boxes = nodes.map { Viewport.box($0.key, at: $0.value, rig: rig) }
+      let camera = Viewport.fit(boxes, in: size)
+      try check(boxes.count == count + 2 && boxes.allSatisfy { box in
+        let a = camera.screen(box.origin)
+        let b = camera.screen(CGPoint(x: box.maxX, y: box.maxY))
+        return a.x >= 23.99 && a.y >= 23.99 && b.x <= size.width - 23.99 &&
+          b.y <= size.height - 23.99
+      }, "RIG-01 \(count) pedals and ports fit the short landscape canvas")
+    }
+    let amp = Pedal(kind: .amp)
+    var saved = GuitarRig(pedals: [Pedal(kind: .gate), amp])
+    let id = amp.id.uuidString
+    saved.positions[id] = NodePoint(x: -83, y: 47)
+    let placed = Viewport.layout(saved, in: size)
+    try check(placed[id] == center && saved.positions.count == 1,
+      "Blueprint respects a manually placed amp without filling missing project coordinates")
+    let frames = placed.map { Viewport.box($0.key, at: $0.value, rig: saved) }
+    try check(frames.indices.allSatisfy { i in
+      frames.prefix(i).allSatisfy { !frames[i].intersects($0) }
+    }, "Missing coordinates in old projects clear the saved amp and both terminals")
+  }
   static func rigLayouts() throws {
     let previous = StudioLanguage.shared.english
     defer { StudioLanguage.shared.english = previous }
@@ -653,26 +742,10 @@ import SwiftUI
         CGSize(width: width, height: width == 867 ? 144 : 224))
     }
     try check(desk.revision == rev && desk.score == score, "Tone reflow preserves the project")
+    try blueprintPedals()
     typealias Viewport = BlueprintViewport3
-    let dialRow = 3 * Viewport.dialWidth + 2 * Viewport.dialSpacing
-    try check(Viewport.pedalSize.width - dialRow >= Viewport.jackSize &&
-      Viewport.pedalSize.height - 2 * Viewport.switchSize >= Viewport.jackSize &&
-      Viewport(zoom: 0.99).overview && !Viewport(zoom: 1).overview,
-      "Editable jacks clear the dials, power and delete targets at minimum scale")
     let studio = Studio(restore: false)
     let size = CGSize(width: 655, height: 210)
-    for count in [1, 5, 12] {
-      let rig = GuitarRig(pedals: (0..<count).map { _ in Pedal(kind: .delay) })
-      let nodes = Viewport.layout(rig, in: size)
-      let boxes = nodes.map { Viewport.box($0.key, at: $0.value) }
-      let camera = Viewport.fit(boxes, in: size)
-      try check(boxes.count == count + 2 && boxes.allSatisfy { box in
-        let a = camera.screen(box.origin)
-        let b = camera.screen(CGPoint(x: box.maxX, y: box.maxY))
-        return a.x >= 23.99 && a.y >= 23.99 && b.x <= size.width - 23.99 &&
-          b.y <= size.height - 23.99
-      }, "RIG-01 \(count) pedals and ports fit the short landscape canvas")
-    }
     var chain = GuitarRig.parallel
     chain.positions["in"] = NodePoint(x: 16, y: 220)
     let saved = BlueprintBookmark3(pedals: chain.pedals.map(\.id), placed: chain.positions,
@@ -771,6 +844,9 @@ import SwiftUI
     }
   }
   static func main() throws {
+    if CommandLine.arguments.dropFirst().elementsEqual(["--blueprint-pedals"]) {
+      return try blueprintPedals()
+    }
     let app = NSApplication.shared
     try LoopRoutingCheck3.run(check)
     try FXGraphCheck3.run(check)

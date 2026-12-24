@@ -1,10 +1,68 @@
 #if os(macOS) || os(iOS)
   import SwiftUI
 
+  /// The two desks share the hardware, not the audio model. The original
+  /// GuitarRig uses normalized parameters even for EQ and compression.
+  struct FXPedalFace3 {
+    let kind: FXGraph3.Kind
+    let id: Int
+    let bypassed: Bool
+    let label: String
+    let values: [Double]
+    let labels: [String]
+    let ranges: [ClosedRange<Double>]
+    let reset: [Double]?
+    let value: (Int) -> String
+
+    init(node: FXGraph3.Node) {
+      kind = node.kind
+      id = node.id
+      bypassed = node.bypassed
+      label = node.label
+      values = node.values
+      labels = node.kind.labels
+      ranges = node.kind.ranges
+      reset = nil
+      value = node.value
+    }
+
+    init(pedal: Pedal, number: Int, english: Bool) {
+      kind = pedal.kind.hardware
+      id = number
+      bypassed = !pedal.on
+      label = "\(number) · " + pedal.kind.title(english)
+      values = pedal.values
+      labels = pedal.kind.labels(english)
+      ranges = Array(repeating: 0...1, count: values.count)
+      reset = pedal.kind.defaults
+      value = { pedal.kind.display($0, pedal.values[$0]) }
+    }
+  }
+
+  extension EffectKind {
+    var hardware: FXGraph3.Kind {
+      switch self {
+      case .gate: return .gate
+      case .compressor: return .compressor
+      case .wah: return .wah
+      case .overdrive: return .overdrive
+      case .distortion: return .distortion
+      case .fuzz: return .fuzz
+      case .amp: return .amp
+      case .eq: return .eq
+      case .chorus: return .chorus
+      case .flanger: return .flanger
+      case .tremolo: return .tremolo
+      case .delay: return .delay
+      case .reverb: return .reverb
+      }
+    }
+  }
+
   /// A pedal's jacks stay on the case. Control coordinates are local points,
   /// independent of patch zoom and never written into the audio profile.
   struct FXPedal3: View {
-    let node: FXGraph3.Node
+    let face: FXPedalFace3
     let selected, muted: Bool
     let select, toggle: () -> Void
     let change: (Int, Double) -> Void
@@ -12,10 +70,10 @@
     @Environment(\.studioSkin) private var skin
     @Environment(\.accessibilityReduceMotion) private var reduced
 
-    private var kind: FXGraph3.Kind { node.kind }
+    private var kind: FXGraph3.Kind { face.kind }
     private var width: CGFloat { kind.pedalSize.width }
     private var height: CGFloat { kind.pedalSize.height }
-    private var on: Bool { !node.bypassed && !muted }
+    private var on: Bool { !face.bypassed && !muted }
     private var ink: Color { rgb(0x201e28) }
     private var cream: Color { rgb(0xfff2d5) }
     private var lightPrint: Bool {
@@ -120,7 +178,7 @@
     ) -> some View {
       let dark = darkPanel ?? lightPrint
       return FXKnob3(
-        node: node, index: i, diameter: diameter, pale: pale, darkPanel: dark,
+        face: face, index: i, diameter: diameter, pale: pale, darkPanel: dark,
         change: { change(i, $0) }, adjusting: adjusting
       )
       .foregroundStyle(dark ? cream : ink).position(x: x, y: y)
@@ -141,10 +199,16 @@
         dial(1, 89, 92, 38, pale: true)
         dial(2, 134, 56, 54, pale: true)
       case .compressor:
-        dial(0, 37, 51, 44)
-        dial(1, 90, 51, 44)
-        dial(2, 154, 51, 44)
-        dial(3, 207, 51, 44)
+        if face.values.count == 3 {
+          dial(0, 51, 51, 48)
+          dial(1, 122, 51, 48)
+          dial(2, 193, 51, 48)
+        } else {
+          dial(0, 37, 51, 44)
+          dial(1, 90, 51, 44)
+          dial(2, 154, 51, 44)
+          dial(3, 207, 51, 44)
+        }
       case .eq:
         ForEach(0..<3, id: \.self) { i in dial(i, 42 + Double(i) * 44, 74, 38) }
       case .gate:
@@ -182,13 +246,13 @@
     }
 
     private var badge: String {
-      switch node.kind {
+      switch face.kind {
       case .compressor: return "COMP"
       case .eq: return "EQ"
       case .overdrive: return "DRIVE"
       case .distortion: return "DIST"
       case .reverb: return "VERB"
-      default: return node.kind.rawValue.uppercased()
+      default: return face.kind.rawValue.uppercased()
       }
     }
 
@@ -223,7 +287,7 @@
           .foregroundStyle(cream).shadow(color: .black, radius: 1, y: 2).position(x: 132, y: 137)
       }
       if kind != .amp && kind != .wah && kind != .fuzz && kind != .distortion {
-        Text(String(format: "BUNLA · %02ld", node.id))
+        Text(String(format: "BUNLA · %02ld", face.id))
           .font(.system(size: 8, weight: .heavy, design: .monospaced)).tracking(1.4)
           .position(x: width / 2, y: height - 11)
       }
@@ -250,7 +314,7 @@
           )
           .italic().tracking(kind == .fuzz ? 2 : 0.45).lineLimit(1).minimumScaleFactor(0.67)
           if kind == .blend {
-            Text(node.value(0)).font(.system(size: 10, weight: .bold)).monospacedDigit().lineLimit(
+            Text(face.value(0)).font(.system(size: 10, weight: .bold)).monospacedDigit().lineLimit(
               1)
           }
         }.frame(width: width - 40, height: 31)
@@ -271,7 +335,7 @@
       }.buttonStyle(.plain).foregroundStyle(
         kind == .amp ? cream : kind == .overdrive ? ink : printColor
       )
-      .accessibilityIdentifier("fx.node.\(node.id)").accessibilityLabel(node.label)
+      .accessibilityIdentifier("fx.node.\(face.id)").accessibilityLabel(face.label)
       .position(x: width / 2, y: kind == .amp ? 160 : plateY)
     }
 
@@ -311,10 +375,10 @@
             footswitch
           }
         }.buttonStyle(StompPress3(reduce: reduced))
-          .accessibilityLabel(tr("旁通", "Bypass") + " · " + node.label)
-          .accessibilityValue(node.bypassed ? tr("是", "Yes") : tr("否", "No"))
-          .accessibilityIdentifier("fx.switch.\(node.id)")
-          .help(node.bypassed ? tr("启用节点", "Enable node") : tr("旁通节点", "Bypass node"))
+          .accessibilityLabel(tr("旁通", "Bypass") + " · " + face.label)
+          .accessibilityValue(face.bypassed ? tr("是", "Yes") : tr("否", "No"))
+          .accessibilityIdentifier("fx.switch.\(face.id)")
+          .help(face.bypassed ? tr("启用节点", "Enable node") : tr("旁通节点", "Bypass node"))
           .position(x: x, y: y)
         let sideLamp = kind == .compressor || kind == .gate || kind == .fuzz || kind == .blend
         let lampX = sideLamp ? x - (kind == .blend || kind == .gate ? 43 : 51) : x
@@ -362,7 +426,7 @@
             CGPoint(x: 88 + side * distance, y: 170 + offset)
           }
           var p = Path()
-          switch node.kind {
+          switch face.kind {
           case .overdrive:
             for i in -3...3 {
               let y = Double(i) * 5
@@ -446,21 +510,21 @@
   }
 
   private struct FXKnob3: View {
-    let node: FXGraph3.Node
+    let face: FXPedalFace3
     let index: Int
     let diameter: Double
     let pale, darkPanel: Bool
     let change: (Double) -> Void
     let adjusting: (Bool) -> Void
     @State private var start: Double?
-    private var title: String { node.kind.labels[index] }
-    private var range: ClosedRange<Double> { node.kind.ranges[index] }
+    private var title: String { face.labels[index] }
+    private var range: ClosedRange<Double> { face.ranges[index] }
     private var span: Double { range.upperBound - range.lowerBound }
-    private var fraction: Double { (node.values[index] - range.lowerBound) / span }
+    private var fraction: Double { (face.values[index] - range.lowerBound) / span }
     private func set(_ unit: Double) { change(range.lowerBound + span * min(1, max(0, unit))) }
     var body: some View {
       VStack(spacing: 1) {
-        if node.kind == .eq {
+        if face.kind == .eq {
           ZStack {
             ForEach(0..<11, id: \.self) { i in
               Rectangle().fill(.white.opacity(i == 5 ? 0.9 : 0.43))
@@ -477,7 +541,7 @@
         } else {
           dial
         }
-        Text(node.kind == .blend ? "A ↔ B" : (start == nil ? title : node.value(index))).font(.system(size: 10.5, weight: .bold))
+        Text(face.kind == .blend ? "A ↔ B" : (start == nil ? title : face.value(index))).font(.system(size: 10.5, weight: .bold))
           .lineLimit(1).minimumScaleFactor(0.64)
       }.frame(width: diameter + 3).contentShape(Rectangle())
         .gesture(
@@ -487,22 +551,26 @@
               start = fraction
               adjusting(true)
             }
-            let scale = node.kind == .eq ? 70.0 : 125.0
+            let scale = face.kind == .eq ? 70.0 : 125.0
             #if os(macOS)
               let factor = NSEvent.modifierFlags.contains(.shift) ? 650.0 : scale
             #else
               let factor = scale
             #endif
             let distance =
-              node.kind == .eq ? -translation.height : translation.width - translation.height
+              face.kind == .eq ? -translation.height : translation.width - translation.height
             set((start ?? fraction) + distance / factor)
           }.onEnded { _ in finish() }
         )
+        .gesture(face.reset.map { defaults in
+          TapGesture(count: 2).onEnded { change(defaults[index]) }
+        })
         .onDisappear { finish() }
-        .accessibilityElement().accessibilityIdentifier("fx.knob.\(node.id).\(index)")
-        .accessibilityLabel(title).accessibilityValue(node.value(index))
+        .accessibilityElement().accessibilityIdentifier("fx.knob.\(face.id).\(index)")
+        .accessibilityLabel(face.reset == nil ? title : face.label + " " + title)
+        .accessibilityValue(face.value(index))
         .accessibilityAdjustableAction { set(fraction + ($0 == .increment ? 0.01 : -0.01)) }
-        .help(title + " · " + node.value(index))
+        .help(title + " · " + face.value(index))
     }
 
     private var creamTop: Color { rgb(0xfff6d9) }
@@ -525,10 +593,10 @@
             tick(angle(Double(i) / 10), radius + 1, radius + (i % 5 == 0 ? 4 : 3)),
             with: .color((darkPanel ? Color.white : Color.black).opacity(0.76)), lineWidth: 1)
         }
-        let pointer = node.kind == .overdrive || node.kind == .tremolo
+        let pointer = face.kind == .overdrive || face.kind == .tremolo
         let metal =
-          [.delay, .amp, .fuzz, .blend, .reverb].contains(node.kind)
-          && !(node.kind == .fuzz && index == 1)
+          [.delay, .amp, .fuzz, .blend, .reverb].contains(face.kind)
+          && !(face.kind == .fuzz && index == 1)
         ctx.fill(circle(radius), with: .color(pointer ? rgb(0xaf916c) : rgb(0x18171d)))
         for i in 0..<32 {
           ctx.stroke(
@@ -546,7 +614,7 @@
             endPoint: CGPoint(x: center.x, y: size.height - 5)))
         if metal {
           let colors =
-            node.kind == .amp
+            face.kind == .amp
             ? [0x9e752f, 0xffedba, 0xa78754, 0xffdf9b, 0x805428, 0xfff3ce, 0x9e752f]
             : [0x87827b, 0xfffcf1, 0x969188, 0xe6e2da, 0x736f6b, 0xfffcf3, 0x87827b]
           ctx.fill(
@@ -567,7 +635,7 @@
           fin.addLine(to: CGPoint(x: -radius * 0.54, y: -radius * 0.68))
           fin.addLine(to: CGPoint(x: -radius * 0.54, y: radius * 0.68))
           fin.closeSubpath()
-          hand.fill(fin, with: .color(node.kind == .tremolo ? rgb(0x57382c) : creamTop))
+          hand.fill(fin, with: .color(face.kind == .tremolo ? rgb(0x57382c) : creamTop))
           hand.stroke(fin, with: .color(.black.opacity(0.19)), lineWidth: 0.8)
         }
         let angleMark = angle(fraction)

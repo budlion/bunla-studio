@@ -262,7 +262,7 @@ struct FXGraphBoard3: View {
   }
 
   private func card(_ node: FXGraph3.Node) -> some View {
-    FXPedal3(node: node, selected: selected == node.id, muted: bypass,
+    FXPedal3(face: FXPedalFace3(node: node), selected: selected == node.id, muted: bypass,
       select: { selected = node.id }, toggle: { toggle(node.id) },
       change: { adjust(node.id, $0, $1) }, adjusting: { adjusting(node.id, $0) })
       .contentShape(Rectangle()).onTapGesture { selected = node.id }

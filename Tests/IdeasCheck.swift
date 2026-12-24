@@ -441,7 +441,7 @@ import SwiftUI
       CGSize(width: 1720, height: 820),
     ] {
       let nodes = BlueprintViewport3.layout(s.song.rig, in: frame)
-      let boxes = nodes.map { BlueprintViewport3.box($0.key, at: $0.value) }
+      let boxes = nodes.map { BlueprintViewport3.box($0.key, at: $0.value, rig: s.song.rig) }
       let view = BlueprintViewport3.fit(boxes, in: frame)
       for box in boxes {
         let start = view.screen(box.origin)
