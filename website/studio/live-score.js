@@ -473,7 +473,7 @@
       ic('book') +
       '<strong>' +
       tr('打开一份乐谱', 'Open a score') +
-      '</strong><p>MIDI · MusicXML</p><button id="browse">' +
+      '</strong><p>PDF · MusicXML · MXL · MIDI</p><button id="browse">' +
       tr('选择本机文件', 'Choose a local file') +
       '</button></div><div id="keyboard"></div></div>' +
       '<footer><div class="rail"><span class="time" id="elapsed"></span><div class="range"><div class="line"><div class="pos"></div><div class="dot"></div></div><input type="range" min="0" max="10000" value="0" aria-label="' +
@@ -489,7 +489,7 @@
       buttons('loop', 'loop', tr('循环', 'Repeat')) +
       buttons('detail', 'line', tr('切换动效', 'Change motion'), labels.line) +
       '</div></div></footer>' +
-      '<input id="file" type="file" hidden accept=".mid,.midi,.musicxml,.xml,.json"><div id="veil" hidden></div><div id="popup" hidden></div><output id="msg" role="status" hidden></output>'
+      '<input id="file" type="file" hidden accept=".mid,.midi,.musicxml,.mxl,.xml,.json,.pdf,application/pdf"><div id="veil" hidden></div><div id="popup" hidden></div><output id="msg" role="status" hidden></output>'
     root.append(styleNode, panel)
     dialog.append(shell)
     const cv = $('#cv'),
@@ -510,6 +510,28 @@
     function fail(error) {
       notify(error?.message || tr('无法打开，请检查乐谱格式。', 'Check the score format.'))
     }
+    const pdf = globalThis.BunlaScorePDF?.create({
+      panel, stage, zh, tr, notify, normalized,
+      invalidate() { loadToken++ },
+      onOpen() {
+        pause()
+        score = null
+        imported = true
+        mode = 'listen'
+        drag = null
+        opts.onPractice?.(false)
+        if (opts.product === 'Play') remembered = null
+        refresh()
+      },
+      onPair(value) {
+        pause()
+        mount(value, true)
+      },
+      onView(name) {
+        if (name === 'original' && mode === 'play') switchMode('listen')
+        refresh()
+      }
+    })
     function save() {
       preference = { theme: ink ? 'ink' : 'light', motion }
       try {
@@ -522,16 +544,18 @@
       panel.dataset.motion = motion
       panel.dataset.mode = mode
       ;({ colors, hi, inks } = palettesFor(ink))
-      $('#title h1').textContent = score?.title || nativeTitle
-      $('#title small').textContent = score
+      const readingPDF = panel.dataset.pdfView === 'original'
+      $('nav').hidden = readingPDF
+      $('#title h1').textContent = readingPDF ? pdf.file.name : score?.title || nativeTitle
+      $('#title small').textContent = readingPDF ? tr('PDF 原谱', 'Original PDF') : score
         ? tr(
             '第 ' + (page + 1) + '–' + Math.min(page + 3, score.tracks.length) + ' 声部',
             'Parts ' + (page + 1) + '–' + Math.min(page + 3, score.tracks.length),
           )
         : 'Bunla ' + opts.product
-      $('#empty').hidden = !!score
+      $('#empty').hidden = !!score || readingPDF
       $('footer').hidden = !score
-      $('#pace').hidden = !score
+      $('#pace').hidden = !score || readingPDF
       $('#pace').disabled = usesTransport()
       $('#loop').hidden = usesTransport() || isWaiting()
       $('#loop').classList.toggle('on', loop)
@@ -863,7 +887,8 @@
       return clip(lowerBound(bars, t + 0.00001) - 1, 0, bars.length - 1)
     }
     function render() {
-      if (!score || closed || !W || !layout || !H) return
+      if (!score || closed) return
+      if (!W || !layout || !H) return drawProgress()
       const scene = inScene()
       // A constant camera speed keeps the cursor moving evenly, including across bar boundaries.
       clipStart = drag ? drag.origin : Math.max(0, end - span()) * (beat / end)
@@ -1110,6 +1135,9 @@
     }
     async function importScore(file) {
       const ticket = ++loadToken
+      pdf?.cancel()
+      if (pdf && /\.pdf$/i.test(file.name)) return pdf.open(file)
+      if (pdf?.file && /\.(mxl|xml|musicxml)$/i.test(file.name)) return pdf.pair(file)
       try {
         if (file.size > 8388608) throw Error(tr('请选择 8 MB 以内的乐谱。', 'Choose a score up to 8 MB.'))
         let parsed = await opts.parseFile?.(file)
@@ -1124,6 +1152,7 @@
         const value = normalized(raw)
         if (closed || ticket !== loadToken) return
         pause()
+        pdf?.close()
         if (opts.product === 'Play') remembered = value
         mount(value, true)
       } catch (error) {
@@ -1336,9 +1365,11 @@
         if (imported && original)
           item('back', tr('返回当前工程', 'Current project'), () => {
             pause()
+            loadToken++
+            pdf?.close()
             mount(original, false)
           })
-        if (imported && opts.addTrack)
+        if (imported && score && opts.addTrack)
           item('group', tr('将所选声部加入新轨', 'Add selected part as new track'), async () => {
             if (focus === -1 && score.tracks.length > 1) {
               notify(tr('请先点左侧声部图标', 'Select a part on the left first'))
@@ -1420,6 +1451,7 @@
       loadToken++
       clearTimeout(noticeTimer)
       cancelAnimationFrame(fr)
+      pdf?.close()
       resize.disconnect()
       abort.abort()
       stopKeys()
@@ -1439,6 +1471,7 @@
     root.addEventListener(
       'keydown',
       (e) => {
+        if (e.defaultPrevented || e.target.closest?.('#pdf-viewer')) return
         if (e.metaKey || e.ctrlKey || e.altKey || !score || !popup.hidden) return
         if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON' && !isWaiting()) {
           e.preventDefault()

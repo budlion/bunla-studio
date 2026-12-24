@@ -20,7 +20,7 @@ cleanup() {
 trap cleanup EXIT
 cp -R Sources Art Config Icons.xcassets project.yml Tests/Mobile "$tmp/"
 mkdir -p "$tmp/website/studio"
-cp website/studio/live-score{.css,.js,-import.js} "$tmp/website/studio/"
+cp website/studio/{live-score.css,live-score.js,live-score-import.js,live-score-pdf.js,pdf-engine.js} "$tmp/website/studio/"
 cd "$tmp"
 cat >> project.yml <<'YAML'
   StageLifecycle:

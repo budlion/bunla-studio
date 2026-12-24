@@ -304,8 +304,8 @@
     let xml = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
     if (/^PK[\x03\x05\x07]/.test(xml))
       fail(
-        'Compressed MXL archives are unsupported; provide plain uncompressed MusicXML.',
-        '不支持压缩的 MXL 文件，请提供未压缩的纯 MusicXML。',
+        'Open compressed MusicXML with its .mxl extension.',
+        '请使用 .mxl 扩展名打开压缩乐谱。',
       );
     const safeDoctype =
       /<!DOCTYPE\s+score-partwise\s+(?:PUBLIC\s+(?:"[^"<>\[\]]*"|'[^'<>\[\]]*')\s+(?:"[^"<>\[\]]*"|'[^'<>\[\]]*')|SYSTEM\s+(?:"[^"<>\[\]]*"|'[^'<>\[\]]*'))\s*>/i;
@@ -575,6 +575,149 @@
     };
   }
 
+  async function unpackMXL(bytes, zh) {
+    const MAX = MAX_BYTES,
+      MIME = 'application/vnd.recordare.musicxml+xml';
+    const fail = (en, cn) => {
+      throw new Error(zh ? cn : en);
+    };
+    const bad = () => fail('Corrupt ZIP structure', 'ZIP 结构损坏');
+    const enc = () => fail('Encrypted ZIP is not supported', '不支持加密 ZIP');
+    if (!(bytes instanceof Uint8Array) || bytes.length < 22) fail('Not a ZIP file', '不是 ZIP 文件');
+    if (bytes.length > MAX) fail('File exceeds 8 MiB', '文件超过 8 MiB');
+
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const u16 = (o) => dv.getUint16(o, true),
+      u32 = (o) => dv.getUint32(o, true);
+    const utf8 = new TextDecoder('utf-8', { fatal: true });
+    const text = (b) => {
+      try {
+        return utf8.decode(b);
+      } catch {
+        return fail('Text is not UTF-8', '文本不是 UTF-8');
+      }
+    };
+    const T = new Uint32Array(256).map((_, i) => {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      return c;
+    });
+    const crc32 = (b) => {
+      let c = -1;
+      for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8);
+      return ~c >>> 0;
+    };
+
+    // End of central directory: its comment must end exactly at EOF, so only one candidate is valid.
+    let eocd = bytes.length - 22;
+    const lowest = Math.max(0, eocd - 0xffff);
+    while (eocd >= lowest && !(u32(eocd) === 0x06054b50 && eocd + 22 + u16(eocd + 20) === bytes.length))
+      eocd--;
+    if (eocd < lowest) fail('ZIP directory not found', '找不到 ZIP 目录');
+    const count = u16(eocd + 10),
+      cdSize = u32(eocd + 12),
+      cdOff = u32(eocd + 16);
+    if (
+      count === 0xffff ||
+      cdSize === 0xffffffff ||
+      cdOff === 0xffffffff ||
+      (eocd >= 20 && u32(eocd - 20) === 0x07064b50)
+    )
+      fail('ZIP64 is not supported', '不支持 ZIP64');
+    if (u16(eocd + 4) || u16(eocd + 6) || u16(eocd + 8) !== count || cdOff + cdSize !== eocd) bad();
+
+    // Central directory is the only trusted source of sizes and CRCs (covers data descriptors).
+    if (count > 2048) bad();
+    const entries = new Map();
+    let p = cdOff;
+    for (let i = 0; i < count; i++) {
+      if (p + 46 > eocd || u32(p) !== 0x02014b50) bad();
+      const nameEnd = p + 46 + u16(p + 28),
+        extraEnd = nameEnd + u16(p + 30),
+        next = extraEnd + u16(p + 32);
+      if (next > eocd || u16(p + 34)) bad();
+      const e = {
+        method: u16(p + 10),
+        crc: u32(p + 16),
+        csize: u32(p + 20),
+        usize: u32(p + 24),
+        off: u32(p + 42),
+      };
+      if (u16(p + 8) & 0x2041) enc();
+      if (e.csize === 0xffffffff || e.usize === 0xffffffff || e.off === 0xffffffff)
+        fail('ZIP64 is not supported', '不支持 ZIP64');
+      for (let x = nameEnd; x + 4 <= extraEnd; x += 4 + u16(x + 2))
+        if (u16(x) === 1) fail('ZIP64 is not supported', '不支持 ZIP64');
+      if (e.usize > MAX) fail('Entry exceeds 8 MiB', '条目超过 8 MiB');
+      e.name = text(bytes.subarray(p + 46, nameEnd));
+      if (!e.name || /^\/|^[a-z]:|[\\\0]|(^|\/)\.\.(\/|$)/i.test(e.name))
+        fail('Unsafe entry path', '条目路径不安全');
+      if (entries.has(e.name)) fail('Duplicate entry name', '条目名称重复');
+      entries.set(e.name, e);
+      p = next;
+    }
+    if (p !== eocd) bad();
+
+    const read = async (e) => {
+      if (e.off + 30 > cdOff || u32(e.off) !== 0x04034b50) bad();
+      const nameEnd = e.off + 30 + u16(e.off + 26),
+        start = nameEnd + u16(e.off + 28),
+        end = start + e.csize;
+      if (end > cdOff || u16(e.off + 8) !== e.method || text(bytes.subarray(e.off + 30, nameEnd)) !== e.name)
+        bad();
+      if (u16(e.off + 6) & 0x2041) enc();
+      let out;
+      if (e.method === 0) {
+        if (e.csize !== e.usize) bad();
+        out = bytes.slice(start, end);
+      } else if (e.method === 8) {
+        out = new Uint8Array(e.usize); // usize <= MAX, so this is the streaming cap
+        let n = 0;
+        if (!globalThis.DecompressionStream)
+          fail('Export uncompressed MusicXML.', '请导出未压缩的 MusicXML。');
+        const reader = new Blob([bytes.subarray(start, end)])
+          .stream()
+          .pipeThrough(new DecompressionStream('deflate-raw'))
+          .getReader();
+        try {
+          for (let r; !(r = await reader.read()).done; ) {
+            if (n + r.value.length > e.usize) throw 0;
+            out.set(r.value, n);
+            n += r.value.length;
+          }
+          if (n !== e.usize) throw 0;
+        } catch {
+          reader.cancel().catch(() => {});
+          fail('Bad or oversized compressed data', '压缩数据损坏或超限');
+        }
+      } else fail('Unsupported compression method', '不支持的压缩方式');
+      if (crc32(out) !== e.crc) fail('CRC mismatch', 'CRC 校验失败');
+      return out;
+    };
+
+    // Read only the manifest and its selected root. The standard score parser
+    // below strips the MusicXML external doctype before any XML parsing.
+    const container = entries.get('META-INF/container.xml');
+    if (!container || container.usize > 65536) fail('Invalid MXL container.', 'MXL 目录缺失或过大。');
+    const manifest = text(await read(container));
+    if (/<!DOCTYPE|<!ENTITY|<\?(?!xml\s)/i.test(manifest)) bad();
+    const doc = new DOMParser().parseFromString(manifest, 'application/xml');
+    if (
+      doc.documentElement.localName !== 'container' ||
+      doc.getElementsByTagNameNS('*', 'parsererror').length
+    )
+      bad();
+    const roots = [...doc.getElementsByTagNameNS('*', 'rootfile')].filter(
+      (r) => [MIME, 'application/vnd.recordare.musicxml'].includes(r.getAttribute('media-type') || MIME),
+    );
+    if (roots.length > 1)
+      fail('Export one movement at a time.', '请将多个乐章分别导出后导入。');
+    const rootfile = roots[0];
+    const score = entries.get(rootfile?.getAttribute('full-path'));
+    if (!score || score === container) fail('MusicXML rootfile not found.', '找不到 MusicXML 乐谱。');
+    return read(score);
+  }
+
   globalThis.BunlaScoreFiles = {
     async read(file, zh = false) {
       const name = String(file?.name ?? '');
@@ -583,14 +726,12 @@
       };
       const oversize = () => fail('Choose a file up to 8 MiB.', '请选择不超过 8 MiB 的文件。');
       if (file?.size > MAX_BYTES) oversize();
-      if (/\.mxl$/i.test(name))
-        fail(
-          'Export uncompressed MusicXML (.musicxml or .xml).',
-          '请导出未压缩的 MusicXML（.musicxml 或 .xml）。',
-        );
       const midi = /\.midi?$/i.test(name);
-      if (!midi && !/\.(musicxml|xml)$/i.test(name))
-        fail('Choose MIDI or uncompressed MusicXML.', '请选择 MIDI 或未压缩的 MusicXML 文件。');
+      if (!midi && !/\.(musicxml|mxl|xml)$/i.test(name))
+        fail(
+          'Choose MIDI or MusicXML (.xml, .musicxml, .mxl).',
+          '请选择 MIDI 或 MusicXML（.xml、.musicxml、.mxl）。',
+        );
       let bytes;
       try {
         bytes = new Uint8Array(await file.arrayBuffer());
@@ -598,6 +739,7 @@
         fail('Unable to read the selected file.', '无法读取所选文件。');
       }
       if (bytes.byteLength > MAX_BYTES) oversize();
+      if (/\.mxl$/i.test(name)) bytes = await unpackMXL(bytes, zh);
       if (midi) return parseMidi(bytes, name, zh);
       let text;
       try {

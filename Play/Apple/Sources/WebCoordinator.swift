@@ -15,6 +15,7 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   #if os(macOS)
     private let platform = "mac"
     private var scorePicker: NSOpenPanel?
+    private var recognition: ScoreRecognition3?
   #else
     private let platform = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
   #endif
@@ -68,6 +69,10 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
     webView.allowsLinkPreview = false
     #if os(macOS)
       webView.uiDelegate = self
+      recognition = ScoreRecognition3(webView) { [weak self] page in
+        guard let self, self.view === page, self.pageReady else { return false }
+        return PlayPage.accepts(page.url, mainFrame: true, page: self.page)
+      }
     #endif
     #if os(iOS)
       webView.isOpaque = false
@@ -103,6 +108,7 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
     pageReady = false
     #if os(macOS)
+      recognition?.cancel()
       scorePicker?.cancel(nil)
     #endif
     disconnect()
@@ -126,6 +132,7 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     pageReady = false
     #if os(macOS)
+      recognition?.cancel()
       scorePicker?.cancel(nil)
     #endif
     disconnect()
@@ -208,6 +215,8 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
     view?.configuration.userContentController.removeScriptMessageHandler(forName: "playBoard")
     view?.configuration.userContentController.removeScriptMessageHandler(forName: "playMidi")
     #if os(macOS)
+      recognition?.finish()
+      recognition = nil
       scorePicker?.cancel(nil)
       view?.uiDelegate = nil
       view?.configuration.userContentController.removeScriptMessageHandler(forName: "playLanguage")
@@ -248,7 +257,7 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
         completionHandler(nil)
         return
       }
-      let extensions = ["mid", "midi", "musicxml", "xml", "json"]
+      let extensions = ["mid", "midi", "musicxml", "mxl", "xml", "json", "pdf"]
       let picker = NSOpenPanel()
       picker.allowedContentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
       picker.canChooseDirectories = false

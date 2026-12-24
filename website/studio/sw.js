@@ -26,12 +26,13 @@ const build = {
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
     "icons/192.png": "839ddef49644297059d00c9b29a4966924212026090f68fc4812f392dc4d1d01",
     "icons/512.png": "e25b68963457e8350adf7887545178366b8bc722773a4166e58bd3a9091f125f",
-    "index.html": "cea114c1a0b9e60688bb3d663fce879a46145845c130c012763f8b4b09c0c764",
+    "index.html": "9a29b6239fd20a6822eb2d84b1de162fadb4bff63530f6c6501a75387ff8ac15",
     "lessons.js": "76e224ac312d2cbaca2d93f6d5b4420ba5b226c4dca4ca664c3c958b4b58ba54",
     "library.js": "22c9353932fe3cbf17baf86e167b4932e71c2ca01f6d20ad956d85857f673659",
-    "live-score-import.js": "926b8616facf6547519fd250f91980bcb0ca4bfb0faf198336549724f3fad77f",
-    "live-score.css": "41de75530fa757e6263ab498413d971adf87dcabd4c58d94cb399aa4f39202f5",
-    "live-score.js": "e43dd83b8c9809aa1fe337d077048f914b63277d1fd4329b3730ab872a6941d8",
+    "live-score-import.js": "b824bdc76f84e5eb465f1d23ca0699dedbf9d4dc0ec5c8de62b1b5aa1f5d5bfe",
+    "live-score-pdf.js": "2f17a4c70ebf85747d0b10a14e5b9df8677a6d51eef9c8e32f19f92b26ca86bb",
+    "live-score.css": "3e95c7e7ade274cb2cdb3ec317d27cf7d2888d41f91be97d80bdb963f8fd3ac3",
+    "live-score.js": "4f52a13f592e365bd29c3b11467d2ad7ac264da18bd5266e79ada1fc7611a733",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
     "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
@@ -39,6 +40,7 @@ const build = {
     "mixer.js": "fa2a1b2bade9237df8cfe3c5c14cfa016f68213923bad1798c989c291083ca4b",
     "offline.js": "c01785913351fcbbd05712298608f8f78b6f106624f57a4dc68d27adde74832a",
     "pattern.js": "426c9faee4336c60d08def2c44e23d9b2d616c874c49dc32a2776344524d7e7b",
+    "pdf-engine.js": "4dbc5eb24041d8ff9e1d63154353ff52f9d36a73fed38a55d7d927f053ecc8d8",
     "presets.js": "f9a7083cc12bdefb05f1fca7f80e0c5baf3a2212e406fb96556672d521acef03",
     "rabbit.png": "a4d2145a33c6a9622a4f26f60c44c903408770804fd1156486a71374152b088a",
     "rehearsal.js": "d4f9e4ab3ced548c3bd2973231d0598aa44cee48daaa968a98b5485764074886",
@@ -55,7 +57,7 @@ const build = {
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "756f15b4428ef5a744d3afa5"
+  "version": "86fceac590bdfb1d306acb4d"
 };
 // END GENERATED
 

@@ -14,7 +14,7 @@ WORKER = STUDIO / "sw.js"
 EXT = {".html", ".css", ".js", ".mjs", ".json", ".wasm", ".webmanifest", ".png",
        ".svg", ".webp", ".ico", ".woff", ".woff2", ".mp3", ".ogg", ".wav", ".bin", ".txt"}
 REQUIRED = {"index.html", "manifest.webmanifest", "offline.js", "app.js", "style.css",
-            "live-score.js", "live-score-import.js", "live-score.css",
+            "live-score.js", "pdf-engine.js", "live-score-import.js", "live-score-pdf.js", "live-score.css",
             "icons/192.png", "icons/512.png", "rabbit.png", "score.js", "presets.js", "canon-data.js", "engine/tempo.js",
             "ui.js", "views.js", "pattern.js", "library.js", "engine/engine.wasm",
             "engine/engine.js", "engine/core.js", "engine/processor.js", "engine/export.js",

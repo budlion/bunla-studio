@@ -11,3 +11,4 @@
 *.mid binary
 Art/notation.js linguist-vendored
 Art/syntax.js linguist-vendored
+website/studio/pdf-engine.js linguist-vendored

@@ -11,11 +11,12 @@ python3 Play/package.py --check-worker
 python3 Play/package.py
 work=$(mktemp -d "${TMPDIR:-/tmp}/BunlaPlayMac.XXXXXXXX")
 trap 'rm -rf -- "${work:?}"' EXIT
-mkdir "$work/Apple"
-cp -R Play/Apple/{Sources,Assets.xcassets,PrivacyInfo.xcprivacy,project.yml} "$work/Apple/"
-cp -R Play/Bundle "$work/"
+mkdir -p "$work/Play/Apple" "$work/Sources"
+cp Sources/ScoreRecognition3.swift "$work/Sources/"
+cp -R Play/Apple/{Sources,Assets.xcassets,PrivacyInfo.xcprivacy,project.yml} "$work/Play/Apple/"
+cp -R Play/Bundle "$work/Play/"
 (
-  cd "$work/Apple"
+  cd "$work/Play/Apple"
   xcodegen generate
   xcodebuild -quiet -project BunlaPlay.xcodeproj -scheme BunlaPlayMac -configuration Release \
     -destination 'generic/platform=macOS' -derivedDataPath "$work/Build" \

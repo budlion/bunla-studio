@@ -8,7 +8,7 @@ DOCS = Path(__file__).resolve().parents[1] / "docs"
 
 def check(name, source, language):
     with pymupdf.open(DOCS / "pdf" / (name + ".pdf")) as pdf:
-        assert pdf.page_count == (36 if source else 1), name
+        assert pdf.page_count == (37 if source else 1), name
         paths = set()
         for i, page in enumerate(pdf):
             text = page.get_text()
@@ -24,6 +24,7 @@ def check(name, source, language):
                     assert 0 <= link["page"] < len(pdf), (name, i, link)
         host = "https://bunla-studio.app/"
         if source:
+            assert "Audiveris" in pdf[-1].get_text() and "MusicXML" in pdf[-1].get_text()
             chapters = re.findall(r"^## (.+)$", (DOCS / source).read_text(), re.M)
             contents = {link["page"] for link in pdf[1].get_links() if "page" in link}
             assert contents.issuperset(range(2, len(pdf))), contents

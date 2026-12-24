@@ -74,6 +74,9 @@ struct LiveScorePanel3: View {
     private let clock: BeatClock3
     private var active: Bool
     private weak var web: WKWebView?
+    #if os(macOS)
+      private var recognition: ScoreRecognition3?
+    #endif
     private var ready = false
     private var followsProject = false
     private var requestedPlayback = false
@@ -96,7 +99,8 @@ struct LiveScorePanel3: View {
         }
         return nil
       }
-      guard let css = source("live-score", "css"), let reader = source("live-score-import", "js"),
+      guard let css = source("live-score", "css"), let engine = source("pdf-engine", "js"),
+        let reader = source("live-score-import", "js"), let pdf = source("live-score-pdf", "js"),
         let score = source("live-score", "js") else { return nil }
       // No imported file, project string, or device name is ever interpolated into this HTML.
       let nonce = UUID().uuidString
@@ -107,7 +111,9 @@ struct LiveScorePanel3: View {
           form-action 'none'; script-src 'nonce-\(nonce)'; style-src 'unsafe-inline'; img-src data:; font-src data:">
         <style>html, body {margin:0;height:100%;overflow:hidden;background:#211f40}</style>
         <style data-bunla-score media="not all">\(css)</style></head><body>
+        <script nonce="\(nonce)">\(engine)</script>
         <script nonce="\(nonce)">\(reader)</script>
+        <script nonce="\(nonce)">\(pdf)</script>
         <script nonce="\(nonce)">\(score)</script></body></html>
         """
     }
@@ -119,6 +125,13 @@ struct LiveScorePanel3: View {
       config.userContentController.add(self, name: "liveScore")
       let view = WKWebView(frame: .zero, configuration: config)
       web = view
+      #if os(macOS)
+        recognition = ScoreRecognition3(view) { [weak self] page in
+          guard let self, self.web === page, self.ready, self.desk.sheet == .liveScore,
+            self.desk.revision == self.revision else { return false }
+          return page.url?.absoluteString == "about:blank"
+        }
+      #endif
       view.allowsLinkPreview = false
       view.navigationDelegate = self
       view.uiDelegate = self
@@ -152,7 +165,7 @@ struct LiveScorePanel3: View {
         let picker = NSOpenPanel()
         picker.canChooseDirectories = false
         picker.allowsMultipleSelection = false
-        let extensions = ["mid", "midi", "musicxml", "xml", "json"]
+        let extensions = ["mid", "midi", "musicxml", "mxl", "xml", "json", "pdf"]
         picker.allowedContentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
         picker.beginSheetModal(for: window) { result in
           guard result == .OK, let file = picker.url, extensions.contains(file.pathExtension.lowercased())
@@ -214,6 +227,7 @@ struct LiveScorePanel3: View {
         desk.stop()
       }
       webView.callAsyncJavaScript("""
+        document.documentElement.lang = options.lang;
         const send = (action, args = {}) => window.webkit.messageHandlers.liveScore.postMessage({action, ...args});
         if (options.score) options.transport = {
           initial: options.initial, play: () => send('play'), pause: () => send('pause'),
@@ -305,6 +319,10 @@ struct LiveScorePanel3: View {
       guard let view = web else { return }
       web = nil
       ready = false
+      #if os(macOS)
+        recognition?.finish()
+        recognition = nil
+      #endif
       view.configuration.userContentController.removeScriptMessageHandler(forName: "liveScore")
       view.navigationDelegate = nil
       view.uiDelegate = nil

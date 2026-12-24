@@ -9,6 +9,7 @@ and the license and credit files in `Art/` alongside the corresponding assets.
 
 | Bundled file | Upstream component | Copyright and terms |
 | --- | --- | --- |
+| `website/studio/pdf-engine.js` | [PDF.js 6.5.438](https://www.npmjs.com/package/pdfjs-dist/v/6.5.438) · legacy viewer and worker bundled locally for Play and Studio | © 2024 Mozilla Foundation · [Apache 2.0](LICENSE), license and changes in the file header |
 | `Art/notation.js` | [abcjs 6.5.2](https://www.npmjs.com/package/abcjs/v/6.5.2), `dist/abcjs-basic-min.js` | © 2009–2024 Paul Rosen and Gregory Dyke · [MIT](Art/abcjs-License.txt) |
 | Within `Art/notation.js` | `sprintf()` for JavaScript 0.4, included as `src/write/draw/sprintf.js` in abcjs | © 2007–present Alexandru Mărășteanu · [BSD three-clause notice](Art/sprintf-License.txt) |
 | `Art/syntax.js` | [Acorn 8.14.1](https://www.npmjs.com/package/acorn/v/8.14.1), `dist/acorn.js` | © 2012–2022 [Acorn contributors](https://github.com/acornjs/acorn/blob/master/AUTHORS) · [MIT](Art/acorn-License.txt) |

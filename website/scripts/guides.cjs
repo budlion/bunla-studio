@@ -11,7 +11,7 @@ const repository="https://github.com/budlion/bunla-studio/blob/main/";
 const groups=[
   [1,"Web Studio","网页编曲"],[4,"Workspace","工作台"],[7,"Play and learn","演奏与练习"],
   [13,"Recording","录音与编辑"],[19,"Mixing","效果与混音"],[23,"Advanced tools","进阶工具"],
-  [27,"Settings and support","设置与帮助"],[30,"Technical reference","技术参考"]
+  [27,"Settings and support","设置与帮助"],[30,"Technical reference","技术参考"],[35,"In development","开发版"]
 ];
 const css=fs.readFileSync(path.join(__dirname,"guide.css"),"utf8");
 const digits=n=>String(n).padStart(2,"0");
@@ -21,7 +21,7 @@ function handbook(zh) {
   const source=path.join(docs,zh?"Getting-Started.zh-CN.md":"Studio-Guide.md");
   const html=execFileSync("pandoc",["-f","gfm","-t","html5","--wrap=none","--syntax-highlighting=none",source],{encoding:"utf8"});
   const pages=html.split(/(?=<h2 id=)/).slice(1);
-  if(pages.length!==34) throw Error("Update chapter groups, contents and print checks for the new chapter count.");
+  if(pages.length!==35) throw Error("Update chapter groups, contents and print checks for the new chapter count.");
   const list=["",""];
   const contents=t("Contents","目录");
   const title=t("User Guide","使用手册");
@@ -147,6 +147,6 @@ async function print(browser,zh,sheet){
 }
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH});
-  try{for(const zh of [false,true])for(const sheet of [false,true])await print(browser,zh,sheet);}
+  try{for(const zh of [false,true])for(const sheet of process.argv.includes("--manuals-only")?[false]:[false,true])await print(browser,zh,sheet);}
   finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

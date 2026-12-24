@@ -17,6 +17,7 @@ targetTemplates:
     productName: Bunla Play
     sources:
       - path: Sources
+      - path: ../../Sources/ScoreRecognition3.swift
       - path: Assets.xcassets
       - path: PrivacyInfo.xcprivacy
       - path: ../Bundle

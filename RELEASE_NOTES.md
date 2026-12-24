@@ -8,7 +8,9 @@
 
 ## Unreleased
 
-- Open Live Score in Play and Studio. Follow up to three parts with independent trails or switch to a steady line during playback. Read a local MIDI or uncompressed MusicXML file in Mist Blue or Candy Purple, or practice one part with touch or MIDI.
+- Open a local PDF in Live Score, then link MusicXML or MXL to compare the original page with the playable score. Compatible Mac builds can request recognition from an independently installed Audiveris. The original stays available while the reader is open.
+
+- Open Live Score in Play and Studio. Follow up to three parts with independent trails or switch to a steady line during playback. Read a local MIDI or MusicXML file in Mist Blue or Candy Purple, or practice one part with touch or MIDI.
 
 - In Play on iPad, tap the label or arrow to choose a MIDI input, channel, keyboard range or effect. The menu keeps focus until you make a choice or dismiss it. Touch the instrument to resume playing.
 
