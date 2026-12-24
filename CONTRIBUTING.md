@@ -4,7 +4,11 @@ Use Bunla.xcodeproj and the Bunla or BunlaMobile scheme. Preserve earlier prefer
 
 For Bunla Play, start with [the Play checks](Play/Validation.md). Keep the shared bank and its notices together. After changing Play assets run `python3 Play/package.py`, commit the refreshed service worker and check both language settings. Leave generated app bundles and Xcode projects outside Git.
 
+When changing the shared pedalboard, run `node website/checks/board-engine.mjs` and the Play board test in [Play validation](Play/Validation.md). Regenerate both offline manifests with `python3 Play/package.py` and `python3 website/scripts/offline.py build`. Run `bash Tests/offline-kit.sh` to check the preset, browser screenshots and guides in the offline kit.
+
 Run `bash Play/Apple/Tests/check.sh` from a Mac desktop session. Its sandboxed test app uses a dedicated test identifier and the Play entitlements. Check both the first load and recovery after a simulated WebKit termination.
+
+For [Live Score](docs/Live-Score.md) changes, run the shared reader and PDF checks on the web entries and portable bundles. The pinned PDF.js runtime is checked in. To reproduce it, use the npm tarball named in `website/scripts/build-score-pdf.py` and run `python3 website/scripts/build-score-pdf.py /path/to/pdfjs-dist-6.5.438.tgz --esbuild /path/to/esbuild` with esbuild 0.27.2. The script verifies the tarball before reading the selected entries. Rebuild both offline manifests after asset changes. Run `node website/scripts/guides.cjs --manuals-only` to refresh the two handbooks.
 
 ## Reproduce an issue
 
@@ -26,7 +30,7 @@ Use an Apple silicon Mac, a native arm64 terminal, full Xcode selected for comma
 
 Run the macOS checks from the repository root. If you change the family activities, update the printable page and run `bash Tests/offline-kit.sh` to compare both files against the staged kit.
 
-When a guide or verification report links to a new local image, include it in `scripts/stage-docs.sh` and check the staged copy with `bash Tests/offline-kit.sh`. An image can resolve on GitHub and still be missing from a download.
+When a guide or verification report links to a new local image, include it in `scripts/stage-docs.sh` and check the staged copy with `bash Tests/offline-kit.sh`. An image can resolve on GitHub and still be missing from a download. The Audio guide uses `docs/images/FX-Rig.png` for the pedalboard. When refreshing that view, compare the native capture with the copy in the offline kit and keep the same filename in the guide and staging list.
 
 For Mac audio changes, follow the links from [the combined workflow report](docs/Validation-Audio-Workflows.md) in a freshly staged kit. Keep the two supporting reports and five native captures in the allowlist. The offline test compares each staged copy with its source.
 

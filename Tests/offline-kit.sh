@@ -9,11 +9,11 @@ trap 'rm -rf -- "$root"' EXIT
 kit="$root/Offline guide"
 bash scripts/stage-docs.sh "$kit"
 python3 -I Tests/CanonSessions.py
-for file in Play/Evidence/{keyboard,effects,library-mac,library-ipad}.png; do
+for file in Examples/Practice-room.bunla.json docs/Play-Performance-Design.md docs/images/{Play,Studio}-Pedalboard.png Play/Evidence/{keyboard,effects,library-mac,library-ipad}.png; do
   cmp "$file" "$kit/$file"
 done
 for file in docs/Validation-{Audio-Workflows,Capture-Recovery,Studio-Recipes}.md \
-    docs/images/{Audio-Outputs,Audio-Priority,Studio-Recipe-Practice,Studio-Recipe-Teaching,Studio-Recipe-Review}.png; do
+    docs/images/{Audio-Outputs,Audio-Priority,FX-Rig,Studio-Recipe-Practice,Studio-Recipe-Teaching,Studio-Recipe-Review}.png; do
   cmp "$file" "$kit/$file"
 done
 cmp docs/images/Bunla-Audio-Glass-Start.png "$kit/docs/images/Bunla-Audio-Glass-Start.png"

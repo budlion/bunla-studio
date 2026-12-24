@@ -33,6 +33,7 @@ export function appFrame() {
       ${btn('slower','minus','',t('Slower','减速'))}<label><input aria-label="BPM" id="bpm" type="number" min="40" max="220" step="1" inputmode="numeric"><span>BPM</span></label>${btn('faster','plus','',t('Faster','加速'))}
     </div><span class="meter">4/4</span>
     <div class="flexible"></div>
+    ${btn('live-score','liveScore',t('Live score','灵动乐谱'),undefined,'live-score-entry withtext','aria-haspopup="dialog"')}
     <div class="levels" aria-hidden="true"><i></i><i></i></div>
     <div id="track-count"></div>
     ${btn('add','plus',t('Add track','添加音轨'),undefined,'soft withtext')}
@@ -142,11 +143,16 @@ function playView(state,tr) {
       ${mixField('reverb',tr.reverb,sel,trackName(tr))}
       <div class="flexible"></div>
       <div class="tip" id="key-tip">${recording?t('Recording · Play a phrase, then stop','录制中 · 弹完一句后按停止'):t('Play a key or press A S D F. Record to keep it.','点击琴键或按 A S D F，点录制保留演奏。')}</div>
+      ${boardButton(tr)}
       ${timingButton(state)}
       ${btn('record','record',recording?t('Finish','完成'):t('Record','录制'),undefined,'arm','aria-pressed="'+recording+'"')}
     </div>
     ${keyboard(state)}
   </div>`;
+}
+function boardButton(tr){
+  return btn('instrument-board',null,t('Board','效果板'),t('Instrument pedalboard','乐器效果板'),
+    'soft stage-board','aria-pressed="'+!!tr.board+'"');
 }
 function stageView(state,tr){
   const {octave,wide,sel,score}=state;
@@ -163,6 +169,7 @@ function stageView(state,tr){
         <label class="stage-dynamics">${t('Touch','力度')}<input type="range" id="stage-strength" min="12" max="127" value="${state.strength}" aria-label="${expression}" style="--pct:${100*(state.strength-12)/115}%"><output>${state.strength}</output></label>
         ${btn('midi',null,'MIDI',t('Connect a MIDI keyboard or disconnect all inputs','连接 MIDI 键盘或断开所有输入'),'stage-midi','aria-pressed="'+(state.midi!==null)+'"')}
       </div>
+      ${boardButton(tr)}
       ${btn('stage-zoom',wide?'shrink':'expand','',enlarge,'soft stage-zoom','aria-pressed="'+wide+'"')}
     </div>
     <div id="instrument-host" role="group" aria-label="${esc(label(tr.voice))}" aria-describedby="stage-hint" data-voice="${tr.voice}"></div>

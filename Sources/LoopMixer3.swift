@@ -104,7 +104,7 @@ final class LoopMixer3: @unchecked Sendable {
     var gain: Stereo
     var target: Stereo
     var audibleFrom = 0
-    var fx: SendFXDSP3?
+    var fx: SendFXInsert3?
     var partner: Route?
     var follows = false
     private var previousEnd: Int?
@@ -221,7 +221,7 @@ final class LoopMixer3: @unchecked Sendable {
   private var received = false
 
   private static func gains(_ graph: LoopGraph3) -> [Stereo]? {
-    guard graph.validSourceMix, graph.invalidSend == nil,
+    guard graph.validSourceMix, graph.invalidSend == nil, graph.withinSendMemoryBudget,
       graph.buses.allSatisfy({ (-60...12).contains($0.gainDB) }) else { return nil }
     var gains = [Stereo]()
     for cable in graph.cables {
@@ -270,7 +270,7 @@ final class LoopMixer3: @unchecked Sendable {
         guard cable.source.defaultPan < 0 else { route.follows = true; continue }
         route.partner = routes[j]
       }
-      route.fx = SendFXDSP3(.init(settings))
+      route.fx = SendFXInsert3(.init(settings))
     }
     self.graph = graph
     self.clock = clock
@@ -289,9 +289,9 @@ final class LoopMixer3: @unchecked Sendable {
       zip(graph.buses, self.graph.buses).allSatisfy({
         $0.id == $1.id && $0.record == $1.record && $0.monitor == $1.monitor
       }), zip(graph.cables, self.graph.cables).allSatisfy({
-        $0.id == $1.id && $0.source == $1.source && $0.bus == $1.bus && $0.fx?.order == $1.fx?.order
+        $0.id == $1.id && $0.source == $1.source && $0.bus == $1.bus && $0.sameFXTopology(as: $1)
       }), let gains = Self.gains(graph) else { return }
-    let plans = graph.cables.map { $0.fx.map(SendFXDSP3.Plan.init) }
+    let plans = graph.cables.map { $0.fx.map(SendFXInsert3.Plan.init) }
     lock.lock()
     defer { lock.unlock() }
     guard closedAt == nil else { return }

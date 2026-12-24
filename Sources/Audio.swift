@@ -115,12 +115,16 @@ private func wave(_ phase: Double) -> Float { sine[Int(phase) & 2047] }
 // A voice normally streams a multisample. Voice takes and the metronome use a direct path.
 final class Sound {
   let sampleVoice: SampleVoice?
+  // Non-guitar voices predate the board and have their fader baked into
+  // the sample amplitude. The board normalizes it before nonlinear stages.
+  let fader: Float
   let t: Int, n: Int, id: UUID, start: Int, space: Float, offset: Int, table: [Float], gain: Float
   var stop: Int, finished = false
   init(
     _ e: Note, _ sample: Int, _ length: Int, _ tone: [Double], _ mic: [Float], _ variation: Int,
-    _ song: Song
+    _ song: Song, fader: Float = 1
   ) {
+    self.fader = fader
     t = e.t
     n = e.n
     id = e.id
@@ -166,7 +170,101 @@ final class Sound {
     }
   }
 }
+/// One private stereo processor for all active voices on a performance
+/// instrument. The owner serializes this state with Mixer.fill.
+private final class PerformanceBoard3 {
+  let track: Int
+  var preset: FXPreset3
+  let engine: FXGraphDSP3
+  var fader: Float = 1, space: Float = 0
+  var started = false
+  private var wet: Double
+  private let quietLimit: Int
+  private var quietFrames = 0
+
+  init(track: Int, preset: FXPreset3) {
+    self.track = track
+    self.preset = preset
+    engine = FXGraphDSP3(preset.graph, rate: 44_100)
+    // Allow a whole chain of fully wet delays (up to 900 ms each)
+    // to deliver its first echo before deciding the input has gone quiet.
+    quietLimit = preset.graph.nodes.reduce(11_025) { total, node in
+      switch node.kind {
+      case .delay: return total + 44_100
+      case .chorus, .flanger, .reverb: return total + 2_205
+      default: return total
+      }
+    }
+    wet = preset.bypass ? 0 : 1
+  }
+
+  func reset() {
+    started = false
+    quietFrames = 0
+    engine.reset()
+    wet = preset.bypass ? 0 : 1
+  }
+
+  func process(
+    _ mono: UnsafeMutableBufferPointer<Float>, output: UnsafeMutableBufferPointer<Float>,
+    side: UnsafeMutableBufferPointer<Float>?, send: UnsafeMutableBufferPointer<Float>,
+    volume: Float, pan: Float, room: Float, hasVoice: Bool
+  ) {
+    guard started else { return }
+    var quiet = !hasVoice
+    let left = sqrtf(1 - pan), right = sqrtf(1 + pan)
+    let inputScale: Double = fader > 0 ? 1 / Double(fader) : 0
+    let amount = preset.bypass ? -1.0 / 220 : 1.0 / 220
+    for i in mono.indices {
+      let dry = SIMD2(repeating: Double(mono[i]) * inputScale)
+      let previous = wet
+      wet = min(1, max(0, wet + amount))
+      if previous > 0 && wet == 0 { engine.reset() }
+      let value = wet == 0 ? dry : dry + (engine.process(dry) - dry) * wet
+      if quiet && (abs(value.x) > 1e-7 || abs(value.y) > 1e-7) { quiet = false }
+      let l = Float(value.x) * volume, r = Float(value.y) * volume
+      let mid = (l + r) * 0.5
+      output[i] += side == nil ? mid : l * left
+      side?[i] += r * right
+      send[i] += mid * room
+    }
+    quietFrames = quiet ? quietFrames + mono.count : 0
+    if quietFrames >= quietLimit { reset() }
+  }
+}
+
 final class Mixer {
+  private var boards = [PerformanceBoard3]()
+  private var routed = Set<Int>()
+
+  /// Compile changed topologies on the control thread, before taking the
+  /// render lock. Keep other instruments' delay lines and ongoing voices.
+  func setBoards(_ presets: [Int: FXPreset3]) {
+    let old = lock.withLock { boards }
+    var replacement = [PerformanceBoard3]()
+    for t in presets.keys.sorted() where cn.indices.contains(t) && t != 4 {
+      guard let preset = presets[t], preset.valid else { continue }
+      if let lane = old.first(where: { $0.track == t }),
+        lane.preset.graph.sameTopology(as: preset.graph)
+      {
+        replacement.append(lane)
+      } else {
+        replacement.append(PerformanceBoard3(track: t, preset: preset))
+      }
+    }
+    let targets = Set(replacement.map(\.track))
+    lock.withLock {
+      for lane in replacement {
+        guard let next = presets[lane.track], lane.preset != next else { continue }
+        lane.engine.update(next.graph)
+        lane.preset = next
+      }
+      if targets.contains(1) != routed.contains(1) { bus.reset() }
+      boards = replacement
+      routed = targets
+    }
+    withExtendedLifetime(old) {}
+  }
   private let lock = NSLock()
   private var bus = GuitarBus()
   private var pending = [(frame: Int, rig: GuitarRig)]()
@@ -201,6 +299,7 @@ final class Mixer {
   func sequence(_ song: Song, origin: Int, first: Int, stem: Bool = false) {
     var patch = song
     patch.rig = song.rigAt(first)
+    setBoards(song.boards)
     setGuitar(patch, stem: stem)
     setRoom(song, origin: origin, first: first, sequence: true)
     pending =
@@ -249,7 +348,7 @@ final class Mixer {
     if e.t != 1 { tone[0] *= Double(volume) }
     var patch = song
     if e.t == 1 && e.s >= 0 && !song.scenes.isEmpty { patch.rig = song.rigAt(e.s) }
-    let s = Sound(e, start, len, tone, voice, index, patch)
+    let s = Sound(e, start, len, tone, voice, index, patch, fader: e.t == 1 ? 1 : volume)
     index += 1
     lock.lock()
     defer { lock.unlock() }
@@ -280,6 +379,7 @@ final class Mixer {
     pending = []
     sounds.removeAll()
     bus.reset()
+    for board in boards { board.reset() }
     room = Room()
     hallDSP = HallDSP()
     cues = []
@@ -316,10 +416,36 @@ final class Mixer {
         sends.withUnsafeMutableBufferPointer { snd in
           let g = UnsafeMutableBufferPointer(rebasing: str[..<output.count])
           let wet = UnsafeMutableBufferPointer(rebasing: snd[..<output.count])
-          g.initialize(repeating: 0)
           wet.initialize(repeating: 0)
+          // Reuse the guitar scratch lane as mono board input. Every voice
+          // is rendered once. Silence continues through active delay lines.
+          for lane in boards {
+            let t = lane.track
+            var hasVoice = false
+            for s in sounds where s.t == t {
+              if !hasVoice {
+                g.initialize(repeating: 0)
+                hasVoice = true
+                lane.started = true
+              }
+              lane.fader = s.fader
+              lane.space = s.space * 3
+              if let layer = s.sampleVoice {
+                s.finished = !layer.render(
+                  g, send: wet, from: counter, start: s.start, stop: s.stop, space: 0)
+              } else {
+                s.mix(g, counter, 1, wet, 0, right: nil, pan: 0)
+              }
+            }
+            guard lane.started else { continue }
+            if !hasVoice { g.initialize(repeating: 0) }
+            lane.process(g, output: output, side: side, send: wet,
+              volume: t == 1 ? guitarVolume : lane.fader, pan: pans[t],
+              room: hall.legacy ? lane.space : volumes[t], hasVoice: hasVoice)
+          }
+          g.initialize(repeating: 0)
           var active = false
-          for s in sounds {
+          for s in sounds where !routed.contains(s.t) {
             let isGuitar = s.t == 1
             if isGuitar { active = true }
             if let layer = s.sampleVoice {
@@ -333,7 +459,7 @@ final class Mixer {
                 right: isGuitar ? nil : side, pan: s.t < 0 ? 0 : pans[s.t])
             }
           }
-          bus.run(g, active: active)
+          if !routed.contains(1) { bus.run(g, active: active) }
           let guitarL = sqrtf(1 - pans[1])
           let guitarR = sqrtf(1 + pans[1])
           for i in output.indices {

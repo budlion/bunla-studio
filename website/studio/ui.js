@@ -1,5 +1,6 @@
 import {instruments,VOICES} from "./engine/instruments.js";
 const paths={
+  liveScore:'M2 6h8M2 10h8M2 14h5M14 17V4l6 3v4l-6-3M14 17c0 4-8 6-8 2s8-6 8-2Z',
   blueprint:'M3 4h6v5H3zM15 15h6v5h-6zM15 4h6v5h-6zM9 6.5h6M6 9v6q0 2.5 3 2.5h6',
   expand:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',
   shrink:'M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6',

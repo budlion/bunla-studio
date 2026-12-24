@@ -6,14 +6,22 @@ settings:
     INFOPLIST_KEY_CFBundleDisplayName: "Bunla Studio"
     INFOPLIST_KEY_CFBundleName: "Bunla Studio"
     INFOPLIST_KEY_NSMicrophoneUsageDescription: "录制乐器和人声到当前作品，按需启用输入监听"
-    MARKETING_VERSION: "3.3.0"
-    CURRENT_PROJECT_VERSION: 36
+    MARKETING_VERSION: "3.4.0"
+    CURRENT_PROJECT_VERSION: 45
 targets:
   Bunla:
     type: application
     platform: macOS
     deploymentTarget: "14.0"
-    sources: [Sources, Art, Icons.xcassets]
+    sources:
+      - Sources
+      - Art
+      - Icons.xcassets
+      - {path: website/studio/live-score.css, buildPhase: resources}
+      - {path: website/studio/pdf-engine.js, buildPhase: resources}
+      - {path: website/studio/live-score-import.js, buildPhase: resources}
+      - {path: website/studio/live-score-pdf.js, buildPhase: resources}
+      - {path: website/studio/live-score.js, buildPhase: resources}
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: studio.rebuilt.bandroom3
       ARCHS: arm64
@@ -24,7 +32,15 @@ targets:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
-    sources: [Sources, Art, Icons.xcassets]
+    sources:
+      - Sources
+      - Art
+      - Icons.xcassets
+      - {path: website/studio/live-score.css, buildPhase: resources}
+      - {path: website/studio/pdf-engine.js, buildPhase: resources}
+      - {path: website/studio/live-score-import.js, buildPhase: resources}
+      - {path: website/studio/live-score-pdf.js, buildPhase: resources}
+      - {path: website/studio/live-score.js, buildPhase: resources}
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: studio.rebuilt.bandroom3.mobile
       ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "Theme-classic Theme-celadon Theme-candyPink Theme-candyBlue Theme-candyGreen Theme-rose Theme-sky Theme-mint"

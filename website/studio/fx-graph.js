@@ -16,8 +16,6 @@ const paths={
   plus:'M5 12h14M12 5v14',minus:'M5 12h14',close:'M5 5l14 14M19 5 5 19',
   phrase:'M9 17V5l11-2v12M9 17a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 15a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0',
   play:'M6 4v16l14-8z',power:'M12 2v9M7 5a9 9 0 1 0 10 0',
-  input:'M3 12h10m-4-4 4 4-4 4m3-12h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6',
-  output:'M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',
   fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M9 9h6v6H9z',
   serial:'M1 12h3m5 0h6m5 0h3M4 7h5v10H4zM15 7h5v10h-5z',
   parallel:'M2 12h3c4 0 1-7 5-7h5c4 0 1 7 5 7h2M5 12c4 0 1 7 5 7h5c4 0 1-7 5-7',
@@ -292,7 +290,7 @@ export function mountGraph({host,rig,voice,t,play,commit,preview,test,close,undo
   function cards(){
     const extra=id=>id==='out'?signed((state.output-.5)*24):voice==='guitar'?sourceNames[FX_SOURCES.indexOf(state.source)].split(' · ')[0]:'';
     const terminal=id=>`<div class="fxg-node fxg-terminal" data-fx-node="${id}">
-      <button type="button" data-fx="focus:${id}" class="fxg-handle" aria-label="${name(id)}">${icon(id==='in'?'input':'output')}${name(id)}${extra(id)?'<small>'+extra(id)+'</small>':''}</button>${jack(id,id==='in'?'send':'return')}</div>`;
+      <button type="button" data-fx="focus:${id}" class="fxg-handle" aria-label="${name(id)}">${name(id)}${extra(id)?'<small>'+extra(id)+'</small>':''}</button>${jack(id,id==='in'?'send':'return')}</div>`;
     world.innerHTML=terminal('in')+state.pedals.map((p,i)=>{
       const [, ,en,zh,,color]=FX_CATALOG[p.kind];
       const title=name(p.id);
@@ -316,7 +314,10 @@ export function mountGraph({host,rig,voice,t,play,commit,preview,test,close,undo
   }
   const atPort=(id,side)=>({x:points[id].x+(side==='send'?1:-1)*(vertical?sizes(id)[1]/2+8:sizes(id)[0]/2),y:points[id].y});
   function renderWires(){
-    wires.innerHTML=rigEdges(state).map(({from,to,mute,gainDB},i)=>{
+    const cables=rigEdges(state);
+    node('in').dataset.linked=String(cables.some(e=>e.from==='in'));
+    node('out').dataset.linked=String(cables.some(e=>e.to==='out'));
+    wires.innerHTML=cables.map(({from,to,mute,gainDB},i)=>{
       const a=atPort(from,'send'),b=atPort(to,'return');
       const path=pathFor(a,b);
       const title=name(from)+' → '+name(to)+' · '+signed(gainDB);

@@ -34,7 +34,7 @@ struct SendFXButton3: View {
     let settings = wire?.fx
     let off = settings?.bypass == true
     let state = off ? tr("已旁通", "Bypassed") : settings == nil ? tr("无效果", "Dry") : tr("已启用", "Active")
-    let caption = settings.map { "FX · \($0.order.count)" } ?? "+ FX"
+    let caption = settings.map { "FX · \($0.graph?.nodes.count ?? $0.order.count)" } ?? "+ FX"
     HStack(spacing: 0) {
       Button {
         session.selected = cable.id
@@ -48,7 +48,13 @@ struct SendFXButton3: View {
       .help(title + " · " + state)
       .popover(isPresented: $showing, arrowEdge: .bottom) {
         SendFXView3(title: title, destinations: destinations, fx: value,
-          editable: session.readyToEdit, drag: session.drag)
+          editable: session.readyToEdit, drag: session.drag) {
+            guard let wire else { return }
+            let name = title, scope = destinations
+            showing = false
+            // Let the transient popover return presentation to the host.
+            DispatchQueue.main.async { session.openSendEditor(wire, title: name, scope: scope) }
+          }
           .disabled(!session.canMix).environment(\.studioSkin, skin)
       }
       if settings != nil {
@@ -68,6 +74,24 @@ struct SendFXButton3: View {
     .background(off ? skin.panel : skin.audioTint, in: Capsule())
     .overlay { Capsule().stroke(skin.audioHint.opacity(0.4)) }
     .disabled(!session.canMix)
+  }
+}
+
+/// Keep the sheet on the workspace, outside a popover or temporary wire badge.
+struct SendFXSheet3: View {
+  @ObservedObject var session: LoopSession3
+  let editor: LoopSession3.SendEditor
+
+  var body: some View {
+    let fx = session.graph.cables.first { $0.id == editor.cable.id }?.fx ?? SendFX3()
+    let available = session.sendEditorAvailable(editor.id)
+    let scope = available ? editor.scope : tr("请检查音源和接线后重新打开效果图。",
+      "Check the source and routing, then reopen Graph.")
+    FXGraphEditor3(title: editor.title, scope: scope, draftKey: editor.draftKey,
+      graph: fx.editorGraph, bypassed: fx.bypass,
+      canApplyTopology: session.readyToEdit && available) { graph, bypassed, forward in
+        session.applySendGraph(graph, bypassed: bypassed, editor: editor.id, forward: forward)
+      }
   }
 }
 #endif

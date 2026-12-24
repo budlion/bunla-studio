@@ -1,4 +1,8 @@
 import WebKit
+#if os(macOS)
+  import AppKit
+  import UniformTypeIdentifiers
+#endif
 
 @MainActor
 final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
@@ -6,8 +10,12 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   private let dataStore: WKWebsiteDataStore
   private let failure: () -> Void
   private let languageChanged: (Bool) -> Void
+  // The host only opens system panels. A message may never supply a file path.
+  var boardRequest: ((String?, @escaping (String?) -> Void) -> Void)?
   #if os(macOS)
     private let platform = "mac"
+    private var scorePicker: NSOpenPanel?
+    private var recognition: ScoreRecognition3?
   #else
     private let platform = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
   #endif
@@ -55,9 +63,17 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
         """, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
     #endif
     configuration.userContentController.add(self, name: "playMidi")
+    configuration.userContentController.add(self, name: "playBoard")
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
     webView.allowsLinkPreview = false
+    #if os(macOS)
+      webView.uiDelegate = self
+      recognition = ScoreRecognition3(webView) { [weak self] page in
+        guard let self, self.view === page, self.pageReady else { return false }
+        return PlayPage.accepts(page.url, mainFrame: true, page: self.page)
+      }
+    #endif
     #if os(iOS)
       webView.isOpaque = false
       webView.scrollView.backgroundColor = .clear
@@ -91,6 +107,10 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
     pageReady = false
+    #if os(macOS)
+      recognition?.cancel()
+      scorePicker?.cancel(nil)
+    #endif
     disconnect()
   }
 
@@ -111,6 +131,10 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     pageReady = false
+    #if os(macOS)
+      recognition?.cancel()
+      scorePicker?.cancel(nil)
+    #endif
     disconnect()
     failure()
   }
@@ -125,6 +149,22 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
         return
       }
     #endif
+    if message.name == "playBoard" {
+      guard active, pageReady, let request = message.body as? [String: String],
+        let token = request["token"], token.utf8.count <= 40,
+        let action = request["action"], action == "import" || action == "export" else { return }
+      let json = request["json"]
+      guard action == "export" ? (json?.utf8.count ?? Int.max) <= 65_536 : json == nil else { return }
+      boardRequest?(json) { [weak self] result in
+        guard let self, let view = self.view, self.pageReady,
+          PlayPage.accepts(view.url, mainFrame: true, page: self.page) else { return }
+        let value: Any
+        if let result { value = result } else { value = false }
+        view.callAsyncJavaScript("window.BunlaBoardEditor?.receive(token, value)",
+          arguments: ["token": token, "value": value], in: nil, in: .page) { _ in }
+      }
+      return
+    }
     guard message.name == "playMidi",
       let request = MIDIRequest(message.body), active || request == .disconnect else { return }
     switch request {
@@ -172,8 +212,13 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   func stop() {
     pageReady = false
     disconnect()
+    view?.configuration.userContentController.removeScriptMessageHandler(forName: "playBoard")
     view?.configuration.userContentController.removeScriptMessageHandler(forName: "playMidi")
     #if os(macOS)
+      recognition?.finish()
+      recognition = nil
+      scorePicker?.cancel(nil)
+      view?.uiDelegate = nil
       view?.configuration.userContentController.removeScriptMessageHandler(forName: "playLanguage")
     #endif
     view?.navigationDelegate = nil
@@ -198,3 +243,37 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
     }
   }
 }
+
+#if os(macOS)
+  // macOS WebKit cancels file inputs without this delegate. iOS presents its
+  // own picker. Only a single user-selected file goes back to the local page.
+  extension WebCoordinator: WKUIDelegate {
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+      initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor ([URL]?) -> Void) {
+      guard webView === view, active, pageReady, scorePicker == nil,
+        PlayPage.accepts(webView.url, mainFrame: frame.isMainFrame, page: page),
+        !parameters.allowsMultipleSelection, !parameters.allowsDirectories,
+        let window = webView.window, window.attachedSheet == nil else {
+        completionHandler(nil)
+        return
+      }
+      let extensions = ["mid", "midi", "musicxml", "mxl", "xml", "json", "pdf"]
+      let picker = NSOpenPanel()
+      picker.allowedContentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
+      picker.canChooseDirectories = false
+      picker.allowsMultipleSelection = false
+      scorePicker = picker
+      picker.beginSheetModal(for: window) { [weak self, weak webView] result in
+        self?.scorePicker = nil
+        guard result == .OK, let self, let webView, self.view === webView, self.pageReady,
+          PlayPage.accepts(webView.url, mainFrame: true, page: self.page),
+          picker.urls.count == 1, let url = picker.url, url.isFileURL,
+          extensions.contains(url.pathExtension.lowercased()) else {
+          completionHandler(nil)
+          return
+        }
+        completionHandler([url])
+      }
+    }
+  }
+#endif

@@ -96,6 +96,8 @@ async function contracts(){
     const preset=name=>page.locator('[data-fx-select=preset]').selectOption(name);
 
     await start();await screenshot('empty');
+    const linkedTerminals=page.locator('.fxg-terminal[data-linked=true]');
+    assert.equal(await linkedTerminals.count(),2);
     await click('preset:parallel');
     assert.equal(await pedal.count(),5);
     assert.equal((await model()).links.length,7);
@@ -157,7 +159,10 @@ async function contracts(){
     await screenshot('serial');
     await page.locator('[data-cable="0"]').press('Enter');await click('cut');
     assert.equal((await model()).links.length,5);
+    assert.equal(await linkedTerminals.count(),1);
+    assert.equal(await linkedTerminals.getAttribute('data-fx-node'),'out');
     await click('serial');
+    assert.equal(await linkedTerminals.count(),2);
     await click('add');await screenshot('catalog');
     assert.equal(await page.locator('[data-fx^="add:"]').count(),13);
     await click('add:gate');

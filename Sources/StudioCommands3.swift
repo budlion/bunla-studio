@@ -95,6 +95,10 @@ extension StudioView3 {
       }
       compareRigs
       Button(s.l("学习中心", "Learning center"), systemImage: "book") { perform(.tool(.learn)) }
+      Button(StudioTool3.liveScore.title, systemImage: StudioTool3.liveScore.icon) {
+        perform(.tool(.liveScore))
+      }.accessibilityIdentifier("studio.liveScore")
+        .disabled(d.rendering || d.isGrouping || !s.readyForPractice)
       Divider()
       Button(ProjectAction3.blank.title) { perform(.project(.blank)) }
       Button(s.l("打开工程 · JSON / MIDI / MusicXML / ABC", "Open project · JSON / MIDI / MusicXML / ABC")) {

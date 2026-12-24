@@ -15,9 +15,11 @@ extension StudioTool3 {
     case .notes, .automation, .mixer, .meter, .audio, .tone, .space, .master:
       return .editor(Self.editors.firstIndex(of: self)!)
     case .learn: return .panel(.learn)
+    case .liveScore: return .panel(.liveScore)
     case .record: return .panel(.capture)
     case .loop: return .panel(.loop)
     case .take: return .panel(.take)
+    case .board: return .panel(.board)
     case .blueprint: return .panel(.rig)
     case .compare: return .panel(.rigCompare)
     case .units: return .panel(.insert)
@@ -46,6 +48,8 @@ struct StudioRouting3 {
   let index: Int
   let hasTake: Bool
   var practiceReady = true
+  var liveScoreReady = true
+  var stageBoardAvailable: Bool?
 
   var canBrowse: Bool { surface != .blocked }
   func allows(_ tool: StudioTool3) -> Bool { rejection(.tool(tool)) == nil }
@@ -58,6 +62,8 @@ struct StudioRouting3 {
       if tool == .earPractice && !practiceReady {
         return tr("请先停止播放或录音，并完成当前操作。", "Stop playback or recording and finish the current task first.")
       }
+      if tool == .liveScore && !liveScoreReady { return blocked }
+      if tool == .board, let stageBoardAvailable { return stageBoardAvailable ? nil : blocked }
       return tool.unavailable(instrument: instrument, hasTake: hasTake)
     }
     guard surface != .performance else { return blocked }
@@ -80,7 +86,8 @@ enum StudioEntry3: Equatable {
 extension Desk3 {
   func routing(_ surface: StudioRouting3.Surface, hasTake: Bool, stageReady: Bool = true) -> StudioRouting3 {
     StudioRouting3(surface: surface, instrument: part.instrument, count: score.parts.count,
-      index: index, hasTake: hasTake, practiceReady: stageReady && !playing && !rendering && !isGrouping)
+      index: index, hasTake: hasTake, practiceReady: stageReady && !playing && !rendering && !isGrouping,
+      liveScoreReady: stageReady && !rendering && !isGrouping)
   }
 }
 
@@ -106,9 +113,11 @@ enum TransportPolicy3 {
 
 extension Studio {
   func stageRouting(_ desk: Desk3) -> StudioRouting3? {
-    guard !producing, stageHistoryAvailable, recorder == nil,
+    guard !producing, !editingBoard, stageHistoryAvailable, recorder == nil,
           !desk.modal, desk.error.isEmpty else { return nil }
-    return desk.routing(.performance, hasTake: lastTake != nil)
+    var policy = desk.routing(.performance, hasTake: lastTake != nil)
+    policy.stageBoardAvailable = mode == 0 && track != 4 && !running
+    return policy
   }
 
   /// Leave the stage only if its recovery checkpoint succeeds. The receiving

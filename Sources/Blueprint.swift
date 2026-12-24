@@ -10,10 +10,7 @@ struct BlueprintViewport3: Codable {
   // can overlap. Tapping a pedal in the overview opens it at an editing scale.
   var overview: Bool { zoom < 1 }
   static let jackSize: CGFloat = 44
-  static let pedalSize = CGSize(width: 188, height: 140)
-  static let switchSize: CGFloat = 44
-  static let dialWidth: CGFloat = 44
-  static let dialSpacing: CGFloat = 2
+  static let gap: CGFloat = 66
 
   // A phone in landscape has space for a single row of tools. Use the real
   // available size after safe area insets, not the device's screen bounds.
@@ -26,8 +23,7 @@ struct BlueprintViewport3: Codable {
                                  y: pan.y + (new.height - old.height) / 2))
   }
 
-  static func focused(on point: CGPoint, in size: CGSize, scale: CGFloat = 1.5) -> Self {
-    let pedal = box("pedal", at: .zero)
+  static func focused(on point: CGPoint, in size: CGSize, pedal: CGSize, scale: CGFloat = 1.5) -> Self {
     let z = max(1, min(maximum, max(1, scale),
       (size.width - jackSize - 4) / pedal.width, (size.height - 16) / pedal.height))
     return Self(zoom: z, pan: CGPoint(x: size.width / 2 - point.x * z,
@@ -59,46 +55,69 @@ struct BlueprintViewport3: Codable {
       zoom: z,
       pan: CGPoint(x: size.width / 2 - bounds.midX * z, y: size.height / 2 - bounds.midY * z))
   }
-  static func box(_ id: String, at p: CGPoint) -> CGRect {
-    let terminal = id == "in" || id == "out"
-    let w: CGFloat = terminal ? 108 : pedalSize.width
-    let h: CGFloat = terminal ? 92 : pedalSize.height
-    return CGRect(x: p.x - w / 2, y: p.y - h / 2, width: w, height: h)
+  static func box(_ id: String, at p: CGPoint, rig: GuitarRig) -> CGRect {
+    let pedal = rig.pedals.first { $0.id.uuidString == id }
+    let size = pedal?.kind.hardware.pedalSize
+      ?? FXTerminal3.rigSize
+    return CGRect(x: p.x - size.width / 2, y: p.y - size.height / 2,
+                  width: size.width, height: size.height)
   }
+
+  /// Center the return cable in the gap between the actual cases. The end
+  /// row may contain only a small output terminal opposite a tall amplifier.
+  static func returnY(_ a: CGFloat, _ b: CGFloat, boxes: [CGRect]) -> CGFloat {
+    let upper = min(a, b), lower = max(a, b)
+    let bottom = boxes.filter { abs($0.midY - upper) < 0.5 }.map(\.maxY).max() ?? upper
+    let top = boxes.filter { abs($0.midY - lower) < 0.5 }.map(\.minY).min() ?? lower
+    return bottom < top ? (bottom + top) / 2 : (a + b) / 2
+  }
+
   static func layout(_ rig: GuitarRig, in size: CGSize) -> [String: CGPoint] {
     let ids = ["in"] + rig.pedals.map { $0.id.uuidString } + ["out"]
     if !rig.positions.isEmpty {
       // Older projects may store only the nodes that were moved. Keep the
-      // original default positions of the other nodes in those projects.
+      // old defaults when they still fit. Never move a saved center.
       var points = rig.positions.mapValues { CGPoint(x: $0.x, y: $0.y) }
       for (i, id) in ids.enumerated() where points[id] == nil {
+        var center: CGPoint
         if id == "in" {
-          points[id] = .zero
+          center = .zero
         } else if id == "out" {
-          points[id] = CGPoint(x: max(210, rig.pedals.count * 245 + 160), y: 0)
+          center = CGPoint(x: max(210, rig.pedals.count * 245 + 160), y: 0)
         } else {
-          points[id] = CGPoint(x: 205 + 245 * (i - 1), y: ids.count < 5 ? 0 : i % 2 == 1 ? -90 : 90)
+          center = CGPoint(x: 205 + 245 * (i - 1), y: ids.count < 5 ? 0 : i % 2 == 1 ? -90 : 90)
         }
+        let size = box(id, at: .zero, rig: rig).size
+        for other in points.map({ box($0.key, at: $0.value, rig: rig) }).sorted(by: { $0.minX < $1.minX }) {
+          if box(id, at: center, rig: rig).intersects(other.insetBy(dx: -44, dy: -20)) {
+            center.x = other.maxX + gap + size.width / 2
+          }
+        }
+        points[id] = center
       }
       return points
     }
     // Wrap long chains across rows instead of shrinking their controls into
     // a single line. Prefer fewer rows when both arrangements fit equally well.
+    let sizes = Dictionary(uniqueKeysWithValues: ids.map { ($0, box($0, at: .zero, rig: rig).size) })
     var best = [String: CGPoint]()
     var scale: CGFloat = 0
     for columns in (1...ids.count).reversed() {
       var points = [String: CGPoint]()
+      var top: CGFloat = 0
       for start in stride(from: 0, to: ids.count, by: columns) {
         let row = ids[start..<min(start + columns, ids.count)]
-        let width = row.reduce(CGFloat(0)) { $0 + box($1, at: .zero).width + 66 } - 66
+        let boxes = row.compactMap { sizes[$0] }
+        let width = boxes.reduce(CGFloat(0)) { $0 + $1.width + gap } - gap
+        let height = boxes.map(\.height).max() ?? 0
         var left = -width / 2
-        for id in row {
-          let w = box(id, at: .zero).width
-          points[id] = CGPoint(x: left + w / 2, y: CGFloat(start / columns) * 204)
-          left += w + 66
+        for (id, frame) in zip(row, boxes) {
+          points[id] = CGPoint(x: left + frame.width / 2, y: top + height / 2)
+          left += frame.width + gap
         }
+        top += height + gap
       }
-      let candidate = fit(points.map { box($0.key, at: $0.value) }, in: size)
+      let candidate = fit(points.map { box($0.key, at: $0.value, rig: rig) }, in: size)
       if candidate.zoom > scale {
         best = points
         scale = candidate.zoom
@@ -209,7 +228,7 @@ struct Blueprint: View {
   }
   private func port(_ jack: Jack) -> CGPoint {
     let p = screen(jack.id)
-    let radius = BlueprintViewport3.box(jack.id, at: .zero).width / 2
+    let radius = BlueprintViewport3.box(jack.id, at: .zero, rig: rig).width / 2
     return CGPoint(x: p.x + radius * zoom * (jack.send ? 1 : -1), y: p.y)
   }
   private func interrupt() {
@@ -236,7 +255,7 @@ struct Blueprint: View {
     manualView = false
     focusedNode = nil
     positions = points
-    moveCamera(to: .fit(points.map { BlueprintViewport3.box($0.key, at: $0.value) }, in: size), animated: animated)
+    moveCamera(to: .fit(points.map { BlueprintViewport3.box($0.key, at: $0.value, rig: rig) }, in: size), animated: animated)
   }
   private func resize(_ size: CGSize) {
     guard size.width > 0, size.height > 0 else { return }
@@ -254,7 +273,8 @@ struct Blueprint: View {
     }
     viewport = size
     if let id = focusedNode, ids.contains(id) {
-      moveCamera(to: .focused(on: world(id), in: size), animated: false)
+      let pedal = BlueprintViewport3.box(id, at: .zero, rig: rig).size
+      moveCamera(to: .focused(on: world(id), in: size, pedal: pedal), animated: false)
     } else if manualView && old.width > 0 && old.height > 0 {
       moveCamera(to: (destination ?? camera).resized(from: old, to: size), animated: false)
     } else {
@@ -295,7 +315,8 @@ struct Blueprint: View {
     manualView = true
     focusedNode = id
     selectedNode = id
-    moveCamera(to: .focused(on: world(id), in: viewport), animated: true)
+    let pedal = BlueprintViewport3.box(id, at: .zero, rig: rig).size
+    moveCamera(to: .focused(on: world(id), in: viewport, pedal: pedal), animated: true)
   }
   private func magnify(_ value: CGFloat) {
     manualView = true
@@ -442,33 +463,25 @@ struct Blueprint: View {
   }
 
   private func overviewNode(_ id: String) -> some View {
-    let box = BlueprintViewport3.box(id, at: .zero)
-    let index = ids.firstIndex(of: id) ?? 0
-    let item = rig.pedals.first { $0.id.uuidString == id }
-    let tint = item == nil ? skin.accent : skin.track(max(0, index - 1))
-    let label = title(id)
-    let short = item == nil && s.enMode && box.width * zoom < 46
-    let numbered = item != nil && box.height * zoom <= 51
-      && rig.pedals.filter { $0.kind == item?.kind }.count > 1
-    let caption = short ? (id == "in" ? "IN" : "OUT") : (numbered ? "\(index) " : "") + label
-    return Button {
-      focus(id)
-    } label: {
-      VStack(spacing: 3) {
-        if item != nil && box.height * zoom > 51 {
-          Text(String(format: "%02d", index)).font(.caption2.monospacedDigit())
-        }
-        Text(caption).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.65)
-        if item?.on == false && box.height * zoom > 73 {
-          Text(l("旁通", "Bypassed")).font(.caption2)
-        }
-      }.foregroundStyle(tint).padding(.horizontal, 2)
-        .frame(width: max(1, box.width * zoom), height: max(1, box.height * zoom))
-        .background(skin.panel, in: RoundedRectangle(cornerRadius: 8))
-        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(tint, lineWidth: 1.4) }
-        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-    }.buttonStyle(StudioPress3()).position(screen(id)).zIndex(1)
-      .accessibilityLabel(l("放大编辑", "Zoom to edit") + " " + labels.node(id))
+    let box = BlueprintViewport3.box(id, at: .zero, rig: rig)
+    let label = l("放大编辑", "Zoom to edit") + " " + labels.node(id)
+    return Group {
+      if let item = rig.pedals.first(where: { $0.id.uuidString == id }) {
+        // Draw the same face at every zoom. Only the outer target is interactive in overview.
+        hardware(item).allowsHitTesting(false).accessibilityHidden(true)
+          .scaleEffect(zoom)
+          .frame(width: box.width * zoom, height: box.height * zoom)
+      } else {
+        terminalFace(id == "in")
+          .scaleEffect(zoom)
+          .frame(width: box.width * zoom, height: box.height * zoom)
+      }
+    }
+    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+    .onTapGesture { focus(id) }
+    .accessibilityElement(children: .ignore).accessibilityLabel(label)
+    .accessibilityAddTraits(.isButton).accessibilityAction { focus(id) }
+    .position(screen(id)).zIndex(1)
   }
 
   private func controls(_ style: Tools) -> some View {
@@ -576,8 +589,8 @@ struct Blueprint: View {
       } else {
         Text(
           l(
-            "拖动标题移动节点 · 拖线或依次点两端连接 · 点线设置增益、静音或断开 · 拖动空白平移",
-            "Drag a title to move. Drag or tap ports to patch. Select a cable for gain, mute or cut."
+            "拖动外壳移动 · 拖动旋钮或推子调节，双击复位 · 按开关旁通 · 点两端接线，点线编辑",
+            "Drag a case to move. Drag controls to adjust, double-click to reset. Press the switch to bypass. Tap jacks to connect or a cable to edit."
           )
         ).foregroundStyle(skin.isLight ? skin.muted : Color.secondary)
       }
@@ -711,8 +724,11 @@ struct Blueprint: View {
     next.addPedal(p)
     if !rig.positions.isEmpty {
       var pos = camera.world(CGPoint(x: viewport.width / 2, y: viewport.height / 2))
-      while ids.contains(where: { abs(world($0).x - pos.x) < 212 && abs(world($0).y - pos.y) < 148 }
-      ) { pos.y += 165 }
+      let occupied = ids.map { BlueprintViewport3.box($0, at: world($0), rig: rig) }
+      let size = BlueprintViewport3.box(p.id.uuidString, at: .zero, rig: next).size
+      while occupied.contains(where: {
+        $0.insetBy(dx: -size.width / 2 - 44, dy: -size.height / 2 - 24).contains(pos)
+      }) { pos.y += size.height + BlueprintViewport3.gap }
       next.positions[p.id.uuidString] = NodePoint(x: pos.x, y: pos.y)
     }
     commit(next)
@@ -731,11 +747,18 @@ struct Blueprint: View {
     }
     ranks["out"] = max(
       ranks["out"] ?? 1, 1 + (rig.pedals.map { ranks[$0.id.uuidString] ?? 1 }.max() ?? 0))
-    for id in ids {
-      let level = ranks[id] ?? 1
-      let col = ids.filter { (ranks[$0] ?? 1) == level }
-      let row = Double(col.firstIndex(of: id) ?? 0) - Double(col.count - 1) / 2
-      next.positions[id] = NodePoint(x: Double(level) * 246, y: row * 176)
+    var left = 0.0
+    for level in Set(ids.map { ranks[$0] ?? 1 }).sorted() {
+      let column = ids.filter { (ranks[$0] ?? 1) == level }
+      let boxes = column.map { BlueprintViewport3.box($0, at: .zero, rig: rig) }
+      let width = boxes.map(\.width).max() ?? 0
+      let gap = BlueprintViewport3.gap
+      var top = -(boxes.reduce(0) { $0 + $1.height + gap } - gap) / 2
+      for (id, box) in zip(column, boxes) {
+        next.positions[id] = NodePoint(x: left + width / 2, y: top + box.height / 2)
+        top += box.height + gap
+      }
+      left += width + gap
     }
     commit(next)
     refit()
@@ -748,7 +771,12 @@ struct Blueprint: View {
     if b.x < a.x && abs(b.y - a.y) > 130 * zoom {
       // A wrap connects the right edge of one row to the left edge of
       // the next. Keep its return run in the clear gap between rows.
-      let mid = (a.y + b.y) / 2
+      let boxes = ids.map { id in
+        BlueprintViewport3.box(id, at: .zero, rig: rig)
+          .applying(CGAffineTransform(scaleX: zoom, y: zoom))
+          .offsetBy(dx: 0, dy: screen(id).y)
+      }
+      let mid = BlueprintViewport3.returnY(a.y, b.y, boxes: boxes)
       let bend = min(25, abs(b.y - a.y) / 4)
       path.addCurve(
         to: CGPoint(x: a.x, y: mid), control1: CGPoint(x: a.x + bend, y: a.y),
@@ -834,11 +862,9 @@ struct Blueprint: View {
   private func jack(_ pin: Jack) -> some View {
     let color = picked == pin ? skin.accent : pin.send ? mint : receive
     let hit = rig.edges.contains { pin.send ? $0.from == pin.id : $0.to == pin.id }
-    let backing = skin.isLight ? Color.white : ink
-    return Circle().fill(hit || picked == pin ? color : backing)
-      .overlay { Circle().stroke(color, lineWidth: 2) }
-      .frame(width: 13, height: 13).padding(4).background(backing, in: Circle())
-      .shadow(color: color.opacity(0.4), radius: 4)
+    return FXPatchSocket3(filled: hit || picked == pin, chosen: picked == pin,
+                          tint: color, highlight: skin.accent)
+      .shadow(color: color.opacity(0.35), radius: 4)
       .motion3(picked == pin).motion3(hit)
       .frame(width: BlueprintViewport3.jackSize, height: BlueprintViewport3.jackSize)
       .contentShape(Circle())
@@ -919,163 +945,75 @@ struct Blueprint: View {
         commit(next)
       }
   }
+  private func terminalFace(_ source: Bool) -> some View {
+    let id = source ? "in" : "out"
+    let detail = source ? rig.source.title(s.enMode) : String(format: "%+.1f dB", (rig.output - 0.5) * 24)
+    return FXTerminal3(input: source, title: title(id), detail: detail,
+      connected: rig.edges.contains { source ? $0.from == id : $0.to == id })
+  }
+
   private func terminal(_ source: Bool) -> some View {
     let id = source ? "in" : "out"
-    let color = source ? mint : receive
-    return VStack(spacing: 6) {
-      Image(systemName: source ? "guitars" : "speaker.wave.2.fill").font(.title2)
-      Text(title(id)).font(.headline)
-      Text(
-        source ? rig.source.title(s.enMode) : String(format: "%+.1f dB", (rig.output - 0.5) * 24)
-      ).font(.caption2)
-    }.foregroundStyle(color).frame(width: 108, height: 92)
-      .background(
-        finish([0x2d3842, 0x181f26], [skin.surface, skin.panel]),
-        in: RoundedRectangle(cornerRadius: 11)
-      )
-      .overlay { RoundedRectangle(cornerRadius: 11).stroke(color.opacity(0.8)) }
-      .shadow(color: .black.opacity(skin.isLight ? 0.15 : 1), radius: 5, y: 4).contentShape(
-        Rectangle()
-      ).gesture(drag(id))
+    return terminalFace(source)
+      .contentShape(Rectangle()).gesture(drag(id))
       .scaleEffect(zoom).position(screen(id)).zIndex(1)
   }
+
   private func selectPedal(_ id: String) {
     clear()
     selectedNode = id
   }
+  private func hardware(_ p: Pedal) -> some View {
+    let id = p.id.uuidString
+    let number = (rig.pedals.firstIndex { $0.id == p.id } ?? 0) + 1
+    return FXPedal3(
+      face: FXPedalFace3(pedal: p, number: number, english: s.enMode),
+      selected: selectedNode == id && edge == nil, muted: rig.bypass,
+      select: { selectPedal(id) },
+      toggle: {
+        var next = rig
+        guard let i = next.pedals.firstIndex(where: { $0.id == p.id }) else { return }
+        next.pedals[i].on.toggle()
+        commit(next)
+        selectedNode = id
+      },
+      change: { index, value in
+        var next = rig
+        guard let i = next.pedals.firstIndex(where: { $0.id == p.id }) else { return }
+        next.pedals[i].values[index] = value
+        session.edit(next)
+      },
+      adjusting: { active in
+        if active {
+          interrupt()
+          selectedNode = id
+          edge = nil
+        }
+        session.adjusting(active)
+      })
+      .opacity(p.on && !rig.bypass ? 1 : 0.72)
+  }
   private func pedal(_ p: Pedal) -> some View {
     let id = p.id.uuidString
-    let index = rig.pedals.firstIndex(where: { $0.id == p.id }) ?? 0
-    let paint = skin == .classic ? rgb(p.kind.color) : skin.track(index)
-    let frame = RoundedRectangle(cornerRadius: skin.isCandy ? 18 : 9)
-    let size = BlueprintViewport3.pedalSize
-    let button = BlueprintViewport3.switchSize
-    let selected = id == selectedNode && edge == nil
-    return VStack(spacing: 0) {
-      HStack(spacing: 4) {
-        Button {
-          var next = rig
-          guard let i = next.pedals.firstIndex(where: { $0.id == p.id }) else { return }
-          next.pedals[i].on.toggle()
-          commit(next)
-          selectedNode = id
-        } label: {
-          Image(systemName: "power").font(.system(size: 14, weight: .bold))
-            .foregroundStyle(p.on ? mint : .gray).frame(width: 29, height: 29)
-            .background(
-              skin.isLight ? Color.white : .black.opacity(skin == .classic ? 0.4 : 0.75),
-              in: Circle())
-            .frame(width: button, height: button).contentShape(Rectangle())
+    let remove = l("移除", "Remove") + " " + labels.node(id)
+    return hardware(p)
+      .contentShape(Rectangle())
+      .onTapGesture { selectPedal(id) }
+      .gesture(drag(id))
+      .overlay(alignment: .topTrailing) {
+        if selectedNode == id && edge == nil {
+          Button {
+            var next = rig
+            next.removePedal(p.id)
+            commit(next)
+          } label: {
+            Image(systemName: "xmark").font(.caption.bold()).foregroundStyle(skin.text)
+              .frame(width: 25, height: 25).background(skin.panel, in: Circle())
+              .overlay { Circle().strokeBorder(skin.outline) }
+              .frame(width: 44, height: 44).contentShape(Rectangle())
+          }.buttonStyle(.plain).offset(x: 17, y: -17)
+            .accessibilityLabel(remove).help(remove)
         }
-        .accessibilityLabel(labels.node(id) + " " + l("电源", "Power"))
-        .accessibilityValue(p.on ? l("开", "On") : l("关", "Off"))
-        HStack(spacing: 4) {
-          Text(String(format: "%02d", index + 1)).font(.caption2.monospacedDigit()).opacity(0.7)
-          Text(p.kind.title(s.enMode)).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-          Spacer(minLength: 0)
-        }.frame(height: button).contentShape(Rectangle()).gesture(drag(id))
-          .onTapGesture { selectPedal(id) }
-        Button {
-          var next = rig
-          next.removePedal(p.id)
-          commit(next)
-        } label: {
-          Image(systemName: "xmark").font(.caption.bold()).frame(width: button, height: button)
-            .contentShape(Rectangle())
-        }.accessibilityLabel(l("移除", "Remove") + " " + labels.node(id))
-      }.foregroundStyle(
-        skin == .classic ? Color.primary : (skin.isLight ? skin.onAccent : skin.base)
-      )
-      .background(paint)
-      if selected {
-        HStack(spacing: BlueprintViewport3.dialSpacing) {
-          ForEach(0..<3, id: \.self) { i in
-            PatchDial(pedal: p, index: i, english: s.enMode, node: labels.node(id),
-              adjusting: { session.adjusting($0) }) { value in
-              guard let n = rig.pedals.firstIndex(where: { $0.id == p.id }) else { return }
-              var next = rig
-              next.pedals[n].values[i] = value
-              session.edit(next)
-            }
-          }
-        }.frame(height: 76)
-      } else {
-        Button {
-          selectPedal(id)
-        } label: {
-          VStack(spacing: 5) {
-            Image(systemName: "slider.horizontal.3").font(.title2).foregroundStyle(paint)
-            Text(l("调节参数", "Parameters")).font(.caption).foregroundStyle(skin.text)
-          }.frame(width: size.width - BlueprintViewport3.jackSize - 4, height: 76)
-            .contentShape(Rectangle())
-        }.accessibilityLabel(labels.node(id) + " " + l("调节参数", "Parameters"))
-      }
-      HStack {
-        Text("IN")
-        Spacer()
-        Capsule().fill(paint).frame(width: 52, height: 4)
-        Spacer()
-        Text("OUT")
-      }.font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(
-        skin.isLight ? skin.muted : Color.secondary
-      )
-      .padding(.horizontal, 14).frame(height: 19).contentShape(Rectangle()).gesture(drag(id))
-    }.frame(width: size.width, height: size.height)
-      .background(finish([0x46494d, 0x202327, 0x181a1e], [skin.surface, skin.panel]))
-      .clipShape(frame)
-      .overlay { frame.stroke(moving == id || selected ? skin.accent : paint, lineWidth: selected ? 2 : 1.3).motion3(moving == id || selected) }
-      .shadow(color: .black.opacity(skin.isLight ? 0.12 : 0.7), radius: 5, y: 3)
-      .opacity(p.on && !rig.bypass ? 1 : 0.66).motion3(p.on && !rig.bypass)
-  }
-}
-
-private struct PatchDial: View {
-  @Environment(\.studioSkin) private var skin
-  let pedal: Pedal
-  let index: Int
-  let english: Bool
-  let node: String
-  let adjusting: (Bool) -> Void
-  let set: (Double) -> Void
-  @State private var start: Double?
-  var body: some View {
-    let x = pedal.values[index]
-    let dial =
-      skin == .classic
-      ? gradient([0x858588, 0x303035, 0x141415])
-      : LinearGradient(colors: [skin.selected, skin.base], startPoint: .top, endPoint: .bottom)
-    return VStack(spacing: 3) {
-      Text(pedal.kind.labels(english)[index]).font(.system(size: 11, weight: .medium))
-      ZStack {
-        Circle().fill(skin.isLight ? skin.outline : Color.black)
-        Circle().trim(from: 0, to: 0.75 * x).stroke(skin.accent, lineWidth: 2).rotationEffect(
-          .degrees(135)
-        ).padding(2)
-        Circle().fill(dial).padding(5)
-        Capsule().fill(skin.text).frame(width: 2, height: 10).offset(y: -9).rotationEffect(
-          .degrees(270 * x - 135))
-      }.frame(width: 40, height: 40).handle3(start != nil)
-      Text(pedal.kind.display(index, x)).font(.system(size: 10, weight: .bold, design: .monospaced))
-        .foregroundStyle(skin.accent)
-    }.frame(width: BlueprintViewport3.dialWidth).lineLimit(1).minimumScaleFactor(0.7).contentShape(Rectangle())
-      .gesture(
-        DragGesture(minimumDistance: 2, coordinateSpace: .global).onChanged { v in
-          if start == nil {
-            adjusting(true)
-            start = x
-          }
-          set(clip((start ?? x) - v.translation.height / 132, 0, 1))
-        }.onEnded { _ in start = nil; adjusting(false) }
-      )
-      .onTapGesture(count: 2) {
-        set(pedal.kind.defaults[index])
-      }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(node + " " + pedal.kind.labels(english)[index])
-      .accessibilityValue(pedal.kind.display(index, x))
-      .accessibilityAdjustableAction { direction in
-        let next = clip(x + (direction == .increment ? 0.01 : -0.01), 0, 1)
-        if next != x { set(next) }
       }
   }
 }

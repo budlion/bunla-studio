@@ -64,6 +64,8 @@ fi
 export HOME="$scratch/home" CFFIXED_USER_HOME="$scratch/home" TMPDIR="$scratch/tmp/"
 mkdir -p "$HOME/Library/Preferences" "$TMPDIR" "$scratch/tree"
 cp -R Bunla.xcodeproj Sources Art Config Icons.xcassets Tests Examples "$scratch/tree/"
+mkdir -p "$scratch/tree/website/studio"
+cp website/studio/{live-score.css,live-score.js,live-score-import.js,live-score-pdf.js,pdf-engine.js} "$scratch/tree/website/studio/"
 # The isolated editor suite builds the virtual bus in a temporary folder.
 cp -R AudioDriver "$scratch/tree/"
 mkdir "$scratch/tree/scripts"

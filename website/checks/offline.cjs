@@ -92,7 +92,8 @@ prepare=async function(){
   fs.writeFileSync(path.join(studio,"index.html"),'<meta charset="utf-8"><script type="module" src="./app.js"></script><textarea>Untitled</textarea>');
   fs.writeFileSync(path.join(studio,"app.js"),'import {startOffline} from "./offline.js";window.rev=1;window.events=[];startOffline(s=>{window.state=s;window.events.push(s)});');
   for (const file of ["rabbit.png", "score.js", "presets.js", "canon-data.js", "engine/tempo.js", "ui.js", "views.js", "pattern.js",
-                       "library.js", "engine/engine.js", "engine/core.js", "engine/processor.js",
+                       "live-score.css", "live-score.js", "live-score-import.js", "live-score-pdf.js", "pdf-engine.js",
+                       "library.js", "board.js", "board-editor.js", "engine/engine.js", "engine/core.js", "engine/processor.js",
                        "engine/export.js", "engine/bank.bin", "engine/instruments.js", "stage.js", "stage-midi.js", "stage-keys.js", "stage-strings.js", "stage-winds.js", "stage-drums.js",
             "automation.js", "automation.css", "analysis.js", "meter.js", "mix-desk.js", "scenes.js", "mixer.js", "mixer.css", "fx-graph.js", "fx-graph.css", "fx-rig.js", "engine/LICENSE", "engine/NOTICE.txt",
                        "engine/FluidR3-License.txt"]) {
@@ -516,6 +517,22 @@ async function portable(browser, file) {
     page.setDefaultTimeout(12000);
     await page.goto(address);
     await studioReady(page,true);
+    const bankBytes = fs.readFileSync(path.join(source, "studio", "engine", "bank.bin"));
+    const bankHash = require("node:crypto").createHash("sha256").update(bankBytes).digest("hex");
+    const bank = await page.evaluate(async () => {
+      const url = window.BUNLA_ASSETS?.["engine/bank.bin"];
+      if (typeof url !== "string" || !url.startsWith("blob:")) return { url };
+      const res = await fetch(url);
+      if (!res.ok) throw Error("Blob fetch failed: " + res.status);
+      const buf = await res.arrayBuffer();
+      const digest = await crypto.subtle.digest("SHA-256", buf);
+      const sha256 = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+      return { url, size: buf.byteLength, sha256 };
+    });
+    assert.equal(typeof bank.url, "string");
+    assert.match(bank.url, /^blob:/);
+    assert.equal(bank.size, bankBytes.byteLength);
+    assert.equal(bank.sha256, bankHash);
     assert.match(await page.locator("#bunla-credits").textContent(),/FluidR3-License\.txt/);
     assert.match(await page.locator("#bunla-credits").textContent(),/studio\/engine\/NOTICE\.txt/);
     assert.match(await page.locator(".brand img").getAttribute("src"),/^data:image\/png;base64,/);

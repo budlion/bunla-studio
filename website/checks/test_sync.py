@@ -164,6 +164,8 @@ class SiteSync(unittest.TestCase):
             out = Path(base)
             engine = out/'studio/engine'
             engine.mkdir(parents=True)
+            for script in sync.PLAY_STUDIO:
+                (engine.parent / script).write_bytes((sync.ROOT/'studio'/script).read_bytes())
             for name in sync.PLAY_SHARED:
                 (engine/name).write_bytes((sync.ROOT/'studio/engine'/name).read_bytes())
             sync.build_play(out)
@@ -179,6 +181,11 @@ class SiteSync(unittest.TestCase):
             worker.write_text(original+'\n// changed worker\n')
             with self.assertRaisesRegex(ValueError, 'Stale Play worker version'):
                 sync.verify_play(out/'play')
+            pdf = engine.parent/'pdf-engine.js'
+            pdf.write_bytes(b'stale PDF reader')
+            with self.assertRaisesRegex(ValueError, 'Stale Play asset .*pdf-engine'):
+                sync.build_play(out)
+            pdf.write_bytes((sync.ROOT/'studio'/pdf.name).read_bytes())
             (engine/'bank.bin').write_bytes(b'wrong bank')
             with self.assertRaisesRegex(ValueError, 'Stale Play asset'):
                 sync.build_play(out)

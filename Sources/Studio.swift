@@ -135,11 +135,16 @@ final class Studio: ObservableObject {
   weak var desk:Desk3?
   @Published var agentEnabled = false
   @Published var showBoard = true
+  @Published var editingBoard = false
   @Published var song = Song.rock() {
     didSet {
       // Once an edit is made the borrowed instrument is part of the performance.
       auditionBase = nil
       stageRevision = UUID()
+      if song.boards != oldValue.boards || previewingBoard {
+        previewingBoard = false
+        audio.mix.setBoards(song.boards)
+      }
       if song.pan != oldValue.pan || song.reverb != oldValue.reverb || song.tones != oldValue.tones
       {
         if !running || previewHall || !song.reverbAutomation || song.halls.isEmpty {
@@ -291,6 +296,44 @@ final class Studio: ObservableObject {
       }
     } catch { alert = error.localizedDescription }
   }
+  private var previewingBoard = false
+  private func boardCandidate(_ value: FXPreset3?, track t: Int, revision: UUID) throws -> Song {
+    guard stageRevision == revision, t == track, t != 4, !producing, !rec,
+      !opening, !exporting, !busy, song.tracks.contains(t)
+    else { throw OpusError(l("演奏已改变，请重新打开效果板。", "Performance changed. Reopen the board.")) }
+    var candidate = song
+    candidate.boards[t] = value
+    guard candidate.validBoards else {
+      throw OpusError(l("请检查效果板和工程中的延迟类节点总数（上限 64）。",
+        "Check the board and the 64 time-effect limit across instruments."))
+    }
+    return candidate
+  }
+
+  func previewBoard(_ value: FXPreset3?, track: Int, revision: UUID) throws {
+    let candidate = try boardCandidate(value, track: track, revision: revision)
+    audio.mix.setBoards(candidate.boards)
+    previewingBoard = true
+  }
+
+  func stopBoardPreview() {
+    guard previewingBoard else { return }
+    previewingBoard = false
+    audio.mix.setBoards(song.boards)
+  }
+
+  func applyBoard(_ value: FXPreset3?, track: Int, revision: UUID) throws {
+    defer { stopBoardPreview() }
+    let next = try boardCandidate(value, track: track, revision: revision)
+    guard next.boards != song.boards || auditionBase != nil else { return }
+    // Stage edits own their recovery file and never save over the production score.
+    if recoveryEnabled {
+      try stageIO.sync { try writeStage(next, revision: UUID(), recovery: true) }
+    }
+    snapshot(.rig)
+    song = next
+  }
+
   func auditionInstrument(_ t: Int, _ piano: PianoVoice? = nil) {
     stop()
     do {
@@ -356,7 +399,18 @@ final class Studio: ObservableObject {
     try fm.createDirectory(at: stageFolder, withIntermediateDirectories: true)
     let bytes = try JSONEncoder().encode(value)
     guard bytes.count <= 140_000_000 else { throw OpusError("Performance exceeds the session size limit") }
-    try bytes.write(to: sessionURL(value.genre, recovery: recovery), options: .atomic)
+    let destination = sessionURL(value.genre, recovery: recovery)
+    // The legacy Stage format has no version check. Keep the last board-free
+    // file beside each upgraded session so an older app can reopen a copy.
+    if !value.boards.isEmpty, Files3.exists(destination) {
+      let legacy = destination.deletingPathExtension().appendingPathExtension("pre-board.bandroom")
+      if !Files3.exists(legacy), let prior = try? Song.read(Data(contentsOf: destination)),
+        prior.boards.isEmpty
+      {
+        try fm.copyItem(at: destination, to: legacy)
+      }
+    }
+    try bytes.write(to: destination, options: .atomic)
     let draft = sessionURL(value.genre, recovery: true)
     if !recovery && Files3.exists(draft) { try fm.removeItem(at: draft) }
     persistedDraft = recovery ? revision : nil
@@ -479,6 +533,7 @@ final class Studio: ObservableObject {
     }
   }
   func install(_ a: Song) throws {
+    guard a.validBoards else { throw Failure.invalid }
     let voice = try a.voice.map { try decode($0) } ?? []
     stop()
     if song.genre != a.genre {
@@ -546,11 +601,20 @@ final class Studio: ObservableObject {
   }
   func openInstruments(_ preferred: Int) {
     let target = preferred != 4 && cn.indices.contains(preferred) ? preferred : (track == 4 ? 0 : track)
-    if !song.tracks.contains(target) {
-      // Extend the live mixer arrays for this instrument without permanently
-      // adding an empty track when the user simply auditions a tone.
+    // Borrow the selected part's board. Closing without an edit returns to
+    // the exact Stage session. An explicit take or Apply keeps a private copy.
+    var next = song
+    if !next.tracks.contains(target) { next.toggle(target) }
+    if producing, let part = desk?.part, part.instrument == target, let board = part.board {
+      next.boards[target] = board
+      guard next.validBoards else {
+        alert = l("演奏的延迟类效果节点超过 64 个。", "Performance exceeds the limit of 64 time effects.")
+        return
+      }
+    }
+    if next.tracks != song.tracks || next.boards != song.boards {
       let base = (song, track)
-      song.toggle(target)
+      song = next
       auditionBase = base
     }
     select(target, bar)
@@ -559,6 +623,7 @@ final class Studio: ObservableObject {
     producing = false
   }
   func select(_ t: Int, _ b: Int) {
+    if t != track { stopBoardPreview() }
     voiceRequest = nil
     pausePractice(exit: true)
     releaseAll()
@@ -741,6 +806,7 @@ final class Studio: ObservableObject {
     }
   }
   func stop(checkpoint: Bool = true, restartingLoop: Bool = false) {
+    stopBoardPreview()
     voiceRequest = nil
     let wasRecording = rec
     pausePractice(exit: true)

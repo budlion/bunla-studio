@@ -109,6 +109,10 @@ struct Root3: View {
     return StudioMenuTarget3(policy: policy, directory: { enter(.directory) }, open: { enter(.tool($0)) })
   }
   private func enter(_ request: StudioEntry3) {
+    if request == .tool(.board) {
+      if s.stageRouting(d)?.allows(.board) == true { s.editingBoard = true }
+      return
+    }
     guard s.leaveStage(for: request, desk: d) else { return }
     entry = request
   }
@@ -122,7 +126,7 @@ struct Root3: View {
       if s.producing {
         StudioView3(s: s, d: d, consumeEntry: consumeEntry).workspaceTransition3()
       } else {
-        Rack(s: s).focusedSceneValue(\.musicEdits3, s.stageHistoryAvailable ? .stage(s) : nil)
+        Rack(s: s).focusedSceneValue(\.musicEdits3, s.stageHistoryAvailable && !s.editingBoard ? .stage(s) : nil)
           .focusedSceneValue(\.studioMenu3, stageMenu).workspaceTransition3()
       }
     }
@@ -203,7 +207,8 @@ struct StudioView3: View {
     default: return nil
     }
   }
-  private var coversDesk: Bool { card != nil || d.sheet == .rig || d.sheet == .strudel }
+  private var inWindow: Bool { d.sheet == .rig || d.sheet == .strudel || d.sheet == .board || d.sheet == .liveScore }
+  private var coversDesk: Bool { card != nil || inWindow }
   @AppStorage("studio.showTips") private var showTips = true
   @State private var tipOpen = false
   @AppStorage("studio.duet.introDismissed") private var dismissedIntro = false
@@ -250,7 +255,7 @@ struct StudioView3: View {
     }
     .preferredColorScheme(skin.scheme)
     .tint(skin.accent)
-    .behindWorkspace3(d.sheet == .rig || d.sheet == .strudel)
+    .behindWorkspace3(inWindow)
     .disabled(coversDesk)
     .accessibilityHidden(coversDesk)
     .overlay {
@@ -265,6 +270,16 @@ struct StudioView3: View {
             patterns.flush()
             d.sheet = nil
           }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { skin.base.ignoresSafeArea() }
+            .workspaceTransition3(overlay: true)
+        } else if d.sheet == .liveScore {
+          LiveScorePanel3(desk: d, english: s.enMode, light: skin.scheme == .light)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { skin.base.ignoresSafeArea() }
+            .workspaceTransition3(overlay: true)
+        } else if d.sheet == .board {
+          TrackBoard3(desk: d)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { skin.base.ignoresSafeArea() }
             .workspaceTransition3(overlay: true)
         } else if d.sheet == .rig {
@@ -612,7 +627,7 @@ struct StudioView3: View {
             }
           }
       }
-    case .tools, .rig, .strudel: EmptyView()  // In-window workspaces.
+    case .tools, .rig, .strudel, .board, .liveScore: EmptyView()  // In-window workspaces.
     case .insert: InsertPanel3(part: d.part, apply: d.apply)
     case .capture:
       CapturePanel3(desk: d)
@@ -633,7 +648,8 @@ struct StudioView3: View {
     }
   }
   func show(_ sheet: Sheet3) {
-    d.stop()
+    // The score follows an existing playback without resetting its playhead.
+    if sheet != .liveScore || !d.playing { d.stop() }
     d.sheet = sheet
   }
   private func tabs(width: CGFloat, paired: Bool, selected: Int) -> some View {

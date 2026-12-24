@@ -27,6 +27,30 @@ struct PlaybackProfile3: Codable, Equatable, Sendable {
   var bypassed = false
   var eq = EQ()
   var compressor = Compressor()
+  var graph: FXGraph3? = nil
+
+  /// The editor can inspect a legacy chain without migrating the saved profile.
+  var editableGraph: FXGraph3 {
+    if let graph { return graph }
+    let nodes = inserts.enumerated().map { index, insert -> FXGraph3.Node in
+      switch insert {
+      case .eq:
+        return .init(id: index + 1, kind: .eq, a: index,
+          values: [eq.lowDB, eq.midDB, eq.highDB], bypassed: eq.bypassed)
+      case .compressor:
+        return .init(id: index + 1, kind: .compressor, a: index,
+          values: [compressor.thresholdDB, compressor.ratio, compressor.attackMS, compressor.releaseMS],
+          bypassed: compressor.bypassed)
+      }
+    }
+    return FXGraph3(nodes: nodes, output: nodes.count)
+  }
+
+  var effectsActive: Bool {
+    guard !bypassed else { return false }
+    if let graph { return graph.nodes.contains { !$0.bypassed && $0.kind != .blend } }
+    return inserts.contains { $0 == .eq ? !eq.bypassed : !compressor.bypassed }
+  }
 
   static func validID(_ id: String) -> Bool {
     !id.isEmpty && id.utf8.count <= 255 && !id.hasPrefix(".") && !id.hasSuffix(".")
@@ -36,7 +60,8 @@ struct PlaybackProfile3: Codable, Equatable, Sendable {
   }
 
   var valid: Bool {
-    (0...1).contains(gain) && (-1...1).contains(pan) && outputUID.utf8.count <= 512
+    if let graph, !inserts.isEmpty || graph.nodes.isEmpty || !graph.valid { return false }
+    return (0...1).contains(gain) && (-1...1).contains(pan) && outputUID.utf8.count <= 512
       && (0..<48).contains(outputPair) && (!automaticOutput || outputUID.isEmpty)
       && outputUID.rangeOfCharacter(from: .controlCharacters) == nil
       && inserts.count <= 2 && Set(inserts).count == inserts.count
@@ -66,6 +91,7 @@ extension PlaybackProfile3 {
     bypassed = try data.decode(Bool.self, forKey: .bypassed)
     eq = try data.decode(EQ.self, forKey: .eq)
     compressor = try data.decode(Compressor.self, forKey: .compressor)
+    graph = data.contains(.graph) ? try data.decode(FXGraph3.self, forKey: .graph) : nil
   }
 }
 
@@ -84,16 +110,30 @@ private struct PlaybackProfiles3: Codable {
       throw Failure.invalid
     }
     let saved = try JSONDecoder().decode(Self.self, from: bytes)
-    guard saved.version == 1, saved.profiles.count <= 128,
+    guard saved.version == saved.requiredVersion, saved.profiles.count <= 128,
       saved.profiles.allSatisfy({ PlaybackProfile3.validID($0.key) && $0.value.valid }) else { throw Failure.invalid }
     return saved
   }
 
-  func write(_ url: URL) throws {
+  /// Older hosts reject version 2 instead of silently dropping graph nodes on
+  /// their next fader edit. The last graph's removal makes the file v1 again.
+  private var requiredVersion: Int { profiles.values.contains { $0.graph != nil } ? 2 : 1 }
+
+  mutating func write(_ url: URL) throws {
     guard profiles.count <= 128 else { throw Failure.invalid }
+    let previous = version
+    version = requiredVersion
     let bytes = try JSONEncoder().encode(self)
     guard bytes.count <= Self.maxBytes else { throw Failure.invalid }
-    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let files = FileManager.default
+    try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    if previous == 1, version == 2, files.fileExists(atPath: url.path(percentEncoded: false)) {
+      let backup = url.deletingLastPathComponent()
+        .appending(path: url.deletingPathExtension().lastPathComponent + "-v1.json")
+      if !files.fileExists(atPath: backup.path(percentEncoded: false)) {
+        try files.copyItem(at: url, to: backup)
+      }
+    }
     try bytes.write(to: url, options: .atomic)
   }
 }
@@ -104,11 +144,13 @@ private struct PlaybackProfiles3: Codable {
   @Published var outputLocked = false
   @Published var transitioning = false
   var onChange: ((PlaybackProfile3) -> Void)?
+  var mayApplyGraph: (() -> Bool)?
+  private(set) var revision = 0
   private let url: URL
   private var commands = CommandHistory3<PlaybackProfile3, String>(equivalent: ==)
   private var dragOrigin: PlaybackProfile3?
   @Published private var problem: Problem?
-  private enum Problem { case invalid, read, save, changed, locked }
+  private enum Problem { case invalid, read, save, changed, locked, capture }
   var error: String {
     switch problem {
     case .invalid: return tr("应用或参数无效。", "Invalid app identifier or controls.")
@@ -116,6 +158,7 @@ private struct PlaybackProfiles3: Codable {
     case .save: return tr("无法保存设置，已恢复上次设置。", "Couldn’t save. Restored the previous settings.")
     case .changed: return tr("设置已更改。请重新打开音频路由。", "Settings changed. Reopen Audio routing.")
     case .locked: return tr("请先停止播放路由。", "Stop playback routing to change the output.")
+    case .capture: return tr("采集期间不能更改效果器连接。", "Stop capture before changing effect connections.")
     case nil: return ""
     }
   }
@@ -143,9 +186,16 @@ private struct PlaybackProfiles3: Codable {
     profile = saved.profiles[bundleID] ?? PlaybackProfile3()
   }
 
+  private func allowsConnections(_ next: PlaybackProfile3) -> Bool {
+    if mayApplyGraph?() != false { return true }
+    if profile.graph == nil, next.graph == nil { return profile.inserts == next.inserts }
+    return profile.editableGraph.sameTopology(as: next.editableGraph)
+  }
+
   private func canApply(_ next: PlaybackProfile3) -> Bool {
     guard PlaybackProfile3.validID(bundleID), next.valid else { problem = .invalid; return false }
     guard !outputLocked || next.sameOutput(as: profile) else { problem = .locked; return false }
+    guard allowsConnections(next) else { problem = .capture; return false }
     return true
   }
 
@@ -164,17 +214,48 @@ private struct PlaybackProfiles3: Codable {
   }
 
   private func apply(_ value: PlaybackProfile3) {
+    revision &+= 1
     profile = value
     onChange?(value)
+  }
+
+  /// Keep all mixer controls and device choices. An editor invalidated by an
+  /// intervening edit (even edit → undo) must reopen against a fresh snapshot.
+  func applyGraph(_ graph: FXGraph3, bypassed: Bool, expecting version: Int,
+    editor: UUID? = nil, forward: Bool? = nil) -> Bool {
+    guard version == revision, !transitioning, dragOrigin == nil, graph.valid else { return false }
+    if let forward {
+      // Never consume a mixer edit, or a command made by an earlier sheet.
+      let owner = forward ? commands.redoAction : commands.undoAction
+      guard let editor, editor.uuidString == owner, let target = commands.next(forward: forward),
+        target.bypassed == (!graph.nodes.isEmpty && bypassed), target.editableGraph.matchesEditor(graph)
+      else { return false }
+      history(forward)
+      return profile == target
+    }
+    var next = profile
+    if !profile.editableGraph.matchesEditor(graph) {
+      next.inserts = []
+      next.eq = .init()
+      next.compressor = .init()
+      next.graph = graph.nodes.isEmpty ? nil : graph
+    }
+    next.bypassed = !graph.nodes.isEmpty && bypassed
+    commit(next, graphEditor: editor)
+    return profile == next
   }
 
   func edit(_ body: (inout PlaybackProfile3) -> Void) {
     guard !transitioning else { return }
     var next = profile
     body(&next)
+    commit(next)
+  }
+
+  private func commit(_ next: PlaybackProfile3, graphEditor: UUID? = nil) {
     guard next != profile, canApply(next) else { return }
     guard dragOrigin != nil || save(next, replacing: profile) else { return }
-    commands.record(from: profile, to: next, label: "Playback")
+    commands.record(from: profile, to: next, label: graphEditor?.uuidString ?? "Playback")
     apply(next)
   }
 
@@ -197,7 +278,7 @@ private struct PlaybackProfiles3: Codable {
 
   private func canStep(_ redo: Bool) -> Bool {
     guard !transitioning, dragOrigin == nil, let next = commands.next(forward: redo) else { return false }
-    return !outputLocked || next.sameOutput(as: profile)
+    return (!outputLocked || next.sameOutput(as: profile)) && allowsConnections(next)
   }
 
   var canUndo: Bool { canStep(false) }

@@ -4,7 +4,7 @@
 
 This guide covers Web Studio and Bunla Studio 3.3.0 for Mac, iPad and iPhone. Chapter 4 explains system requirements and updates. Each chapter identifies the workspace and explains how to keep your edits.
 
-**Start here** · [First mix](#your-first-mix) · [Record a part](#record-four-bars-with-the-project) · [Connect a keyboard](#connect-an-audio-interface-or-midi-keyboard) · [Save and export](#save-and-export) · [Solve playback problems](#troubleshooting)
+**Start here** · [First mix](#your-first-mix) · [Live Score](#live-score-in-development) · [Record a part](#record-four-bars-with-the-project) · [Connect a keyboard](#connect-an-audio-interface-or-midi-keyboard) · [Save and export](#save-and-export) · [Solve playback problems](#troubleshooting)
 
 ## Your first mix
 
@@ -183,6 +183,8 @@ Choose **Ear practice** in Learn or **All tools → Play and practice**. Search 
 
 Choose **Play instruments** at the top right or under **Tone & FX**. You land on the instrument itself. Use **Library** to change instruments, **Studio** to return and the diagonal arrows to show the timeline. The performance desk has its own song. If the production instrument is already in that song it is selected automatically.
 
+Open **FX Board** on the instrument or **Instrument board** on a Studio track. Load a JSON board saved in Play, preview it, then apply. Each destination keeps its own copy. Use **Blend** to combine two paths. Undo restores the previous sound.
+
 ![The two key rows overlap at the middle note.](images/LargeKeys.png)
 
 **Piano → Double** starts with [large keys](images/LargeKeys.png). Each row covers an octave and both rows include the middle pitch. Use the octave arrows to reach all 88 notes. **Smaller** shows 48 notes or, with 1,716 usable points, all 88. **Larger** restores the 25-note range. Single and double rows remember their key sizes independently.
@@ -292,7 +294,7 @@ Open **Record → Audio → Audio routing** in Studio or **Routing** (⌘1) in A
 1. Choose **Add source** and an interface. In **Input channels**, pick a bus and inputs. Pair adjacent inputs with **Stereo**, then click **Apply**. Use the waveform button for more interfaces, apps or **System audio**.
 2. Mix guitar and keys together or choose **… → Add bus** to record separately. On a hardware card, edit **… → Input channels**. Audio also offers **… → Send to**. Drag cables or click both ends. Escape cancels. Select a cable to adjust or disconnect it.
 
-Select a cable → **+ FX**. Add EQ or compression to this send. For a dry take, put FX on a separate monitor bus. A recording bus prints the effects. Bypass or adjust live. Stop to swap, add or remove.
+Select a cable → **+ FX → Graph**, or open **Graph** in an app’s rack. Click **+** on any cable for a repeatable effect or **Blend** for a parallel path. Set the B percentage, then **Apply draft**. Use a separate monitor bus to record dry. Adjust or bypass live. Stop capture to change connections.
 
 ### Change what you hear
 
@@ -601,3 +603,21 @@ The private [CI runner](RELEASING.md) gives maintainers stress reports, local bu
 ### Licensing
 
 The original code, documentation and artwork are licensed under the [Apache License, Version 2.0](../LICENSE). Section 3 covers the patent grant. See [NOTICE](../NOTICE) for attribution. See [third-party notices](../THIRD_PARTY_NOTICES.md) for the FluidR3-derived bank, the recorded instruments, the Detmold impulse response, abcjs, sprintf and Acorn. Preserve their credits when redistributing the assets. The reference handbook and its extracted artwork are excluded.
+
+## Live Score (in development)
+
+Choose **Score** in Play to open a PDF, MIDI or MusicXML file. In Web Studio, choose **Live score** on the transport bar. On Mac, iPad or iPhone, find it in All Tools under performance and practice. Studio follows the open arrangement when it has notes. Opening another score keeps the arrangement intact. Only Web Studio offers a separate confirmation to add an imported part as a new track.
+
+### Playback and practice
+
+In **Listen**, tap the bottom-right guide to alternate between **Steady line** and **Three trails** without restarting. Options lets you select either guide directly and choose Candy Purple or Mist Blue. The selections stay on this device. Tap a part at the left to highlight it. Use the part list at the bottom left to reach parts beyond the first three.
+
+**Score** keeps a simple position line. In **Practice**, use the on-screen keys or a connected MIDI input. **Wait for me** advances when you play the correct pitch or all pitches in the chord. The reader lays out pitches and beats anew. Standalone previews use the first tempo. Complex engraving and tempo changes can differ from the original.
+
+### Compare a PDF with the transcription
+
+Open the original PDF (up to 32 MiB). Turn pages with the arrows or swipe when fitted. Use **+** and **−** to zoom. Tap the percentage to fit the page again.
+
+If **Recognize** appears on Mac, it sends a temporary copy to the separately installed [Audiveris](https://github.com/Audiveris/audiveris) on this Mac. Otherwise, open the PDF in Audiveris on a computer, export MusicXML, then use **Link score** in Bunla. Select a single .mxl, .musicxml or .xml file (up to 8 MiB). This works in the browser, Play for Mac, iPad and iPhone too.
+
+**Compare** shows both versions. Check pitches, rhythms and parts against **PDF** before practicing. Choose **Live** for the animated score. PDF page turns are manual. If recognition fails, the original stays open. Use **Relink** to select a corrected file. Keep both files on your device. Closing the reader ends the comparison.

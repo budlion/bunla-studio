@@ -15,7 +15,7 @@ async function verify() {
     const url = new URL(request.url, 'http://localhost')
     const key = url.pathname === '/play/' ? '/play/index.html' : url.pathname
     if (
-      !/^\/(play\/[\w.-]+|studio\/engine\/(bank\.bin|FluidR3-License\.txt|LICENSE|NOTICE\.txt))$/.test(
+      !/^\/(play\/[\w.-]+|studio\/(?:board(?:-editor)?\.js|(?:pdf-engine|live-score(?:-import|-pdf)?)\.js|live-score\.css)|studio\/engine\/(bank\.bin|FluidR3-License\.txt|LICENSE|NOTICE\.txt))$/.test(
         key,
       )
     ) {
@@ -68,6 +68,8 @@ async function verify() {
       assert.equal(await page.locator('html').getAttribute('data-release'), String(version))
       assert.equal(await page.locator('#sound').innerText(), 'Sound on')
       assert.equal(await page.locator('#bed [data-note]').count(), 49)
+      assert(await page.locator('#deck').isVisible())
+      assert(await page.locator('#teaching').isHidden())
     }
     const offlineStatus = (expected) =>
       page.locator('[data-offline="' + expected + '"]').waitFor({ timeout: 10000 })
@@ -91,6 +93,9 @@ async function verify() {
     await page.reload()
     await current(1)
     await offlineStatus('ready')
+    await page.locator('#showLiveScore').click()
+    await page.locator('#bunla-live-score #browse').waitFor({timeout:3000})
+    await page.locator('#bunla-live-score #back').click()
     await context.setOffline(false)
     const update = () =>
       page.evaluate(async () => {
@@ -115,7 +120,10 @@ async function verify() {
       await context.setOffline(true)
       await page.reload()
       await current(1)
+      await page.locator('#showPractice').click()
       assert(await page.locator('#lessonStages').isVisible())
+      await page.locator('#lessonFree').click()
+      assert(await page.locator('#teaching').isHidden())
       await context.setOffline(false)
     }
     // Remove one entry in this disposable profile. A repair must match the

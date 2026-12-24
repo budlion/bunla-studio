@@ -47,6 +47,9 @@ struct TrackChanges3: View {
   @ObservedObject var d: Desk3
   let choose: (StudioRequest3) -> Void
   var body: some View {
+    if d.part.instrument != 4 {
+      Button(StudioTool3.board.title, systemImage: StudioTool3.board.icon) { choose(.tool(.board)) }
+    }
     Button(tr("复制音轨", "Duplicate track")) { choose(.duplicate) }.disabled(d.score.parts.count >= Opus.trackLimit)
     Button(tr("轨道改名", "Rename track")) { choose(.rename) }
     Button(tr("上移", "Move up")) { choose(.up) }.disabled(d.index == 0)

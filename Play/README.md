@@ -20,12 +20,19 @@ For macOS 14+ on Apple silicon and iOS or iPadOS 17+, see [Build and verify](App
 
 - Open **Instruments** to search 40 offline sounds by English or Chinese name. Filter by family or tap a star to save a favorite on this device. After choosing another sound, its name replaces the library label. The four original shortcuts stay in place.
 - On Mac, press **⌘K**, search, then use the arrow keys and Return. Esc closes the picker. The picker pauses practice and ignores new notes. After choosing a sound, hold Space to sustain notes on the computer keyboard. The power button quits Play. On iPad, tap the library to open a panel beside the controls in wide landscape or a sheet in portrait and Split View. Tap the search field to bring up the software keyboard.
-- Use **Keyboard** for 25, 32, 37, 49, 61, 76 or 88 keys. **Controls** opens performance settings and pads. The octagonal **Stop all notes** button or Esc outside a dialog clears stuck notes, releases sustain and resets pitch bend and modulation. Your MIDI connection and practice progress stay intact.
+- On iPad, tap a menu label or its arrow to choose a MIDI port, channel, keyboard range or effect. Tap outside to cancel. Touch the playing surface to return to the instrument before using letter keys again.
+- Use **Keyboard** for 25, 32, 37, 49, 61, 76 or 88 keys. Play starts in free play with performance controls and pads visible. **Controls** collapses or reopens them. Choose **Practice** to see drills and start tracking progress. **Free play** closes the drills and keeps your badges. **Score** opens sheet music directly. The octagonal **Stop all notes** button or Esc outside a dialog clears stuck notes, releases sustain and resets pitch bend and modulation. Your MIDI connection and practice progress stay intact.
 - On **Guitar**, pick the open end or fret a string. The kit has nine targets. The 21-string **Guzheng** shows a marked target string. A MIDI pitch can correspond to several fingerings.
 - Nylon, overdrive and distorted guitars share the guitar fretboard. The other new sounds use the keyboard. Each sound keeps separate practice badges and a separate effects rack for the session.
 - Mac and iPad start listening when the panel becomes active. Play remembers the selected input ID and falls back to the first available port on a fresh connection. Use the MIDI menu to pick a device, or the two arrows to cycle through connected devices. Unplugging pauses that input until the same device returns or you choose another. **Disconnect** stops discovery until you reconnect or reopen Play.
 - On iPhone and the web, choose **Connect**. Browser hardware input needs Web MIDI in a supported secure context. Use the native apps when a browser does not expose it.
 - **Sound** mutes or enables the local instrument. External MIDI output, DAW transport and controller-specific light feedback are outside this build.
+
+## Take a pedalboard to Studio
+
+Choose **Board** above the instrument. Start with **Add pedal** or open **••• → Import** and select [Practice room](../Examples/Practice-room.bunla.json). Tap **Fit** to see the whole board. The yellow cable keeps the direct amp sound. The second path passes through EQ and reverb. Move Blend toward B to hear more of that path. Tap the footswitch to compare.
+
+Choose **Audition** to play the draft. Collapse the canvas to expose more keys. **Apply** remembers the board for this instrument on this device when local storage is available. **••• → Save a copy** writes a JSON file you can load in Studio or Audio. To practice on the three-slot chain again, choose **Use original rack**. You can undo the switch in **FX**.
 
 ## Compare effects
 

@@ -15,9 +15,9 @@ enum ToolGroup3: CaseIterable {
   }
   var items: [StudioTool3] {
     switch self {
-    case .play: return [.learn, .earPractice, .instruments, .record, .loop, .take]
+    case .play: return [.learn, .earPractice, .instruments, .liveScore, .record, .loop, .take]
     case .edit: return [.notes, .meter, .automation, .audio, .importAudio, .tracks]
-    case .sound: return [.mixer, .tone, .blueprint, .compare, .units, .space, .master]
+    case .sound: return [.mixer, .tone, .board, .blueprint, .compare, .units, .space, .master]
     case .project: return [.projects, .open, .save, .versions, .export, .settings]
     case .advanced: return [.strudel, .script, .arrange]
     }
@@ -31,14 +31,16 @@ enum ToolGroup3: CaseIterable {
 
 enum StudioTool3: String, CaseIterable {
   case learn, earPractice, instruments, record, loop, take, notes, meter, automation, audio, importAudio, tracks
-  case mixer, tone, blueprint, compare, units, space, master, projects, open, save, versions, export, settings
-  case strudel, script, arrange
+  case mixer, tone, board, blueprint, compare, units, space, master, projects, open, save, versions, export, settings
+  case strudel, script, arrange, liveScore
 
   // Order is the persisted editor index. A different section order never changes a tab.
   static let editors: [Self] = [.notes, .automation, .mixer, .meter, .audio, .tone, .space, .master]
   var copy: (zh: String, en: String, icon: String, terms: String) {
     switch self {
     case .learn: return ("学习中心", "Learning center", "book", "教程 课程 练习 practice lessons")
+    case .liveScore: return ("灵动乐谱", "Live score", "music.note.list",
+      "五线谱 欣赏 纯谱 跟弹 跟随 跳跃 竖线 MIDI MusicXML sheet music notation follow practice")
     case .earPractice: return ("练一句", "Ear practice", "ear",
       "钢琴 练耳 听音 听辨 听力 练习 弹一句 玉阶听泉 跟弹 piano ear training echo melody listen play back Jade Steps")
     case .instruments: return ("乐器演奏", "Play instruments", "pianokeys", "钢琴 吉他 双排 琴键 乐器库 piano keyboard guitar library")
@@ -53,6 +55,7 @@ enum StudioTool3: String, CaseIterable {
     case .tracks: return ("音轨操作", "Track actions", "music.note.list", "新建 添加 复制 移除 改名 排序 add new duplicate rename move remove")
     case .mixer: return ("混音台", "Mixer", "slider.vertical.3", "音量 声像 推子 独奏 静音 volume pan solo mute")
     case .tone: return ("音色与效果", "Tone & FX", "guitars", "采样 音源 场景 voice sample multisample scenes")
+    case .board: return ("乐器效果板", "Instrument board", "slider.horizontal.3", "效果器 单块 乐器 预设 tone pedalboard FX preset pedals effects")
     case .blueprint: return ("效果器蓝图", "Effects blueprint", "point.3.connected.trianglepath.dotted", "踏板 并联 线路 guitar pedal rig routing")
     case .compare: return ("效果器对比", "Compare rigs", "arrow.left.arrow.right", "吉他 A/B guitar audio")
     case .units: return ("音频单元", "Audio Units", "puzzlepiece.extension", "AU 插件 plug-in plugins effects")
@@ -76,6 +79,7 @@ enum StudioTool3: String, CaseIterable {
     return query.split(whereSeparator: { $0.isWhitespace }).allSatisfy { words.localizedCaseInsensitiveContains(String($0)) }
   }
   func unavailable(instrument: Int, hasTake: Bool) -> String? {
+    if self == .board && instrument == 4 { return tr("请选择乐器轨", "Select an instrument track") }
     if self == .compare && ![1, 4].contains(instrument) {
       return tr("先选吉他或音频轨", "Select a guitar or audio track")
     }

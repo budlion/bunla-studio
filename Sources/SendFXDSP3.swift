@@ -1,6 +1,97 @@
 #if os(macOS)
 import Foundation
 
+extension FXGraphDSP3 {
+  convenience init(_ graph: FXGraph3, rate: Double, send: Bool) {
+    self.init(graph, rate: rate) { node in
+      guard send && (node.kind == .eq || node.kind == .compressor) else { return nil }
+      return SendFXDSP3(SendFXDSP3.legacy(node))
+    }
+  }
+}
+
+extension SendFXDSP3: FXLegacyStage3 {
+  // Preserve the original send crossovers and compressor envelope at 48 kHz.
+  fileprivate static func legacy(_ node: FXGraph3.Node) -> Plan {
+    let v = node.values
+    let fx = node.kind == .eq
+      ? SendFX3(order: [.eq], low: v[0], mid: v[1], high: v[2])
+      : SendFX3(order: [.compressor], threshold: v[0], ratio: v[1], attack: v[2], release: v[3])
+    return Plan(fx)
+  }
+
+  func configure(_ node: FXGraph3.Node) { update(Self.legacy(node)) }
+}
+
+/// One processor per send, shared by the two routes of a linked stereo pair.
+/// Allocate the graph before the take. A live edit never replaces its kernels.
+final class SendFXInsert3 {
+  enum Plan {
+    case rack(SendFXDSP3.Plan)
+    case graph(FXGraph3, bypass: Bool)
+
+    init(_ fx: SendFX3) {
+      if let graph = fx.graph { self = .graph(graph, bypass: fx.bypass) }
+      else { self = .rack(SendFXDSP3.Plan(fx)) }
+    }
+  }
+
+  private let rack: SendFXDSP3?
+  private let engine: FXGraphDSP3?
+  private var settings: FXGraph3?
+  private var wet = 240
+  private var bypass = false
+
+  init(_ plan: Plan) {
+    switch plan {
+    case .rack(let controls):
+      rack = SendFXDSP3(controls)
+      engine = nil
+    case .graph(let graph, let off):
+      rack = nil
+      engine = FXGraphDSP3(graph, rate: 48_000, send: true)
+      settings = graph
+      bypass = off
+      wet = off ? 0 : 240
+    }
+  }
+
+  // LoopMixer validates topology for the whole patch before taking its lock.
+  func update(_ plan: Plan) {
+    switch plan {
+    case .rack(let controls): rack?.update(controls)
+    case .graph(let graph, let off):
+      if settings != graph {
+        engine?.update(graph)
+        settings = graph
+      }
+      bypass = off
+    }
+  }
+
+  func reset() {
+    rack?.reset()
+    engine?.reset()
+    wet = bypass ? 0 : 240
+  }
+
+  func process(_ input: SIMD2<Float>) -> SIMD2<Float> {
+    if let rack { return rack.process(input) }
+    guard let engine else { return input }
+    // Five milliseconds in either direction. Drain the mix to dry before
+    // dropping state so a later enable cannot replay a bypassed tail.
+    if bypass {
+      if wet == 0 { return input }
+      wet -= 1
+      if wet == 0 { engine.reset(); return input }
+    } else if wet < 240 { wet += 1 }
+    let pair = engine.process(SIMD2<Double>(input))
+    guard pair.x.isFinite, pair.y.isFinite else { engine.reset(); return input }
+    let value = SIMD2<Float>(Float(min(64, max(-64, pair.x))), Float(min(64, max(-64, pair.y))))
+    return wet == 240 ? value : input + (value - input) * (Float(wet) / 240)
+  }
+}
+
 /// Per-send insert chain (3-band EQ + peak-linked compressor) for one aligned stereo
 /// stream at 48 kHz. Pure math: no I/O, no locks and no allocations in `process`.
 /// The caller serializes `update`/`reset`/`process`; `Plan` is built off the lock.

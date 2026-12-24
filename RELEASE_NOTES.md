@@ -8,6 +8,21 @@
 
 ## Unreleased
 
+## Studio and Audio 3.4.0 · Play 1.1.0
+
+- Play opens in free performance. Choose Practice for guided steps, or open Live Score directly.
+- The Studio guitar blueprint now uses the same hardware-style controls as the Mac Audio board. Instrument jacks and monitor speakers show where a cable connects. Connection lights do not indicate signal level.
+
+- Open a local PDF in Live Score, then link MusicXML or MXL to compare the original page with the playable score. Compatible Mac builds can request recognition from an independently installed Audiveris. The original stays available while the reader is open.
+
+- Open Live Score in Play and Studio. Follow up to three parts with independent trails or switch to a steady line during playback. Read a local MIDI or MusicXML file in Mist Blue or Candy Purple, or practice one part with touch or MIDI.
+
+- In Play on iPad, tap the label or arrow to choose a MIDI input, channel, keyboard range or effect. The menu keeps focus until you make a choice or dismiss it. Touch the instrument to resume playing.
+
+- Carry a pedalboard from Play to Studio or to an Audio send. Use up to 16 nodes with repeated effects and parallel branches. Save a JSON copy, preview it on the destination and apply it as one instrument edit. Studio keeps the previous rack and uses v4 projects only when a board is present.
+
+- Bunla Audio and Studio on Mac now let you wire effects for one app or one send. Open **Graph** in the effects rack to combine 13 built-in effects, repeat a processor or blend parallel branches. The editor keeps incomplete wiring in a draft. Recording locks structural changes. Keep a separate copy of older presets before upgrading.
+
 - Bunla Play offers 40 offline sounds. Search in English or Chinese, filter by instrument family and star favorites. Open the picker with ⌘K on Mac or tap the instrument name on iPad.
 - Mac and iPad remember your MIDI input and start listening when Play opens. Use the arrow button to switch keyboards. The separate stop button clears sustained notes without disconnecting. Mac adds an edge-to-edge window and a separate round Quit button.
 

@@ -1,8 +1,91 @@
 #if os(macOS)
 import SwiftUI
 
+/// The sheet is attached to the mixer, outside the console's transient popover.
+/// Keep the original strip and route identity even if a scan replaces a row.
+@MainActor final class PlaybackGraphEdit3: Identifiable {
+  let id = UUID()
+  let rack: PlaybackRack3
+  let name: String
+  private let route: UUID?
+  private let hadSource: Bool
+  private var revision: Int
+
+  init(_ rack: PlaybackRack3, in session: LoopSession3) {
+    self.rack = rack
+    let desk = session.playback
+    name = desk.name(rack.bundleID)
+    route = desk.routeID(rack.bundleID)
+    hadSource = desk.canRoute(rack.bundleID)
+    revision = rack.revision
+  }
+
+  func available(in session: LoopSession3) -> Bool {
+    let desk = session.playback, key = rack.bundleID
+    return session.canAdjustPlayback && session.pane == .playback && !rack.transitioning
+      && desk.rack(key) === rack && desk.selected === rack && !desk.masterSelected
+      && desk.routeID(key) == route && desk.states[key] != .interrupted
+      && (!hadSource || desk.canRoute(key)) && rack.revision == revision
+  }
+
+  func apply(_ graph: FXGraph3, bypassed: Bool, in session: LoopSession3, forward: Bool? = nil) -> Bool {
+    guard available(in: session),
+      rack.applyGraph(graph, bypassed: bypassed, expecting: revision, editor: id, forward: forward)
+    else { return false }
+    revision = rack.revision
+    return true
+  }
+}
+
+struct PlaybackGraphSheet3: View {
+  @ObservedObject var session: LoopSession3
+  let edit: PlaybackGraphEdit3
+
+  private var scope: String {
+    let key = edit.rack.bundleID
+    guard edit.available(in: session) else {
+      return tr("应用或路由已更改，请重新打开效果图。", "App or route changed. Reopen the graph.")
+    }
+    if session.isLinked(key) {
+      let buses = Set(session.graph.cables.filter { $0.source.app == key }.map(\.bus))
+      let record = session.graph.buses.contains { buses.contains($0.id) && $0.record }
+      let send = session.sharedBus.map(buses.contains) == true
+      if record && send { return tr("播放 · 录音 · 虚拟输出", "Playback · Recording · Virtual output") }
+      if record { return tr("播放 · 录音", "Playback · Recording") }
+      if send { return tr("播放 · 虚拟输出", "Playback · Virtual output") }
+    }
+    return session.playback.states[key] == .playing
+      ? tr("应用播放", "App playback") : tr("应用播放 · 未接管", "App playback · Not routed")
+  }
+
+  var body: some View {
+    let rack = edit.rack
+    VStack(spacing: 0) {
+      FXGraphEditor3(title: edit.name + " → " + session.outputLabel3(rack),
+        scope: scope, draftKey: rack.bundleID, graph: rack.profile.editableGraph, bypassed: rack.profile.bypassed,
+        canApplyTopology: !session.locked && edit.available(in: session)) { graph, bypass, forward in
+          edit.apply(graph, bypassed: bypass, in: session, forward: forward)
+        }
+      if rack.profile.graph == nil {
+        Text(tr("旧版无法读取含效果图的应用设置。首次升级前，现有设置将备份到 Playback-v1.json。",
+          "Older versions can’t read profiles with graphs. Existing settings are backed up to Playback-v1.json on first upgrade."))
+          .font(.caption).foregroundStyle(.secondary).padding(8)
+      }
+    }
+  }
+}
+
+extension PlaybackProfile3 {
+  var graphCaption: String {
+    guard let graph else { return tr("效果器", "Effects") }
+    let state = effectsActive ? tr("效果图", "Graph") : tr("效果图 · 已旁通", "Graph · Bypassed")
+    return state + " · " + graph.summary(!StudioLanguage.shared.english)
+  }
+}
+
 struct PlaybackRackPanel3: View {
   @ObservedObject var rack: PlaybackRack3
+  let openGraph: () -> Void
   @Environment(\.studioSkin) private var skin
   @Environment(\.audioWindow3) private var standalone
   private typealias Insert = PlaybackProfile3.Insert
@@ -20,7 +103,9 @@ struct PlaybackRackPanel3: View {
   var body: some View {
     VStack(alignment: .leading, spacing: standalone ? 5 : 10) {
       HStack(spacing: 10) {
-        if rack.profile.inserts.count < Insert.allCases.count {
+        if rack.profile.graph != nil {
+          graphButton(rack.profile.graphCaption)
+        } else if rack.profile.inserts.count < Insert.allCases.count {
           Menu {
             ForEach(Insert.allCases.filter { !rack.profile.inserts.contains($0) }, id: \.self) { insert in
               Button(title(insert)) { rack.edit { $0.inserts.append(insert) } }
@@ -30,11 +115,12 @@ struct PlaybackRackPanel3: View {
         } else {
           Label(tr("效果顺序", "Signal chain"), systemImage: "arrow.down").foregroundStyle(skin.audioHint)
         }
+        if rack.profile.graph == nil { graphButton(tr("效果图", "Graph")) }
         Spacer()
         if rack.profile != PlaybackProfile3() {
           AudioTool3(icon: "arrow.counterclockwise", title: tr("重置应用设置", "Reset app settings")) { rack.reset() }
         }
-        if !rack.profile.inserts.isEmpty {
+        if rack.profile.graph != nil || !rack.profile.inserts.isEmpty {
           bypassToggle(tr("全部旁通", "Bypass all"), binding(\.bypassed))
         }
       }
@@ -47,6 +133,15 @@ struct PlaybackRackPanel3: View {
     }
     .motion3(rack.profile.inserts, .selection)
     .onDisappear { rack.drag(false) }
+  }
+
+  private func graphButton(_ title: String) -> some View {
+    Button(action: openGraph) {
+      Label(title, systemImage: "point.3.connected.trianglepath.dotted")
+        .font(.callout.weight(.semibold)).lineLimit(1).foregroundStyle(highlight)
+    }.buttonStyle(.borderless)
+      .help(title).accessibilityLabel(title)
+      .accessibilityIdentifier("audio.playback.graph." + rack.bundleID)
   }
 
   private func binding<T>(_ key: WritableKeyPath<PlaybackProfile3, T>) -> Binding<T> {

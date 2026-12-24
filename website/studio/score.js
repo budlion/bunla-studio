@@ -6,6 +6,7 @@ export const MAX_NOTES = 16384;
 export const MAX_CUES = 512;
 import {instruments as voices, VOICES} from "./engine/instruments.js";
 import {normalizeRig,blankRig} from "./fx-rig.js";
+import "./board.js";
 export {VOICES};
 export const DRUMS = Object.freeze([36,38,42,47,49,46,50,41,51,37,44]);
 
@@ -20,6 +21,8 @@ const messages = new Map(Object.entries({
   voice:["Choose an instrument from this studio.", "请选择网页版支持的乐器。"],
   automation:["Check automation point order, range and curve shape.", "请检查自动化点的顺序、数值和曲线类型。"],
   rig:["Check the effect settings, cables and routing for a cycle.", "请检查效果器参数、接线和回路。"],
+  board:["Check the pedalboard version, settings and connections.", "请检查效果器板版本、参数和接线。"],
+  audioBoard:["Open this project in native Studio to keep its audio track and pedalboard.", "请在原生版 Studio 中打开工程，以保留音频轨和它的效果器板。"],
   mixer:["Check the track levels and pan.", "请检查各轨的音量、效果和声像。"],
   note:["Check the pitch, velocity and timing. Keep each note inside the song.", "请检查音高、力度和时值，音符不能超出乐曲范围。"],
   register:["The native instruments play keys 21 to 108. Save as MIDI or a web score to retain this range.", "原生乐器支持 21 至 108 号音高。请另存为 MIDI 或网页版乐谱以保留当前音域。"],
@@ -231,6 +234,10 @@ function strip(track,index,count) {
     out.sidechain=track.sidechain;
   }
   if (track.rig!==undefined) out.rig=validRig(track.rig);
+  if (track.board!==undefined) {
+    try { out.board=globalThis.BunlaBoard.validate(track.board); }
+    catch { bad("board"); }
+  }
   return out;
 }
 
@@ -249,7 +256,19 @@ export function removeTrack(score,index) {
   }
 }
 
+// Older readers ignore unfamiliar properties. Wrap board documents so those
+// readers cannot open the song, silently discard the inserts and save over it.
+export function webDocument(score) {
+  return score.tracks.some(t=>t.board) ? {version:4,webScore:score} : score;
+}
+
 export function validate(score) {
+  if (isObject(score) && "webScore" in score) {
+    if (score.version!==4) bad("board");
+    const parsed=normalizeScore(score.webScore);
+    if (!parsed.tracks.some(t=>t.board)) bad("board");
+    return parsed;
+  }
   return normalizeScore(score);
 }
 
@@ -326,7 +345,11 @@ function normalizeScore(score,nativeBeats) {
   });
   const result={title:label(title), bpm, bars, ...timing, ...marks(score.barMarks,bars), tracks:normalized, ...masterBus(score),
     ...scenes(score.rooms,end,"hall",validHall,budget)};
-  if((budget.count>30000||budget.sceneBytes)&&textEncoder.encode(JSON.stringify(result)).length>MAX_BYTES)bad('size');
+  const timeEffects=normalized.reduce((sum,t)=>sum+(t.board?.graph.nodes
+    .filter(n=>["delay","chorus","flanger","reverb"].includes(n.kind)).length??0),0);
+  if (timeEffects>64) bad("board");
+  const doc=webDocument(result);
+  if((doc!==result||budget.count>30000||budget.sceneBytes)&&textEncoder.encode(JSON.stringify(doc)).length>MAX_BYTES)bad('size');
   return result;
 }
 
@@ -396,6 +419,7 @@ function importNative(input) {
   const { bars, parts } = input;
   if (!Array.isArray(bars) || !integer(bars.length,1,512) || !Array.isArray(parts)) bad("format");
   if (!integer(parts.length,1,MAX_TRACKS)) bad("tracks");
+  if ((input.version===4)!==parts.some(p=>p?.board!=null)) bad("board");
   const {length,...timing}=nativeBars(bars,warnings);
   if (input.impulses !== undefined && !Array.isArray(input.impulses)) bad("format");
   if (input.impulses?.some(Boolean)) warnings.add("effects");
@@ -413,14 +437,17 @@ function importNative(input) {
     if ((count += p.notes.length) > MAX_NOTES) bad("notes");
     if (p.clips?.length || p.zones?.length || p.sample || p.au || p.auInstrument || p.instrument === 4)
       warnings.add("audio");
-    if (p.instrument === 4) continue;
+    if (p.instrument === 4) {
+      if (p.board!=null) bad("audioBoard");
+      continue;
+    }
     const voice = nativeVoice(p.instrument, p.piano);
     if (voices[voice][0] !== p.instrument || (p.instrument === 0 && !["concert","tines"].includes(p.piano)))
       warnings.add("substitute");
     if (!between(p.volume,0,1.5) || !between(p.sendA,0,1) || !between(p.sendB,0,1)) bad("mixer");
     const pedals = p.rig?.pedals ?? [];
     if (!Array.isArray(pedals) || pedals.length > 12) bad("format");
-    const mix={curves:p.curves,rigCues:p.rigCues,lowDB:p.lowDB,midDB:p.midDB,highDB:p.highDB,sendB:p.sendB,ducking:p.ducking};
+    const mix={board:p.board??undefined,curves:p.curves,rigCues:p.rigCues,lowDB:p.lowDB,midDB:p.midDB,highDB:p.highDB,sendB:p.sendB,ducking:p.ducking};
     if (alternateVoices.has(p.instrument)) mix.nativeInstrument=p.instrument;
     if (p.sidechain!=null) {
       if (typeof p.sidechain!=="string") bad("mixer");
@@ -467,7 +494,7 @@ export function fromJSON(text) {
   let data;
   try { data = JSON.parse(text.replace(/^\uFEFF/,"")); } catch { bad("format"); }
   if (!isObject(data)) bad("format");
-  if (data.version === 3 && Array.isArray(data.bars)) return importNative(data);
+  if ((data.version===3 || data.version===4) && Array.isArray(data.bars)) return importNative(data);
   return {score:validate(data), warnings:[]};
 }
 
@@ -522,13 +549,14 @@ export function toNative(input, warnings = []) {
     if (quick) rig.pedals.push({id:uuid(),kind:"overdrive",on:true,values:[t.drive,.52,.5]});
     if (t.drive&&(!quick||instrument!==1||t.rigCues)) warn("effects");
     return {id:partIDs[i],name:t.name,instrument,notes,clips:[],curves:t.curves??{},ducking:t.ducking??0,
+      ...(t.board ? {board:t.board} : {}),
       highDB:t.highDB??0,lowDB:t.lowDB??0,midDB:t.midDB??0,
       ...(t.sidechain==null?{}:{sidechain:partIDs[t.sidechain]}),
       mute:t.mute,pan:t.pan,piano:t.voice==="epiano"?"tines":"concert",
       rig,...(quick?{webQuickDrive:true}:t.drive?{webDrive:t.drive}:{}),...(t.rig?{webRig:true}:{}),rigCues:t.rigCues??[],root:60,
       sendA:t.reverb,sendB:t.sendB??0,solo:t.solo,tone:[.75,.5,.5,.15],volume:t.volume,zones:[]};
   });
-  const project={version:3,id:uuid(),title:score.title,bars,parts,impulses:["",""],rooms:score.rooms??[],
+  const project={version:parts.some(p=>p.board) ? 4 : 3,id:uuid(),title:score.title,bars,parts,impulses:["",""],rooms:score.rooms??[],
     halls:score.halls??defaultHalls(),master:score.master??defaultMaster(),
     webDefaults:{master:!score.master,halls:!score.halls}};
   if (textEncoder.encode(JSON.stringify(project)).length>MAX_BYTES) bad("size");

@@ -21,12 +21,14 @@ async function exercise(browser, width, height) {
   })
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url())
+    if (url.origin === 'https://play.invalid' && ['/studio/board.js','/studio/board-editor.js','/studio/live-score.css','/studio/pdf-engine.js', '/studio/live-score-import.js', '/studio/live-score-pdf.js','/studio/live-score.js'].includes(url.pathname))
+      return route.fulfill({ path: path.join(__dirname, '../../website', url.pathname) })
     const file = url.pathname.slice('/play/'.length)
     if (url.origin !== 'https://play.invalid' || !url.pathname.startsWith('/play/'))
       return route.abort()
     if (file === 'instrument.js') return route.fulfill({ contentType: 'text/javascript', body: '' })
     if (
-      !/^(index\.html|play\.css|language\.js|icon\.png|devices\.js|performance\.js|practice\.js|surfaces\.js|effects\.js|voices\.js|library\.js)$/.test(
+      !/^(index\.html|play\.css|language\.js|icon\.png|board-audio\.js|devices\.js|performance\.js|practice\.js|surfaces\.js|effects\.js|voices\.js|library\.js)$/.test(
         file,
       )
     )
@@ -48,6 +50,13 @@ async function exercise(browser, width, height) {
   const progress = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem('bunla.play.practice.v1') || '{}'))
   assert(await page.evaluate(() => !window.PlaySound && !window.AudioContext))
+  assert(await $('#deck').isVisible())
+  assert(await $('#teaching').isHidden())
+  await page.keyboard.press('a')
+  assert(!(await passed()))
+  assert.deepEqual(await progress(), {}, 'playing before opting in must not save lesson progress')
+  await $('#showPractice').click()
+  assert(await $('#teaching').isVisible())
   await page.keyboard.press('a')
   assert(await passed())
   await $('#lessonClear').click()
@@ -67,6 +76,8 @@ async function exercise(browser, width, height) {
   assert.equal(await $('#octave').textContent(), '0')
   const peer = await context.newPage()
   await peer.goto(page.url())
+  assert(await peer.locator('#teaching').isHidden(), 'saved progress must not open practice')
+  await peer.locator('#showPractice').click()
   assert.equal(await peer.locator('#lessonCount').textContent(), '1 / 3')
   await page.bringToFront()
   await $('#lessonClear').click()

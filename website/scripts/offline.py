@@ -14,11 +14,12 @@ WORKER = STUDIO / "sw.js"
 EXT = {".html", ".css", ".js", ".mjs", ".json", ".wasm", ".webmanifest", ".png",
        ".svg", ".webp", ".ico", ".woff", ".woff2", ".mp3", ".ogg", ".wav", ".bin", ".txt"}
 REQUIRED = {"index.html", "manifest.webmanifest", "offline.js", "app.js", "style.css",
+            "live-score.js", "pdf-engine.js", "live-score-import.js", "live-score-pdf.js", "live-score.css",
             "icons/192.png", "icons/512.png", "rabbit.png", "score.js", "presets.js", "canon-data.js", "engine/tempo.js",
             "ui.js", "views.js", "pattern.js", "library.js", "engine/engine.wasm",
             "engine/engine.js", "engine/core.js", "engine/processor.js", "engine/export.js",
             "engine/bank.bin", "engine/instruments.js", "stage.js", "stage-midi.js", "stage-keys.js", "stage-strings.js", "stage-winds.js", "stage-drums.js",
-            "automation.js", "automation.css", "analysis.js", "meter.js", "mix-desk.js", "scenes.js", "mixer.js", "mixer.css", "fx-graph.js", "fx-graph.css", "fx-rig.js", "engine/LICENSE", "engine/NOTICE.txt", "engine/FluidR3-License.txt"}
+            "automation.js", "automation.css", "analysis.js", "meter.js", "mix-desk.js", "scenes.js", "mixer.js", "mixer.css", "fx-graph.js", "board.js", "board-editor.js", "fx-graph.css", "fx-rig.js", "engine/LICENSE", "engine/NOTICE.txt", "engine/FluidR3-License.txt"}
 MARKER = re.compile(r"(?s)// BEGIN GENERATED\n.*?// END GENERATED")
 
 

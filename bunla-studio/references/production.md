@@ -152,3 +152,9 @@ src=frozen/project.json
 用 `BUNLA_BIN` 指向本机应用。旧配置可继续用 `BANDROOM_BIN`，同时设置时优先使用前者。用 `"$BR" capabilities` 检查当前二进制。路径不存在时启动失败，请重新选择可执行文件。
 
 Strudel 支持 `// Bunla cycles 8` 和旧版 `// Bandroom cycles 8`。导入 `Examples/Canon.strudel` 后以 `--only strudel-source` 导出时保留源文件原文。周期必须为 1 到 64 的整数。
+
+## 乐器效果板与工程版本
+
+先在 Studio 乐器轨载入效果板，应用后把工程存为 `with-board.json`。使用 `"$BR" studio --from with-board.json --only mix --out listening-copy` 输出试听副本。只有包含效果板的工程使用 v4。保留 `parts[].board` 与原有 `rig`、`rigCues`，避免重复处理。制作台的变更摘要将效果板列为效果器变更。
+
+每张效果板最多 16 个节点。全工程的延迟、合唱、镶边与混响节点合计不超过 64 个。版本不对应、含回路或未接通的效果板会使工程校验失败。保留原件，回到效果板修正连线后另存。要给 v3 编辑器使用，先另存效果板，在每条相关轨道上还原原有音色并应用，再另存工程。

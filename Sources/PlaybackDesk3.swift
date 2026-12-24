@@ -138,6 +138,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
   var outputPort: ((String) -> AudioPort3?)?
   @Published private(set) var lostOutputs = [String: String]()
   var maySwitch: (() -> Bool)?
+  var mayApplyGraph: (() -> Bool)?
   var readTrims: ((String) -> OutputTrims3)?
   private var switching = Set<String>()
 
@@ -488,7 +489,14 @@ private final class PlaybackConnection3: @unchecked Sendable {
     let keep = Set(apps.map(\.id))
     if let effectsID, !keep.contains(effectsID) { self.effectsID = nil }
     profiles = profiles.filter { keep.contains($0.key) }
-    profiles.merge(PlaybackRack3.rows(keep.subtracting(profiles.keys))) { existing, _ in existing }
+    let added = PlaybackRack3.rows(keep.subtracting(profiles.keys))
+    for (id, rack) in added {
+      rack.mayApplyGraph = { [weak self] in
+        guard let self else { return false }
+        return mayApplyGraph?() ?? true
+      }
+      profiles[id] = rack
+    }
     // A player appearing or disappearing must not steal the master fader's undo focus.
     let retained = selected.flatMap { profiles[$0.bundleID] }
     observeRack(retained ?? apps.first.flatMap { profiles[$0.id] })

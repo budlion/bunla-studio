@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import UniformTypeIdentifiers
 
 #if os(macOS) && !arch(arm64)
   #error("Bunla Play for Mac requires Apple silicon.")
@@ -20,7 +21,26 @@ struct PlayApp: App {
   }
 }
 
+private struct BoardFile: FileDocument {
+  static let readableContentTypes: [UTType] = [.json]
+  let data: Data
+  init(_ json: String) { data = Data(json.utf8) }
+  init(configuration: ReadConfiguration) throws {
+    guard let bytes = configuration.file.regularFileContents, bytes.count <= 65_536 else {
+      throw CocoaError(.fileReadCorruptFile)
+    }
+    data = bytes
+  }
+  func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+    FileWrapper(regularFileWithContents: data)
+  }
+}
+
 private struct PlayView: View {
+  @State private var importing = false
+  @State private var exporting = false
+  @State private var document: BoardFile?
+  @State private var reply: ((String?) -> Void)?
   @Environment(\.scenePhase) private var phase
   @State private var failed = false
   @State private var chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
@@ -35,10 +55,39 @@ private struct PlayView: View {
           Button(chinese ? "重试" : "Try again") { failed = false }
         }
       } else {
-        PlayWebView(active: phase == .active, failed: $failed, chinese: $chinese)
+        PlayWebView(active: phase == .active, failed: $failed, chinese: $chinese) { text, finish in
+          guard !importing && !exporting else { return }
+          reply = finish
+          if let text {
+            document = BoardFile(text)
+            exporting = true
+          } else { importing = true }
+        }
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+      defer { reply = nil }
+      do {
+        let url = try result.get()
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+        else { throw CocoaError(.fileReadCorruptFile) }
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        guard let data = try file.read(upToCount: 65_537), data.count <= 65_536,
+              let text = String(data: data, encoding: .utf8)
+        else { throw CocoaError(.fileReadCorruptFile) }
+        reply?(text)
+      } catch { reply?(nil) }
+    }
+    .fileExporter(isPresented: $exporting, document: document, contentType: .json,
+      defaultFilename: "Bunla Board") { result in
+      if case .failure = result { reply?(nil) }
+      reply = nil
+      document = nil
+    }
     #if os(macOS)
       // The panel reserves the leading 86 and trailing 60 points of its first row.
       .overlay(alignment: .topLeading) {
@@ -116,9 +165,12 @@ private struct PlayWebView: HostView {
   let active: Bool
   @Binding var failed: Bool
   @Binding var chinese: Bool
+  let boardRequest: (String?, @escaping (String?) -> Void) -> Void
 
   func makeCoordinator() -> WebCoordinator {
-    WebCoordinator(languageChanged: { chinese = $0 }) { failed = true }
+    let coordinator = WebCoordinator(languageChanged: { chinese = $0 }) { failed = true }
+    coordinator.boardRequest = boardRequest
+    return coordinator
   }
   #if os(macOS)
     func makeNSView(context: Context) -> WKWebView { context.coordinator.makeView() }

@@ -2,9 +2,10 @@ import {btn,icon,escape as esc,t,noteName,lang,setLanguage,$,$$,clamp,color,labe
 import {appFrame,offlineText,arrangement,editor,tabs,drumName,trackName,keyShortcut,highlight,timingButton} from './views.js';
 import {analyzeMix} from './analysis.js';
 import {mixDesk} from './mix-desk.js';
-import {trimScenes,trimCurves,removeTrack,duplicateTrack,validate,fromJSON,fromMidi,toNative,toMidi,describe,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
+import './board-editor.js';
+import {webDocument,trimScenes,trimCurves,removeTrack,duplicateTrack,validate,fromJSON,fromMidi,toNative,toMidi,describe,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
 import {PATTERNS,parsePattern,patternVoice,fromPattern,preparePattern} from './pattern.js';
-import {secondsAtBeat} from './engine/tempo.js';
+import {secondsAtBeat,clockFor,frameAtBeat,beatAtFrame} from './engine/tempo.js';
 import {recordClock,takeScore} from './takes.js';
 import {demo,library} from './presets.js';
 import {instruments} from './engine/instruments.js';
@@ -26,6 +27,39 @@ const state={score:demo('twin'),sel:0,bar:0,beat:0,tab:'keys',octave:4,wide:fals
   code:PATTERNS.melody,save:'ready',offline:'checking'};
 let recordRoom=0,overflow=false,draftUnsaved=false,mixFrame=0,captureClock,recordOrigin=0;
 const tr=()=>state.score.tracks[state.sel];
+let liveScore=null,lastBeatTime=null;
+let tentativeBoardScore=null, applyingBoard=false;
+const listeningScore=()=>tentativeBoardScore||state.score;
+function openInstrumentBoard(){
+  if(state.recording||preview||exporting)return toast(t('Finish the current take first.','请先完成当前录制或试听。'));
+  const original=state.score,index=state.sel,track=tr();
+  const current=()=>original===state.score && index===state.sel&&!state.recording&&!preview&&!exporting;
+  function withBoard(board){
+    const next=structuredClone(original);
+    if(board)next.tracks[index].board=board;
+    else delete next.tracks[index].board;
+    return validate(next);
+  }
+  globalThis.BunlaBoardEditor.open({
+    zh:lang==='zh',title:trackName(track),preset:track.board,current,
+    preview(board){
+      tentativeBoardScore=board?withBoard(board):null;
+      audio.mix(listeningScore());
+    },
+    commit(board){
+      if(!current())return false;
+      const next=withBoard(board);
+      applyingBoard=true;
+      try{
+        if(!change(next,{mixOnly:true}))return false;
+        tentativeBoardScore=null;
+        audio.mix(state.score);
+        return true;
+      }finally{applyingBoard=false;}
+    },
+    closed(){tentativeBoardScore=null;}
+  });
+}
 const focused=()=>({score:state.score,sel:state.sel,bar:state.bar,beat:state.beat,octave:state.octave,reply:state.reply,take:state.take});
 let timer,saveNo=0,turn=0,activeKeys=new Map(),recorded=[],preview=false,exporting=false;
 let checkUpdates=()=>{},releaseInfo={},interacted=false;
@@ -33,6 +67,7 @@ let rollDrag=null, audioProblem=false, lastPosition=0;
 let surface=null, surfaceKey='', highlights=new Set();
 const desk=mixDesk({audio,state,history,change,step,seek,select:selected,render,release:releaseLive,stop,play:togglePlayback,failure,analyze});
 const midi=midiInput({
+  dialog:()=>liveScore?$('#bunla-live-score'):null,
   down:(id,pitch,velocity,time)=>keyDown(id,pitch,1,velocity,time),up:keyUp,
   drums:()=>tr().voice==='drums',
   update:count=>{
@@ -141,6 +176,7 @@ function drawStatus(){
   $('body').classList.toggle('recording',state.recording);
   desk.update();
   $('#bpm').disabled=state.recording;
+  $('[data-act="live-score"]').disabled=state.recording||preview;
   const timing=$('[data-act="timing"]');
   if(timing)timing.disabled=state.recording;
 }
@@ -168,7 +204,11 @@ function renderEditor(center=false){
   const current=state.tab==='stage';
   if(!current)midi.close();
   const key=current?JSON.stringify([tr().voice,state.octave,state.sel,lang,state.score.tracks.map(trackName)]):'';
-  if(current&&surface&&surfaceKey===key&&$('#instrument-host'))return;
+  if(current&&surface&&surfaceKey===key&&$('#instrument-host')){
+    // Retain held notes and MIDI input when only the effect path changed.
+    $('#editor [data-act="instrument-board"]')?.setAttribute('aria-pressed',String(!!tr().board));
+    return;
+  }
   closeStage();
   const oldY=$('.roll-scroll')?.scrollTop,oldX=$('.roll-scroll')?.scrollLeft,oldMix=$('.mix-view')?.scrollLeft;
   desk.detach();
@@ -237,6 +277,7 @@ function edit(fn,opts){
   return change(next,opts);
 }
 function install(s,{persisted=false}={}){
+  if(!applyingBoard)globalThis.BunlaBoardEditor.cancel();
   cancelAnimationFrame(mixFrame);
   const {score}=s;
   if(s.sel!==state.sel||tr().voice!==score.tracks[s.sel]?.voice)releaseLive();
@@ -291,6 +332,7 @@ function octaveFor(voice){
   return hi<=67?3:lo>=55?5:4;
 }
 function selected(index){
+  globalThis.BunlaBoardEditor.cancel();
   if(state.recording||preview)stop();
   releaseLive();state.sel=index;state.note=-1;state.octave=octaveFor(tr().voice);
   render(false,true);
@@ -355,7 +397,8 @@ async function start({record=false,small=null,barStart=null,endBeat}={}){
     if(recordRoom<=0)return toast(explain('notes'));
   }
   const token=++turn;
-  const project=small||state.score;
+  if(record||small)globalThis.BunlaBoardEditor.cancel();
+  const project=small||listeningScore();
   if(!small && state.beat>=project.bars*4-.02)state.beat=0;
   let point=small?(barStart??0):state.beat;
   if(record){
@@ -363,7 +406,7 @@ async function start({record=false,small=null,barStart=null,endBeat}={}){
     captureClock=recordClock(project,point,state.asPlayed);
   }
   releaseLive(true);audio.releaseKeys();
-  state.playing=true;state.recording=record;preview=!!small;lastPosition=-1;
+  state.playing=true;state.recording=record;preview=!!small;lastPosition=-1;lastBeatTime=null;
   if(record&&state.tab!=='stage'){state.tab='keys';renderEditor();}
   drawStatus();audio.metronome(state.metro&&!small);
   try{
@@ -373,6 +416,7 @@ async function start({record=false,small=null,barStart=null,endBeat}={}){
       // Only a confirmed transport start gets the note, never a preview or recording.
       if(!playbackConfirmed&&!record&&!small){playbackConfirmed=true;drawPlayCue();}
       state.beat=clamp(beat,0,state.score.bars*4);
+      lastBeatTime=audio.context?.currentTime;
       if(record&&state.beat>=project.bars*4){stop(true);return;}
       updateClock();
     },()=>{if(turn===token)stop(true);},endBeat??(barStart==null?undefined:barStart+4));
@@ -385,8 +429,8 @@ async function prepareAudio(){
 }
 function hear(pitch,velocity=state.velocity){
   if(audioProblem)prepareAudio();
-  const channel=tr();
-  audio.audition(channel.voice,pitch,velocity,{...channel,solo:false,mute:false},state.score,state.sel,state.beat).catch(failure);
+  const channel=listeningScore().tracks[state.sel];
+  audio.audition(channel.voice,pitch,velocity,{...channel,solo:false,mute:false},listeningScore(),state.sel,state.beat).catch(failure);
 }
 function keyDown(id,pitch,scale=1,rawVelocity,time){
   if(activeKeys.has(id))return;
@@ -395,11 +439,13 @@ function keyDown(id,pitch,scale=1,rawVelocity,time){
   const velocity=clamp(Math.round(rawVelocity??(state.tab==='stage'?state.strength:state.velocity)*scale),1,127);
   activeKeys.set(id,{pitch,start,velocity});showTouches();
   $$('[data-key="'+pitch+'"]').forEach(el=>el.classList.add('pressed'));
-  audio.keyDown(id,tr().voice,pitch,velocity,{...tr(),solo:false,mute:false},state.score,state.sel,state.beat).catch(failure);
+  audio.keyDown(id,tr().voice,pitch,velocity,{...listeningScore().tracks[state.sel],solo:false,mute:false},listeningScore(),state.sel,state.beat).catch(failure);
+  if(liveScore&&String(id).startsWith('midi:'))liveScore.input(pitch,true);
 }
 function keyUp(id,time){
   const value=activeKeys.get(id);if(!value)return;
   activeKeys.delete(id);audio.keyUp(id);showTouches();
+  if(liveScore&&String(id).startsWith('midi:'))liveScore.input(value.pitch,false);
   if(![...activeKeys.values()].some(v=>v.pitch===value.pitch))
     $$('[data-key="'+value.pitch+'"]').forEach(el=>el.classList.remove('pressed'));
   if(state.recording){
@@ -447,14 +493,91 @@ function loadScore({score,warnings=[],source,reply=false},section='keys'){
     render(false,true);
   });
 }
+// Both importers decode the same data. Only the Project menu calls loadScore,
+// which can replace the currently open project.
+async function decodeScore(file){
+  if(file.size>MAX_BYTES)throw {code:'size'};
+  if(/\.midi?$/i.test(file.name))return fromMidi(new Uint8Array(await file.arrayBuffer()));
+  return fromJSON(await file.text());
+}
+async function readScoreFile(file){
+  if(!/\.(?:json|midi?)$/i.test(file.name))return null;
+  try{
+    const {score}=await decodeScore(file);
+    return score;
+  }catch(e){
+    // A long MIDI file can still be read in the viewer without making it
+    // editable. Studio's own track and bar caps still apply on insertion.
+    if(/\.midi?$/i.test(file.name)&&['bars','tracks'].includes(e.code))return null;
+    throw Error(explain(e));
+  }
+}
+function openLiveScore(){
+  if(liveScore||modal.open||rollDrag||state.recording||preview||exporting)return;
+  if(!globalThis.BunlaLiveScore)return toast(t('Reload to open Live score.','请刷新页面后打开灵动乐谱。'));
+  releaseLive();
+  let project=state.score,clock=clockFor(project,1);
+  const hasNotes=project.tracks.some(track=>track.notes.length);
+  if(!hasNotes&&state.playing)stop();
+  // The worklet posts 30 positions per second. Interpolate in audio seconds,
+  // including tempo ramps, without advancing beyond a stalled audio clock.
+  function read(){
+    let beat=state.beat;
+    if(state.playing&&lastBeatTime!=null){
+      const dt=clamp(audio.context.currentTime-lastBeatTime,0,.05);
+      beat=clamp(beatAtFrame(clock,frameAtBeat(clock,beat)+dt),0,project.bars*4);
+    }
+    const bar=Math.min(project.bars-1,Math.floor(beat/4));
+    const bpm=project.tempoMap?.[bar]??project.bpm;
+    const end=project.tempoEnds?.[bar]??bpm;
+    return {beat,playing:state.playing,bpm:bpm+(end-bpm)*(beat/4-bar)};
+  }
+  const controller=globalThis.BunlaLiveScore.open({
+    product:'Studio',lang,score:hasNotes?structuredClone(project):undefined,parseFile:readScoreFile,
+    transport:hasNotes?{
+      read,play:()=>{if(!state.playing)return start();},
+      pause(){if(state.playing){state.beat=read().beat;stop();}},
+      seek
+    }:undefined,
+    ready:()=>audio.connect(),
+    sound(pitch,down,velocity){
+      if(liveScore!==controller)return;
+      const key='score:'+pitch;
+      if(down)keyDown(key,pitch,1,velocity);else keyUp(key);
+    },
+    silence:releaseLive,
+    async addTrack(track){
+      if(liveScore!==controller||state.score!==project||state.recording||state.playing||exporting)
+        throw Error(t('Pause and reopen the current project.','请暂停并重新打开当前工程。'));
+      if(!track.notes?.length)throw Error(explain('noNotes'));
+      if(project.tracks.length>=MAX_TRACKS)throw Error(explain('tracks'));
+      const voice=Object.hasOwn(instruments,track.voice)?track.voice:'piano';
+      const next=structuredClone(project);
+      const notes=track.notes.map(n=>({...n,velocity:n.velocity??state.velocity}));
+      const last=notes.reduce((end,n)=>Math.max(end,n.start+n.duration),0);
+      const bars=Math.ceil((last-1e-6)/4);
+      if(bars>64)throw Error(explain('bars'));
+      if(bars>next.bars)resizeTempo(next,bars);
+      next.tracks.push({...makeTrack(voice),name:track.name,notes});
+      try{validate(next);}catch(e){throw Error(explain(e));}
+      if(!window.confirm(t(
+        'Add “'+track.name+'” as a new track at the project tempo? You can undo this edit.',
+        '按工程速度将「'+track.name+'」加入新音轨？可撤销此操作。')))return false;
+      if(!change(next,{sel:next.tracks.length-1,octave:octaveFor(voice),center:true}))return false;
+      project=state.score;clock=clockFor(project,1);
+      return true;
+    },
+    onClose(){liveScore=null;releaseLive();}
+  });
+  liveScore=controller;
+}
 async function readFile(file){
   if(!file)return;
   try{
-    if(file.size>MAX_BYTES)throw {code:'size'};
-    if(/\.midi?$/i.test(file.name)) loadScore(fromMidi(new Uint8Array(await file.arrayBuffer())));
-    else if(/\.strudel$/i.test(file.name)){
+    if(/\.strudel$/i.test(file.name)){
+      if(file.size>MAX_BYTES)throw {code:'size'};
       const source=await file.text();loadScore({...fromPattern(source),source});
-    }else loadScore(fromJSON(await file.text()));
+    }else loadScore(await decodeScore(file));
   }catch(e){dialog(t('Could not open this file','无法打开文件'),para(explain(e))+para(t('Your project is unchanged.','当前工程未更改。')));}
 }
 function canonShelf(){
@@ -477,7 +600,7 @@ function projects(){
     btn('lesson:blank','plus',t('New project','新建工程')),
     btn('keep','save',t('Save a version','保存版本')),
     btn('versions','copy',t('My versions','我的版本')))+
-    para(t('Open Web or Bunla v3 JSON, MIDI and supported .strudel files. Up to 8 MB.','支持网页版和 Bunla v3 JSON、MIDI 和部分 .strudel 文件，最大 8 MB。'))+
+    para(t('Open Web or Bunla v3/v4 JSON, MIDI and supported .strudel files. Up to 8 MB.','支持网页版和 Bunla v3/v4 JSON、MIDI 和部分 .strudel 文件，最大 8 MB。'))+
     canonShelf()+'<h3>'+t('Short studies','小练习')+'</h3>'+row(
       btn('lesson:duet','piano',t('Your turn','轮到你了')),
       btn('lesson:canon','guzheng',t('Canon · Eight bars','卡农 · 八小节')),
@@ -537,15 +660,18 @@ function setTempo(score,value){
   score.bpm=bpm;
   if(score.tempoMap)score.tempoMap[0]=bpm;
 }
+function resizeTempo(next,bars){
+  const lastTempo=next.tempoEnds?.at(-1)??next.tempoMap?.at(-1);
+  for(const field of ['tempoMap','tempoEnds']){
+    if(next[field])next[field]=Array.from({length:bars},(_,i)=>next[field][i]??lastTempo);
+  }
+  next.bars=bars;
+}
 function resizeBars(bars){
   if(!Number.isInteger(bars)||bars<1||bars>64)return toast(explain('bars'));
   modal.close();
   const resize=()=>edit((track,next)=>{
-    const lastTempo=next.tempoEnds?.at(-1)??next.tempoMap?.at(-1);
-    for(const field of ['tempoMap','tempoEnds']){
-      if(next[field])next[field]=Array.from({length:bars},(_,i)=>next[field][i]??lastTempo);
-    }
-    next.bars=bars;
+    resizeTempo(next,bars);
     trimScenes(next,bars*4);
     for(const tr of next.tracks){
       trimCurves(tr,bars*4);
@@ -575,7 +701,7 @@ function outputs(){
   dialog(t('Export a copy','导出副本'),row(
     btn('out:wav','wave',t('Stereo WAV','立体声 WAV'),undefined,'mint',exporting?'disabled':''),
     btn('out:web','save',t('Web JSON','网页版 JSON')),
-    btn('out:native','piano',t('Bunla v3 JSON','Bunla v3 JSON')),
+    btn('out:native','piano',state.score.tracks.some(track=>track.board)?'Bunla v4 JSON':'Bunla v3 JSON'),
     state.take?btn('out:take','record',t('Last take · v3','本次演奏 · v3')):'',
     btn('out:midi','notes','MIDI'),
     btn('out:pattern','code',t('Strudel score','Strudel 乐谱')),
@@ -637,7 +763,7 @@ async function exportAs(kind){
       return;
     }
     const data=kind==='midi'?[toMidi(s),'audio/midi','.mid']:
-      kind==='web'?[JSON.stringify(s),json,'.web.json']:
+      kind==='web'?[JSON.stringify(webDocument(s)),json,'.web.json']:
       kind==='native'?[JSON.stringify(toNative(s,types)),json,'.json']:
       [state.code,'text/plain','.draft.strudel'];
     const run=()=>download(title,...data);
@@ -679,7 +805,7 @@ function showRelease(){
   $('#new-build').hidden=!update;
 }
 function busy(){
-  return state.playing||state.recording||activeKeys.size||exporting||rollDrag||lib.pending||state.save==='saving';
+  return !!liveScore||state.playing||state.recording||activeKeys.size||exporting||rollDrag||lib.pending||state.save==='saving';
 }
 async function updateNow(){
   if(state.offline!=='update')return;
@@ -736,6 +862,8 @@ function noteEdit(fn){
 
 async function action(act){
   const [id,arg]=act.split(':'),i=Number(arg);
+  if(id==='instrument-board')return openInstrumentBoard();
+  if(!['play','stop','oct-up','oct-down','stage-zoom'].includes(id))globalThis.BunlaBoardEditor.cancel();
   if(['projects','title','export','add','track','bars','help','code-help'].includes(id))stop();
   switch(id){
     case 'automate':modal.close();desk.automate(i);break;
@@ -749,6 +877,7 @@ async function action(act){
     case 'close':modal.close();break;
     case 'ok':modal.close();pending?.();pending=null;break;
     case 'projects':projects();break;
+    case 'live-score':return openLiveScore();
     case 'import':modal.close();$('#file').click();break;
     case 'export':outputs();break;
     case 'out':return exportAs(arg);
@@ -1014,6 +1143,7 @@ document.addEventListener('change',({target:el})=>{
 let keyboardFocus=false;
 document.addEventListener('pointerdown',()=>keyboardFocus=false);
 document.addEventListener('keydown',e=>{
+  if(liveScore||e.target.id==='bunla-live-score')return;
   if(e.key==='Tab')keyboardFocus=true;
   if(e.isComposing||e.defaultPrevented||desk.key(e))return;
   if(modal.open){

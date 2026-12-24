@@ -1,0 +1,9 @@
+# Studio and Audio 3.4.0 · Play 1.1.0
+
+This integration brings the completed Mac pedalboard, shared instrument board and score viewer together. The input is e6a2873 on top of 80259f2. Distribution targets are the website, direct Apple silicon downloads and external TestFlight review. The virtual driver, a bundled recognition model and App Store publication are excluded.
+
+- [Mac effects](Validation-FX-Graph.md) and [shared performance](Validation-Shared-Board.md) cover wiring, preset exchange, interactive controls and tablet picker focus. Local Mac regression checks on the source candidate included 212 native assertions, nine WebKit cases and instrument board and browser checks. Studio and Play opened with the new jack and monitor. The standalone Audio window was not used to take over a live player.
+- [Live Score](Live-Score.md) includes PDF comparison, original page navigation and the limits of manual pairing. Exercise the offline document with the network disabled. Verify the embedded bank byte count and digest against the engine bank after decompression.
+- A read-only review identified a stale Play worker allowlist, missing score fixtures, an oversized single-file download and an incomplete Play entitlement check. Keep exact SHA-256 verification and the 12 MiB file limit. Match the sandbox grants to the system file picker. Check all five shared reader resources in both Studio targets.
+- Test the signed apps and distribution exports separately. The 44.1 and 48 kHz Mojo 2 diagnostics used digital silence. They establish callback continuity only. Listening, first-run microphone denial and physical iPad picker regression remain separate checks.
+- Preserve existing downloads and project copies. Before reverting, export any instrument boards and v4 drafts. Earlier editors cannot read v4, so avoid editing those drafts with a downgraded client. Keep forward-compatible draft handling if reverting the site.

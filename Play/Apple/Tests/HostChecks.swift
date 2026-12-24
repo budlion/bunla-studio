@@ -61,6 +61,7 @@ struct HostChecks {
         let script = """
           !!document.getElementById('panic')
             && !!document.getElementById('clearPractice')
+            && !!document.getElementById('showPractice')
             && document.getElementById('sound')?.getAttribute('aria-busy') !== 'true'
             && !window.AudioContext && !window.webkitAudioContext && !window.OfflineAudioContext
             && typeof window.webkit?.messageHandlers?.playMidi?.postMessage === 'function'
@@ -87,6 +88,64 @@ struct HostChecks {
           print("FAIL native language at startup")
           exit(9)
         }
+        // This exercises the page's click handler in WKWebView. Opening the
+        // iPadOS menu itself still needs a touch device.
+        let pickerFocus = try await view.evaluateJavaScript("""
+          (() => {
+            for (const id of ['count', 'anchor', 'channel']) {
+              const picker = document.getElementById(id)
+              picker.focus({ preventScroll: true })
+              if (document.activeElement !== picker) return 'focus ' + id
+              picker.dispatchEvent(new MouseEvent('click', {
+                bubbles: true, composed: true, detail: 1, cancelable: true
+              }))
+              if (document.activeElement !== picker) return 'blur ' + id
+              picker.blur()
+            }
+            return 'ok'
+          })()
+          """) as? String
+        guard pickerFocus == "ok" else {
+          print("FAIL WebKit picker lost focus \(pickerFocus ?? "unknown")")
+          exit(17)
+        }
+        print("PASS WebKit keeps picker focus through click")
+        // Exercise the actual WK message boundary. Substitute only the picker,
+        // never open a panel or read a user's file.
+        var savedBoard: String?
+        var received = 0
+        coordinator.boardRequest = { json, finish in
+          received += 1
+          if let json { savedBoard = json } else { finish(savedBoard) }
+        }
+        _ = try await view.evaluateJavaScript("""
+          document.querySelector('#showBoard').click()
+          window.boardRoot = document.querySelector('#bunla-board').shadowRoot
+          const add = window.boardRoot.querySelector('#add')
+          add.value = 'amp'
+          add.dispatchEvent(new Event('change'))
+          window.boardRoot.querySelector('#save').click()
+          """)
+        for _ in 0..<50 where received == 0 { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(savedBoard?.contains(#""kind":"amp""#) == true && received == 1)
+        _ = try await view.evaluateJavaScript("""
+          window.boardRoot.querySelector('#close').click()
+          document.querySelector('#showBoard').click()
+          window.boardRoot = document.querySelector('#bunla-board').shadowRoot
+          window.boardRoot.querySelector('#load').click()
+          """)
+        let imported = "!!window.boardRoot.querySelector('.unit.amp')"
+        for _ in 0..<50 {
+          if try await view.evaluateJavaScript(imported) as? Bool == true { break }
+          try await Task.sleep(for: .milliseconds(20))
+        }
+        guard try await view.evaluateJavaScript(imported) as? Bool == true, received == 2 else {
+          print("FAIL pedalboard round trip in the offline WebView")
+          exit(16)
+        }
+        _ = try await view.evaluateJavaScript("window.boardRoot.querySelector('#close').click()")
+        coordinator.boardRequest = nil
+        print("PASS offline pedalboard export and import through native bridge")
         for expected in [!chinese, chinese] {
           _ = try await view.evaluateJavaScript("document.getElementById('language').click(); true")
           for _ in 0..<50 where nativeChinese != expected { try await Task.sleep(for: .milliseconds(20)) }
@@ -102,6 +161,11 @@ struct HostChecks {
             throw Error('Offline instrument library did not open with all voices')
           document.getElementById('libraryClose').click()
           if (picker.open) throw Error('Instrument library did not close')
+          const teaching = document.getElementById('teaching')
+          if (teaching.getClientRects().length || !document.getElementById('deck').getClientRects().length)
+            throw Error('Expected the performance controls without a lesson on launch')
+          document.getElementById('showPractice').click()
+          if (!teaching.getClientRects().length) throw Error('Practice did not open')
           const dialog = document.getElementById('clearPractice')
           const cancel = document.getElementById('keepProgress')
           document.getElementById('lessonClear').click()
@@ -109,6 +173,8 @@ struct HostChecks {
             throw Error('Missing in-page confirmation with a safe default')
           cancel.click()
           if (dialog.open) throw Error('Cancel did not dismiss confirmation')
+          document.getElementById('lessonFree').click()
+          if (teaching.getClientRects().length) throw Error('Free play did not dismiss practice')
           window.panicCount = 0
           document.getElementById('panic').addEventListener('click', () => window.panicCount++)
           window.got = []
