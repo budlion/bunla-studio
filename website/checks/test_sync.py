@@ -133,7 +133,7 @@ class SiteSync(unittest.TestCase):
             (public/'assets').mkdir(parents=True)
             assets = ('bunla-audio.css','bunla-audio.js','navigation.js','music.js','room.js',
                       'assets/audio-console.png','assets/audio-overview.png')
-            for name in ('index.html','audio.html',*assets):
+            for name in ('index.html','audio.html','play.html',*assets):
                 (public/name).write_bytes((sync.ROOT/'public'/name).read_bytes())
             for name in ('docs/pdf/Family-Music.pdf','docs/pdf/Family-Music-zh-CN.pdf','scripts/BunlaAudio.svg'):
                 file = Path(base)/name
@@ -142,15 +142,18 @@ class SiteSync(unittest.TestCase):
             with patch.object(sync,'ROOT',root), patch.object(sync,'build_studio'), patch.object(sync,'build_play'):
                 for args in [(),('audio-v3.2.3-dev.1',)]:
                     with self.subTest(fallback=args):
-                        plan = sync.build(channels,blobs,*args)
+                        plan = sync.build(channels,blobs,*args,play="1.1.0")
                         files = plan['files']
-                        for name in ('index.html','audio.html','assets/BunlaAudio.svg',*assets):
+                        for name in ('index.html','audio.html','play.html','assets/BunlaAudio.svg',*assets):
                             body = (root/'out'/name).read_bytes()
                             key = files['/'+name]['sha256']
                             self.assertEqual(sha256(body).hexdigest(),key)
                             self.assertEqual(blobs[key],body)
                         home = blobs[files['/index.html']['sha256']].decode()
                         page = blobs[files['/audio.html']['sha256']].decode()
+                        play = blobs[files['/play.html']['sha256']].decode()
+                        for html in (home,play):
+                            self.assertIn(sync.play_links('1.1.0'),html)
                         for html in (home,page):
                             self.assertIn('/releases/tag/'+tag+'"',html)
                             self.assertNotRegex(html,r'audio-v3\.(2|4)\.')
@@ -190,8 +193,14 @@ class SiteSync(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Stale Play asset'):
                 sync.build_play(out)
 
+    def test_board_features_follow_stable_release(self):
+        page = (sync.ROOT/'public/audio.html').read_text()
+        for tag in ('audio-v3.3.0','audio-v3.4.0-beta.1','audio-v3.4.0','audio-v4.0.0'):
+            html = sync.render_audio(page,tag)
+            self.assertEqual('data-boards hidden' in html,tag in ('audio-v3.3.0','audio-v3.4.0-beta.1'))
+
     def test_live_pages_require_current_audio(self):
-        bodies = {path:path.encode() for path in ('/index.html','/audio.html','/bunla-audio.css',
+        bodies = {path:path.encode() for path in ('/index.html','/audio.html','/play.html',*sync.FAMILY_FILES,'/bunla-audio.css',
                   '/bunla-audio.js','/assets/BunlaAudio.svg','/room.js','/navigation.js','/music.js',
                   '/assets/audio-console.png','/assets/audio-overview.png')}
         plan = {'files':{path:dict(sha256=sha256(data).hexdigest()) for path,data in bodies.items()}}
@@ -206,6 +215,7 @@ class SiteSync(unittest.TestCase):
                     return b'old Audio beta'
             return bodies['/index.html' if path == '/' else path]
         for failed_path,status,expected in [(None,200,True),('/audio.html','stale',False),
+                                            ('/play.html','stale',False),('/assets/play-board.webp',404,False),
                                             ('/audio.html',404,False),('/assets/audio-overview.png',404,False)]:
             with self.subTest(path=failed_path,status=status), patch('sync.request',side_effect=fetch) as request, \
                  patch('builtins.print'):
@@ -214,6 +224,7 @@ class SiteSync(unittest.TestCase):
                     for lang in ('en','zh'):
                         request.assert_any_call(sync.SITE+'/?lang='+lang)
                         request.assert_any_call(sync.SITE+'/audio.html?lang='+lang)
+                        request.assert_any_call(sync.SITE+'/play.html?lang='+lang)
         del plan['files']['/audio.html']
         failed_path = None
         with patch('sync.request',side_effect=fetch), patch('builtins.print'):

@@ -97,7 +97,7 @@ async function launchCase(browser,{profile,lang='en',extra='',timeout,oldCSP=fal
       p.setDefaultTimeout(9000);
       p.on('pageerror',e=>errors.push(e.message));
       await mockOrigins(qa,local);
-      for (const entry of ['.web-link', '.studio-badge', '.web-invite', ...(lang==='zh'?['.studio-menu']:[])]) {
+      for (const entry of ['.family-primary[data-studio]', '.web-link', '.studio-badge', '.web-invite', ...(lang==='zh'?['.studio-menu']:[])]) {
         await p.goto(site+'?lang='+lang);
         if(entry==='.studio-menu') await p.tap('#nav-toggle');
         if(entry==='.web-invite') await p.locator(entry).press('Enter');

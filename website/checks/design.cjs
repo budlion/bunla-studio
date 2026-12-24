@@ -96,13 +96,13 @@ module.exports=async function(browser,base,output){
         const bad=[], rect=s=>document.querySelector(s).getBoundingClientRect();
         if (document.documentElement.scrollWidth>innerWidth+1) bad.push("overflow");
         if(Math.abs(rect("#edition").top-rect("#open-score summary").top)>4)bad.push("files wrap");
-        if(rect(".mac-action").bottom>innerHeight||rect(".mac-action").height<44)bad.push("main CTA");
+        if(rect(".mac-action").bottom-rect('#listen').top>innerHeight||rect(".mac-action").height<44)bad.push("main CTA");
         const trial=rect(".studio-badge"), launch=rect(".hero-actions a:first-child[data-studio]");
         if(trial.width<44||trial.height<44||trial.right>innerWidth||trial.left<rect("#lang").right-1)bad.push("header trial");
-        if(launch.height<44||Math.abs(launch.top-rect(".mac-action").top)>2||launch.bottom>innerHeight||launch.right>rect(".mac-action").left)bad.push("web CTA");
-        if(!document.querySelector("main > section:nth-child(2)#web-studio .web-invite[data-studio]"))bad.push("web studio order");
+        if(launch.height<44||Math.abs(launch.top-rect(".mac-action").top)>2||launch.bottom-rect('#listen').top>innerHeight||launch.right>rect(".mac-action").left)bad.push("web CTA");
+        if(!document.querySelector("main > .family + #listen + #web-studio .web-invite[data-studio]"))bad.push("web studio order");
         const entries=[...document.querySelectorAll("a[data-studio]")];
-        if(entries.length!==4||entries.some(a=>a.href!==new URL("./studio.html?lang="+lang+(a.matches(".web-invite")?"&stage=1":""),location.href).href))bad.push("studio links");
+        if(entries.length!==5||entries.some(a=>a.href!==new URL("./studio.html?lang="+lang+(a.matches(".web-invite")?"&stage=1":""),location.href).href))bad.push("studio links");
         const play=document.querySelectorAll("a[data-play-page]");
         if(play.length!==1||play[0].href!==new URL("./play/?lang="+lang,location.href).href||
           play[0].getBoundingClientRect().height<44||play[0].scrollWidth>play[0].clientWidth+2)bad.push("Play entry");

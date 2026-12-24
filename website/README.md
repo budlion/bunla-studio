@@ -1,6 +1,12 @@
-# Bunla Studio website
+# Bunla website
 
-Edit the bilingual listening room in `public/`. The build copies the canonical PDF guides, score JSON and audio excerpts from the app repository. Only `out/` becomes public. Never add ZIPs, private credentials or personal recordings.
+Edit the bilingual product pages in `public/`. The homepage introduces Studio, Audio and Play together. Existing listening links with `?side=B` or `?take=full` still open at the player. A new track selection uses `#listen` so shared links return to the player.
+
+- Studio opens the arranger at `/studio.html`.
+- `/audio.html` shows the Mac mixer, routing, overview and effects supported by the verified release.
+- `/play.html` introduces the instruments, Live Score and pedalboard. Keep `/play/` for direct entry into the instrument. Both Play download sections use the same verified release in `sync.py`.
+
+Use `?lang=zh` or `?lang=en` on any of these pages. The build copies the canonical PDF guides, score JSON and audio excerpts from the app repository. Only `out/` becomes public. Never add ZIPs, private credentials or personal recordings.
 
 ## Preview and test
 

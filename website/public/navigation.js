@@ -1,4 +1,4 @@
-// Use the same keyboard, touch and dismissal behavior on both product pages.
+// Use the same keyboard, touch and dismissal behavior across product pages.
 export function navigation(t) {
   const navButton = document.querySelector("#nav-toggle");
   const nav = document.querySelector("#main-nav");
@@ -22,6 +22,11 @@ export function navigation(t) {
   matchMedia("(max-width:930px)").addEventListener("change", () => menuState(false));
   return () => {
     menuState(false);
+    for (const link of document.querySelectorAll("a[data-product]")) {
+      const url = new URL(link.href);
+      url.searchParams.set("lang", t("zh","en"));
+      link.href = url;
+    }
     nav.setAttribute("aria-label", t("页面导航", "Site navigation"));
   };
 }

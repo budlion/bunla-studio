@@ -45,7 +45,7 @@ async function checkLanguages(browser, base) {
     await page.waitForSelector("#keys button");
     assert.equal(await page.locator("html").getAttribute("lang"), expected);
     assert.equal(await page.locator("#lang span").innerText(), expected === "en" ? "中文" : "EN");
-    assert.match(await page.title(), expected === "en" ? /One canon, three ensembles/ : /同一首卡农，三种编配/);
+    assert.match(await page.title(), expected === "en" ? /Arrange, mix and play/ : /编曲、混音与乐器演奏/);
   };
   for (const [locale, expected] of [["en-US", "en"], ["ja-JP", "en"], ["zh-CN", "zh-CN"], ["zh-Hant-TW", "zh-CN"]]) {
     const reader = await browser.newPage({locale});
@@ -102,7 +102,10 @@ async function run() {
   if (output) fs.mkdirSync(output, { recursive:true });
   try {
     console.log("Testing", base, "in Chromium", browser.version());
-    if (process.env.DESIGN_ONLY) return await require("./design.cjs")(browser,base,output);
+    if (process.env.DESIGN_ONLY) {
+      await require("./family.cjs")(browser,base,output);
+      return await require("./design.cjs")(browser,base,output);
+    }
     await require("./audio-page.cjs")(browser, base, output);
     await require("./duet.cjs")(browser, base, output);
     await checkLanguages(browser, base);
@@ -172,13 +175,13 @@ async function run() {
     assert.equal(await page.locator("[data-track]").count(), 3);
     for (const lang of ["zh", "en"]) {
       if (lang === "en") await click("#lang");
-      assert.match(await page.title(), /^Bunla Studio · /);
+      assert.match(await page.title(), /^Bunla · /);
       assert.match(await page.locator('[data-track="2"]').innerText(), lang === "en" ? /Three Violins/ : /三把小提琴/);
       assert.equal(await page.locator('[data-track="2"] small').innerText(), lang === "en" ? "Classical" : "古典");
-      assert.equal(await page.locator("#top").getAttribute("aria-label"), "Bunla Studio");
+      assert.equal(await page.locator("#top").getAttribute("aria-label"), "Bunla");
       assert.equal(await page.locator(".studio-badge").getAttribute("aria-label"), lang === "en" ? "Open Web Studio" : "打开网页编曲");
       assert.deepEqual(await page.locator("[data-studio]").evaluateAll(links => links.map(a => a.getAttribute("href"))),
-        ["", "", "", "&stage=1"].map(suffix => "./studio.html?lang=" + lang + suffix), "Changing language updates every Web Studio entry");
+        ["", "", "", "", "&stage=1"].map(suffix => "./studio.html?lang=" + lang + suffix), "Changing language updates every Web Studio entry");
       const play = page.getByRole("link", { name: lang === "en" ? "Bunla Play · Instruments" : "Bunla Play · 乐器演奏", exact: true });
       assert.equal(await play.getAttribute("href"), "./play/?lang=" + lang);
       assert.equal(await page.locator(".play-link").getAttribute("href"), "#playground");
@@ -186,7 +189,7 @@ async function run() {
       assert.match(await page.locator('[data-cue="5"]').getAttribute("aria-label"), lang === "en" ? /Play from Guzheng/ : /从古筝开始播放/);
       assert.doesNotMatch(await page.locator("body").innerText(), /bandroom/i);
       assert.ok(await page.locator(".wordmark").evaluateAll(marks => marks.every(mark =>
-        mark.textContent.trim() === "Bunla Studio" && mark.getAttribute("aria-label") === "Bunla Studio")));
+        mark.textContent.trim() === "Bunla" && mark.getAttribute("aria-label") === "Bunla")));
       assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://bunla-studio.app/");
       assert.equal(await page.locator('meta[property="og:url"]').getAttribute("content"), "https://bunla-studio.app/");
       assert.ok(await page.locator('a[href^="https://github.com/"]').evaluateAll(links =>
@@ -238,10 +241,11 @@ async function run() {
                 document.querySelector("#lang").getBoundingClientRect().left;
           }), "Web Studio stays available beside the language button at " + width);
         }
+        await page.locator("#listen").evaluate(el => el.scrollIntoView({block:"start",behavior:"instant"}));
         assert.ok(await page.locator("#start-duet").evaluate(a => {
           const rect = a.getBoundingClientRect();
           return rect.top >= 0 && rect.bottom <= innerHeight && rect.height >= 44;
-        }), "Duet link in first viewport at " + width);
+        }), "Duet link in listening viewport at " + width);
         assert.ok(await page.locator("[data-track]").evaluateAll(buttons => buttons.every(button => {
           const box = button.getBoundingClientRect();
           return box.height >= 44 && [...button.children].every(child => {
@@ -250,7 +254,7 @@ async function run() {
               part.height <= parseFloat(getComputedStyle(child).lineHeight) + 2;
           });
         })), "Three readable track names and genres in " + lang + " at " + width);
-        assert.ok(await page.locator("#top .studio-name").isVisible(), "Full wordmark at " + width);
+        assert.ok(await page.locator("#top .letters").isVisible(), "Full wordmark at " + width);
         await shot(lang + "-" + width);
         if (output && [390,1280].includes(width)) {
           await download.screenshot({path:path.join(output, "builds-" + lang + "-" + width + ".png")});
@@ -297,10 +301,13 @@ async function run() {
     assert.ok(await page.locator(".guide").evaluateAll(links => links.every(l => l.href.endsWith("Bunla-Studio-Guide-en.pdf"))));
     await click("#record");
     assert.ok(await paused());
-    const pos = await page.locator("#seek").boundingBox();
-    await page.mouse.click(pos.x + pos.width * .54, pos.y + 20);
+    const seek = page.locator("#seek");
+    const pos = await seek.boundingBox();
+    await seek.click({position:{x:pos.width * .54,y:pos.height / 2}});
     await page.waitForFunction(() => document.querySelector("#song").currentTime > 13);
+    await page.evaluate(() => history.replaceState(null, "", "#studio"));
     await click('[data-track="1"]');
+    assert.equal(new URL(page.url()).hash,"#listen");
     await ready();
     assert.ok(await page.locator("#song").evaluate(el => el.currentTime < 12 && el.src.endsWith("Twin.mp3")));
     assert.equal(await page.locator("#playError a").getAttribute("href"),"audio/Twin.mp3");

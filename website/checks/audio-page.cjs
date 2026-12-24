@@ -84,8 +84,12 @@ module.exports = async function audioPage(browser, base, output) {
         assert.match(await page.locator("#mixer [data-stable]").innerText(),lang==="en" ? /volume keys/ : /音量键/);
       } else assert.match(download, /\/releases\/(download|tag)\/audio-v/);
       await click('#main-nav a[href="#mixer"]');
-      await page.locator(".console-zoom img").evaluate(img => img.decode());
-      assert.equal(await page.locator(".console-zoom img").evaluate(i=>i.naturalWidth),1220);
+      const consoleImage = page.locator("#overview .console-zoom img");
+      await consoleImage.evaluate(img => img.decode());
+      const boards = stable && (major > 3 || (major === 3 && minor >= 4));
+      assert.equal(await page.locator("#pedals").isVisible(),boards);
+      assert.equal(await consoleImage.evaluate(i=>i.naturalWidth),boards ? 2440 : 1220);
+      assert.ok(await page.locator("#mixer #listen-mix").isVisible());
       await click("details:first-child summary");
       assert.ok(await page.locator("details:first-child").evaluate(d=>d.open));
       await click("header .wordmark");

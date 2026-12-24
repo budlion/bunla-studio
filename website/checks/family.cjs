@@ -1,0 +1,71 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+module.exports = async function checkFamily(browser, base, output) {
+  const page = await browser.newPage({ locale:'zh-CN', hasTouch:true, reducedMotion:'reduce' });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('response', r => { if (r.status() >= 400) errors.push(r.url()) });
+  const labels = ['Bunla Studio','Bunla Audio','Bunla Play'];
+  const internalLinks = async () => page.locator('a[href]').evaluateAll(links =>
+    links.filter(a => a.origin === location.origin).map(a => a.href));
+  const hasLangLink = (links, target, lang) => links.some(link => {
+    const u = new URL(link);
+    return u.pathname === target && u.searchParams.get('lang') === lang;
+  });
+  try {
+    for (const lang of ['zh','en']) {
+      for (const route of ['/','/play.html','/audio.html']) {
+        await page.goto(new URL(route+'?lang='+lang,base).href);
+        await page.evaluate(() => document.fonts.ready);
+        const links = await internalLinks();
+        const expected = route === '/' ? ['/audio.html','/play.html','/studio.html','/play/']
+          : route === '/play.html' ? ['/audio.html','/','/play/'] : ['/','/play.html'];
+        for (const target of expected) assert.ok(hasLangLink(links,target,lang), route+' -> '+target+' '+lang);
+        assert.equal(await page.locator('h1').count(),1);
+        for (const width of [320,390,768,930,931,1024,1280,1440]) {
+          const height=width===390?844:900;
+          await page.setViewportSize({width,height});
+          const fit=await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1);
+          assert.ok(fit, route+' overflow '+width+' '+lang);
+          if (route==='/') {
+            const headings=page.locator('.family-product h2');
+            assert.deepEqual(await headings.allTextContents(),labels);
+            for (const selector of ['.family-product h2','.family-primary']) {
+              const boxes=await page.locator(selector).evaluateAll(items=>items.map(el=>{
+                const {left,right,top,bottom,height}=el.getBoundingClientRect();
+                return {left,right,top,bottom,height};
+              }));
+              assert.equal(boxes.length,3);
+              for (const b of boxes) {
+                assert.ok(b.left>=0 && b.right<=width && b.top>=0 && b.bottom<=height,
+                  [width,lang,selector,JSON.stringify(b)].join(' '));
+                if (selector==='.family-primary') assert.ok(b.height>=44);
+              }
+            }
+          }
+          if (output && [390,1440].includes(width)) {
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            const name=route==='/'?'home':route.slice(1,-5);
+            await page.screenshot({path:path.join(output,name+'-'+lang+'-'+width+'.png'),animations:'disabled'});
+          }
+        }
+        if (route==='/play.html') {
+          await page.click('#lang');
+          assert.ok(hasLangLink(await internalLinks(),'/play/',lang==='zh'?'en':'zh'));
+          assert.equal(await page.locator('script[src*="/play/"]').count(),0);
+          await page.setViewportSize({width:390,height:844});
+          await page.tap('#nav-toggle');
+          await page.tap('#main-nav a[href="#board"]');
+          assert.equal(new URL(page.url()).hash,'#board');
+          assert.equal(await page.locator('#nav-toggle').getAttribute('aria-expanded'),'false');
+        }
+      }
+    }
+    await page.goto(new URL('/?lang=en&side=B&take=full',base).href);
+    assert.ok(Math.abs((await page.locator('#listen').boundingBox()).y)<2);
+    assert.equal(await page.locator('[data-track="1"]').getAttribute('aria-pressed'),'true');
+    assert.deepEqual(errors,[]);
+    console.log('Product pages, listening links, first-screen actions and language switching passed');
+  } finally { await page.close() }
+};
