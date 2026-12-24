@@ -26,7 +26,7 @@ Use an Apple silicon Mac, a native arm64 terminal, full Xcode selected for comma
 
 Run the macOS checks from the repository root. If you change the family activities, update the printable page and run `bash Tests/offline-kit.sh` to compare both files against the staged kit.
 
-When a guide or verification report links to a new local image, include it in `scripts/stage-docs.sh` and check the staged copy with `bash Tests/offline-kit.sh`. An image can resolve on GitHub and still be missing from a download.
+When a guide or verification report links to a new local image, include it in `scripts/stage-docs.sh` and check the staged copy with `bash Tests/offline-kit.sh`. An image can resolve on GitHub and still be missing from a download. The Audio guide uses `docs/images/FX-Rig.png` for the pedalboard. When refreshing that view, compare the native capture with the copy in the offline kit and keep the same filename in the guide and staging list.
 
 For Mac audio changes, follow the links from [the combined workflow report](docs/Validation-Audio-Workflows.md) in a freshly staged kit. Keep the two supporting reports and five native captures in the allowlist. The offline test compares each staged copy with its source.
 

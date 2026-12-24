@@ -30,7 +30,7 @@ cp docs/images/{Listening-Room.svg,Concert-Harp.webp,Guitar.webp} "$docs/docs/im
 cp docs/images/{Bunla-Studio.png,Session.png,Jiangyue.webp,Twin.webp,Classical.webp} "$docs/docs/images/"
 cp docs/pdf/Bandroom-Studio-{Architecture-zh-CN,Guide-en,Guide-zh-CN}.pdf "$docs/docs/pdf/"
 cp docs/images/{Automation,BlueprintEN,Mixer,Stage,PianoHints,CandyPurple,CandyPink,CandyBlue,CandyGreen,Celadon,Mint,Rose,Sky}.png "$docs/docs/images/"
-cp docs/images/{Audio-Routing-Preview,App-Mixer-Preview,App-Mixer-Effects,Bunla-Audio-Toolbar,Bunla-Audio-Mixer-Compact}.png "$docs/docs/images/"
+cp docs/images/{Audio-Routing-Preview,App-Mixer-Preview,App-Mixer-Effects,FX-Rig,Bunla-Audio-Toolbar,Bunla-Audio-Mixer-Compact}.png "$docs/docs/images/"
 cp docs/Validation-{Audio-Workflows,Capture-Recovery,Studio-Recipes}.md "$docs/docs/"
 cp docs/images/{Audio-Outputs,Audio-Priority,Studio-Recipe-Practice,Studio-Recipe-Teaching,Studio-Recipe-Review}.png "$docs/docs/images/"
 cp docs/images/Bunla-Audio-Glass-Start.png "$docs/docs/images/"
