@@ -107,7 +107,8 @@ svg:not(.bsv-canvas svg) {
   stroke-linejoin: round;
   stroke-width: 1.7;
 }
-button {
+button,
+select {
   touch-action: manipulation;
 }
 button,
@@ -2212,6 +2213,10 @@ header .midi .dropdown:has(.lit) select {
 [data-host=ipad] :is(header, .bridge, #miniBar, footer, #library, #teaching, #rack) :is(button, select) {
   min-width: 44px;
   min-height: 44px;
+}
+/* Keep the same hit area when Play is opened in a tablet browser. */
+@media (any-pointer: coarse) and (min-width: 520px) {
+  [data-host=web] :is(.midi, #keyTools, #rack) select { min-height: 44px; }
 }
 [data-host=ipad] #lessonStages button { width: 44px; height: 44px; }
 [data-host=ipad] main:has(#deck[hidden]) .well-bed #bed { height: 220px; }

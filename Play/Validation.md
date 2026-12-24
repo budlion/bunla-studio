@@ -62,6 +62,12 @@ Check an actual controller, including a KeyLab Essential 49 mk3, with sustain, v
 
 Before using these exercises as validated teaching material, ask an instructor per instrument to check the mapping and alternatives. With suitable consent, observe first-time learners, time their first success, record assistance, and check unaided recall on a later visit. Keep the gestures and listening assessment separate.
 
+## Touch and mouse pickers
+
+Run `python3 Play/package.py`, then `NODE_PATH="$PWD/website/node_modules" node Play/Tests/touch-dropdown.cjs` with `BROWSER_PATH` pointing to Chrome. The regression uses English and Simplified Chinese tablet layouts. It taps both labels and arrows, checks that a native popup opens during the trusted click and that focus survives the click, then uses an arrow key and Return to commit the choice. It also checks mouse cancellation, touch scrolling and a return to playing. MIDI ports are simulated and audio is disabled. The Mac WebKit probe checks click handling with and without the sandbox.
+
+On an iPad, use one finger to open and choose the MIDI input and channel, key count, first key, quick effect, pedal type, selected pedal and connection. Repeat in Split View, tap outside to cancel and check that touching a key resumes playing. A disconnected MIDI input needs a connected device before it can offer choices. Browser emulation cannot confirm iPadOS popover presentation or a finger tap on a system menu row.
+
 ## Portable board regression
 
 Run `python3 Play/package.py` followed by `NODE_PATH="$PWD/website/node_modules" node Play/Tests/board.cjs`. Set `BROWSER_PATH` for an installed Chromium browser. The test uses an isolated context and an offline numerical impulse at 44.1 and 48 kHz. It exercises all 13 effects and Blend. A second pass creates the example on the Play panel, checks dry history, saves and reopens it, and imports the exact download into both Studio web surfaces. It checks narrow screens, feedback rejection, project history and a second export. Provide `BUNLA_PORTABLE` to check the packaged Studio page from disk.

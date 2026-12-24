@@ -87,6 +87,28 @@ struct HostChecks {
           print("FAIL native language at startup")
           exit(9)
         }
+        // This exercises the page's click handler in WKWebView. Opening the
+        // iPadOS menu itself still needs a touch device.
+        let pickerFocus = try await view.evaluateJavaScript("""
+          (() => {
+            for (const id of ['count', 'anchor', 'channel']) {
+              const picker = document.getElementById(id)
+              picker.focus({ preventScroll: true })
+              if (document.activeElement !== picker) return 'focus ' + id
+              picker.dispatchEvent(new MouseEvent('click', {
+                bubbles: true, composed: true, detail: 1, cancelable: true
+              }))
+              if (document.activeElement !== picker) return 'blur ' + id
+              picker.blur()
+            }
+            return 'ok'
+          })()
+          """) as? String
+        guard pickerFocus == "ok" else {
+          print("FAIL WebKit picker lost focus \(pickerFocus ?? "unknown")")
+          exit(17)
+        }
+        print("PASS WebKit keeps picker focus through click")
         // Exercise the actual WK message boundary. Substitute only the picker,
         // never open a panel or read a user's file.
         var savedBoard: String?
