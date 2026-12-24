@@ -1,4 +1,3 @@
-#if os(macOS)
 import Foundation
 
 /// Linked dynamics and independent left/right filter memories. Coefficients
@@ -92,4 +91,3 @@ final class FXColor3 {
     }
   }
 }
-#endif

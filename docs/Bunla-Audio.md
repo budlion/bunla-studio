@@ -109,6 +109,10 @@ A player’s connected left and right channels share one chain per bus. A lone c
 
 One player fader controls both channels across buses. Click a dB value for unity. A gold note in Audio marks signal or unmuted playback. Reduce Motion hides it.
 
+## Bring a sound over from Play or Studio
+
+Open **Graph** on a send or an app, then **… → Load board**. Load [Practice room](../Examples/Practice-room.bunla.json) or a JSON copy saved in Play. Check the destination before applying. **Save a copy** includes pedal and cable settings within the board. Your app list, input devices, bus routing and recording choices stay here. See [the shared pedalboard](Play-Performance-Design.md) for the same setup on an instrument.
+
 ## Wire a parallel effect
 
 In Console click the app’s EQ display, or open **FX** in List. In Routing, click the cable and choose **+ FX**. Choose **Graph** in either inspector. Read the destination at the top before editing. An app graph precedes the app fader and is heard on linked sends. A cable graph belongs to just that send.

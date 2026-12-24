@@ -87,6 +87,42 @@ struct HostChecks {
           print("FAIL native language at startup")
           exit(9)
         }
+        // Exercise the actual WK message boundary. Substitute only the picker,
+        // never open a panel or read a user's file.
+        var savedBoard: String?
+        var received = 0
+        coordinator.boardRequest = { json, finish in
+          received += 1
+          if let json { savedBoard = json } else { finish(savedBoard) }
+        }
+        _ = try await view.evaluateJavaScript("""
+          document.querySelector('#showBoard').click()
+          window.boardRoot = document.querySelector('#bunla-board').shadowRoot
+          const add = window.boardRoot.querySelector('#add')
+          add.value = 'amp'
+          add.dispatchEvent(new Event('change'))
+          window.boardRoot.querySelector('#save').click()
+          """)
+        for _ in 0..<50 where received == 0 { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(savedBoard?.contains(#""kind":"amp""#) == true && received == 1)
+        _ = try await view.evaluateJavaScript("""
+          window.boardRoot.querySelector('#close').click()
+          document.querySelector('#showBoard').click()
+          window.boardRoot = document.querySelector('#bunla-board').shadowRoot
+          window.boardRoot.querySelector('#load').click()
+          """)
+        let imported = "!!window.boardRoot.querySelector('.unit.amp')"
+        for _ in 0..<50 {
+          if try await view.evaluateJavaScript(imported) as? Bool == true { break }
+          try await Task.sleep(for: .milliseconds(20))
+        }
+        guard try await view.evaluateJavaScript(imported) as? Bool == true, received == 2 else {
+          print("FAIL pedalboard round trip in the offline WebView")
+          exit(16)
+        }
+        _ = try await view.evaluateJavaScript("window.boardRoot.querySelector('#close').click()")
+        coordinator.boardRequest = nil
+        print("PASS offline pedalboard export and import through native bridge")
         for expected in [!chinese, chinese] {
           _ = try await view.evaluateJavaScript("document.getElementById('language').click(); true")
           for _ in 0..<50 where nativeChinese != expected { try await Task.sleep(for: .milliseconds(20)) }

@@ -116,6 +116,9 @@ struct Part3: Codable, Equatable, Identifiable {
   var volume: Double = 0.83, pan: Double = 0, sendA: Double = 0.22, sendB: Double = 0
   var mute = false, solo = false
   var rig = GuitarRig()
+  // A board replaces the legacy inserts, keeping the instrument source and
+  // original rig intact. Removing it brings back the exact prior rack.
+  var board: FXPreset3?
   var rigCues = [RigCue3]()
   var piano = PianoVoice.concert
   var tone = standard
@@ -199,7 +202,12 @@ struct Opus: Codable, Equatable {
   var id = UUID()
   var title = "未命名作品"
   var bars = Array(repeating: Bar3(), count: 8)
-  var parts = [Part3(name: "三角钢琴", instrument: 0)]
+  var parts = [Part3(name: "三角钢琴", instrument: 0)] {
+    // Older readers reject v4 instead of silently deleting effects on save.
+    // Never rewrite an unknown future version during an edit.
+    didSet { if version == 3 || version == 4 { version = requiredVersion } }
+  }
+  private var requiredVersion: Int { parts.contains { $0.board != nil } ? 4 : 3 }
   var halls = [Hall.presets[1].2, Hall.presets[3].2]
   var rooms = [RoomCue3]()
   var impulses = [Data(), Data()]
@@ -246,8 +254,9 @@ struct Opus: Codable, Equatable {
     score.parts = []
     for t in song.tracks {
       let events = song.events.filter { $0.t == t }
-      guard !events.isEmpty || t == 0 else { continue }
+      guard !events.isEmpty || t == 0 || song.boards[t] != nil else { continue }
       var part = Part3(name: cn[t], instrument: t)
+      part.board = song.boards[t]
       part.volume = song.volume[t]
       part.mute = song.mute[t]
       part.solo = song.solo[t]
@@ -301,7 +310,7 @@ struct Opus: Codable, Equatable {
         && Set(link.partIDs).count == link.partIDs.count && (0...65536).contains(link.startBeat),
         "Invalid Strudel binding")
     }
-    try require(version == 3 && !title.isEmpty && title.utf8.count <= 1024, "工程版本或曲名不正确")
+    try require(version == requiredVersion && !title.isEmpty && title.utf8.count <= 1024, "工程版本或曲名不正确")
     try require(bars.allSatisfy { $0.keySignature?.valid != false }, "Invalid key signature")
     try require(
       (1...512).contains(bars.count)
@@ -320,9 +329,12 @@ struct Opus: Codable, Equatable {
     try require(
       rooms.count <= 512 && rooms.map(\.beat) == Set(rooms.map(\.beat)).sorted()
         && rooms.allSatisfy { (0..<limit).contains($0.beat) && $0.hall.valid }, "混响场景无效")
+    try require(FXPreset3.withinInstrumentBudget(parts.compactMap(\.board)),
+      "工程最多可用 64 个延迟、合唱、镶边或混响节点。")
     var bytes = impulses.reduce(0) { $0 + $1.count }
     var nodes = 0
     for p in parts {
+      try require(p.board?.valid != false, "乐器效果器编排无效。")
       try require(
         p.rigCues.count <= 512 && p.rigCues.map(\.beat) == Set(p.rigCues.map(\.beat)).sorted()
           && p.rigCues.allSatisfy { (0..<limit).contains($0.beat) && $0.rig.valid }, "轨道效果场景无效")

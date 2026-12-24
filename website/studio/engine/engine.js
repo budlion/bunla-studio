@@ -3,6 +3,7 @@ import { MAX_TRACKS, MAX_NOTES, FIELDS, EVENT, STRIP, BUSES, MAX_POINTS, MAX_CUE
 
 import { beatAtFrame, clockFor, frameAtBeat } from "./tempo.js";
 import { VOICES as voices } from "./instruments.js";
+import "../board.js";
 const waveRate = 48000;
 const asset = name => globalThis.BUNLA_ASSETS?.["engine/" + name] ?? new URL("./" + name, import.meta.url);
 
@@ -19,10 +20,10 @@ function number(n, min, max, integer = false) {
   return n;
 }
 
-function channel(voice, { volume = .72, pan = 0, reverb = .16, drive = 0 }) {
+function channel(voice, { volume = .72, pan = 0, reverb = .16, drive = 0, board }) {
   const id = voices.indexOf(voice);
   if (id < 0) throw RangeError("Unknown instrument");
-  return [id, number(volume, 0, 1.5), number(pan, -1, 1), number(reverb, 0, 1), number(drive, 0, 1)];
+  return [id, number(volume, 0, 1.5), number(pan, -1, 1), number(reverb, 0, 1), board ? 0 : number(drive, 0, 1)];
 }
 
 function paramsFor(voice, pitch, velocity, track) {
@@ -83,6 +84,64 @@ function coefficients({kind,values}, rate) {
   }
 }
 
+// Shared boards use explicit inlet order and a separate parameter contract.
+// Keep the compact 40-float row layout. Only A and B can be connected,
+// leaving the rest of the legacy fan-in space for a full three-band EQ.
+function compileBoard(plan,raw,rate) {
+  const {graph,bypass}=globalThis.BunlaBoard.validate(raw);
+  plan[23]=1;
+  const slots=new Map([[0,0]]);
+  // The shared dependency order evaluates each source just once, A before B.
+  for (const n of globalThis.BunlaBoard.inspect(graph).ordered) {
+    const id=n.id, a=slots.get(n.a), b=n.kind==="blend" ? slots.get(n.b) : 0;
+    const slot=slots.size, at=24+(slot-1)*40;
+    slots.set(id,slot);
+    plan[at+10]=1;
+    plan[at+11]=a;
+    plan[at+12]=1;
+    plan[at]=n.kind==="blend" ? kinds.length+1 : kinds.indexOf(n.kind)+1;
+    // Float32 cannot distinguish consecutive large integer IDs.
+    plan[at+9]=id & 65535;
+    plan[at+37]=id >>> 16;
+    plan[at+38]=+(bypass||n.bypassed);
+    if (n.kind==="eq") {
+      const [lowDB,midDB,highDB]=n.values;
+      eq(plan,at+16,{lowDB,midDB,highDB},rate);
+    } else if (n.kind==="blend") {
+      plan[at+1]=n.values[0];
+      plan[at+13]=b;
+    } else {
+      plan.set(boardCoefficients(n,rate),at+1);
+    }
+  }
+  plan[21]=slots.get(graph.output);
+  return plan;
+}
+
+function boardCoefficients({kind,values:[a,b,c,d]},rate) {
+  const pole=hz=>1-Math.exp(-2*Math.PI*hz/rate);
+  const smooth=ms=>1-Math.exp(-1000/(ms*rate));
+  const hz=.08+4*a*a;
+  switch (kind) {
+    case "gate": return [db(-72+54*a),Math.floor(.15*rate*b)+1,smooth(20+550*c),smooth(1)];
+    case "compressor": return [db(a),smooth(c),1,1-1/b,smooth(d)];
+    case "wah": return [hz/rate,b,1.5-1.26*c,Math.PI/rate];
+    case "overdrive": return [1+15*a,pole(16),pole(900+9500*b),c];
+    case "distortion": return [1+45*a,pole(16),pole(700+9300*b),c];
+    case "fuzz": return [3+85*a,pole(16),pole(5800),c,(b-.5)*1.4];
+    case "amp": return [1+9*a,pole(16),pole(7600-5600*b),c];
+    case "chorus": return [hz/rate,.006*b*rate/(1+2*hz),c,.016*rate,0];
+    case "flanger": return [hz/rate,.00225*rate,c,.00275*rate,.9*b];
+    case "tremolo": return [(.5+11*a)/rate,b*.5,c];
+    case "delay": return [0,0,c,(.04+.86*a)*rate,.95*b];
+    case "reverb": {
+      const w=(600+17400*b*b)*2*Math.PI/rate;
+      return [.3+9.7*a*a,w/(1+w),c];
+    }
+    default: throw RangeError("Unknown board pedal");
+  }
+}
+
 function compileTrack(track, rate, compact=false) {
   const rows = track.rig?.pedals?.length ?? 0;
   if (rows>12) throw RangeError("Too many pedals");
@@ -97,6 +156,7 @@ function compileTrack(track, rate, compact=false) {
     plan[4] = number(["electric","muted","steel","nylon"].indexOf(rig.source),0,3);
   }
   eq(plan, 5, track, rate);
+  if (track.board!==undefined) return compileBoard(plan,track.board,rate);
   if (!rig || rig.bypass) return plan;
   const {pedals=[],output=.5} = rig;
   plan[0] = db(24*(unit(output)-.5));
@@ -156,6 +216,17 @@ function pedalTail(rig) {
   return seconds;
 }
 
+function boardTail(board) {
+  if (board.bypass) return 0;
+  let tail=0;
+  for (const {kind,values:[a,b,c],bypassed} of board.graph.nodes) {
+    if (bypassed || !c) continue;
+    if (kind==="delay") tail+=(.04+.86*a)*(b>0 ? Math.ceil(Math.log(.001)/Math.log(.95*b)) : 1);
+    if (kind==="reverb") tail+=.3+9.7*a*a;
+  }
+  return tail;
+}
+
 function roomTail(h) {
   return h && h.enabled!==false && h.mix!==0 ? .4+5.6*(h.decay??.38)+.12*(h.predelay??.18) : 0;
 }
@@ -164,8 +235,8 @@ function releaseFrames({tracks=[],halls,rooms},rate,end) {
   let tail=1.5, roomA=roomTail(halls?.[0]);
   for (const cue of rooms??[]) if (cue.beat<end) roomA=Math.max(roomA,roomTail(cue.hall));
   for (const track of tracks) {
-    let seconds=pedalTail(track.rig);
-    for (const cue of track.rigCues??[]) if (cue.beat<end)
+    let seconds=track.board ? boardTail(track.board) : pedalTail(track.rig);
+    if (!track.board) for (const cue of track.rigCues??[]) if (cue.beat<end)
       seconds=Math.max(seconds,pedalTail(cue.rig));
     const wetA=track.curves?.sendA?.some(k=>k.value>0) || (track.reverb??.16);
     const wetB=track.curves?.sendB?.some(k=>k.value>0) || track.sendB;

@@ -14,7 +14,7 @@ export HOME="$d/home" CFFIXED_USER_HOME="$d/home" TMPDIR="$d/tmp/"
 swift_test=(xcrun swiftc -swift-version 5 -target arm64-apple-macosx14.0 -D BANDROOM_TESTING)
 mkdir -p "$HOME/Library/Preferences" "$TMPDIR"
 
-engine=(Sources/{Song,Routing,Guitar,Hall,Catalog,Arrangements,Audio,HallDSP,Ensemble,Opus,ProjectData3,Master3,Render3,Library3,Plugins3,AUSource3}.swift)
+engine=(Sources/{Song,Routing,Guitar,Hall,Catalog,Arrangements,Audio,HallDSP,Ensemble,FXPreset3,FXGraph3,FXGraphDSP3,FXColor3,FXTime3,Opus,ProjectData3,Master3,Render3,Library3,Plugins3,AUSource3}.swift)
 compile_app_sources() {
   local files=() file
   for file in Sources/*.swift; do
@@ -40,7 +40,7 @@ compile_debug_host() {
     case "$suite" in
       ideas) inputs+=(Tests/{IdeasCheck,PluginCheck,LearningCheck,FirstPieceCheck}.swift) ;;
       editor)
-        inputs+=(Tests/{EditorCheck,PartImportCheck,PlaybackRackCheck,FXGraphCheck3,FXGraphDSPCheck3,FXPlaybackCheck3,AppPlaybackCheck3,SystemVolumeCheck3}.swift
+        inputs+=(Tests/{EditorCheck,InstrumentBoardCheck3,PartImportCheck,PlaybackRackCheck,FXGraphCheck3,FXGraphDSPCheck3,FXPlaybackCheck3,AppPlaybackCheck3,SystemVolumeCheck3}.swift
           Tests/{LoopRoutingCheck3,AppAudioCheck3,LoopHardwareCheck3,UnifiedAudioCheck3,OutputDevicesCheck3,M4RoutingCheck,LoopMixerCheck3,SendFXCheck3}.swift
           Tests/{AudioScoreCheck3,TranscriptionCheck,TransportCheck,ArchitectureCheck,CommandHistoryCheck}.swift
           Tests/{StageHistoryCheck,NativeCodeCheck,LinkedPatternCheck,StrudelDraftCheck}.swift) ;;

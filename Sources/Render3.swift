@@ -428,6 +428,7 @@ private final class Channel3 {
   let instrument: AUSource3?
   let unit: Plugins3.Insert?
   let leftBus = GuitarBus(), rightBus = GuitarBus()
+  let board: FXGraphDSP3?
   var eq: Equalizer3
   var l = [Float](repeating: 0, count: block3), r = [Float](repeating: 0, count: block3)
   private var scratch = [Float](repeating: 0, count: block3)
@@ -464,9 +465,10 @@ private final class Channel3 {
       layers = []
     }
     events = instrument == nil ? try Attack3.list(p, clock, &budget, until: endFrame) : []
-    cues = p.rigCues.map { (sampleFrame(clock.seconds($0.beat)), $0.rig) }
+    board = p.board.flatMap { $0.bypass ? nil : FXGraphDSP3($0.graph, rate: 44_100) }
+    cues = p.board == nil ? p.rigCues.map { (sampleFrame(clock.seconds($0.beat)), $0.rig) } : []
     unit = try p.au.map { try Plugins3.Insert(id: $0) }
-    configure(p.rig)
+    if p.board == nil { configure(p.rig) }
     // Discard only this plug-in's leading latency. The next rendered
     // block starts at project time zero even when other tracks are dry.
     if let unit {
@@ -536,6 +538,15 @@ private final class Channel3 {
         }
       }
       a = z
+    }
+    // Process each track once after all its voices and clips are summed.
+    // Feed silence as well, so delays and room tails continue between notes.
+    if let board {
+      for i in 0..<count {
+        let v = board.process(SIMD2(Double(l[i]), Double(r[i])))
+        l[i] = Float(v.x)
+        r[i] = Float(v.y)
+      }
     }
     if eq.enabled {
       for i in 0..<count {

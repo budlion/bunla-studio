@@ -17,7 +17,7 @@ enum ToolGroup3: CaseIterable {
     switch self {
     case .play: return [.learn, .earPractice, .instruments, .record, .loop, .take]
     case .edit: return [.notes, .meter, .automation, .audio, .importAudio, .tracks]
-    case .sound: return [.mixer, .tone, .blueprint, .compare, .units, .space, .master]
+    case .sound: return [.mixer, .tone, .board, .blueprint, .compare, .units, .space, .master]
     case .project: return [.projects, .open, .save, .versions, .export, .settings]
     case .advanced: return [.strudel, .script, .arrange]
     }
@@ -31,7 +31,7 @@ enum ToolGroup3: CaseIterable {
 
 enum StudioTool3: String, CaseIterable {
   case learn, earPractice, instruments, record, loop, take, notes, meter, automation, audio, importAudio, tracks
-  case mixer, tone, blueprint, compare, units, space, master, projects, open, save, versions, export, settings
+  case mixer, tone, board, blueprint, compare, units, space, master, projects, open, save, versions, export, settings
   case strudel, script, arrange
 
   // Order is the persisted editor index. A different section order never changes a tab.
@@ -53,6 +53,7 @@ enum StudioTool3: String, CaseIterable {
     case .tracks: return ("音轨操作", "Track actions", "music.note.list", "新建 添加 复制 移除 改名 排序 add new duplicate rename move remove")
     case .mixer: return ("混音台", "Mixer", "slider.vertical.3", "音量 声像 推子 独奏 静音 volume pan solo mute")
     case .tone: return ("音色与效果", "Tone & FX", "guitars", "采样 音源 场景 voice sample multisample scenes")
+    case .board: return ("乐器效果板", "Instrument board", "slider.horizontal.3", "效果器 单块 乐器 预设 tone pedalboard FX preset pedals effects")
     case .blueprint: return ("效果器蓝图", "Effects blueprint", "point.3.connected.trianglepath.dotted", "踏板 并联 线路 guitar pedal rig routing")
     case .compare: return ("效果器对比", "Compare rigs", "arrow.left.arrow.right", "吉他 A/B guitar audio")
     case .units: return ("音频单元", "Audio Units", "puzzlepiece.extension", "AU 插件 plug-in plugins effects")
@@ -76,6 +77,7 @@ enum StudioTool3: String, CaseIterable {
     return query.split(whereSeparator: { $0.isWhitespace }).allSatisfy { words.localizedCaseInsensitiveContains(String($0)) }
   }
   func unavailable(instrument: Int, hasTake: Bool) -> String? {
+    if self == .board && instrument == 4 { return tr("请选择乐器轨", "Select an instrument track") }
     if self == .compare && ![1, 4].contains(instrument) {
       return tr("先选吉他或音频轨", "Select a guitar or audio track")
     }

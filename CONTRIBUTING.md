@@ -4,6 +4,8 @@ Use Bunla.xcodeproj and the Bunla or BunlaMobile scheme. Preserve earlier prefer
 
 For Bunla Play, start with [the Play checks](Play/Validation.md). Keep the shared bank and its notices together. After changing Play assets run `python3 Play/package.py`, commit the refreshed service worker and check both language settings. Leave generated app bundles and Xcode projects outside Git.
 
+When changing the shared pedalboard, run `node website/checks/board-engine.mjs` and the Play board test in [Play validation](Play/Validation.md). Regenerate both offline manifests with `python3 Play/package.py` and `python3 website/scripts/offline.py build`. Run `bash Tests/offline-kit.sh` to check the preset, browser screenshots and guides in the offline kit.
+
 Run `bash Play/Apple/Tests/check.sh` from a Mac desktop session. Its sandboxed test app uses a dedicated test identifier and the Play entitlements. Check both the first load and recovery after a simulated WebKit termination.
 
 ## Reproduce an issue

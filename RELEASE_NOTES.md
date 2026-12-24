@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+- Carry a pedalboard from Play to Studio or to an Audio send. Use up to 16 nodes with repeated effects and parallel branches. Save a JSON copy, preview it on the destination and apply it as one instrument edit. Studio keeps the previous rack and uses v4 projects only when a board is present.
+
 - Bunla Audio and Studio on Mac now let you wire effects for one app or one send. Open **Graph** in the effects rack to combine 13 built-in effects, repeat a processor or blend parallel branches. The editor keeps incomplete wiring in a draft. Recording locks structural changes. Keep a separate copy of older presets before upgrading.
 
 - Bunla Play offers 40 offline sounds. Search in English or Chinese, filter by instrument family and star favorites. Open the picker with ⌘K on Mac or tap the instrument name on iPad.

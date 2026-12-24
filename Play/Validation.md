@@ -61,3 +61,9 @@ bash Tests/notarize-mac.sh
 Check an actual controller, including a KeyLab Essential 49 mk3, with sustain, velocity, channel changes and unplug while holding a key. Compare physical iPhone and iPad touch latency and multi-touch ergonomics. Check VoiceOver, gain, clipping, switching noise, tails and dry bypass by listening with permission. The build host has no installed iOS Simulator runtime. Simulator compilation does not establish device behavior.
 
 Before using these exercises as validated teaching material, ask an instructor per instrument to check the mapping and alternatives. With suitable consent, observe first-time learners, time their first success, record assistance, and check unaided recall on a later visit. Keep the gestures and listening assessment separate.
+
+## Portable board regression
+
+Run `python3 Play/package.py` followed by `NODE_PATH="$PWD/website/node_modules" node Play/Tests/board.cjs`. Set `BROWSER_PATH` for an installed Chromium browser. The test uses an isolated context and an offline numerical impulse at 44.1 and 48 kHz. It exercises all 13 effects and Blend. A second pass creates the example on the Play panel, checks dry history, saves and reopens it, and imports the exact download into both Studio web surfaces. It checks narrow screens, feedback rejection, project history and a second export. Provide `BUNLA_PORTABLE` to check the packaged Studio page from disk.
+
+The silent WebKit probe also checks two file bridge requests with an in-memory picker. Real iPad multitouch, operating system document dialogs and physical keyboard latency need separate checks.

@@ -28,6 +28,23 @@ struct Note: Codable, Identifiable {
   var end: Int { s + d }
 }
 enum Failure: Error { case invalid }
+extension FXPreset3 {
+  // Delay-line storage is bounded across tracks, regardless of bypass state.
+  static func withinInstrumentBudget<S: Sequence>(_ boards: S) -> Bool where S.Element == Self {
+    var count = 0
+    for board in boards {
+      for node in board.graph.nodes {
+        switch node.kind {
+        case .delay, .chorus, .flanger, .reverb: count += 1
+        default: continue
+        }
+        if count > 64 { return false }
+      }
+    }
+    return true
+  }
+}
+
 struct Song: Codable {
   var pan = [Int: Double]()
   var reverb = Hall.original
@@ -38,6 +55,11 @@ struct Song: Codable {
   var piano: PianoVoice = .concert
   var genre: Genre = .rock
   var rig: GuitarRig = .crunch
+  var boards = [Int: FXPreset3]()
+  var validBoards: Bool {
+    boards.allSatisfy { key, value in key != 4 && tracks.contains(key) && value.valid }
+      && FXPreset3.withinInstrumentBudget(boards.values)
+  }
   var title = "Untitled", bpm = 96
   var chords = Array(repeating: "", count: 4), sections = ["Intro"], markers = [0]
   var extraTracks = [Int](), events = [Note]()
@@ -55,6 +77,7 @@ struct Song: Codable {
     if extraTracks.contains(t) {
       extraTracks.removeAll { $0 == t }
       events.removeAll { $0.t == t }
+      boards[t] = nil
       tones[t] = nil
       pan[t] = nil
       for i in halls.indices { halls[i].sends[t] = nil }
@@ -97,7 +120,7 @@ struct Song: Codable {
       a.mute += Array(repeating: false, count: k - 22)
       a.solo += Array(repeating: false, count: k - 22)
     }
-    guard a.validHalls, a.scenes.count <= 128, Set(a.scenes.map { $0.id }).count == a.scenes.count,
+    guard a.validBoards, a.validHalls, a.scenes.count <= 128, Set(a.scenes.map { $0.id }).count == a.scenes.count,
       a.scenes.map({ $0.step }) == Set(a.scenes.map { $0.step }).sorted(),
       a.scenes.allSatisfy({ $0.step >= 0 && $0.step < a.bars * 16 && $0.rig.valid }), a.rig.valid,
       (50...210).contains(a.bpm), a.markers.first == 0, a.markers.count == a.sections.count,

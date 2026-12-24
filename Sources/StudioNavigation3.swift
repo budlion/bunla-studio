@@ -31,7 +31,7 @@ struct StudioMenuLayout3 {
   var directory: String { english ? "All tools…" : "全部工具…" }
   var primary: [StudioTool3] { available([.learn, .instruments, .record, .take]) }
   var editors: [StudioTool3] { available(StudioTool3.editors) }
-  var effects: [StudioTool3] { available([.blueprint, .compare, .units]) }
+  var effects: [StudioTool3] { available([.board, .blueprint, .compare, .units]) }
   var advanced: [StudioTool3] { available(ToolGroup3.advanced.items) }
 
   func title(_ tool: StudioTool3) -> String { english ? tool.copy.en : tool.copy.zh }

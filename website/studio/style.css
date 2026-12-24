@@ -534,3 +534,7 @@ dialog[open]:has(.instrument-list){width:min(795px,94vw);display:flex;flex-direc
 .mix-readings>div{background:var(--deep);border-radius:10px;padding:10px;font-size:12px}
 .mix-readings small{display:block;color:var(--dim);font-size:12px}
 .mix-readings strong{display:block;margin-top:6px;color:var(--gold);font-size:22px;font-variant-numeric:tabular-nums}
+
+.stage-board{flex:none;padding-inline:10px;color:var(--mint);font-size:13px;border-radius:20px}
+.stage-board[aria-pressed=true]{background:var(--mint,#90f0d2);color:#201f40}
+@media(max-width:520px){.stage-board{font-size:12px;padding-inline:6px}}

@@ -2,7 +2,8 @@ import {btn,icon,escape as esc,t,noteName,lang,setLanguage,$,$$,clamp,color,labe
 import {appFrame,offlineText,arrangement,editor,tabs,drumName,trackName,keyShortcut,highlight,timingButton} from './views.js';
 import {analyzeMix} from './analysis.js';
 import {mixDesk} from './mix-desk.js';
-import {trimScenes,trimCurves,removeTrack,duplicateTrack,validate,fromJSON,fromMidi,toNative,toMidi,describe,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
+import './board-editor.js';
+import {webDocument,trimScenes,trimCurves,removeTrack,duplicateTrack,validate,fromJSON,fromMidi,toNative,toMidi,describe,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
 import {PATTERNS,parsePattern,patternVoice,fromPattern,preparePattern} from './pattern.js';
 import {secondsAtBeat} from './engine/tempo.js';
 import {recordClock,takeScore} from './takes.js';
@@ -26,6 +27,38 @@ const state={score:demo('twin'),sel:0,bar:0,beat:0,tab:'keys',octave:4,wide:fals
   code:PATTERNS.melody,save:'ready',offline:'checking'};
 let recordRoom=0,overflow=false,draftUnsaved=false,mixFrame=0,captureClock,recordOrigin=0;
 const tr=()=>state.score.tracks[state.sel];
+let tentativeBoardScore=null, applyingBoard=false;
+const listeningScore=()=>tentativeBoardScore||state.score;
+function openInstrumentBoard(){
+  if(state.recording||preview||exporting)return toast(t('Finish the current take first.','请先完成当前录制或试听。'));
+  const original=state.score,index=state.sel,track=tr();
+  const current=()=>original===state.score && index===state.sel&&!state.recording&&!preview&&!exporting;
+  function withBoard(board){
+    const next=structuredClone(original);
+    if(board)next.tracks[index].board=board;
+    else delete next.tracks[index].board;
+    return validate(next);
+  }
+  globalThis.BunlaBoardEditor.open({
+    zh:lang==='zh',title:trackName(track),preset:track.board,current,
+    preview(board){
+      tentativeBoardScore=board?withBoard(board):null;
+      audio.mix(listeningScore());
+    },
+    commit(board){
+      if(!current())return false;
+      const next=withBoard(board);
+      applyingBoard=true;
+      try{
+        if(!change(next,{mixOnly:true}))return false;
+        tentativeBoardScore=null;
+        audio.mix(state.score);
+        return true;
+      }finally{applyingBoard=false;}
+    },
+    closed(){tentativeBoardScore=null;}
+  });
+}
 const focused=()=>({score:state.score,sel:state.sel,bar:state.bar,beat:state.beat,octave:state.octave,reply:state.reply,take:state.take});
 let timer,saveNo=0,turn=0,activeKeys=new Map(),recorded=[],preview=false,exporting=false;
 let checkUpdates=()=>{},releaseInfo={},interacted=false;
@@ -168,7 +201,11 @@ function renderEditor(center=false){
   const current=state.tab==='stage';
   if(!current)midi.close();
   const key=current?JSON.stringify([tr().voice,state.octave,state.sel,lang,state.score.tracks.map(trackName)]):'';
-  if(current&&surface&&surfaceKey===key&&$('#instrument-host'))return;
+  if(current&&surface&&surfaceKey===key&&$('#instrument-host')){
+    // Retain held notes and MIDI input when only the effect path changed.
+    $('#editor [data-act="instrument-board"]')?.setAttribute('aria-pressed',String(!!tr().board));
+    return;
+  }
   closeStage();
   const oldY=$('.roll-scroll')?.scrollTop,oldX=$('.roll-scroll')?.scrollLeft,oldMix=$('.mix-view')?.scrollLeft;
   desk.detach();
@@ -237,6 +274,7 @@ function edit(fn,opts){
   return change(next,opts);
 }
 function install(s,{persisted=false}={}){
+  if(!applyingBoard)globalThis.BunlaBoardEditor.cancel();
   cancelAnimationFrame(mixFrame);
   const {score}=s;
   if(s.sel!==state.sel||tr().voice!==score.tracks[s.sel]?.voice)releaseLive();
@@ -291,6 +329,7 @@ function octaveFor(voice){
   return hi<=67?3:lo>=55?5:4;
 }
 function selected(index){
+  globalThis.BunlaBoardEditor.cancel();
   if(state.recording||preview)stop();
   releaseLive();state.sel=index;state.note=-1;state.octave=octaveFor(tr().voice);
   render(false,true);
@@ -355,7 +394,8 @@ async function start({record=false,small=null,barStart=null,endBeat}={}){
     if(recordRoom<=0)return toast(explain('notes'));
   }
   const token=++turn;
-  const project=small||state.score;
+  if(record||small)globalThis.BunlaBoardEditor.cancel();
+  const project=small||listeningScore();
   if(!small && state.beat>=project.bars*4-.02)state.beat=0;
   let point=small?(barStart??0):state.beat;
   if(record){
@@ -385,8 +425,8 @@ async function prepareAudio(){
 }
 function hear(pitch,velocity=state.velocity){
   if(audioProblem)prepareAudio();
-  const channel=tr();
-  audio.audition(channel.voice,pitch,velocity,{...channel,solo:false,mute:false},state.score,state.sel,state.beat).catch(failure);
+  const channel=listeningScore().tracks[state.sel];
+  audio.audition(channel.voice,pitch,velocity,{...channel,solo:false,mute:false},listeningScore(),state.sel,state.beat).catch(failure);
 }
 function keyDown(id,pitch,scale=1,rawVelocity,time){
   if(activeKeys.has(id))return;
@@ -395,7 +435,7 @@ function keyDown(id,pitch,scale=1,rawVelocity,time){
   const velocity=clamp(Math.round(rawVelocity??(state.tab==='stage'?state.strength:state.velocity)*scale),1,127);
   activeKeys.set(id,{pitch,start,velocity});showTouches();
   $$('[data-key="'+pitch+'"]').forEach(el=>el.classList.add('pressed'));
-  audio.keyDown(id,tr().voice,pitch,velocity,{...tr(),solo:false,mute:false},state.score,state.sel,state.beat).catch(failure);
+  audio.keyDown(id,tr().voice,pitch,velocity,{...listeningScore().tracks[state.sel],solo:false,mute:false},listeningScore(),state.sel,state.beat).catch(failure);
 }
 function keyUp(id,time){
   const value=activeKeys.get(id);if(!value)return;
@@ -477,7 +517,7 @@ function projects(){
     btn('lesson:blank','plus',t('New project','新建工程')),
     btn('keep','save',t('Save a version','保存版本')),
     btn('versions','copy',t('My versions','我的版本')))+
-    para(t('Open Web or Bunla v3 JSON, MIDI and supported .strudel files. Up to 8 MB.','支持网页版和 Bunla v3 JSON、MIDI 和部分 .strudel 文件，最大 8 MB。'))+
+    para(t('Open Web or Bunla v3/v4 JSON, MIDI and supported .strudel files. Up to 8 MB.','支持网页版和 Bunla v3/v4 JSON、MIDI 和部分 .strudel 文件，最大 8 MB。'))+
     canonShelf()+'<h3>'+t('Short studies','小练习')+'</h3>'+row(
       btn('lesson:duet','piano',t('Your turn','轮到你了')),
       btn('lesson:canon','guzheng',t('Canon · Eight bars','卡农 · 八小节')),
@@ -575,7 +615,7 @@ function outputs(){
   dialog(t('Export a copy','导出副本'),row(
     btn('out:wav','wave',t('Stereo WAV','立体声 WAV'),undefined,'mint',exporting?'disabled':''),
     btn('out:web','save',t('Web JSON','网页版 JSON')),
-    btn('out:native','piano',t('Bunla v3 JSON','Bunla v3 JSON')),
+    btn('out:native','piano',state.score.tracks.some(track=>track.board)?'Bunla v4 JSON':'Bunla v3 JSON'),
     state.take?btn('out:take','record',t('Last take · v3','本次演奏 · v3')):'',
     btn('out:midi','notes','MIDI'),
     btn('out:pattern','code',t('Strudel score','Strudel 乐谱')),
@@ -637,7 +677,7 @@ async function exportAs(kind){
       return;
     }
     const data=kind==='midi'?[toMidi(s),'audio/midi','.mid']:
-      kind==='web'?[JSON.stringify(s),json,'.web.json']:
+      kind==='web'?[JSON.stringify(webDocument(s)),json,'.web.json']:
       kind==='native'?[JSON.stringify(toNative(s,types)),json,'.json']:
       [state.code,'text/plain','.draft.strudel'];
     const run=()=>download(title,...data);
@@ -736,6 +776,8 @@ function noteEdit(fn){
 
 async function action(act){
   const [id,arg]=act.split(':'),i=Number(arg);
+  if(id==='instrument-board')return openInstrumentBoard();
+  if(!['play','stop','oct-up','oct-down','stage-zoom'].includes(id))globalThis.BunlaBoardEditor.cancel();
   if(['projects','title','export','add','track','bars','help','code-help'].includes(id))stop();
   switch(id){
     case 'automate':modal.close();desk.automate(i);break;

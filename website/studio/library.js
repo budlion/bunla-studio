@@ -1,5 +1,6 @@
 // A successful IndexedDB transaction is the boundary between "Saving" and "Saved".
 // One tab may never silently overwrite another tab's newer draft.
+import {validate,webDocument} from './score.js';
 const newId = () => crypto.randomUUID?.() ?? Date.now() + '-' + Math.random();
 export class Library {
   constructor() {
@@ -17,8 +18,12 @@ export class Library {
     });
     this.db.onversionchange=()=>this.db.close();
     const row=await this.run('readonly',store=>store.get('draft'));
+    // Own a draft only after reading its exact format. A future or damaged
+    // project remains intact if the UI falls back to an example and autosaves.
+    this.revision=Symbol('unreadable');
+    const score=row ? validate(row.score) : undefined;
     this.revision=row?.id??null;
-    return row?.score;
+    return score;
   }
   run(mode,operation) {
     return new Promise((resolve,reject)=>{
@@ -32,8 +37,8 @@ export class Library {
   }
   write(score,{preserve=null}={}) {
     const id=newId();
-    const value=structuredClone(score);
-    const previous=preserve&&structuredClone(preserve);
+    const value=structuredClone(webDocument(score));
+    const previous=preserve&&structuredClone(webDocument(preserve));
     this.pending++;
     const job=this.jobs.then(()=>this.run('readwrite',(store,fail)=>{
       const request=store.get('draft');
@@ -55,11 +60,17 @@ export class Library {
   async keep(score){
     const id=newId();
     const date=Date.now();
-    return this.run('readwrite',s=>s.add({id,date,score,snapshot:true},id));
+    return this.run('readwrite',s=>s.add({id,date,score:webDocument(score),snapshot:true},id));
   }
   async versions(){
     const entries=await this.run('readonly',s=>s.getAll());
-    return entries.filter(e=>e.snapshot).sort((a,b)=>b.date-a.date);
+    const versions=[];
+    for (const entry of entries) {
+      if (!entry.snapshot) continue;
+      try { versions.push({...entry,score:validate(entry.score)}); }
+      catch { /* Keep unsupported snapshots on disk. Other versions still open. */ }
+    }
+    return versions.sort((a,b)=>b.date-a.date);
   }
 }
 

@@ -15,7 +15,7 @@ async function verify() {
     const url = new URL(request.url, 'http://localhost')
     const key = url.pathname === '/play/' ? '/play/index.html' : url.pathname
     if (
-      !/^\/(play\/[\w.-]+|studio\/engine\/(bank\.bin|FluidR3-License\.txt|LICENSE|NOTICE\.txt))$/.test(
+      !/^\/(play\/[\w.-]+|studio\/board(-editor)?\.js|studio\/engine\/(bank\.bin|FluidR3-License\.txt|LICENSE|NOTICE\.txt))$/.test(
         key,
       )
     ) {

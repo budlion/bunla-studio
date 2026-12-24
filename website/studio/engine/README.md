@@ -69,11 +69,17 @@ The page converts quarter beats to absolute frame boundaries, sorts the events a
 
 1. A guitar sound selects electric, nylon, muted or steel. Muted guitar uses the electric sample with shorter decay and a darker filter. Steel uses the acoustic bank with a brighter attack.
 2. The rig runs up to 12 pedals per track. Gate, compressor, wah, overdrive, distortion, fuzz, amp, EQ, chorus, flanger, tremolo, delay and reverb each accept three normalized values. Missing links form a serial path. An explicit empty link list disconnects the output. Graphs include node IDs `in` and `out` and accept up to 91 directed cables. The compiler rejects cycles and divides gain at each merge by the square root of its incoming cable count, including muted cables. The rig output spans ±12 dB. Global bypass passes the source at unity.
-3. Channel EQ uses 160 Hz and 6 kHz shelves plus a 1.2 kHz bell. A sidechain reads the selected track after its pedals and EQ, before its fader, even when the source is muted. The existing Drive control remains an independent parallel stage. Channel volume reaches 1.5 and panning uses equal power.
+3. Channel EQ uses 160 Hz and 6 kHz shelves plus a 1.2 kHz bell. A sidechain reads the selected track after its pedals and EQ, before its fader, even when the source is muted. Tracks using the legacy rig also have an independent Drive control. Channel volume reaches 1.5 and panning uses equal power.
 4. Sends A and B feed independent stereo returns. Configured halls use early reflections, four diffusers, a modulated eight-line feedback matrix, 0–120 ms predelay and 0.4–6 s decay. A score without configured halls retains the original web room.
 5. An explicit master applies three-band EQ, stereo-linked compression, gain and a sample-peak ceiling. The web limiter uses immediate attack to avoid adding monitoring latency. Its readings are sample peaks, without the native offline true-peak or loudness analysis. Scores without a master retain the original soft limiter.
 
-The graph compiler runs on the page. Knob and routing changes retain delay history while an active pedal keeps its identity and type. The 24 tracks and one monitor each reserve 12 independent rings of 21,632 floats. All 300 slots can run echoes or reverbs together without borrowing memory or disabling a pedal. Long echoes average groups of writes into those rings and interpolate at the output rate. The compiler rejects oversized graphs and invalid routes before playback. Selecting a different graph can clear affected pedal histories. The web engine models the native signal chain with mono inserts and stereo returns. Third-party units and impulse responses remain native features.
+### Portable instrument boards
+
+An optional `track.board` stores the v1 preset shared with Bunla Play and native Studio. The board takes the place of the old inserts and Drive. The original rig and its cues still choose the guitar source. Bypass gives a dry signal at the insert point, before channel EQ and sends. Removing the board restores the old inserts and Drive.
+
+The page validates the graph using `board.js` and compiles up to 16 nodes in dependency order. Port 0 supplies the instrument. All other references use positive node IDs. Each node runs once even when several paths use it. Blend passes A at zero and B at one, with a linear mix in between. A bypassed Blend passes A. A project may have up to 64 delay, reverb, chorus and flanger nodes combined. A project with boards uses version 4 for native interchange and a `{version:4, webScore}` envelope for Web JSON and browser storage. Projects without boards keep their original formats.
+
+The 24 tracks and one monitor each reserve 259,584 floats of delay memory. The renderer partitions this space into 12 rings for the legacy rig or 16 for a board. Long echoes average groups of writes and interpolate at the output rate. Knob and routing edits retain delay history while an active pedal keeps its ID and type. Bypass and the non-EQ controls ramp over 5 ms while playing. The monitor, sequencer and WAV worker share the same renderer. Web inserts process mono audio before pan, with stereo returns. Exact timbre and stereo width may differ from the native engine. Third-party units and impulse responses remain native features.
 
 ### Timed rigs and rooms
 
@@ -137,6 +143,7 @@ studio/engine/build.sh             # Recompile only the renderer
 studio/engine/build.sh ../Art      # Repack the native regions as well
 node checks/engine.mjs             # Node 22.7 or later
 node checks/fx-engine.mjs          # Graph, mixer, monitor and WAV parity
+node checks/board-engine.mjs       # Shared presets, bypass ramps, Blend, exchange and WAV parity
 node checks/scene-engine.mjs       # Cue boundaries, cursor, loops, seek and bar previews
 node checks/tempo-engine.mjs       # Canon timing, ramps, articulation, monitor and WAV parity
 node checks/engine-browser.cjs     # Playwright and Chromium

@@ -755,6 +755,7 @@ import SwiftUI
     let app = NSApplication.shared
     try LoopRoutingCheck3.run(check)
     try FXGraphCheck3.run(check)
+    try runInstrumentBoardChecks3(check)
     try FXGraphDSPCheck3.run(check)
     try FXPlaybackCheck3.run()
     try PlaybackRackCheck.run()

@@ -1,5 +1,15 @@
-#if os(macOS)
+#if os(macOS) || os(iOS)
 import SwiftUI
+
+#if os(iOS)
+extension StudioSkin {
+  var audioSurface: LinearGradient {
+    LinearGradient(colors: [panel, base], startPoint: .topLeading, endPoint: .bottomTrailing)
+  }
+  var audioTint: Color { track(2) }
+  var audioHint: Color { muted.opacity(isLight ? 1 : 0.76) }
+}
+#endif
 
 extension FXGraph3 {
   func summary(_ chinese: Bool) -> String {
@@ -35,6 +45,16 @@ extension FXGraph3 {
     return frames
   }
 
+  // Older boards may have no coordinates, or use a shorter input strip.
+  // Reflow the display without rewriting the shared preset on load or export.
+  private var needsNativeLayout: Bool { nodes.contains { $0.x < 220 || $0.y < 48 } }
+  var nativeLayout: Self {
+    guard needsNativeLayout else { return self }
+    var display = self
+    display.arrange()
+    return display
+  }
+
   /// Insertions and replacements retain hand-placed pedals. An explicit Arrange
   /// starts fresh. Wiring, parameter values and the order of storage never change.
   mutating func arrange(preserving old: FXGraph3? = nil) {
@@ -43,7 +63,7 @@ extension FXGraph3 {
     func overlaps(_ box: CGRect) -> Bool {
       placed.values.contains { $0.insetBy(dx: -64, dy: -48).intersects(box) }
     }
-    if let old {
+    if let old, !old.needsNativeLayout {
       let previous = old.automaticFrames
       for node in old.signalOrder {
         guard let size = automatic[node.id]?.size else { continue }
@@ -198,11 +218,18 @@ struct FXPalette3: View {
             choose(kind)
           } label: {
             Label(kind.label, systemImage: kind.symbol).frame(maxWidth: .infinity, alignment: .leading)
-              .padding(9).background(kind.tint(skin).opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+              .padding(9)
+              #if os(iOS)
+              .frame(minHeight: 44)
+              #endif
+              .background(kind.tint(skin).opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
           }.buttonStyle(.plain).accessibilityIdentifier("fx.add." + kind.rawValue)
         }
       }
-    }.padding(14).frame(width: 352).onAppear { focus = true }
+    }.padding(14).labelStyle(.titleAndIcon)
+    #if os(macOS)
+    .frame(width: 352).onAppear { focus = true }
+    #endif
   }
 }
 #endif

@@ -183,6 +183,8 @@ Choose **Ear practice** in Learn or **All tools → Play and practice**. Search 
 
 Choose **Play instruments** at the top right or under **Tone & FX**. You land on the instrument itself. Use **Library** to change instruments, **Studio** to return and the diagonal arrows to show the timeline. The performance desk has its own song. If the production instrument is already in that song it is selected automatically.
 
+Open **FX Board** on the instrument or **Instrument board** on a Studio track. Load a JSON board saved in Play, preview it, then apply. Each destination keeps its own copy. Use **Blend** to combine two paths. Undo restores the previous sound.
+
 ![The two key rows overlap at the middle note.](images/LargeKeys.png)
 
 **Piano → Double** starts with [large keys](images/LargeKeys.png). Each row covers an octave and both rows include the middle pitch. Use the octave arrows to reach all 88 notes. **Smaller** shows 48 notes or, with 1,716 usable points, all 88. **Larger** restores the 25-note range. Single and double rows remember their key sizes independently.

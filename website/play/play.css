@@ -2292,3 +2292,12 @@ header .midi .dropdown:has(.lit) select {
   #library[open], .note-glyph { animation: none; }
   .note-glyph { display: none; }
 }
+
+#miniBar #showBoard { margin-left:auto; color:#9af5da; border-radius:20px; flex:none; }
+#miniBar #showBoard[aria-pressed=true] { color:#1d1b32; background:#8aeecf; }
+#miniBar #showBoard + #showFX { margin-left:0 }
+#rackActions[hidden] { display:none }
+@media(max-width:540px) {
+ #miniBar #showBoard { padding-inline:8px; font-size:12px; }
+ #liveMini { min-width:0; overflow:hidden }
+}

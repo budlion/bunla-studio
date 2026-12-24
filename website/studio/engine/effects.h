@@ -3,25 +3,30 @@
 // instrument, independent of sequencer mute, solo and the track's existing take.
 #define MONITOR TRACKS
 #define STRIPS (TRACKS + 1)
-#define PEDALS 12
+#define LEGACY_PEDALS 12
+#define PEDALS 16
 #define RING 21632
+#define BOARD_RING (RING*LEGACY_PEDALS/PEDALS)
 #define PREDELAY 23041
 
 enum { THRU, GATE, COMP, WAH, OVERDRIVE, DISTORTION, FUZZ, AMP, EQ, CHORUS,
-       FLANGER, TREMOLO, DELAY_FX, REVERB };
+       FLANGER, TREMOLO, DELAY_FX, REVERB, BLEND };
 typedef struct { float b0,b1,b2,a1,a2; } Filter;
 typedef struct { float enabled; Filter filter[3]; } Equalizer;
 typedef struct { float from, gain; } Wire;
 typedef struct {
     float kind, p[8], tag, count;
-    Wire inputs[PEDALS+1];
-    float reserved[3];
+    union {
+        Wire inputs[LEGACY_PEDALS+1];
+        struct { Wire ports[2]; float pad; Equalizer eq; } board;
+    };
+    float highTag, bypass, reserved;
 } Node;
 typedef struct {
     float level, sendB, ducking, sidechain, source;
     Equalizer eq;
-    float count, monitorSpeed, reserved;
-    Node nodes[PEDALS+1];
+    float count, monitorSpeed, board;
+    Node nodes[PEDALS];
 } Strip;
 typedef struct { float custom, level, damping, predelay, gain[TAPS]; } Hall;
 typedef struct {
@@ -30,21 +35,25 @@ typedef struct {
     float tail, reserved[2];
     Hall hall[2];
 } Buses;
-_Static_assert(sizeof(Strip) == 544*sizeof(float), "check STRIP in core.js");
+_Static_assert(sizeof(Strip) == 664*sizeof(float), "check STRIP in core.js");
 _Static_assert(sizeof(Buses) == 48*sizeof(float), "check BUSES in core.js");
 
 typedef struct { double d1, d2; } History;
 typedef struct {
     float low, high, env, filter, prev, phase, sum, damping[4];
     u32 hold, pos, written, partial, head[4];
-    float kind, tag;
+    float kind;
+    u32 tag;
+    union { History eq[3]; float coefficients[8]; };
+    float wet;
+    u32 steps;
 } Stage;
 typedef struct {
     Stage stages[PEDALS];
     u32 slot[PEDALS];
     History eq[3];
     float envelope, sendB, level;
-    u32 remaining;
+    u32 remaining, board;
 } Path;
 typedef struct {
     float line[13][16384], dark[TAPS], pre[PREDELAY], level, damping, gain[TAPS];
@@ -59,7 +68,9 @@ static Strip strip[STRIPS], cueStrip;
 static Buses buses;
 static Path path[STRIPS];
 static Room halls[2];
-static float ring[STRIPS][PEDALS][RING];
+// The two insert types are exclusive per strip. Repartition the same pool
+// for a 16-node board without growing the AudioWorklet's existing heap.
+static float ring[STRIPS][LEGACY_PEDALS*RING];
 static History masterEq[2][3];
 static float peaks[TRACKS+2], envelope, reduction;
 static u32 sources, monitorIndex;
@@ -175,6 +186,11 @@ static inline float pedalRoom(float x, const float *p, Stage *s, float *buf) {
     return x*(1-.5f*p[2])+s->prev*p[2];
 }
 
+static inline float compress(float x, const float *p, Stage *s) {
+    s->env += (absf(x)-s->env)*(absf(x)>s->env?p[1]:p[4]);
+    return x*p[2]*(s->env>p[0]?curve(p[0]/s->env,p[3]):1);
+}
+
 static inline float effect(float x, const Node *n, Stage *s, float *buf) {
     const float *p = n->p;
     const int kind = (int)n->kind;
@@ -184,9 +200,7 @@ static inline float effect(float x, const Node *n, Stage *s, float *buf) {
             if (s->hold) { --s->hold; s->env = min(1,s->env+p[3]); }
             else s->env = clip(s->env-p[2],0,1);
             return x*s->env;
-        case COMP:
-            s->env += (absf(x)-s->env)*(absf(x)>s->env?p[1]:p[4]);
-            return x*p[2]*(s->env>p[0]?curve(p[0]/s->env,p[3]):1);
+        case COMP: return compress(x,p,s);
         case EQ:
             s->low += p[3]*(x-s->low);
             s->high += p[4]*(x-s->high);
@@ -215,6 +229,8 @@ static inline float effect(float x, const Node *n, Stage *s, float *buf) {
     }
 }
 
+#include "board.h"
+
 static inline float processStrip(float x, u32 lane) {
     Strip *f = strip+lane;
     Path *state = path+lane;
@@ -222,18 +238,27 @@ static inline float processStrip(float x, u32 lane) {
     else if (!state->remaining) return 0;
     else --state->remaining;
     if (f->count) {
-        float samples[PEDALS+2];
+        float samples[PEDALS+1];
         samples[0] = x;
         for (u32 i=0;i<(u32)f->count;i++) {
             const Node *node = f->nodes+i;
             float y = 0;
-            for (u32 j=0;j<(u32)node->count;j++) {
-                const Wire *edge = node->inputs+j;
-                y += samples[(u32)edge->from]*edge->gain;
-            }
-            if (node->kind && i<PEDALS) {
-                u32 slot = state->slot[i];
-                y = effect(y,node,state->stages+slot,ring[lane][slot]);
+            if (f->board) {
+                y = samples[(u32)node->board.ports[0].from];
+                if (node->kind) {
+                    u32 slot = state->slot[i];
+                    float b = samples[(u32)node->board.ports[1].from];
+                    y = boardEffect(y,b,node,state->stages+slot,ring[lane]+slot*BOARD_RING);
+                }
+            } else {
+                for (u32 j=0;j<(u32)node->count;j++) {
+                    const Wire *edge = node->inputs+j;
+                    y += samples[(u32)edge->from]*edge->gain;
+                }
+                if (node->kind && i<LEGACY_PEDALS) {
+                    u32 slot = state->slot[i];
+                    y = effect(y,node,state->stages+slot,ring[lane]+slot*RING);
+                }
             }
             // Keep extreme legal combinations of +12 dB fan-ins finite.
             x = samples[i+1] = clip(y,-128,128);
@@ -291,21 +316,30 @@ static void resetMixer(void) {
     };
     for (u32 i=0;i<24;i++) delays[i] = (taps[i]*rate+22050)/44100;
     echoStride = 1 + (rate*9/10)/(RING-2);
+    resetBoardRate();
     roomStride = 1 + rate/140000;
     static const u32 sizes[4] = {1297,1543,1789,2063};
     for (u32 i=0;i<4;i++) roomLength[i] = sizes[i]*rate/(44100*roomStride);
 }
 
+static inline u32 nodeTag(const Node *n) {
+    return (u32)n->tag | ((u32)n->highTag << 16);
+}
+
 static void configureStrip(u32 i, int immediate) {
     const Strip *f = strip+i;
     Path *state = path+i;
+    if (state->board != (u32)f->board) {
+        state->board = (u32)f->board;
+        __builtin_memset(state->stages,0,sizeof(state->stages));
+    }
     if (immediate) state->sendB = f->sendB;
     if (immediate || !state->remaining) state->level = f->level;
     if (!f->eq.enabled) __builtin_memset(state->eq,0,sizeof(state->eq));
     if (!f->ducking || !f->sidechain) state->envelope = 0;
     // A cable edit or a new scene can change the topological order. Keep
     // matching pedals in their old rings without moving any sample data.
-    u32 free = (1u<<PEDALS)-1;
+    u32 free = (1u<<(f->board ? PEDALS : LEGACY_PEDALS))-1;
     for (u32 n=0;n<PEDALS;n++) {
         const Node *node = f->nodes+n;
         if (n>=f->count || !node->kind) continue;
@@ -313,7 +347,8 @@ static void configureStrip(u32 i, int immediate) {
         for (u32 bits=free;bits;bits&=bits-1) {
             u32 j = __builtin_ctz(bits);
             Stage *s = state->stages+j;
-            if (s->kind != node->kind || s->tag != node->tag) continue;
+            if (s->kind != node->kind || s->tag != nodeTag(node)) continue;
+            if (f->board) boardTarget(node,s,!state->remaining);
             state->slot[n] = j;
             free &= ~(1u<<j);
             break;
@@ -326,17 +361,21 @@ static void configureStrip(u32 i, int immediate) {
         u32 j = __builtin_ctz(free);
         free &= free-1;
         state->slot[n] = j;
-        state->stages[j] = (Stage){.kind=node->kind,.tag=node->tag};
+        state->stages[j] = (Stage){.kind=node->kind,.tag=nodeTag(node)};
+        if (f->board) boardTarget(node,state->stages+j,1);
     }
 }
 
 // A timed rig changes only the inserts and source. In particular, a cue
 // cannot undo an EQ, ducking or send adjustment made during playback.
 API void rig(u32 index, int timed) {
-    if (index>=STRIPS || !(cueStrip.count>=0 && cueStrip.count<=PEDALS+1)) return;
+    if (index>=STRIPS || !(cueStrip.count>=0 && cueStrip.count<=LEGACY_PEDALS+1)) return;
     Strip *f = strip+index;
-    f->level = cueStrip.level;
     f->source = cueStrip.source;
+    // Legacy scene changes still select the guitar program. The independent
+    // instrument board replaces those inserts until explicitly removed.
+    if (f->board) return;
+    f->level = cueStrip.level;
     f->count = cueStrip.count;
     __builtin_memcpy(f->nodes,cueStrip.nodes,sizeof(Node)*(u32)f->count);
     if (timed) {

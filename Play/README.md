@@ -27,6 +27,12 @@ For macOS 14+ on Apple silicon and iOS or iPadOS 17+, see [Build and verify](App
 - On iPhone and the web, choose **Connect**. Browser hardware input needs Web MIDI in a supported secure context. Use the native apps when a browser does not expose it.
 - **Sound** mutes or enables the local instrument. External MIDI output, DAW transport and controller-specific light feedback are outside this build.
 
+## Take a pedalboard to Studio
+
+Choose **Board** above the instrument. Start with **Add pedal** or open **••• → Import** and select [Practice room](../Examples/Practice-room.bunla.json). Tap **Fit** to see the whole board. The yellow cable keeps the direct amp sound. The second path passes through EQ and reverb. Move Blend toward B to hear more of that path. Tap the footswitch to compare.
+
+Choose **Audition** to play the draft. Collapse the canvas to expose more keys. **Apply** remembers the board for this instrument on this device when local storage is available. **••• → Save a copy** writes a JSON file you can load in Studio or Audio. To practice on the three-slot chain again, choose **Use original rack**. You can undo the switch in **FX**.
+
 ## Compare effects
 
 Open **FX** and choose **Try preset**. Follow the cue to move an effect by dragging its handle or using the arrows. Enable both stages and play one gesture with **Chain** and one with **Dry**. Changing parameters clears the comparison. Undo and redo are independent for each rack.

@@ -112,7 +112,7 @@ extension Opus {
             fields.append(label("片段", "Clips") + " \(a.clips.count) → \(p.clips.count)")
           }
           if p.curves != a.curves { fields.append(label("自动化", "Automation")) }
-          if p.rig != a.rig || p.au != a.au || p.auInstrument != a.auInstrument
+          if p.rig != a.rig || p.board != a.board || p.au != a.au || p.auInstrument != a.auInstrument
             || p.rigCues != a.rigCues
           {
             fields.append(label("效果器", "Effects"))

@@ -1,5 +1,12 @@
-#if os(macOS)
 import Foundation
+
+/// Legacy racks may supply an adapter for an existing processor. Native
+/// instruments and standalone renderers never import capture dependencies.
+protocol FXLegacyStage3: AnyObject {
+  func configure(_ node: FXGraph3.Node)
+  func reset()
+  func process(_ input: SIMD2<Float>) -> SIMD2<Float>
+}
 
 /// A compiled, single-renderer graph. Each edge reads a result already computed for
 /// this frame. Fan-out never advances a shared detector or delay more than once.
@@ -12,12 +19,13 @@ final class FXGraphDSP3: @unchecked Sendable {
   private let frames: UnsafeMutableBufferPointer<Frame>
   private let source: FXGraph3
 
-  init(_ graph: FXGraph3, rate: Double, send: Bool = false) {
+  init(_ graph: FXGraph3, rate: Double,
+    legacy: ((FXGraph3.Node) -> (any FXLegacyStage3)?)? = nil) {
     source = graph
     var slots = [0: 0], plan = [Step]()
     if let order = graph.ordered, (32_000...192_000).contains(rate) {
       for node in order {
-        plan.append(Step(node, rate: rate, send: send, a: slots[node.a]!, b: slots[node.b] ?? 0))
+        plan.append(Step(node, rate: rate, legacy: legacy?(node), a: slots[node.a]!, b: slots[node.b] ?? 0))
         slots[node.id] = plan.count
       }
     }
@@ -59,7 +67,7 @@ final class FXGraphDSP3: @unchecked Sendable {
     let rate: Double
     let color: FXColor3?
     let time: FXTime3?
-    let sendStage: SendFXDSP3?
+    let sendStage: (any FXLegacyStage3)?
     private var equalizer: Equalizer3?, initialEQ: Equalizer3?
     private var envelope = 0.0
     private var values = SIMD4<Double>.zero, target = SIMD4<Double>.zero
@@ -67,7 +75,7 @@ final class FXGraphDSP3: @unchecked Sendable {
     private var remaining = 0
     private let ramp: Int
 
-    init(_ node: Node, rate: Double, send: Bool, a: Int, b: Int) {
+    init(_ node: Node, rate: Double, legacy: (any FXLegacyStage3)?, a: Int, b: Int) {
       id = node.id
       kind = node.kind
       self.a = a
@@ -85,29 +93,16 @@ final class FXGraphDSP3: @unchecked Sendable {
         time = nil
         color = FXColor3(kind: kind, rate: rate)
       }
-      if send && (kind == .eq || kind == .compressor) {
-        sendStage = SendFXDSP3(Self.legacy(node))
-      } else {
-        sendStage = nil
-      }
+      sendStage = legacy
       configure(node)
       reset()
-    }
-
-    // Preserve the original send crossovers and compressor envelope at 48 kHz.
-    private static func legacy(_ node: Node) -> SendFXDSP3.Plan {
-      let v = node.values
-      let fx = node.kind == .eq
-        ? SendFX3(order: [.eq], low: v[0], mid: v[1], high: v[2])
-        : SendFX3(order: [.compressor], threshold: v[0], ratio: v[1], attack: v[2], release: v[3])
-      return .init(fx)
     }
 
     func configure(_ node: Node) {
       var next = SIMD4<Double>.zero
       for i in node.values.indices { next[i] = node.values[i] }
       if let sendStage {
-        sendStage.update(Self.legacy(node))
+        sendStage.configure(node)
       } else if kind == .eq && (initialEQ == nil || target != next) {
         initialEQ = Equalizer3(next.x, next.y, next.z, sampleRate: rate)
         equalizer = initialEQ
@@ -161,4 +156,3 @@ final class FXGraphDSP3: @unchecked Sendable {
     }
   }
 }
-#endif

@@ -164,6 +164,8 @@ class SiteSync(unittest.TestCase):
             out = Path(base)
             engine = out/'studio/engine'
             engine.mkdir(parents=True)
+            for script in ('board.js', 'board-editor.js'):
+                (engine.parent / script).write_bytes((sync.ROOT/'studio'/script).read_bytes())
             for name in sync.PLAY_SHARED:
                 (engine/name).write_bytes((sync.ROOT/'studio/engine'/name).read_bytes())
             sync.build_play(out)
