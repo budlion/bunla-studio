@@ -1,38 +1,41 @@
-# One performance mode for Bunla Play and Studio
+# From Play to a Studio track
 
-Discussion for the next product decision. The [Mac effects graph](FX-Graph.md) can ship independently. No changes to the Studio home screen, current projects or Play are required to try the Mac graph.
+Build the sound on an instrument, then carry the pedalboard into a session. Try [Practice room](../Examples/Practice-room.bunla.json). Overdrive feeds an amp. The direct signal goes to A. A second path goes through EQ and reverb to B. Blend keeps 65% of A and 35% of B. Turning down B leaves the amp in both paths.
 
-## What a player should experience
+![Play with a parallel board above the keyboard](images/Play-Pedalboard.png)
 
-Open the guitar in Play, choose a sound, put drive before the amp and adjust the tone. Open a Studio track in Performance with the same saved preset. The strings, knobs, bypass states, selected sound and response should be familiar. Routing into the track, recording and accepting a take belong to Studio. Closing Performance should return to the same bar, track and selection.
+1. In Play choose **Board → ••• → Import**. Load the example. Use **Fit** to see the two paths. Move Blend, then switch the reverb off and back on. **Audition** changes what you hear while playing. **Apply** saves the board for this instrument. **Save a copy** exports just the board.
+2. Open **Stage** or **Keys** in Web Studio. Choose the target track and open **Board**. Import the copy. Collapse the canvas to reach more strings or keys. Compare, apply and undo once.
+3. On native Studio use **FX Board** in **Play instruments** or **Instrument board** on a selected track. In Audio or the embedded Mac mixer use **Graph** on an app or send. Open **… → Load board**. Review the destination and apply. For a dry recording, apply to the monitor send only.
 
-**Recommendation.** Treat Play as the standalone host of one performance module. Give Studio the same module in its existing performance destination. Give each host an adapter for the services it owns. A shared preset can be opened explicitly on either side. Opening Studio must never take over a running Play session or silently replace an existing track sound.
+![The same preset in Web Studio on a guzheng track](images/Studio-Pedalboard.png)
 
-## The boundary in this build
+## Decision and scope
 
-| Host | What it runs today | What can be reused |
+The owner requested a common editor across Audio, Play and Studio. Reuse the effect definitions, connection rules and saved values. Keep system audio capture, keyboard ownership, lessons and project lifecycles with their hosts. Import makes an independent copy. No other running app changes when a player loads a board. The Studio home screen and the old practice chain remain available.
+
+The design review considered an ordered chain with placeholders for unknown effects and an append-and-preview workflow. Neither describes how to retain a branched return safely on a different track. Codex selected explicit replacement in a draft, rejection of unsupported nodes and one host undo for applying an instrument edit. Claude Code contributed the graph layout approach. Antigravity contributed the tactile knob treatment. Both informed the review. A board preset has no instrument selection, tuning, notes, MIDI device, hardware output or permission state.
+
+| Destination | Runs the board on | History and recovery |
 | --- | --- | --- |
-| Audio and Studio’s Mac audio workspace | The same SwiftUI app and send inspectors, graph validator, native DSP and patch editor | Pedal geometry, labels, routing rules, bounded parameters and test cases |
-| Play on Mac, iPhone and iPad | Local WebKit surface, native MIDI bridge and Web Audio engine | The same offline instrument surfaces and lesson logic as Web Play |
-| Web Play | Browser MIDI where available, three serial slots from five effects with one macro per slot | The existing fast-start presets and validated gestures |
-| Studio performance | Native Stage instruments, track pedals, transport, editing and recording | Host routing, track ownership, keyboard shortcuts and project undo |
+| Play on Web and the offline Apple hosts | One instrument through Web Audio before the existing output protection | Local board per instrument. **FX** keeps the session's three-slot chain. Use **Use original rack** to return. |
+| Studio performance on Mac and iOS | Live touch, keyboard and MIDI voices for the selected instrument through native DSP | The performance song keeps its own settings. The microphone has no instrument board. |
+| Studio production on Mac and iOS | Selected part, playback and export through native DSP | The desk previews an excerpt of existing notes. Apply checks the original part and revision before saving. A silent track can be configured before notes are added. |
+| Studio on Web | The selected instrument through the same WebAssembly path for monitoring, playback and WAV | The project owns history. Instrument changes keep the surface and MIDI connection when possible. |
+| Audio and the Studio audio workspace on Mac | One app upstream of its fader or one send | Existing graph drafts, capture locks and routing history apply. |
 
-The graph processes a selected app or a source-to-bus send. A track insert must instead follow its instrument through monitoring, playback and export. Applying the entire Mac output to a track would capture unrelated sounds and risk a feedback loop. An instrument must work without system capture or a microphone prompt.
+An active board takes the place of the earlier insert chain. Bypass passes dry audio. Choosing the original sound restores the preserved chain and its scene changes. The native and browser engines implement the same controls, with different signal processing. Expect differences in stereo image, distortion and tails. In particular Web Studio processes the instrument before panning. Shared values do not guarantee sample-identical output.
 
-## Recommended sequence
+## Transfer and failure behavior
 
-1. **Share the contract.** Version a portable preset with instrument ID, layout, tuning, performance settings, stable effect IDs, ordered input pins, explicit units, bypass and optional placement. Validate before activating. Strip device IDs, routes and permissions. Keep legacy Play macro values in a supported legacy mode until a tested conversion exists. Leave unsupported presets unchanged and offer a dry audition.
-2. **One performance surface.** Share the instrument catalog, lesson verifier, MIDI mapping, control order and pedal definitions. Pilot the guitar offline. Reuse the local Play instrument surface with a typed event bridge in Studio, with Web Audio and automatic MIDI opening disabled inside that host. Render through the Studio engine. Measure latency before extending to other instruments. If the bridge misses the target, keep the native surface and consume the same definitions and interaction tests.
-3. **One input owner.** The active host owns MIDI and sound. Transfer held notes, sustain and mapping within a session or send note-offs before disconnect. Close the prior listener before activating a new one. Ignore stale events. Do not transfer a device silently between running applications. Preserve hot-plug recovery and the user's preferred keyboard.
-4. **One sound per preset.** Compare parameter curves, headroom, dry gain, impulse response, tail length and sample-rate behavior across the implementations. Different existing EQ and compressor algorithms require an explicit version. For sound-critical presets, use the same DSP kernels behind native and Web Audio adapters before promising sonic parity.
-5. **Commit explicitly.** Audition in memory. Only an accepted take or preset changes the selected Studio track, in a single undoable transaction. Reject a stale track revision, an unsupported preset or a failed save. Retain the previous project and the standalone preset. Do not render both the monitor chain and the saved chain on export.
+The version 1 JSON board is limited to 65,536 bytes. It stores a nonempty name up to 256 UTF-8 bytes, bypass, output ID, and at most 16 nodes including Blend. IDs are unique positive integers. Source 0 is the instrument. The empty socket marker −1 is legal for unused B inputs and disconnected drafts. An applied Blend needs two different sources. Each branch must reach the output without feedback. Unscaled coordinates, effect kind, ordered parameters, bypass and source IDs travel with each pedal. Repeated kinds retain distinct IDs. Dragging a pedal changes layout. The input menu changes wiring.
 
-## Design review and acceptance
+The Mac file picker in Play grants access only to a user-selected file. The offline WebView sends data and a dialog token through its main frame. There is no path or command supplied by the page. On Web, import reads the selected JSON file locally. Malformed data, invalid parameters, missing connections, feedback, unsupported versions and excess nodes cannot replace the active board. A canceled audition returns to the installed sound. Undo within the open editor affects its draft.
 
-Claude Code favored a common control footprint and a detail drawer. Antigravity proposed compact pedals and a shared embedded instrument surface. Both flagged dual MIDI ownership and unreadable controls at reduced scale. Codex chose visibly different hardware and direct controls with a persistent precision inspector. Preserve one performance contract and adapt its controls to the device. A literal copy of the Mac window on a phone would make the ports too small.
+Studio uses project version 4 only while a board is attached. Plain projects still use version 3. Web JSON wraps a board score to prevent old readers dropping the board. The project limits delay, chorus, flanger and reverb to 64 nodes in total. Keep the original before moving to a previous app. Save the board separately, restore each original rack, and save a fresh project copy to return to v3. Keep native recordings and plug-ins in their original project.
 
-- On Mac, drag or use the keyboard, inspect exact values and use Shift for fine adjustment. On iPad, enlarge touch targets, allow simultaneous notes and control movement and keep the instrument available while adjusting effects. On small phones, focus one pedal at a time. Keep a tap-based wiring alternative.
-- In an offline test, change view with a held chord and sustain. Check one MIDI listener, one sound per note, no stuck notes, unchanged device choices and no duplicate outputs. Compare the incremental input-to-render latency against the existing host under load.
-- Open the same preset in all hosts at 44.1 and 48 kHz. Compare measured output and re-opened state, including unsupported effects, muted branches and cancellation. Test both project rollback and a clean export. Keep the current performance view available until these tests pass.
+## Verification
 
-Implementation references include [Play hosting](../Play/Apple/Sources/PlayApp.swift), [Play effects](../website/play/effects.js), [Web Audio](../website/play/instrument.js), [Studio instruments](../Sources/Instrument.swift), [the track pedalboard](../Sources/Pedalboard.swift) and [the app and send graph](../Sources/FXGraph3.swift).
+- Run `python3 Play/package.py` and `node Play/Tests/board.cjs` with Playwright available. The test builds the example by clicking the editor, checks a 35% return, audition isolation, persistence, undo, redo, invalid-cycle rejection, import and re-export. Set `BUNLA_PORTABLE` to a packaged Studio HTML path to test a file launch too. Both images above are instrument panels rendered in Chromium.
+- `node website/checks/board-engine.mjs` checks signal flow and project exchange. `bash Play/Apple/Tests/check.sh` runs a silent Mac WebKit probe with a simulated MIDI device and test file picker, then compiles both Apple targets. The native editor checks exercise persistence failure, stale focus, tails and part history. The Audio window checks cover switch and knob undo.
+- These checks do not measure physical MIDI latency, speaker output or the feel of a physical iPad. Compare output levels before live use. Hardware tests and listening comparisons remain separate from numerical checks.

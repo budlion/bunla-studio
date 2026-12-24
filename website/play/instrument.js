@@ -122,8 +122,9 @@
       return g
     }
     const begin = gain(1)
-    let tail = begin
-    for (const slot of stages(activeRack)) {
+    const board = activeRack.board && window.connectPlayBoard(context, begin, activeRack.board, node, gain)
+    let tail = board?.tail ?? begin
+    for (const slot of board ? [] : stages(activeRack)) {
       const params = []
       controls.push(params)
       function bind(param, scale) {
@@ -187,13 +188,13 @@
     tail.connect(out).connect(limiter)
     out.gain.linearRampToValueAtTime(1, now + 0.015)
     const old = path
-    path = { begin, out, nodes, controls }
+    path = { begin, out, nodes, controls, board }
     if (old) {
       old.out.gain.cancelScheduledValues(now)
       old.out.gain.setTargetAtTime(0, now, 0.004)
       setTimeout(() => {
         input.disconnect(old.begin)
-        old.nodes.forEach((n) => n.disconnect())
+        old.nodes.forEach((n) => { n.stop?.(); n.disconnect() })
       }, 90)
     }
   }
@@ -308,8 +309,12 @@
     },
     configure(kind, rack) {
       const before = stages(activeRack)
-      activeRack = { dry: rack.dry, slots: rack.slots.map((s) => ({ ...s })) }
+      activeRack = { dry: rack.dry, slots: rack.slots.map((s) => ({ ...s })), board: rack.board }
       if (!context) return
+      if (path.board || rack.board) {
+        if (!(rack.board && path.board?.update(rack.board))) connectRack()
+        return
+      }
       const after = stages(activeRack)
       if (before.length !== after.length || after.some((s, i) => s.k !== before[i].k)) {
         connectRack()

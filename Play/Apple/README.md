@@ -2,6 +2,8 @@
 
 The standalone SwiftUI app runs the same local practice panel on iPhone, iPad and Apple silicon Macs. It has no dependency on the Studio app or its document store. The two targets are `BunlaPlayMobile` (iOS 17, device families 1 and 2) and `BunlaPlayMac` (macOS 14, arm64).
 
+The system document picker imports and exports individual pedalboard JSON files. The Mac sandbox grants read/write access to user-selected files. The page sends a dialog token and, on export, JSON data through the trusted main frame. It cannot choose a filesystem path. The offline WebKit test replaces the picker with an in-memory round trip.
+
 ## Build and verify
 
 Use an Apple silicon Mac with Xcode, its iOS Simulator SDK, XcodeGen and Python 3. From the repository root, run the following after each change to the web sources or sample bank.

@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) || os(iOS)
 import SwiftUI
 
 /// Geometry in unscaled canvas points. Use the very same anchors for painting
@@ -113,6 +113,13 @@ struct FXGraphBoard3: View {
   @State private var drag: (Int, CGSize)?
   @State private var pointer: CGPoint?
   @Environment(\.studioSkin) private var skin
+  private var hitSize: CGFloat {
+    #if os(iOS)
+    44
+    #else
+    36
+    #endif
+  }
   private var layout: FXBoardLayout3 { .init(graph: graph, drag: drag) }
 
   var body: some View {
@@ -126,8 +133,10 @@ struct FXGraphBoard3: View {
             .scaleEffect(scale, anchor: .topLeading)
             .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
             .frame(minWidth: geo.size.width, minHeight: geo.size.height)
-        }.onChange(of: selected) { _, id in
+        }.onChange(of: selected, initial: true) { _, id in
           if let id, !fit, drag == nil { reader.scrollTo(id, anchor: .center) }
+        }.onChange(of: scale) { _, _ in
+          if let selected, !fit, drag == nil { reader.scrollTo(selected, anchor: .center) }
         }
       }
     }
@@ -168,8 +177,8 @@ struct FXGraphBoard3: View {
       outlet(0)
       ForEach(graph.signalOrder) { node in
         let box = plan.frame(node)
-        card(node).frame(width: box.width, height: box.height)
-          .position(x: box.midX, y: box.midY).id(node.id)
+        card(node).frame(width: box.width, height: box.height).id(node.id)
+          .position(x: box.midX, y: box.midY)
         inlet(.init(target: node.id))
         if node.kind == .blend { inlet(.init(target: node.id, b: true)) }
         outlet(node.id)
@@ -181,9 +190,9 @@ struct FXGraphBoard3: View {
           Button { insert(port) } label: {
             Image(systemName: "plus").font(.body.weight(.medium)).frame(width: 26, height: 26)
               .background(skin.panel, in: Circle()).overlay(Circle().stroke(skin.audioHint.opacity(0.65)))
-              .frame(width: 36, height: 36).contentShape(Circle())
+              .frame(width: hitSize, height: hitSize).contentShape(Circle())
           }.buttonStyle(.plain)
-            .help(tr("在此插入，右键断开", "Insert here. Secondary click to disconnect."))
+            .help(tr("在此插入，长按或右键断开", "Insert here. Hold or secondary click to disconnect."))
             .accessibilityLabel(tr("插入效果", "Insert effect") + " · " + graph.name(graph.source(port) ?? -1) + " → " + graph.name(port))
             .contextMenu {
               Button(tr("在此插入", "Insert here")) { insert(port) }
@@ -211,7 +220,7 @@ struct FXGraphBoard3: View {
       .overlay(Circle().stroke(chosen ? skin.text : skin.audioTint, lineWidth: chosen ? 3 : 1.6).padding(4))
       .overlay(Circle().fill(fill ? skin.audioTint : Color.clear).padding(7))
       .shadow(color: .black.opacity(0.55), radius: 1, y: 1)
-      .frame(width: 20, height: 20).frame(width: 36, height: 36).contentShape(Circle())
+      .frame(width: 20, height: 20).frame(width: hitSize, height: hitSize).contentShape(Circle())
   }
 
   private func outlet(_ id: Int) -> some View {

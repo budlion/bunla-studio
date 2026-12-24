@@ -4,6 +4,8 @@
 
 Choose **Project → Open file** to import a score. The **Export** menu creates a copy in the format you choose. To listen without an editor, export **Stereo WAV**. To continue editing, keep **Web JSON** as your master copy.
 
+A **Board** preset is a separate JSON document. Import it through **Board → ••• → Import**. It contains only version 1, a name, board bypass and a validated graph of up to 16 nodes. Maximum file size is 65,536 bytes. To exchange a full project including these boards, use **Web JSON** (version 4 envelope with a `webScore`) or **Bunla v4 JSON** (native parts). Original rigs and cues are retained. Older editors cannot play the boards. To make a v3 copy, export the boards separately and choose **Use original rack** on each affected track. Keep native audio-only tracks with boards in Studio on Mac or iOS. Web import rejects those documents. Delay, chorus, flanger and reverb together have a 64-node limit per project.
+
 > **Before converting a native project**, save the original file. Recorded audio, custom samples and plug-ins stay in the native file. Export a separate **Pattern draft** to preserve the source text.
 
 ## Choose an exchange format
@@ -11,7 +13,7 @@ Choose **Project → Open file** to import a score. The **Export** menu creates 
 | File | What travels with it | What changes |
 | --- | --- | --- |
 | Web score JSON | Title, tempo map, all notes and tracks, instruments, inserts, mixer, rooms, master, automation and scenes | This is the full editable web score. Editor selection, undo history and text drafts sit outside the score. |
-| Bunla Studio v3 JSON | Bar tempos and ramps, section labels, key signatures, tracks, notes, two sends, channel EQ, sidechain, insert graphs, rooms, master, automation and scenes | Native instruments map to the 40 web voices. The web timeline uses 4/4 and 40–220 BPM. |
+| Bunla Studio v3 / v4 JSON | Bar tempos and ramps, section labels, key signatures, tracks, notes, two sends, channel EQ, sidechain, insert graphs, rooms, master, automation and scenes | Native instruments map to the 40 web voices. The web timeline uses 4/4 and 40–220 BPM. |
 | Last take · v3 | One v3 note track from a recording or an accepted Learn answer. Leading rests start at the recording origin. | No backing, source mix or audio. Download before changing projects or reloading. Native **Insert part from JSON** plays at the destination tempo. |
 | Standard MIDI | Tempo steps, track names, notes, velocities, initial program, volume, pan and reverb send | Playback depends on the receiving instrument. Editing a MIDI file does not preserve arbitrary controller data. |
 | Strudel | Note events, instrument assignments, tempo and cycles in Bunla's supported notation | Generated code contains the rendered events. Save a separate copy of your source to keep comments and musical structure. |
@@ -34,7 +36,7 @@ For each note, `pitch` is an integer from 0 to 127 and `velocity` is an integer 
 
 ## Bunla projects
 
-Export creates a new version 3 project with a fresh identifier for each project, part and note. A native instrument can have a narrower register than a web voice.
+Export creates a new project with a fresh identifier for each project, part and note. Projects without instrument boards use version 3. A track with a board requires version 4, including when bypassed. A native instrument can have a narrower register than a web voice.
 
 | Web voice | Native part | Native MIDI keys | General MIDI program, zero-based |
 | --- | --- | --- | --- |
@@ -158,7 +160,8 @@ The reader parses text locally and never runs it as JavaScript. It accepts up to
 在 **工程 → 打开文件** 中选择源文件。导出时，请先根据下一步的用途选择格式。
 
 - **网页版 JSON** 保留音轨、音符、音色和混音参数，适合备份和跨设备继续编辑。脚本草稿和撤销记录不包含在内。
-- **Bunla v3 JSON** 用于在 Mac 上继续编曲。打开后请核对音色与音域。部分超出目标乐器音域的声部会改用钢琴。
+- **效果板 → ••• → 导入** 读取单独的效果板 JSON，最多 16 个节点，文件不超过 64 KiB。请在原生 Studio 打开带效果板的纯音频轨工程。
+- **Bunla v3 / v4 JSON** 用于在 Mac 上继续编曲。工程带有乐器效果板时会保存为 v4。先分别另存各轨效果板，切回原效果链，再导出 v3 副本供旧版使用。打开后请核对音色与音域。部分超出目标乐器音域的声部会改用钢琴。
 - **本次演奏 · v3** 只保存刚录下或在学习中保留的单轨音符，保留开头的休止。伴奏、原混音和音频不会写入。请在切换工程或刷新前下载。原生版 **从 JSON 插入声部** 跟随目标工程速度。
 - **MIDI** 适合把音符交给其他音乐软件。导出的声音取决于接收方使用的音源。要发送固定的试听效果，请使用 **立体声 WAV**。
 - **Strudel** 导出转换后的音符事件。要保留注释和原来的乐句结构，请另存 **脚本草稿**。

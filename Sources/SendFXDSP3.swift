@@ -1,6 +1,28 @@
 #if os(macOS)
 import Foundation
 
+extension FXGraphDSP3 {
+  convenience init(_ graph: FXGraph3, rate: Double, send: Bool) {
+    self.init(graph, rate: rate) { node in
+      guard send && (node.kind == .eq || node.kind == .compressor) else { return nil }
+      return SendFXDSP3(SendFXDSP3.legacy(node))
+    }
+  }
+}
+
+extension SendFXDSP3: FXLegacyStage3 {
+  // Preserve the original send crossovers and compressor envelope at 48 kHz.
+  fileprivate static func legacy(_ node: FXGraph3.Node) -> Plan {
+    let v = node.values
+    let fx = node.kind == .eq
+      ? SendFX3(order: [.eq], low: v[0], mid: v[1], high: v[2])
+      : SendFX3(order: [.compressor], threshold: v[0], ratio: v[1], attack: v[2], release: v[3])
+    return Plan(fx)
+  }
+
+  func configure(_ node: FXGraph3.Node) { update(Self.legacy(node)) }
+}
+
 /// One processor per send, shared by the two routes of a linked stereo pair.
 /// Allocate the graph before the take. A live edit never replaces its kernels.
 final class SendFXInsert3 {

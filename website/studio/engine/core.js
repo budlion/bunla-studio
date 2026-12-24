@@ -6,7 +6,7 @@ import { beatAtFrame, frameAtBeat } from "./tempo.js";
 export const BLOCK = 2048;
 export const FIELDS = 6;
 export const EVENT = 5;
-export const STRIP = 544;
+export const STRIP = 24 + 16 * 40;
 export const BUSES = 48;
 export const MAX_POINTS = 250000;
 export const MAX_TRACKS = 24;

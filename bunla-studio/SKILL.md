@@ -5,6 +5,8 @@ description: 通过Bunla Studio 3 原生应用进行摇滚、古典及中西混�
 
 # Bunla Studio 3
 
+带乐器效果板的工程使用 v4。保留声部的 `board`、原效果链和场景。单独的效果板 JSON 仅供界面载入，不能直接作为 `studio --from` 的工程。见[制作台协议](references/production.md)。
+
 新导出的 Strudel 文件采用 `// Bunla cycles 8`。导入时兼容旧标记，周期范围为 1 到 64。可先执行 `"$BR" studio --from Examples/Canon.strudel --only strudel-source --out preview`。遇到超范围周期或未知函数时，修正输入后再试。
 
 把本目录 scripts/bunla 的绝对路径记作 BR。公开版文档与 Skill 压缩包不含可执行程序。在 Apple 芯片 Mac 上使用原生 arm64 终端。按仓库 README 编译，或解压 3.2 的 macOS-arm64 包。设置环境变量 BUNLA_BIN（兼容 BANDROOM_BIN） 指向 Bunla.app/Contents/MacOS/Bunla 的绝对路径。离线编曲无需打开窗口。

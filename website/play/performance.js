@@ -710,11 +710,21 @@
     if (document.hidden) panic()
   })
   addEventListener('pagehide', panic)
+  // On iPad a tap opens the system picker during click. Blurring its select
+  // here immediately dismisses it. Only release pointer-activated action buttons.
   document.addEventListener('click', (e) => {
-    if (e.detail && !e.target.closest('dialog') &&
-        e.target.closest('button,select,input') === document.activeElement)
-      document.activeElement.blur()
+    if (!e.detail) return
+    const button = e.composedPath()[0]?.closest?.('button')
+    if (button && !button.closest('dialog') && button === document.activeElement) button.blur()
   })
+  // Keys and strings prevent the default focus change to support sliding.
+  // Return computer-keyboard control when the player actually resumes playing.
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !e.target.closest('#bed,#pads,#surface')) return
+    const focused = document.activeElement
+    const field = focused?.shadowRoot?.activeElement ?? focused
+    if (field?.matches('select,input')) field.blur()
+  }, true)
   build()
   tuning()
   $('showControls').onclick = () => {

@@ -716,6 +716,7 @@ struct Rack: View {
     guard s.sheet.isEmpty, event.modifiers.intersection([.command, .control, .option]).isEmpty
     else { return .ignored }
     if event.key == .space {
+      guard !s.editingBoard else { return .ignored }
       if event.phase == .down {
         if s.practice?.playback != nil { s.pausePractice() }
         else if s.practice != nil { s.hearPhrase(.original) }
@@ -739,7 +740,7 @@ struct Rack: View {
     for i in PerformanceKeys.letters.indices where s.held[-1 - i] != nil { s.release(-1 - i) }
   }
   private var classical: Bool { s.song.genre == .classical }
-  private var board: Bool { s.mode == 0 && s.track == 1 && s.showBoard }
+  private var board: Bool { s.mode == 0 && s.track == 1 && s.showBoard && s.song.boards[1] == nil && !s.editingBoard }
   private var heading: Font.Design { skin == .classic && !classical ? .default : skin.heading }
 
   @ViewBuilder private var audioStatus: some View {
@@ -903,11 +904,15 @@ struct Rack: View {
 
   private func stage(_ rows: Int, _ available: CGFloat, _ compact: Bool, _ layout: StageLayout3) -> some View {
     let singleBar = s.full && layout.compactBar
-    let focusedKeys = (compact || singleBar) && focusEnabled
+    let focusedKeys = s.editingBoard || ((compact || singleBar) && focusEnabled)
     let popover = s.full && layout.floatingPedals
     let compactStage = s.full && (compact || layout.shortStage) && s.practice == nil
     return VStack(spacing: compactStage ? 2 : 7) {
-      if singleBar && s.practice == nil {
+      if s.editingBoard {
+        StageBoard3(studio: s)
+          .frame(height: max(246, layout.height - available - 36))
+          .buttonStyle(.automatic).menuStyle(.automatic)
+      } else if singleBar && s.practice == nil {
         compactControls(rows, width: layout.width, focusedKeys: focusedKeys)
       } else if compact && s.practice == nil {
         HStack {
@@ -947,7 +952,7 @@ struct Rack: View {
         } else {
           Transcribe(s: s).workspaceTransition3()
         }
-      }.frame(height: compactStage && layout.shortStage ? nil : available)
+      }.frame(height: !s.editingBoard && compactStage && layout.shortStage ? nil : available)
     }.rack(classical, compactStage: compactStage)
   }
   private var workspace: some View {
@@ -966,12 +971,13 @@ struct Rack: View {
       let used: CGFloat = (s.full ? fullHeight : chrome + timeHeight + 88) + (board && !(s.full && layout.floatingPedals) ? 189 : 0)
       let available = max(board ? 185 : (s.full ? 210 : 292), g.size.height - used - (narrow && !singleBar ? 42 : 0) - (s.silent ? 26 : 0))
       // Let the instrument fill exactly what is left after the transport and audio warning.
-      let fitStage = s.full && layout.shortStage && s.practice == nil
+      let fitStage = !s.editingBoard && s.full && layout.shortStage && s.practice == nil
+      let keyHeight = min(260, max(116, g.size.height * 0.28))
       ScrollView(.vertical) {
         VStack(spacing: 8) {
           audioStatus
-          if s.practice == nil { top(w, rows, short, twoLines, narrow).reveal3(y: -8) }
-          stage(rows, s.practice == nil ? available : clip(g.size.height - 335, 214, 400), narrow, layout)
+          if s.practice == nil && !s.editingBoard { top(w, rows, short, twoLines, narrow).reveal3(y: -8) }
+          stage(rows, s.editingBoard ? keyHeight : (s.practice == nil ? available : clip(g.size.height - 335, 214, 400)), narrow, layout)
         }.frame(width: s.practice == nil ? w : min(960, w))
           .padding(.vertical, fitStage ? 3 : 11)
           .frame(height: fitStage ? g.size.height : nil)
@@ -982,7 +988,7 @@ struct Rack: View {
       }
     }
   }
-  var body: some View {
+  private var performanceWorkspace: some View {
     workspace.background {
       skin.base.motion3(skin, .palette).overlay {
         if skin == .classic {
@@ -1004,7 +1010,7 @@ struct Rack: View {
         if !on {
           s.pausePractice()
           releaseKeyboard()
-          s.releaseMIDI()
+          if !s.editingBoard { s.releaseMIDI() }
         }
       }
       .onChange(of: s.sheet) { _, sheet in
@@ -1020,8 +1026,16 @@ struct Rack: View {
       .onDisappear {
         if !s.producing { s.finishPerformance(leaving: false) }
       }
+  }
+
+  var body: some View {
+    performanceWorkspace
+      .onChange(of: s.editingBoard) { _, editing in
+        if !editing { focused = true }
+      }
+      .onChange(of: s.track) { _, _ in s.editingBoard = false }
       .onChange(of: s.mode) { _, mode in
-        if mode != 0 { s.pausePractice(exit: true) }
+        if mode != 0 { s.editingBoard = false; s.pausePractice(exit: true) }
       }
       .behindWorkspace3(s.sheet == "blueprint")
       .disabled(s.sheet == "blueprint")

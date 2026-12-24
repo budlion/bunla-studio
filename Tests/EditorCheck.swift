@@ -385,6 +385,25 @@ import SwiftUI
       try render(LoopWorkspace3(session: insert, done: {}), "EditorInsert-" + (english ? "en" : "zh"),
         CGSize(width: 720, height: 450))
       let suffix = english ? "-en" : "-zh"
+      // This exact file is produced by Play/Tests/board.cjs, including fractional coordinates.
+      let preset = try FXPreset3.decode(Data(contentsOf: URL(filePath: "Practice-room.bunla.json")))
+      let copy = try FXPreset3.decode(preset.encoded())
+      try check(copy == preset && preset.graph.nodes.count == 5 && preset.graph.output == 4
+        && preset.graph.nodes[3].values == [0.35], "Play preset retains the parallel return" + suffix)
+      let performance = Studio(restore: false)
+      performance.producing = false
+      performance.full = true
+      performance.track = 0
+      performance.song.boards[0] = preset
+      performance.editingBoard = true
+      try render(Rack(s: performance), "StageBoard" + suffix, CGSize(width: 1194, height: 834))
+      let target = Desk3(vault: nil)
+      target.add(0)
+      target.change { $0.board = preset }
+      let beforeBoard = target.revision
+      try render(TrackBoard3(desk: target), "TrackBoard" + suffix, CGSize(width: 880, height: 600))
+      try check(target.revision == beforeBoard && target.part.board == preset
+        && performance.song.boards[0] == preset, "Opening either board leaves both destinations unchanged" + suffix)
       var pedals = FXGraph3()
       for kind in [FXGraph3.Kind.overdrive, .chorus, .delay, .reverb] {
         try pedals.insert(kind, at: .init(target: 0))
@@ -755,6 +774,7 @@ import SwiftUI
     let app = NSApplication.shared
     try LoopRoutingCheck3.run(check)
     try FXGraphCheck3.run(check)
+    try runInstrumentBoardChecks3(check)
     try FXGraphDSPCheck3.run(check)
     try FXPlaybackCheck3.run()
     try PlaybackRackCheck.run()

@@ -181,7 +181,7 @@ import Combine
           try check(StudioTool3.allCases.allSatisfy { tool in
             let blocked = context == .blocked || menus.contains(tool) ||
               (context == .performance && [.instruments, .earPractice, .save].contains(tool)) ||
-              (tool == .take && !hasTake) || (tool == .compare && instrument == 0)
+              (tool == .take && !hasTake) || (tool == .compare && instrument == 0) || (tool == .board && instrument == 4)
             return policy.allows(tool) == !blocked
           }, "All tool states \(context) instrument \(instrument) take \(hasTake)")
         }

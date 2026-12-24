@@ -107,7 +107,8 @@ svg:not(.bsv-canvas svg) {
   stroke-linejoin: round;
   stroke-width: 1.7;
 }
-button {
+button,
+select {
   touch-action: manipulation;
 }
 button,
@@ -2213,6 +2214,10 @@ header .midi .dropdown:has(.lit) select {
   min-width: 44px;
   min-height: 44px;
 }
+/* Keep the same hit area when Play is opened in a tablet browser. */
+@media (any-pointer: coarse) and (min-width: 520px) {
+  [data-host=web] :is(.midi, #keyTools, #rack) select { min-height: 44px; }
+}
 [data-host=ipad] #lessonStages button { width: 44px; height: 44px; }
 [data-host=ipad] main:has(#deck[hidden]) .well-bed #bed { height: 220px; }
 [data-host=ipad] #keyPan button { border-radius: 50%; }
@@ -2291,4 +2296,13 @@ header .midi .dropdown:has(.lit) select {
 @media (prefers-reduced-motion: reduce) {
   #library[open], .note-glyph { animation: none; }
   .note-glyph { display: none; }
+}
+
+#miniBar #showBoard { margin-left:auto; color:#9af5da; border-radius:20px; flex:none; }
+#miniBar #showBoard[aria-pressed=true] { color:#1d1b32; background:#8aeecf; }
+#miniBar #showBoard + #showFX { margin-left:0 }
+#rackActions[hidden] { display:none }
+@media(max-width:540px) {
+ #miniBar #showBoard { padding-inline:8px; font-size:12px; }
+ #liveMini { min-width:0; overflow:hidden }
 }

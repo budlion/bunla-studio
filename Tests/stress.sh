@@ -3,7 +3,7 @@
 set -euo pipefail
 source "$(dirname "$0")/support.sh"
 cp Art/* "$d/"
-src=(Sources/{Hall,HallDSP,Guitar,Audio,Ensemble,Song,Catalog,Canon,Arrangements,Routing}.swift)
+src=(Sources/{Hall,HallDSP,Guitar,Audio,Ensemble,Song,Catalog,Canon,Arrangements,Routing,Master3,FXGraph3,FXGraphDSP3,FXTime3,FXColor3,FXPreset3}.swift)
 suite=Stress
 if [[ "${1:-}" == "--soak" ]]; then suite=Soak; fi
 "${swift_test[@]}" -O -whole-module-optimization -module-cache-path "$d/cache" \

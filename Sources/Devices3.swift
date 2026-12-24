@@ -561,6 +561,7 @@ final class Keyboard3: ObservableObject {
     patch = Song()
     patch.piano = track.piano
     patch.rig = track.rig
+    patch.boards[track.instrument] = track.board
     patch.tones[track.instrument] = track.tone
     let key = token
     connecting = true
@@ -610,6 +611,7 @@ final class Keyboard3: ObservableObject {
     guard audio == nil, connected, !forwarding else { return }
     let output = Audio(output: { [uid = outputUID] engine in try AudioPort3.route(engine, to: uid) })
     audio = output
+    output.mix.setBoards(patch.boards)
     output.mix.setGuitar(patch)
     output.onOutputChanged = { [weak self, weak output] silent in
       guard let self, let output, self.connected, self.audio === output, silent else { return }

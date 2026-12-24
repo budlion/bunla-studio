@@ -36,8 +36,60 @@
     starters[window.PlayVoices[kind].layout].every(
       (k, i) => index()[1 - i]?.k === k && index()[1 - i].on && index()[1 - i].value > 0,
     )
+  // The board and the practice chain are alternatives on the same instrument.
+  const storageKey = () => 'bunla.play.board.v1.' + kind
+  function readBoard() {
+    try {
+      return window.BunlaBoard.decode(localStorage.getItem(storageKey()))
+    } catch {
+      return null
+    }
+  }
+  function persist(board) {
+    try {
+      if (board) localStorage.setItem(storageKey(), JSON.stringify(board))
+      else localStorage.removeItem(storageKey())
+    } catch {
+      throw Error('save')
+    }
+  }
+  function applyBoard(board) {
+    persist(board)
+    change((o) => {
+      o.board = board
+    })
+    return true
+  }
+  $('showBoard').onclick = () => {
+    discardPreview()
+    const owner = state,
+      before = state.now,
+      zh = document.documentElement.lang.startsWith('zh')
+    if (!root.hidden) $('showFX').click()
+    const current = () => owner === state && before === state.now
+    window.BunlaBoardEditor.open({
+      title: window.PlayVoices[kind][zh ? 'zh' : 'en'],
+      zh,
+      preset: state.now.board,
+      current,
+      preview: (board) => {
+        if (current()) window.PlaySound?.configure(kind, board ? { ...before, board } : before)
+      },
+      commit: applyBoard,
+    })
+  }
   function guide() {
     window.PlaySound?.configure(kind, preview?.rack ?? state.now)
+    const board = state.now.board
+    $('showBoard').setAttribute('aria-pressed', String(!!board))
+    $('rackActions').hidden = !!board
+    $('fxReset').disabled = !!board || !state.now.slots.length
+    if (board) {
+      $('rackGuide').textContent = 'Using the pedalboard. Restore the original rack to practice.'
+      $('rackLog').textContent = board.name
+      root.dataset.dry = board.bypass
+      return
+    }
     const dry = state.now.dry,
       checked = preview ? 0 : state.checked,
       [second, first] = starters[window.PlayVoices[kind].layout]
@@ -93,6 +145,20 @@
     for (const k of Object.keys(catalog))
       if (!slots.some((s) => s.k === k)) $('fxAdd').add(new Option(k, k))
     $('rackSlots').replaceChildren()
+    if (state.now.board) {
+      const restore = document.createElement('button')
+      restore.textContent = 'Use original rack'
+      restore.onclick = () => {
+        try {
+          applyBoard(null)
+        } catch {
+          $('rackGuide').textContent = 'Storage unavailable'
+        }
+      }
+      $('rackSlots').append(restore)
+      guide()
+      return
+    }
     for (let i = 0; i < 3; i++) {
       const s = slots[i],
         el = document.createElement('div')
@@ -233,6 +299,13 @@
   function history(from, to) {
     discardPreview()
     if (!state[from].length) return
+    if (state.now.board || state[from].at(-1).board) {
+      try {
+        persist(state[from].at(-1).board)
+      } catch {
+        return
+      }
+    }
     state[to].push(state.now)
     state.now = state[from].pop()
     fresh()
@@ -240,11 +313,18 @@
   }
   function select() {
     discardPreview()
+    window.BunlaBoardEditor.cancel()
     kind = host.instrument
     dragged = null
     press = null
     if (!banks.has(kind))
-      banks.set(kind, { now: initial(), prev: [], next: [], moved: false, checked: 0 })
+      banks.set(kind, {
+        now: { ...initial(), board: readBoard() },
+        prev: [],
+        next: [],
+        moved: false,
+        checked: 0,
+      })
     state = banks.get(kind)
     root.dataset.lit = false
     draw()
@@ -284,6 +364,7 @@
       }
     }
   $('showFX').onclick = () => {
+    window.BunlaBoardEditor.cancel()
     discardPreview()
     const open = root.hidden
     if (open && !$('deck').hidden) $('showControls').click()
@@ -315,14 +396,14 @@
   })
   document.addEventListener('bunla-note', (e) => {
     const v = e.detail
-    if (root.hidden || v.instrument !== kind || document.hidden || v.source === 'pad') return
+    if (state.now.board || root.hidden || v.instrument !== kind || document.hidden || v.source === 'pad')
+      return
     root.dataset.lit = !!v.velocity && !state.now.dry
     if (preview || !valid()) return
     if (
       (window.PlayVoices[kind].layout === 'guitar' && (v.midi < 40 || v.midi > 76)) ||
       (kind === 'drums' && ![36, 38, 42, 46, 41, 45, 48, 49, 51].includes(v.midi)) ||
-      (kind === 'guzheng' &&
-        !(v.midi >= 38 && v.midi <= 86 && [2, 4, 6, 9, 11].includes(v.midi % 12)))
+      (kind === 'guzheng' && !(v.midi >= 38 && v.midi <= 86 && [2, 4, 6, 9, 11].includes(v.midi % 12)))
     ) {
       press = null
       return

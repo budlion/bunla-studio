@@ -33,7 +33,7 @@ struct HallCue {
 }
 extension Song {
   var stereo: Bool {
-    !pan.isEmpty || !reverb.legacy || (reverbAutomation && halls.contains { !$0.hall.legacy })
+    !boards.isEmpty || !pan.isEmpty || !reverb.legacy || (reverbAutomation && halls.contains { !$0.hall.legacy })
   }
   var validHalls: Bool {
     pan.allSatisfy { cn.indices.contains($0.key) && (-1...1).contains($0.value) } && reverb.valid

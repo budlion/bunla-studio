@@ -21,12 +21,14 @@ async function exercise(browser, width, height) {
   })
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url())
+    if (url.origin === 'https://play.invalid' && ['/studio/board.js','/studio/board-editor.js'].includes(url.pathname))
+      return route.fulfill({ path: path.join(__dirname, '../../website', url.pathname) })
     const file = url.pathname.slice('/play/'.length)
     if (url.origin !== 'https://play.invalid' || !url.pathname.startsWith('/play/'))
       return route.abort()
     if (file === 'instrument.js') return route.fulfill({ contentType: 'text/javascript', body: '' })
     if (
-      !/^(index\.html|play\.css|language\.js|icon\.png|devices\.js|performance\.js|practice\.js|surfaces\.js|effects\.js|voices\.js|library\.js)$/.test(
+      !/^(index\.html|play\.css|language\.js|icon\.png|board-audio\.js|devices\.js|performance\.js|practice\.js|surfaces\.js|effects\.js|voices\.js|library\.js)$/.test(
         file,
       )
     )

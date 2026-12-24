@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Sheet3: String, Identifiable {
-  case capture, take, partImport, insert, rig, script, versions, assistant, loop, learn, rigCompare, tools, preferences, strudel
+  case capture, take, partImport, insert, rig, board, script, versions, assistant, loop, learn, rigCompare, tools, preferences, strudel
   var id: String { rawValue }
 }
 // Opening a panel must not notify every timeline row, meter and fader.
@@ -153,10 +153,19 @@ final class Desk3: ObservableObject {
   /// Publish the complete transition once, then run document effects once.
   /// Failed validation leaves the live session and its redo branch untouched.
   @discardableResult
-  func commit(_ edit: ProjectSession3.Edit) throws -> Bool {
+  func commit(_ edit: ProjectSession3.Edit, persistFirst: Bool = false) throws -> Bool {
     var next = session
     guard try next.apply(edit) else { return false }
     let musicChanged = next.scoreRevision != revision
+    if musicChanged, persistFirst, let vault {
+      // The preview must remain a draft on failure. Cancel an older delayed
+      // save only after the checked replacement reached the vault.
+      let save = pending
+      try vault.io.sync {
+        try vault.store(next.score)
+        save?.cancel()
+      }
+    }
     stop()
     session = next
     if case .history(let forward) = edit { historyFeedback.moved(forward: forward) }
@@ -164,11 +173,121 @@ final class Desk3: ObservableObject {
       cache = nil
       closeInvitation()
       meters = "尚未测量"
-      edited = true
-      save()
+      edited = !persistFirst || vault == nil
+      if edited { save() }
     }
     return true
   }
+  private var boardPreview: Preview3?
+  private var boardTask: Task<Void, Never>?
+
+  func stopBoardPreview() {
+    boardTask?.cancel()
+    boardTask = nil
+    boardPreview?.stop()
+    boardPreview = nil
+  }
+
+  private func boardPart(_ board: FXPreset3?, id: UUID, revision: UUID) throws -> Part3 {
+    guard revision == self.revision, focus == id, part.id == id,
+      !playing, !rendering, !isGrouping, board?.valid != false
+    else { throw OpusError(tr("目标轨已改变或正在使用，请重新打开效果板。",
+      "The track changed or is busy. Reopen the board.")) }
+    var next = part
+    next.board = board
+    return next
+  }
+
+  func applyBoard(_ board: FXPreset3?, id: UUID, revision: UUID) throws {
+    stopBoardPreview()
+    var next = score
+    next.parts[index] = try boardPart(board, id: id, revision: revision)
+    try commit(.score(next, .rig), persistFirst: true)
+  }
+
+  /// Audition only the selected instrument's existing notes. No new note,
+  /// input permission, transport change or persistent render cache.
+  func previewBoard(
+    _ board: FXPreset3?, id: UUID, revision: UUID, ended: @escaping () -> Void = {}
+  ) throws {
+    stopBoardPreview()
+    var lane = try boardPart(board, id: id, revision: revision)
+    guard let first = lane.notes.map(\.start).min() else {
+      throw OpusError(tr("请先在这条轨道添加音符，或在演奏界面试奏。",
+        "Add notes to this track or try the board in Performance."))
+    }
+    let clock = score.clock
+    let bar = clock.bar(first)
+    let origin = clock.start(of: bar)
+    let start = clock.seconds(first) - clock.seconds(origin)
+    var audition = Opus()
+    audition.bars = Array(score.bars[bar...].prefix(2))
+    let limit = audition.length
+    lane.notes = lane.notes.compactMap { n in
+      var note = n
+      note.start -= origin
+      note.duration = min(note.duration, limit - note.start)
+      return note.duration >= 1.0 / 3840 ? note : nil
+    }
+    lane.clips = []
+    lane.sidechain = nil
+    lane.rig = lane.rigCues.last { $0.beat <= origin }?.rig ?? lane.rig
+    lane.rigCues = lane.rigCues.compactMap { cue in
+      guard cue.beat > origin, cue.beat < origin + limit else { return nil }
+      return RigCue3(beat: cue.beat - origin, rig: cue.rig)
+    }
+    for key in Array(lane.curves.keys) {
+      let base = Knot3(beat: 0, value: lane.value(key, at: origin))
+      lane.curves[key] = [base] + (lane.curves[key] ?? []).compactMap { point in
+        guard point.beat > origin, point.beat < origin + limit else { return nil }
+        return Knot3(beat: point.beat - origin, value: point.value, shape: point.shape)
+      }
+    }
+    lane.sendA = 0
+    lane.sendB = 0
+    lane.curves["sendA"] = nil
+    lane.curves["sendB"] = nil
+    audition.parts = [lane]
+    let player = Preview3()
+    boardPreview = player
+    let excerpt = audition
+    boardTask = Task.detached(priority: .userInitiated) { [weak self, player] in
+      do {
+        let data = try Render3.render(excerpt, solo: id, tail: 1).wav(rate: 44100, bits: 16)
+        try Task.checkCancellation()
+        DispatchQueue.main.async { [weak self, player] in
+          guard let self, self.boardPreview === player, self.focus == id,
+            self.revision == revision else { return }
+          let finish = { [weak self, weak player] in
+            guard let self, let player, self.boardPreview === player else { return }
+            self.stopBoardPreview()
+            ended()
+          }
+          player.run(data, from: start, length: 6, device: self.device, finished: { _ in
+            finish()
+          }) { [weak self] error in
+            guard let self, self.boardPreview === player else { return }
+            if let error {
+              self.error = error
+              finish()
+            } else {
+              DispatchQueue.main.asyncAfter(deadline: .now() + 6) { finish() }
+            }
+          }
+        }
+      } catch is CancellationError {
+      } catch {
+        let message = error.localizedDescription
+        DispatchQueue.main.async { [weak self] in
+          guard let self, self.boardPreview === player else { return }
+          self.error = message
+          self.stopBoardPreview()
+          ended()
+        }
+      }
+    }
+  }
+
   func apply(_ part: Part3) {
     guard let i = score.parts.firstIndex(where: { $0.id == part.id }) else { return }
     var s = score
@@ -292,6 +411,7 @@ final class Desk3: ObservableObject {
   }
   let stopAudition = PassthroughSubject<Void, Never>()
   func stop() {
+    stopBoardPreview()
     stopAudition.send()
     generation = UUID()
     render?.cancel()

@@ -130,6 +130,7 @@
 		46DF3A939078D5E91980C648 /* ScriptPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80425F5EA9765C2C445FC4A4 /* ScriptPanel.swift */; };
 		472646313DA0C646B1FD3748 /* 6.png in Resources */ = {isa = PBXBuildFile; fileRef = 8723A965037FF2EC922A200D /* 6.png */; };
 		475DD2608837DEE50005F272 /* SpaceIR.wav in Resources */ = {isa = PBXBuildFile; fileRef = B424E6ED4A30CF17EFC41243 /* SpaceIR.wav */; };
+		4811654DD2C43A3A91A97AB2 /* FXPreset3.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0FEB3A6F1779AC8D64EFCAA /* FXPreset3.swift */; };
 		48A9D6BD504A3A998339A53C /* StrudelPanel3.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB268FDAC188F21F78AD263B /* StrudelPanel3.swift */; };
 		49B47CBDD223FB1AFBC88765 /* OverviewCable3.swift in Sources */ = {isa = PBXBuildFile; fileRef = E093752D0F82E500C6B27ACB /* OverviewCable3.swift */; };
 		49BA5202AF31ED7C2F1776BB /* ImpulseCredits.txt in Resources */ = {isa = PBXBuildFile; fileRef = CCC1F0E481279EB3004F45A3 /* ImpulseCredits.txt */; };
@@ -225,6 +226,7 @@
 		7FDE8E06536F8535D852E385 /* RigSession3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42E4D98C073C305CF7632CA7 /* RigSession3.swift */; };
 		8041A1C533FD21AB4167EA8F /* Audio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70E2F54608E91E48096742CD /* Audio.swift */; };
 		8367EA511EB8E75C972E9778 /* Erhu76.wav in Resources */ = {isa = PBXBuildFile; fileRef = ACB446E1D555D4A449048528 /* Erhu76.wav */; };
+		8438505245B401ED69F2AED6 /* InstrumentBoard3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA83AC048E16C281F01FAC9 /* InstrumentBoard3.swift */; };
 		85A72CBD3D7BA72FFB3E1ECA /* StudioCommands3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D5F8AF0F90A6B30A09209F5 /* StudioCommands3.swift */; };
 		861E73CFFBC5BB915A8FDC6B /* AppAudioCapture3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9573F9A3331B54A607E687B7 /* AppAudioCapture3.swift */; };
 		8652EBC0976F7EEDE796D66C /* AppMixerPanel3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 086757CB5898F8BB425E2704 /* AppMixerPanel3.swift */; };
@@ -271,6 +273,8 @@
 		A06FB64D7D86867F481D8E4D /* Zheng48.wav in Resources */ = {isa = PBXBuildFile; fileRef = 481F00726AEA02F5151C4F1E /* Zheng48.wav */; };
 		A1703E03BF390BE1925A55D0 /* FXColor3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A35DEF07E781AC27290D123 /* FXColor3.swift */; };
 		A23E2FDB2EB14A3C6E63556F /* OverviewDestinations3.swift in Sources */ = {isa = PBXBuildFile; fileRef = B07EF62323F644190357B68B /* OverviewDestinations3.swift */; };
+		A242C906E8BB57C3BEB6F511 /* FXGraphTouch3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E44EFBC3EBE36F962B45A4 /* FXGraphTouch3.swift */; };
+		A2C399876DF60ACCD4EA45D3 /* InstrumentBoard3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA83AC048E16C281F01FAC9 /* InstrumentBoard3.swift */; };
 		A34A5F355486E1BF6B8E9562 /* Erhu76.wav in Resources */ = {isa = PBXBuildFile; fileRef = ACB446E1D555D4A449048528 /* Erhu76.wav */; };
 		A3E2EFA70855AAAB30A5CA60 /* LoopCanvas3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1315B3142F19CA0EBDC2185D /* LoopCanvas3.swift */; };
 		A41FC2B6D9981738BD02B1D3 /* Vault3.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8DC8021B524F3F5F4ABD0A /* Vault3.swift */; };
@@ -336,6 +340,7 @@
 		CD4AC3AC6F216FA70BC4D5BF /* SystemVolume3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34CA814BD8F95F91B12AAFA5 /* SystemVolume3.swift */; };
 		CD54A31D509DF63E1DA4F6FA /* FXGraphDSP3.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB34F61094DCFFEED0D6F02E /* FXGraphDSP3.swift */; };
 		CDD2F8614257454B3187C71F /* SendFXButton3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E257118200425BC6DB111B /* SendFXButton3.swift */; };
+		CE0B83BDC8D32113B8E6537B /* FXPreset3.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0FEB3A6F1779AC8D64EFCAA /* FXPreset3.swift */; };
 		CEF965FFF2B135825738BD74 /* Live.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2AB0B475C9955345C27EDE9 /* Live.swift */; };
 		CF769EDBD6FB74C69E949B1B /* 5.png in Resources */ = {isa = PBXBuildFile; fileRef = 20137E485DF733E8E6FF4B2E /* 5.png */; };
 		CF8C8A631F8B2B2FC001E180 /* Erhu67.wav in Resources */ = {isa = PBXBuildFile; fileRef = FCFE72705B0381FD2FC83B22 /* Erhu67.wav */; };
@@ -347,6 +352,7 @@
 		D3CF075EBB1366534E3390C5 /* ScoreScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C1C675E71EA9B8B64371A8 /* ScoreScript.swift */; };
 		D3D0BE69747A1F9D7923EC29 /* Erhu79.wav in Resources */ = {isa = PBXBuildFile; fileRef = 18D9A788D167E30A64952CB6 /* Erhu79.wav */; };
 		D48080EFBC026657406F690D /* LoopMixer3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96D2CF6436B951DA2FCA800C /* LoopMixer3.swift */; };
+		D51097233EBBB1561B2642E9 /* FXGraphTouch3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E44EFBC3EBE36F962B45A4 /* FXGraphTouch3.swift */; };
 		D5535F3504390A9C1D9F609A /* RigCompare3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25FA5E17527F55A0FE17E65E /* RigCompare3.swift */; };
 		D5C68711138F0328F503D322 /* LearningPath3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74685DB8B2DFAC17AD6E4D0C /* LearningPath3.swift */; };
 		D5E319BAA1889B079924A0D2 /* Exchange3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C5ADEB8F406927FF5302B11 /* Exchange3.swift */; };
@@ -506,6 +512,7 @@
 		76D7AA82C3E6B8AE87213364 /* TakeInsert3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakeInsert3.swift; sourceTree = "<group>"; };
 		7810D09CCD22354E8769DC6B /* guard.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = guard.js; sourceTree = "<group>"; };
 		7D20C449299EFB24919F1D7C /* Language.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Language.swift; sourceTree = "<group>"; };
+		7EA83AC048E16C281F01FAC9 /* InstrumentBoard3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstrumentBoard3.swift; sourceTree = "<group>"; };
 		800E1624655AC64633D9F18C /* Bridge3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bridge3.swift; sourceTree = "<group>"; };
 		80425F5EA9765C2C445FC4A4 /* ScriptPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptPanel.swift; sourceTree = "<group>"; };
 		80FC069E516471EEC4AD0FA9 /* Zheng62.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Zheng62.wav; sourceTree = "<group>"; };
@@ -527,6 +534,7 @@
 		8E5C6C641DA7597525A1A2D2 /* AudioOverview3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOverview3.swift; sourceTree = "<group>"; };
 		8EC064B030FD07EDFB4AD766 /* WorkspaceLayout3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceLayout3.swift; sourceTree = "<group>"; };
 		93750FA43910954C5B5A4FFC /* acorn-License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "acorn-License.txt"; sourceTree = "<group>"; };
+		94E44EFBC3EBE36F962B45A4 /* FXGraphTouch3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FXGraphTouch3.swift; sourceTree = "<group>"; };
 		9531820F3D654F290B443AB7 /* Jade.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Jade.json; sourceTree = "<group>"; };
 		9573F9A3331B54A607E687B7 /* AppAudioCapture3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAudioCapture3.swift; sourceTree = "<group>"; };
 		96083F7F2FF48FE7FE6F4C25 /* Runner3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runner3.swift; sourceTree = "<group>"; };
@@ -586,6 +594,7 @@
 		CCC1F0E481279EB3004F45A3 /* ImpulseCredits.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = ImpulseCredits.txt; sourceTree = "<group>"; };
 		CE029D07C653EF1802ECF911 /* StudioView3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioView3.swift; sourceTree = "<group>"; };
 		CE9D1342892C745F9836DBB3 /* UnifiedAudio3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnifiedAudio3.swift; sourceTree = "<group>"; };
+		D0FEB3A6F1779AC8D64EFCAA /* FXPreset3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FXPreset3.swift; sourceTree = "<group>"; };
 		D2769285DD8946EBD945C4D0 /* Arrangements.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Arrangements.swift; sourceTree = "<group>"; };
 		D2AD883D4F0C1793CF794741 /* Canon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Canon.swift; sourceTree = "<group>"; };
 		D383A15E99C09E502C66767B /* FXGraph3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FXGraph3.swift; sourceTree = "<group>"; };
@@ -682,8 +691,10 @@
 				8CD87BEA83D0D613427B91AB /* FXGraphControls3.swift */,
 				AB34F61094DCFFEED0D6F02E /* FXGraphDSP3.swift */,
 				635D0AACCBB74F99A7FC6D7A /* FXGraphEditor3.swift */,
+				94E44EFBC3EBE36F962B45A4 /* FXGraphTouch3.swift */,
 				E7527715E68B6F1F18395FEF /* FXHardware3.swift */,
 				B30F7FFF2516D4C5E2B0212A /* FXPedal3.swift */,
+				D0FEB3A6F1779AC8D64EFCAA /* FXPreset3.swift */,
 				E64A1587C2F161521946F8ED /* FXTime3.swift */,
 				9F243D450A85E70292AE216B /* Guitar.swift */,
 				58EB88ED68E058DBA9DF2DAA /* Hall.swift */,
@@ -691,6 +702,7 @@
 				99269611DF7F48F89425F9F9 /* IdeaDesk3.swift */,
 				6B2A9DAF7984F627A5CB8311 /* IdeaSession3.swift */,
 				21926ABA43AB0665E2D518DF /* Instrument.swift */,
+				7EA83AC048E16C281F01FAC9 /* InstrumentBoard3.swift */,
 				F0F8EFE78CCEA59752E8F12A /* IsolatedPlaybackBuffer3.swift */,
 				474B88158FDBFCC3F2B4A486 /* IsolatedPlaybackOutput3.swift */,
 				07F46FF23E5EAAAEDE665455 /* LaneBook3.swift */,
@@ -1107,8 +1119,10 @@
 				561DB32AB81D8153B04925FE /* FXGraphControls3.swift in Sources */,
 				44E511F6AFC754664D759548 /* FXGraphDSP3.swift in Sources */,
 				B7F3D7FB2B855531AA43EEC3 /* FXGraphEditor3.swift in Sources */,
+				A242C906E8BB57C3BEB6F511 /* FXGraphTouch3.swift in Sources */,
 				1655C7F6F27A2180C0C94E7E /* FXHardware3.swift in Sources */,
 				EF1908A372A89AAE7859451F /* FXPedal3.swift in Sources */,
+				CE0B83BDC8D32113B8E6537B /* FXPreset3.swift in Sources */,
 				24D468720F5DD01925848726 /* FXTime3.swift in Sources */,
 				9B909382BD8D34AEB8C28546 /* Guitar.swift in Sources */,
 				AAF3BC25F2B0795C0604AE40 /* Hall.swift in Sources */,
@@ -1116,6 +1130,7 @@
 				16965AA1625A4BFEA2F5C2C1 /* IdeaDesk3.swift in Sources */,
 				4D7D64AB1EDEC7A4E626F449 /* IdeaSession3.swift in Sources */,
 				20C4EA436E2B34ED0967F5C0 /* Instrument.swift in Sources */,
+				8438505245B401ED69F2AED6 /* InstrumentBoard3.swift in Sources */,
 				4A536F8BDB677B0CDDE2FBF5 /* IsolatedPlaybackBuffer3.swift in Sources */,
 				20E4DE1ED976A7C60F650151 /* IsolatedPlaybackOutput3.swift in Sources */,
 				0BC134FD8146225A7B02164D /* LaneBook3.swift in Sources */,
@@ -1265,8 +1280,10 @@
 				F1B6EE33C901041E2C2B9734 /* FXGraphControls3.swift in Sources */,
 				CD54A31D509DF63E1DA4F6FA /* FXGraphDSP3.swift in Sources */,
 				E6B987C7FED38E8FCBC63ED7 /* FXGraphEditor3.swift in Sources */,
+				D51097233EBBB1561B2642E9 /* FXGraphTouch3.swift in Sources */,
 				EE99655C911AB2DF5BBA4C47 /* FXHardware3.swift in Sources */,
 				B1C5354F14AEFE7667E1265F /* FXPedal3.swift in Sources */,
+				4811654DD2C43A3A91A97AB2 /* FXPreset3.swift in Sources */,
 				8E87616B68B842FD7BFB41CC /* FXTime3.swift in Sources */,
 				A6825726CDD62CC1A65E294C /* Guitar.swift in Sources */,
 				F570574089F1C5CAE9AEB81B /* Hall.swift in Sources */,
@@ -1274,6 +1291,7 @@
 				284C035AC45DE4157D44B94F /* IdeaDesk3.swift in Sources */,
 				EC5B27E7CDFE6E6777E46A28 /* IdeaSession3.swift in Sources */,
 				11300DEB1C9BBAC7FE686A4C /* Instrument.swift in Sources */,
+				A2C399876DF60ACCD4EA45D3 /* InstrumentBoard3.swift in Sources */,
 				69637C0D344BF96A5073AB16 /* IsolatedPlaybackBuffer3.swift in Sources */,
 				ED3C8046BA4F228FB659838D /* IsolatedPlaybackOutput3.swift in Sources */,
 				36FBB6DF45B7A5D9C24A4127 /* LaneBook3.swift in Sources */,

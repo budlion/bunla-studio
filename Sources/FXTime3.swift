@@ -1,4 +1,3 @@
-#if os(macOS)
 import Foundation
 
 /// Time-based stereo effects for one graph node: delay, reverb, chorus and flanger.
@@ -182,4 +181,3 @@ final class FXTime3 {
     valid = min(valid + 1, frames)
   }
 }
-#endif

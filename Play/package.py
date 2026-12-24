@@ -46,6 +46,7 @@ paths = list(dict.fromkeys(['index.html', *references]))
 for asset in ('language.js', 'icon.png'):
     if (source / asset).is_file() and asset not in paths:
         paths.append(asset)
+paths += ['../studio/board.js', '../studio/board-editor.js']
 paths += ['../studio/engine/' + f for f in ('bank.bin', 'NOTICE.txt', 'FluidR3-License.txt', 'LICENSE')]
 block = re.compile(r'^// BEGIN Play assets$.*?^// END Play assets$', re.M | re.S)
 if len(block.findall(worker_text)) != 1 or 'devices.js' not in paths or 'play.css' not in paths:
@@ -80,7 +81,7 @@ if not bank.startswith(b'BUN2'):
 page = page.replace('<script src="instrument.js">',
                     '<script>window.bunlaRegions="'+base64.b64encode(bank).decode('ascii')+
                     '"</script>\n<script src="instrument.js">')
-page = re.sub(r'<script src="([\w-]+\.js)"></script>',
+page = re.sub(r'<script src="((?:\.\./studio/)?[\w-]+\.js)"></script>',
               lambda m: '<script>\n'+(source / m[1]).read_text()+'\n</script>', page)
 if '<script src=' in page or 'window.bunlaRegions="' not in page:
     raise ValueError('Incomplete resource bundle')

@@ -424,7 +424,7 @@ struct Instrument: View {
         .accessibilityValue(rangeLabel)
     }
   }
-  private var pianoOptions: some View {
+  private func pianoOptions(width: CGFloat) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
         pianoSelector
@@ -451,12 +451,26 @@ struct Instrument: View {
           .accessibilityLabel(s.l("力度", "Velocity"))
         Text("\(s.velocity)").monospacedDigit()
       }
+      if width < 590 { boardButton(compact: false, inMenu: true) }
       pad(s.l("音色", "Tone"), "slider.horizontal.3", false, 30) {
         options = false
         s.sheet = "tone"
       }
     }.frame(width: 248).padding().presentationCompactAdaptation(.popover)
   }
+  private func boardButton(compact: Bool, inMenu: Bool = false) -> some View {
+    let label = s.l("乐器效果板", "Instrument board")
+    return pad(compact ? "" : s.l("效果板", "FX Board"), "slider.horizontal.3",
+               s.song.boards[t] != nil, inMenu ? 44 : buttonHeight) {
+      options = false
+      s.editingBoard = true
+    }
+    .accessibilityIdentifier("fx.stage")
+    .accessibilityLabel(label)
+    .help(label)
+    .disabled(!s.stageHistoryAvailable || s.producing || s.running)
+  }
+
   func toolbar(_ split: Bool, width: CGFloat) -> some View {
     let compact = t == 0 && s.practice == nil && width < 1250
     let condensed = t != 0 && t != 4 && (compactStage || width < (t == 1 && s.strum ? 1030 : 750))
@@ -464,8 +478,11 @@ struct Instrument: View {
       if t != 4 {
         PerformanceMIDI(s: s, compact: (compact || condensed) && width < 395, buttonHeight: buttonHeight)
       }
-      if t == 1 {
-        pad(width < 425 ? "" : s.l("效果器", "Pedals"), "switch.2", floatingPedals ? pedals : s.showBoard, 28) {
+      if t != 4 && s.practice == nil && (width >= 590 || (t == 1 && s.song.boards[t] != nil)) {
+        boardButton(compact: width < 1040)
+      }
+      if t == 1 && s.song.boards[t] == nil {
+        pad(width < 425 ? "" : s.l("踏板", "Pedals"), "switch.2", floatingPedals ? pedals : s.showBoard, 28) {
           if floatingPedals { pedals = true } else { s.showBoard.toggle() }
         }.accessibilityLabel(s.l("效果器", "Pedals"))
           .popover(isPresented: $pedals) {
@@ -483,7 +500,7 @@ struct Instrument: View {
         }
         pad(width < 410 ? "" : s.l("更多", "More"), "ellipsis.circle", options, buttonHeight) { options = true }
           .accessibilityLabel(s.l("音色、键位与练习", "Piano sound, key hints and practice"))
-          .popover(isPresented: $options) { pianoOptions }
+          .popover(isPresented: $options) { pianoOptions(width: width) }
       } else if t == 0 {
         if s.practice == nil {
           pianoSelector
@@ -512,6 +529,7 @@ struct Instrument: View {
           .popover(isPresented: $options) {
             VStack(spacing: 12) {
               Text(s.name(t)).font(.headline).foregroundStyle(skin.accent)
+              if width < 590 && (t != 1 || s.song.boards[t] == nil) { boardButton(compact: false, inMenu: true) }
               if t == 1 && s.strum { HStack { chordShape } }
               if t != 3 { keyControls }
               HStack { velocity }

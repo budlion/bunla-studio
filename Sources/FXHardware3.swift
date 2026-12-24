@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) || os(iOS)
   import SwiftUI
   struct AmpShell3: View {
     private var chrome: LinearGradient {

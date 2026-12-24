@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) || os(iOS)
   import SwiftUI
 
   /// A pedal's jacks stay on the case. Control coordinates are local points,
@@ -477,7 +477,7 @@
         } else {
           dial
         }
-        Text(start == nil ? title : node.value(index)).font(.system(size: 10.5, weight: .bold))
+        Text(node.kind == .blend ? "A ↔ B" : (start == nil ? title : node.value(index))).font(.system(size: 10.5, weight: .bold))
           .lineLimit(1).minimumScaleFactor(0.64)
       }.frame(width: diameter + 3).contentShape(Rectangle())
         .gesture(
@@ -487,8 +487,12 @@
               start = fraction
               adjusting(true)
             }
-            let factor =
-              NSEvent.modifierFlags.contains(.shift) ? 650.0 : (node.kind == .eq ? 70.0 : 125.0)
+            let scale = node.kind == .eq ? 70.0 : 125.0
+            #if os(macOS)
+              let factor = NSEvent.modifierFlags.contains(.shift) ? 650.0 : scale
+            #else
+              let factor = scale
+            #endif
             let distance =
               node.kind == .eq ? -translation.height : translation.width - translation.height
             set((start ?? fraction) + distance / factor)
