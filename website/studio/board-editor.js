@@ -21,7 +21,25 @@ header strong{max-width:29vw;min-width:94px;flex:1;text-overflow:ellipsis;overfl
 main{overflow:auto;overscroll-behavior:contain;background:radial-gradient(#625d8a50 .9px,transparent 1px) center / 20px 20px,#201f40;position:relative;height:clamp(196px,37vh,345px);min-height:90px}
 #world{position:relative;overflow:hidden}#canvas{position:absolute;left:0;top:0;transform-origin:top left}svg{position:absolute;overflow:visible;pointer-events:none}
 .terminal,.unit{position:absolute;display:flex;justify-content:center;align-items:center}
-.terminal{width:100px;height:86px;border-radius:19px;background:linear-gradient(#393759,#312f53);border:1px solid #739694;font-weight:bold;font-size:15px}
+.terminal{
+  --lamp:#88ffe0;--screw:radial-gradient(circle,#212529 1px,#d8ddda 1.7px,#101619 3px,transparent 3.5px);
+  width:100px;height:86px;flex-direction:column;gap:5px;border-radius:10px;
+  background:var(--screw) 6px 6px/8px 8px no-repeat,var(--screw) right 6px top 6px/8px 8px no-repeat,
+    repeating-linear-gradient(#fff1 0 1px,transparent 1px 3px),linear-gradient(145deg,#397070,#133639 80%);
+  box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 2px #0006,0 4px #11191c,0 9px 12px #09071cb3;
+  color:#fff9e9;font-weight:800;font-size:14px;text-shadow:0 1px 2px #000;
+}
+.terminal:after{content:"";position:absolute;right:10px;bottom:12px;width:6px;height:6px;border-radius:50%;
+  background:radial-gradient(circle at 40% 32%,white,var(--lamp) 55%,#171c22);box-shadow:0 0 0 1px #15171d,0 0 6px var(--lamp)}
+.terminal[data-linked=false]:after{background:#141a1c;box-shadow:0 0 0 1px #ffffff38}
+.terminal:before{content:"";width:46px;height:46px;
+  clip-path:polygon(25% 6%,75% 6%,100% 50%,75% 94%,25% 94%,0 50%);
+  background:radial-gradient(circle,#05070b 7px,#372d22 9px,#ffc876 10px,#785431 11px,#070e12 12px,#fff9 13px,transparent 14px),
+    conic-gradient(#fdfdfa,#92989f,#faf9f3,#676b71,#d7dee4,#989c9f,#fdfdfa)}
+.terminal.monitor{--lamp:#ff9cb5;background:radial-gradient(#05070a9c 1px,transparent 1.2px) 0 0/4px 4px,linear-gradient(145deg,#514d4e,#232226 75%)}
+.terminal.monitor:before{clip-path:none;border-radius:50%;box-shadow:0 1px 1px #fff5,0 -1px 2px #000;
+  background:radial-gradient(circle at 45% 44%,#827971,transparent 6px),
+    radial-gradient(circle,#262529 6px,#0a090c 7px,#49454a 15px,#111217 16px,#373739 18px,#0a0a0d 20px,#bd9463 21px,#141518 22px)}
 .unit{--case:#b9d3df;--ink:#28212d;color:var(--ink);border-radius:12px;background:linear-gradient(145deg,#ffffff55,transparent 28%,#0001 60%,#0003),var(--case);border:2px solid #ffffff7a;border-right-color:#1113;border-bottom-color:#1114;box-shadow:inset 2px 2px 3px #fff7,inset -2px -2px 4px #1113,0 6px 0 color-mix(in srgb,var(--case),black 40%),0 13px 18px #050411ac;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 .unit:before,.unit:after{content:"";position:absolute;top:8px;width:6px;height:6px;background:linear-gradient(45deg,#fefeff,#4f4f50 39%,#212126 53%,silver 56%,#555);border-radius:50%;box-shadow:0 1px 1px #fff9,1px -1px 1px #000a}
 .unit:before{left:8px}.unit:after{right:8px}
@@ -682,6 +700,7 @@ footer .hint{min-width:56px}
           '</div>'
         )
       }
+      const hasInput = g.output === 0 || g.nodes.some(n => n.a === 0 || (n.kind === 'blend' && n.b === 0))
       canvas.innerHTML =
         '<svg width="' +
         width +
@@ -690,11 +709,11 @@ footer .hint{min-width:56px}
         '" fill="none" aria-hidden="true">' +
         wires +
         '</svg>' +
-        '<div class="terminal" style="' +
+        '<div class="terminal" data-linked="' + hasInput + '" style="' +
         xy(24, mid - 43) +
         '">' +
         t('Input', '输入') +
-        '</div><div class="terminal" style="' +
+        '</div><div class="terminal monitor" data-linked="' + (g.output >= 0) + '" style="' +
         xy(outputX, mid - 43) +
         '">' +
         t('Output', '输出') +

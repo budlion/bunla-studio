@@ -58,7 +58,7 @@ struct BlueprintViewport3: Codable {
   static func box(_ id: String, at p: CGPoint, rig: GuitarRig) -> CGRect {
     let pedal = rig.pedals.first { $0.id.uuidString == id }
     let size = pedal?.kind.hardware.pedalSize
-      ?? CGSize(width: 108, height: 92)
+      ?? FXTerminal3.rigSize
     return CGRect(x: p.x - size.width / 2, y: p.y - size.height / 2,
                   width: size.width, height: size.height)
   }
@@ -472,13 +472,9 @@ struct Blueprint: View {
           .scaleEffect(zoom)
           .frame(width: box.width * zoom, height: box.height * zoom)
       } else {
-        let short = s.enMode && box.width * zoom < 46
-        Text(short ? (id == "in" ? "IN" : "OUT") : title(id))
-          .font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.65)
-          .foregroundStyle(skin.accent)
+        terminalFace(id == "in")
+          .scaleEffect(zoom)
           .frame(width: box.width * zoom, height: box.height * zoom)
-          .background(skin.panel, in: RoundedRectangle(cornerRadius: 8))
-          .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(skin.accent, lineWidth: 1.4) }
       }
     }
     .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
@@ -866,11 +862,9 @@ struct Blueprint: View {
   private func jack(_ pin: Jack) -> some View {
     let color = picked == pin ? skin.accent : pin.send ? mint : receive
     let hit = rig.edges.contains { pin.send ? $0.from == pin.id : $0.to == pin.id }
-    let backing = skin.isLight ? Color.white : ink
-    return Circle().fill(hit || picked == pin ? color : backing)
-      .overlay { Circle().stroke(color, lineWidth: 2) }
-      .frame(width: 13, height: 13).padding(4).background(backing, in: Circle())
-      .shadow(color: color.opacity(0.4), radius: 4)
+    return FXPatchSocket3(filled: hit || picked == pin, chosen: picked == pin,
+                          tint: color, highlight: skin.accent)
+      .shadow(color: color.opacity(0.35), radius: 4)
       .motion3(picked == pin).motion3(hit)
       .frame(width: BlueprintViewport3.jackSize, height: BlueprintViewport3.jackSize)
       .contentShape(Circle())
@@ -951,26 +945,20 @@ struct Blueprint: View {
         commit(next)
       }
   }
+  private func terminalFace(_ source: Bool) -> some View {
+    let id = source ? "in" : "out"
+    let detail = source ? rig.source.title(s.enMode) : String(format: "%+.1f dB", (rig.output - 0.5) * 24)
+    return FXTerminal3(input: source, title: title(id), detail: detail,
+      connected: rig.edges.contains { source ? $0.from == id : $0.to == id })
+  }
+
   private func terminal(_ source: Bool) -> some View {
     let id = source ? "in" : "out"
-    let color = source ? mint : receive
-    return VStack(spacing: 6) {
-      Image(systemName: source ? "guitars" : "speaker.wave.2.fill").font(.title2)
-      Text(title(id)).font(.headline)
-      Text(
-        source ? rig.source.title(s.enMode) : String(format: "%+.1f dB", (rig.output - 0.5) * 24)
-      ).font(.caption2)
-    }.foregroundStyle(color).frame(width: 108, height: 92)
-      .background(
-        finish([0x2d3842, 0x181f26], [skin.surface, skin.panel]),
-        in: RoundedRectangle(cornerRadius: 11)
-      )
-      .overlay { RoundedRectangle(cornerRadius: 11).stroke(color.opacity(0.8)) }
-      .shadow(color: .black.opacity(skin.isLight ? 0.15 : 1), radius: 5, y: 4).contentShape(
-        Rectangle()
-      ).gesture(drag(id))
+    return terminalFace(source)
+      .contentShape(Rectangle()).gesture(drag(id))
       .scaleEffect(zoom).position(screen(id)).zIndex(1)
   }
+
   private func selectPedal(_ id: String) {
     clear()
     selectedNode = id

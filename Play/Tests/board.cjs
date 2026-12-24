@@ -77,6 +77,7 @@ async function test(browser) {
   assert.equal(await page.evaluate(verifyAdapter), 14)
   console.log('PASS Play OfflineAudioContext, all 13 effects and Blend at 44.1 and 48 kHz')
   await page.click('#showBoard')
+  assert.equal(await board.locator('.terminal[data-linked=true]').count(), 2)
   await add('overdrive')
   await add('amp')
   await add('blend')
@@ -95,6 +96,7 @@ async function test(browser) {
   await field('name').fill('Practice room')
   await field('name').blur()
   await click('fit')
+  assert.equal(await board.locator('.monitor[data-linked=true]').count(), 1)
   await shot('Play')
   const preset = await download()
   assert.deepEqual(

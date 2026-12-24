@@ -173,7 +173,7 @@ struct FXGraphBoard3: View {
           ctx.stroke(path, with: .color(skin.audioTint), style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
         }
       }.allowsHitTesting(false)
-      terminal(true).position(x: 84, y: plan.size.height / 2)
+      terminal(true).position(x: plan.outlet(0).x - FXTerminal3.boardSize.width / 2, y: plan.size.height / 2)
       outlet(0)
       ForEach(graph.signalOrder) { node in
         let box = plan.frame(node)
@@ -183,7 +183,7 @@ struct FXGraphBoard3: View {
         if node.kind == .blend { inlet(.init(target: node.id, b: true)) }
         outlet(node.id)
       }
-      terminal(false).position(x: plan.right + 60, y: plan.size.height / 2)
+      terminal(false).position(x: plan.right + FXTerminal3.boardSize.width / 2, y: plan.size.height / 2)
       inlet(.init(target: 0))
       ForEach(graph.ports, id: \.self) { port in
         if let wire = cables[port] {
@@ -204,23 +204,14 @@ struct FXGraphBoard3: View {
   }
 
   private func terminal(_ input: Bool) -> some View {
-    VStack(spacing: 8) {
-      Image(systemName: input ? "waveform" : "speaker.wave.2").font(.title).foregroundStyle(skin.audioTint)
-      Text(input ? tr("输入", "Input") : tr("输出", "Output")).font(.headline)
-    }.frame(width: 120, height: 94)
-      .background(skin.panel, in: RoundedRectangle(cornerRadius: 20))
-      .overlay(RoundedRectangle(cornerRadius: 20).stroke(skin.audioTint.opacity(0.55)))
+    let linked = input ? graph.ports.contains { graph.source($0) == 0 } : graph.output != -1
+    return FXTerminal3(input: input, title: input ? tr("输入", "Input") : tr("输出", "Output"),
+                       detail: nil, connected: linked)
   }
 
   private func socket(_ fill: Bool, _ chosen: Bool) -> some View {
-    Circle().fill(AngularGradient(colors: [rgb(0x82818d), .white, rgb(0x666673),
-      .white, rgb(0xb5b4c0), .white, rgb(0x82818d)], center: .center))
-      .overlay(Circle().stroke(.black.opacity(0.54)))
-      .overlay(Circle().fill(rgb(0x202032)).padding(3))
-      .overlay(Circle().stroke(chosen ? skin.text : skin.audioTint, lineWidth: chosen ? 3 : 1.6).padding(4))
-      .overlay(Circle().fill(fill ? skin.audioTint : Color.clear).padding(7))
-      .shadow(color: .black.opacity(0.55), radius: 1, y: 1)
-      .frame(width: 20, height: 20).frame(width: hitSize, height: hitSize).contentShape(Circle())
+    FXPatchSocket3(filled: fill, chosen: chosen, tint: skin.audioTint, highlight: skin.text)
+      .frame(width: hitSize, height: hitSize).contentShape(Circle())
   }
 
   private func outlet(_ id: Int) -> some View {

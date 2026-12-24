@@ -7,7 +7,7 @@ const build = {
     "app.js": "8725135b847d2de59c80d75b48f4ff42de2a14eca90c25ae9dfd918e1c84f062",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
-    "board-editor.js": "00fb41321d64ea63930d42d3000df171b34be6de39ccbd80e007f1690a5889f9",
+    "board-editor.js": "950d3ace52c6da082d125b30069feb880802de42b21af30c84fb43e70174bf27",
     "board.js": "e8fd16d7bd8e20182aac6b2401459702140e27aff1e90d8d5b7ac9e258ee3c4d",
     "canon-data.js": "3e1f0c578d8b94e513dcd23757e6343d82b149af5853e67ff13d8459a10eecec",
     "engine/FluidR3-License.txt": "95ff4aa7d41c7596413b4ae9c110639d0bd2836baa75af3df01718b3260faac4",
@@ -21,8 +21,8 @@ const build = {
     "engine/instruments.js": "6deb0570824c1124d7ccf3be04ff7d78fcc93637a245ec6173213e8eed11d7c0",
     "engine/processor.js": "e521ae3245f0e496aa43bf2bc824ad7bc8cfb8645deabb4834e088ccd003c117",
     "engine/tempo.js": "d1d0075890216f1e34b40813ca23499ea5c24ffbc07277f0164a640adb143dc1",
-    "fx-graph.css": "efa1a6710801ecd84457952274b3868db49e71e9cfaf61a4a68cda6b4cb1089f",
-    "fx-graph.js": "8fbe5ad9e732143d26b1542e46099025f602c14a90719a6e17467b1ce6800456",
+    "fx-graph.css": "9f15198e031bfee15f3796546e99774d59f038dc72b1e80bdd936c869ce08753",
+    "fx-graph.js": "e60763aabbc25932bd2da377a5d2113789aaad49a579fadcef0b0cbaf6cd31aa",
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
     "icons/192.png": "839ddef49644297059d00c9b29a4966924212026090f68fc4812f392dc4d1d01",
     "icons/512.png": "e25b68963457e8350adf7887545178366b8bc722773a4166e58bd3a9091f125f",
@@ -57,7 +57,7 @@ const build = {
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "05c827ce4cdaeb0883d492c0"
+  "version": "7b1047402d96a60e4eac0f0f"
 };
 // END GENERATED
 
