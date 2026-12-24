@@ -581,12 +581,25 @@ struct StudioCheck {
     guard let point = points[rig.pedals[5].id.uuidString] else { throw Failure.invalid }
     let detail = BlueprintViewport3.focused(on: point, in: size, pedal: rig.pedals[5].kind.hardware.pedalSize)
     let wide = CGSize(width: 700, height: 310)
-    let resized = detail.resized(from: size, to: wide)
     try check(overview.overview && !detail.overview && BlueprintViewport3.jackSize >= 44,
       "a dense blueprint uses overview before revealing full-size patch targets")
-    try check(detail.screen(point) == CGPoint(x: 183, y: 268) &&
-      resized.screen(point) == CGPoint(x: 350, y: 155) && resized.zoom == detail.zoom,
-      "blueprint keeps the focused pedal centered through rotation")
+    for kind in EffectKind.allCases {
+      let board = GuitarRig(pedals: (0..<12).map { _ in Pedal(kind: kind) })
+      let layout = BlueprintViewport3.layout(board, in: size)
+      guard let center = layout[board.pedals[5].id.uuidString] else { throw Failure.invalid }
+      let focus = BlueprintViewport3.focused(on: center, in: size, pedal: kind.hardware.pedalSize)
+      let rotated = focus.resized(from: size, to: wide)
+      let restored = rotated.resized(from: wide, to: size)
+      // A fractional zoom can lose a few ULPs when pan cancels a large world offset.
+      func centered(_ view: BlueprintViewport3, in frame: CGSize) -> Bool {
+        let p = view.screen(center)
+        let span = max(abs(center.x * view.zoom), abs(center.y * view.zoom), frame.width, frame.height)
+        return abs(p.x - frame.width / 2) <= 4 * span.ulp &&
+          abs(p.y - frame.height / 2) <= 4 * span.ulp && view.zoom == focus.zoom
+      }
+      try check(centered(focus, in: size) && centered(rotated, in: wide) && centered(restored, in: size),
+        "blueprint keeps the focused pedal centered through rotation · \(kind)")
+    }
   }
 
   @MainActor private static func checkWideLayouts(_ check: (Bool, String) throws -> Void) throws {
