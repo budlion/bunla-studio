@@ -34,7 +34,7 @@ The suite uses temporary profiles, muted audio and loopback listeners. It tests 
 - A verified update applies when the launcher or a loaded editor requests activation. Pass the delayed-start regression before shipping changes to worker or editor startup. Active tabs can finish playing and saving on their original build. Test both automatic and manual refresh with a second tab open for the manual case.
 - A prefixed site that redirects `index.html` to a directory works offline with either language query. Caches from a different scope survive.
 - The ZIP is built, extracted and served by its own launcher. Chromium checks installability. The server and browser then stop, and a new browser process opens the same profile offline. Playback, undo, redo, project persistence and stereo WAV output must still work.
-- The optional `--html` case opens the supplied file in a clean offline profile. It checks the editor image, credits, playback and non-silent export without a server.
+- The optional `--html` case opens the supplied file in a clean offline profile. The bank is compressed with gzip in this file and restored with DecompressionStream before Studio starts. The test compares its byte length and SHA-256 with the original and checks the editor image, credits, playback and non-silent export without a server.
 
 Omit `--html` to test only the worker and ZIP. Use `--fixture` for a quick worker-only lifecycle check while editing.
 

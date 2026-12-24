@@ -2,6 +2,7 @@
 """Bundle Bunla's Studio page, audio workers and bank into one portable HTML file."""
 import argparse
 from base64 import b64encode
+import gzip
 from hashlib import sha256
 import html
 import json
@@ -50,17 +51,31 @@ def portable(command):
     embedded = {name: ["text/javascript", b64(bundle(command, name))] for name in workers}
     for key, mime in [("engine/engine.wasm", "application/wasm"),
                       ("engine/bank.bin", "application/octet-stream")]:
-        embedded[key] = [mime, b64((STUDIO / key).read_bytes())]
+        raw = (STUDIO / key).read_bytes()
+        if key == "engine/bank.bin":
+            # Only the bank is gzipped. mtime=0 keeps the build reproducible.
+            embedded[key] = [mime, b64(gzip.compress(raw, compresslevel=6, mtime=0)), "gzip"]
+        else:
+            embedded[key] = [mime, b64(raw)]
 
     # Chrome blocks blob:null worklet modules on file origins. Use data URLs
     # for the self-contained modules and Blob URLs for binary assets.
+    # The gzipped bank is inflated with DecompressionStream under a top-level
+    # await, so the bundled app below only runs once BUNLA_ASSETS is complete.
+    # The await suspends this module, so DOMContentLoaded can fire before the
+    # app code runs. app.js must not depend on catching that event to boot.
     loader = """
-globalThis.BUNLA_ASSETS = Object.fromEntries(Object.entries(%s).map(([name,[mime,contents]])=>{
+globalThis.BUNLA_ASSETS = Object.fromEntries(await Promise.all(Object.entries(%s).map(async ([name,[mime,contents,encoding]])=>{
   if (mime==="text/javascript") return [name, "data:"+mime+";base64,"+contents];
   const data = Uint8Array.fromBase64 ? Uint8Array.fromBase64(contents)
     : Uint8Array.from(atob(contents), c => c.charCodeAt(0));
-  return [name,URL.createObjectURL(new Blob([data],{type:mime}))];
-}));
+  let blob = new Blob([data],{type:mime});
+  if (encoding==="gzip") {
+    const stream = blob.stream().pipeThrough(new DecompressionStream("gzip"));
+    blob = new Blob([await new Response(stream).blob()],{type:mime});
+  }
+  return [name,URL.createObjectURL(blob)];
+})));
 """ % json.dumps(embedded, separators=(",", ":"))
     source = re.sub(r'<link rel="(?:manifest|apple-touch-icon)"[^>]*>', "", source)
     # Both the splash screen and the live view render the rabbit.

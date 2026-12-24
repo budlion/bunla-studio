@@ -25,6 +25,8 @@ AUDIO_FILES = ('/audio.html','/bunla-audio.js','/bunla-audio.css','/navigation.j
                '/assets/BunlaAudio.svg','/assets/audio-console.png','/assets/audio-overview.png')
 PLAY_FILES = ('index.html','icon.png','play.css','language.js','instrument.js','devices.js',
               'surfaces.js','performance.js','practice.js','board-audio.js','effects.js','voices.js','library.js')
+PLAY_STUDIO = ('board.js', 'board-editor.js', 'live-score.css', 'pdf-engine.js',
+               'live-score-import.js', 'live-score-pdf.js', 'live-score.js')
 PLAY_SHARED = ('bank.bin','NOTICE.txt','FluidR3-License.txt','LICENSE')
 MAX_SITE_FILE_BYTES = 12*1024**2
 TEAM_ID = '5H73P267XH'
@@ -318,7 +320,7 @@ def verify_play(target):
     sections = block.findall(worker)
     check(len(sections)==1, 'Missing Play worker manifest')
     lines = sections[0].splitlines()
-    required = set(PLAY_FILES) | {'../studio/board.js', '../studio/board-editor.js'} | {'../studio/engine/'+name for name in PLAY_SHARED}
+    required = set(PLAY_FILES) | {'../studio/'+name for name in PLAY_STUDIO} | {'../studio/engine/'+name for name in PLAY_SHARED}
     rows = lines[3:-2]
     check(len(rows)==len(required) and lines[2]=='const assets = {' and lines[-2]=='}',
           'Incomplete Play worker manifest')

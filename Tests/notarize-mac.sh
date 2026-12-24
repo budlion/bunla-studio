@@ -55,6 +55,8 @@ def mock(tool, *args, details=False):
             grants = {"com.apple.security.device.audio-input": True}
             if play:
                 grants = {"com.apple.security.app-sandbox": True, "com.apple.security.network.client": True}
+                if failure != "missing_picker":
+                    grants["com.apple.security.files.user-selected.read-write"] = True
                 if failure == "missing_client":
                     del grants["com.apple.security.network.client"]
                 if failure == "server":
@@ -196,7 +198,7 @@ for name, version in [*product(("Studio", "Audio"), versions), ("Play", "1.0.0")
         for failure in ("Timestamp", "TeamIdentifier", "runtime", "entitlements"):
             attempt("hardened runtime")
         if play:
-            for failure in ("missing_client", "server"):
+            for failure in ("missing_client", "missing_picker", "server"):
                 attempt("hardened runtime")
         assert not submissions
         failure = "timeout"

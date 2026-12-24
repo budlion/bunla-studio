@@ -8,6 +8,11 @@
 
 ## Unreleased
 
+## Studio and Audio 3.4.0 · Play 1.1.0
+
+- Play opens in free performance. Choose Practice for guided steps, or open Live Score directly.
+- The Studio guitar blueprint now uses the same hardware-style controls as the Mac Audio board. Instrument jacks and monitor speakers show where a cable connects. Connection lights do not indicate signal level.
+
 - Open a local PDF in Live Score, then link MusicXML or MXL to compare the original page with the playable score. Compatible Mac builds can request recognition from an independently installed Audiveris. The original stays available while the reader is open.
 
 - Open Live Score in Play and Studio. Follow up to three parts with independent trails or switch to a steady line during playback. Read a local MIDI or MusicXML file in Mist Blue or Candy Purple, or practice one part with touch or MIDI.

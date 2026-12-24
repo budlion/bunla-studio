@@ -16,7 +16,7 @@ Keep the [Live Score](Live-Score.md) scripts, styles and PDF.js license in both 
 
 ## Bunla Play
 
-Before distributing a Mac build, verify both sandbox and outgoing client entitlements on the signed app. Keep the allowlist in `scripts/mac_artifact.py` in sync with the Mac target and `Play/Apple/DeveloperID.entitlements`. Launch the extracted build on a Mac, confirm the four instrument controls appear and relaunch it with the same store. A valid signature alone cannot detect a WebKit startup failure.
+Before distributing a Mac build, verify the sandbox, outgoing client and user-selected file read/write entitlements on the signed app. Keep the allowlist in `scripts/mac_artifact.py` in sync with the Mac target and `Play/Apple/DeveloperID.entitlements`. Launch the extracted build on a Mac, confirm the four instrument controls appear and relaunch it with the same store. A valid signature alone cannot detect a WebKit startup failure.
 
 Play uses an independent `play-vX.Y.Z` tag on the verified main commit. Record the approved channels before signing. The web product ships under `/play/`. Changes to the Worker routes require a separate deployment from the website directory with production assets. Run `python3 sync.py` with read access to releases and review the diff before deploying. Never deploy the fixture output. Confirm the production URL and all service worker file hashes after publication.
 

@@ -3,8 +3,8 @@ settings:
   base:
     PRODUCT_NAME: Bunla Play
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: 5
     GENERATE_INFOPLIST_FILE: YES
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
@@ -37,7 +37,6 @@ targets:
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: app.bunla-studio.play
       PRODUCT_MODULE_NAME: BunlaPlayMac
-      CURRENT_PROJECT_VERSION: 3
       ARCHS: arm64
       ENABLE_APP_SANDBOX: YES
       ENABLE_USER_SELECTED_FILES: readwrite

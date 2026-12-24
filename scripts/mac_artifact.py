@@ -23,7 +23,10 @@ PLAY_ID = "app.bunla-studio.play"
 def capabilities(identifier):
     if identifier == PLAY_ID:
         # WebKit starts its networking process even for the local file URL.
-        return {"com.apple.security.app-sandbox": True, "com.apple.security.network.client": True}
+        # Import and export use the system picker. No unrestricted file access.
+        return {"com.apple.security.app-sandbox": True,
+                "com.apple.security.network.client": True,
+                "com.apple.security.files.user-selected.read-write": True}
     return GRANTS
 
 

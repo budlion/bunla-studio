@@ -66,12 +66,16 @@ def main():
         "docs/pdf/Bandroom-Studio-Architecture-zh-CN.pdf",
         "docs/pdf/Bandroom-Studio-Guide-en.pdf", "docs/pdf/Bandroom-Studio-Guide-zh-CN.pdf",
     }
+    score_assets = {"live-score.css", "pdf-engine.js", "live-score-import.js", "live-score-pdf.js", "live-score.js"}
+    required.update("website/studio/" + name for name in score_assets)
     problems = [f"Missing from Git: {name}" for name in sorted(required - files.keys())]
     # Both XcodeGen targets share all Swift sources and script resources. A new
     # file missing from the checked-in project can pass a standalone swiftc test.
     project = Path("Bunla.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
-    for category, prefix, suffix in [("Sources", "Sources/", ".swift"), ("Resources", "Art/", (".js", ".plugin.json"))]:
+    for category, prefix, suffix in [("Sources", "Sources/", ".swift"), ("Resources", "Art/", (".js", ".plugin.json", ".css"))]:
         expected = {Path(f).name for f in files if f.startswith(prefix) and f.endswith(suffix)}
+        if category == "Resources":
+            expected.update(score_assets)
         groups = re.findall(r"isa = PBX" + category + r"BuildPhase;.*?files = \((.*?)\);", project, re.S)
         if len(groups) != 2:
             problems.append(f"Expected both Xcode {category} build phases")
