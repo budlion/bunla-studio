@@ -129,7 +129,7 @@ struct FXGraphBoard3: View {
       ScrollViewReader { reader in
         ScrollView([.vertical, .horizontal]) {
           surface.frame(width: size.width, height: size.height)
-            .coordinateSpace(name: "patch3")
+            .coordinateSpace(.named("patch3"))
             .scaleEffect(scale, anchor: .topLeading)
             .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
             .frame(minWidth: geo.size.width, minHeight: geo.size.height)
@@ -189,7 +189,7 @@ struct FXGraphBoard3: View {
         if let wire = cables[port] {
           Button { insert(port) } label: {
             Image(systemName: "plus").font(.body.weight(.medium)).frame(width: 26, height: 26)
-              .background(skin.panel, in: Circle()).overlay(Circle().stroke(skin.audioHint.opacity(0.65)))
+              .background(skin.panel, in: Circle()).overlay { Circle().stroke(skin.audioHint.opacity(0.65)) }
               .frame(width: hitSize, height: hitSize).contentShape(Circle())
           }.buttonStyle(.plain)
             .help(tr("在此插入，长按或右键断开", "Insert here. Hold or secondary click to disconnect."))

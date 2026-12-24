@@ -447,7 +447,7 @@ struct FXGraphEditor3: View {
         AudioTool3(icon: "arrow.uturn.forward", title: tr("重做", "Redo")) { step(true) }.disabled(!command.canRedo)
         powerButton
         addButton
-        optionsMenu.menuStyle(.borderlessButton).frame(width: 44)
+        optionsMenu.menuStyle(.button).buttonStyle(.borderless).frame(width: 44)
       }.padding(.horizontal, 16).padding(.vertical, 12)
       Divider()
       board
@@ -635,7 +635,7 @@ struct FXGraphEditor3: View {
       }
       AudioTool3(icon: "trash", title: tr("移除节点", "Remove node")) { remove(node.id) }
     }.padding(14).background(skin.panel, in: RoundedRectangle(cornerRadius: 16))
-      .overlay(RoundedRectangle(cornerRadius: 16).stroke(skin.grid.opacity(0.22)))
+      .overlay { RoundedRectangle(cornerRadius: 16).stroke(skin.grid.opacity(0.22)) }
   }
   #endif
 }

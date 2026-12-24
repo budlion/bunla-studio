@@ -55,18 +55,18 @@ enum ScoreRecognitionFiles3 {
 
   static func run(_ base64: String, executable: URL, process: Process) throws -> [String: String] {
     let manager = FileManager.default
-    let folder = manager.temporaryDirectory.appendingPathComponent("BunlaOMR-" + UUID().uuidString)
+    let folder = manager.temporaryDirectory.appending(path: "BunlaOMR-" + UUID().uuidString)
     try manager.createDirectory(at: folder, withIntermediateDirectories: false,
       attributes: [.posixPermissions: 0o700])
     defer { try? manager.removeItem(at: folder) }
-    let source = folder.appendingPathComponent("source.pdf")
+    let source = folder.appending(path: "source.pdf")
     try Task.checkCancellation()
     try pdf(base64).write(to: source, options: .withoutOverwriting)
     process.executableURL = executable
     process.currentDirectoryURL = folder
-    process.arguments = ["-batch", "-export", "-output", folder.path, "--", source.path]
+    process.arguments = ["-batch", "-export", "-output", folder.path(percentEncoded: false), "--", source.path(percentEncoded: false)]
     process.environment = ["PATH": "/usr/bin:/bin", "HOME": NSHomeDirectory(),
-      "TMPDIR": folder.path + "/", "LANG": "en_US.UTF-8"]
+      "TMPDIR": folder.path(percentEncoded: false) + "/", "LANG": "en_US.UTF-8"]
     process.standardInput = FileHandle.nullDevice
     process.standardOutput = FileHandle.nullDevice
     process.standardError = FileHandle.nullDevice
@@ -111,14 +111,14 @@ enum ScoreRecognitionFiles3 {
     guard (sandbox as? Bool) != true else { return nil }
 
     let manager = FileManager.default
-    for base in [URL(fileURLWithPath: "/"), manager.homeDirectoryForCurrentUser] {
-      let bundle = base.appendingPathComponent("Applications/Audiveris.app")
+    for base in [URL(filePath: "/"), manager.homeDirectoryForCurrentUser] {
+      let bundle = base.appending(path: "Applications/Audiveris.app")
       guard let app = Bundle(url: bundle), app.bundleIdentifier == "org.audiveris.app",
         let binary = app.executableURL,
         binary.lastPathComponent.lowercased() == "audiveris",
-        binary.resolvingSymlinksInPath().deletingLastPathComponent().path
-          == bundle.appendingPathComponent("Contents/MacOS").path,
-        manager.isExecutableFile(atPath: binary.path) else { continue }
+        binary.resolvingSymlinksInPath().deletingLastPathComponent().path(percentEncoded: false)
+          == bundle.appending(path: "Contents/MacOS", directoryHint: .isDirectory).path(percentEncoded: false),
+        manager.isExecutableFile(atPath: binary.path(percentEncoded: false)) else { continue }
       return binary
     }
     return nil

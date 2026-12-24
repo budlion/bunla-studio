@@ -111,10 +111,10 @@
       }
       .frame(width: width, height: height)
       .foregroundStyle(printColor)
-      .overlay(
+      .overlay {
         shape.stroke(skin.audioTint, lineWidth: 2).padding(-5).offset(y: 2)
           .opacity(selected ? 1 : 0).allowsHitTesting(false)
-      )
+      }
       .accessibilityElement(children: .contain)
       .accessibilityAddTraits(selected ? .isSelected : [])
       .help(
@@ -131,7 +131,7 @@
 
     private var enclosure: some View {
       shape.fill(paint)
-        .overlay(
+        .overlay {
           shape.fill(
             LinearGradient(
               stops: [
@@ -141,8 +141,8 @@
                 .init(color: .black.opacity(0.14), location: 0.89),
                 .init(color: .black.opacity(0.3), location: 1),
               ], startPoint: .topLeading, endPoint: .bottomTrailing))
-        )
-        .overlay(
+        }
+        .overlay {
           shape.strokeBorder(
             LinearGradient(
               colors: [
@@ -150,9 +150,9 @@
                 .black.opacity(0.3),
               ], startPoint: .topLeading, endPoint: .bottomTrailing),
             lineWidth: kind == .fuzz ? 6 : 2)
-        )
-        .overlay(shape.inset(by: 4).stroke(.black.opacity(0.14), lineWidth: 0.8))
-        .background(shape.fill(paint).overlay(shape.fill(.black.opacity(0.53))).offset(y: 6))
+        }
+        .overlay { shape.inset(by: 4).stroke(.black.opacity(0.14), lineWidth: 0.8) }
+        .background { shape.fill(paint).overlay { shape.fill(.black.opacity(0.53)) }.offset(y: 6) }
         .overlay {
           if kind != .fuzz {
             VStack {
@@ -321,14 +321,14 @@
           .background {
             if kind == .overdrive {
               RoundedRectangle(cornerRadius: 4).fill(gradient([0xf1e6d0, 0xa9a28d, 0xe5dbc4]))
-                .overlay(
+                .overlay {
                   HStack {
                     screw
                     Spacer()
                     screw
                   }.padding(.horizontal, 7)
-                )
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(.black.opacity(0.35)))
+                }
+                .overlay { RoundedRectangle(cornerRadius: 4).stroke(.black.opacity(0.35)) }
                 .shadow(color: .black.opacity(0.45), radius: 1, y: 2)
             }
           }.contentShape(Rectangle())
@@ -363,13 +363,14 @@
               }.contentShape(Rectangle())
           } else if amp {
             RoundedRectangle(cornerRadius: 3).fill(.black).frame(width: 20, height: 26)
-              .overlay(
+              .overlay {
                 RoundedRectangle(cornerRadius: 2).fill(
                   gradient(on ? [0x7d1310, 0xfb573b] : [0x605254, 0x220e10])
                 )
-                .padding(2).overlay(
-                  Text(on ? "I" : "O").font(.caption.bold()).foregroundStyle(cream))
-              )
+                .padding(2).overlay {
+                  Text(on ? "I" : "O").font(.caption.bold()).foregroundStyle(cream)
+                }
+              }
               .frame(width: 38, height: 36).contentShape(Rectangle())
           } else {
             footswitch
@@ -386,11 +387,11 @@
           amp ? 51 : kind == .blend ? y - 21 : sideLamp ? y : rubber ? plateY + 17 : y - 34
         HStack(spacing: 4) {
           Circle().fill(on ? rgb(0xff5237) : rgb(0x411b24)).frame(width: 9, height: 9)
-            .overlay(Circle().stroke(rgb(0x3a1b28), lineWidth: 1))
-            .overlay(
+            .overlay { Circle().stroke(rgb(0x3a1b28), lineWidth: 1) }
+            .overlay {
               Circle().fill(on ? rgb(0xffecad) : .white.opacity(0.22)).frame(width: 4, height: 4)
                 .offset(x: -1, y: -1)
-            )
+            }
             .shadow(color: on ? .red.opacity(0.95) : .clear, radius: 4)
           if !sideLamp && !amp {
             Text(on ? tr("开启", "ON") : tr("旁通", "BYPASS")).font(.system(size: 8, weight: .heavy))
@@ -410,8 +411,8 @@
           .shadow(color: .black.opacity(0.6), radius: 1, y: 1)
         Circle().fill(.black.opacity(0.75)).frame(width: 30, height: 30)
         Circle().fill(chrome).frame(width: 27, height: 27)
-          .overlay(Circle().stroke(.white.opacity(0.75), lineWidth: 0.8))
-          .overlay(Circle().stroke(.black.opacity(0.18), lineWidth: 0.6).padding(3))
+          .overlay { Circle().stroke(.white.opacity(0.75), lineWidth: 0.8) }
+          .overlay { Circle().stroke(.black.opacity(0.18), lineWidth: 0.6).padding(3) }
           .offset(y: -2).shadow(color: .black.opacity(0.7), radius: 2, y: 3)
       }.frame(width: 51, height: 49).contentShape(Circle())
     }
@@ -476,11 +477,11 @@
     }
     private var screw: some View {
       Circle().fill(chrome).frame(width: 7, height: 7)
-        .overlay(Circle().stroke(.black.opacity(0.35), lineWidth: 0.7))
-        .overlay(
+        .overlay { Circle().stroke(.black.opacity(0.35), lineWidth: 0.7) }
+        .overlay {
           Rectangle().fill(.black.opacity(0.68)).frame(width: 5, height: 1).rotationEffect(
             .degrees(40))
-        )
+        }
         .shadow(color: .black.opacity(0.25), radius: 0.6, y: 0.6).accessibilityHidden(true)
     }
 
@@ -535,7 +536,7 @@
             RoundedRectangle(cornerRadius: 3)
               .fill(gradient([0xf4f3f1, 0x939aa2, 0x3b4049, 0xe0e3e6, 0x93979d]))
               .frame(width: 22, height: 15).shadow(color: .black, radius: 1, y: 2)
-              .overlay(Rectangle().fill(rgb(0xa2f9dc)).frame(width: 22, height: 2))
+              .overlay { Rectangle().fill(rgb(0xa2f9dc)).frame(width: 22, height: 2) }
               .offset(y: (0.5 - fraction) * 70)
           }.frame(width: 38, height: 92)
         } else {

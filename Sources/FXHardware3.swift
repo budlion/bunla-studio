@@ -11,17 +11,17 @@
         handle
         cabinet
         RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.55))
-          .overlay(
+          .overlay {
             RoundedRectangle(cornerRadius: 6).strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-          )
+          }
           .frame(width: 244, height: 197).offset(x: 10, y: 34)
         plate.frame(width: 236, height: 64).offset(x: 14, y: 38)
         grille.frame(width: 236, height: 119).offset(x: 14, y: 108)
         ForEach(0..<4) { i in
-          AmpCorner3().fill(chrome).overlay(
+          AmpCorner3().fill(chrome).overlay {
             AmpCorner3().stroke(Color.black.opacity(0.55), lineWidth: 0.6)
-          )
-          .overlay(Circle().fill(rgb(0x4A4F56)).frame(width: 3, height: 3).offset(x: -6, y: -6))
+          }
+          .overlay { Circle().fill(rgb(0x4A4F56)).frame(width: 3, height: 3).offset(x: -6, y: -6) }
           .frame(width: 24, height: 24)
           .scaleEffect(x: i % 2 == 0 ? 1 : -1, y: i < 2 ? 1 : -1)
           .offset(x: i % 2 == 0 ? 0 : 240, y: i < 2 ? 12 : 218)
@@ -36,7 +36,7 @@
           LinearGradient(
             colors: [rgb(0x3A3A3D), rgb(0x0D0D0E)], startPoint: .top, endPoint: .bottom)
         )
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8))
+        .overlay { Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8) }
         .frame(width: 104, height: 10).offset(x: 80, y: 1)
         ForEach(0..<2) { i in
           RoundedRectangle(cornerRadius: 2.5).fill(chrome).frame(width: 16, height: 10).offset(
@@ -49,7 +49,7 @@
       return shape.fill(
         LinearGradient(colors: [rgb(0x232325), rgb(0x0C0C0D)], startPoint: .top, endPoint: .bottom)
       )
-      .overlay(
+      .overlay {
         Canvas { ctx, size in
           var s: UInt64 = 42
           func rnd() -> Double {
@@ -65,13 +65,13 @@
           }
           ctx.fill(grain, with: .color(Color.white.opacity(0.075)))
         }.clipShape(shape)
-      )
-      .overlay(
+      }
+      .overlay {
         shape.strokeBorder(
           LinearGradient(
             colors: [Color.white.opacity(0.22), Color.clear, Color.black.opacity(0.6)],
             startPoint: .top, endPoint: .bottom), lineWidth: 1.2)
-      )
+      }
       .frame(width: 264, height: 230).offset(y: 12)
     }
     private var plate: some View {
@@ -81,7 +81,7 @@
           colors: [rgb(0xE2C988), rgb(0xBF9C52), rgb(0xA07F3C), rgb(0xC4A45C)], startPoint: .top,
           endPoint: .bottom)
       )
-      .overlay(
+      .overlay {
         Canvas { ctx, size in
           for y in stride(from: 0.0, to: Double(size.height), by: 1) {
             let a = (sin(y * 12.9898) * 43758.5453).magnitude.truncatingRemainder(dividingBy: 1)
@@ -90,19 +90,19 @@
               with: .color(Color.white.opacity(0.03 + 0.09 * a)))
           }
         }
-      )
+      }
       .overlay(
         RadialGradient(
           colors: [Color.clear, rgb(0x4A3312).opacity(0.5)], center: .center, startRadius: 50,
           endRadius: 135)
       )
       .clipShape(shape)
-      .overlay(
+      .overlay {
         shape.strokeBorder(
           LinearGradient(
             colors: [Color.white.opacity(0.7), rgb(0x5A4418)], startPoint: .top, endPoint: .bottom),
           lineWidth: 1)
-      )
+      }
       .shadow(color: Color.black.opacity(0.7), radius: 1.5, y: 1)
     }
     private var grille: some View {
@@ -115,8 +115,8 @@
       return shape.fill(
         LinearGradient(colors: [rgb(0xA8946A), rgb(0x857350)], startPoint: .top, endPoint: .bottom)
       )
-      .overlay(Circle().fill(cone).frame(width: 108, height: 108))
-      .overlay(
+      .overlay { Circle().fill(cone).frame(width: 108, height: 108) }
+      .overlay {
         Canvas { ctx, size in
           var warp = Path()
           var weft = Path()
@@ -135,16 +135,16 @@
           ctx.fill(warp, with: .color(.white.opacity(0.2)))
           ctx.fill(weft, with: .color(.black.opacity(0.26)))
         }
-      )
-      .overlay(shape.stroke(Color.black.opacity(0.55), lineWidth: 7).blur(radius: 4))
+      }
+      .overlay { shape.stroke(Color.black.opacity(0.55), lineWidth: 7).blur(radius: 4) }
       .clipShape(shape)
-      .overlay(
+      .overlay {
         shape.strokeBorder(
           LinearGradient(
             colors: [rgb(0xF4ECD6), rgb(0xB3A582)], startPoint: .top, endPoint: .bottom),
           lineWidth: 2)
-      )
-      .overlay(shape.inset(by: 2).strokeBorder(Color.black.opacity(0.5), lineWidth: 0.8))
+      }
+      .overlay { shape.inset(by: 2).strokeBorder(Color.black.opacity(0.5), lineWidth: 0.8) }
     }
   }
   private struct AmpCorner3: Shape {
@@ -245,7 +245,6 @@
             }, with: .color(.black.opacity(0.8)), lineWidth: 1.3 * u)
         }
       }
-
     }
   }
 
@@ -313,7 +312,7 @@
         VStack(spacing: 0) {
           HStack(spacing: 5) {
             Circle().fill(connected ? light : rgb(0x171b21))
-              .overlay(Circle().stroke(.black.opacity(0.7), lineWidth: 1.3))
+              .overlay { Circle().stroke(.black.opacity(0.7), lineWidth: 1.3) }
               .frame(width: 7, height: 7)
               .shadow(color: connected ? light.opacity(0.9) : .clear, radius: 3)
             Text(title).font(.system(size: 13, weight: .heavy)).tracking(0.6)
@@ -325,10 +324,10 @@
               .monospacedDigit().foregroundStyle(light)
               .frame(width: 71, height: 16)
               .background(rgb(0x0b1118), in: RoundedRectangle(cornerRadius: 3))
-              .overlay(
+              .overlay {
                 RoundedRectangle(cornerRadius: 3).strokeBorder(
                   .white.opacity(0.18), lineWidth: 0.65)
-              )
+              }
               .padding(.bottom, 5)
           } else {
             Capsule().fill(.black.opacity(0.78)).frame(width: 37, height: 4)
@@ -370,22 +369,22 @@
             }
           }.clipShape(shape)
         }
-        .overlay(shape.strokeBorder(gradient([0xc6cccb, 0x626268, 0x111217]), lineWidth: 1.2))
-        .overlay(shape.inset(by: 2.6).stroke(.black.opacity(0.32), lineWidth: 1))
+        .overlay { shape.strokeBorder(gradient([0xc6cccb, 0x626268, 0x111217]), lineWidth: 1.2) }
+        .overlay { shape.inset(by: 2.6).stroke(.black.opacity(0.32), lineWidth: 1) }
         .overlay {
           ForEach(0..<4) { i in
             Circle().fill(gradient([0xd6d9d8, 0x64656c]))
-              .overlay(
+              .overlay {
                 Capsule().fill(.black.opacity(0.75)).frame(width: 4, height: 1).rotationEffect(
                   .degrees(35))
-              )
+              }
               .frame(width: 5, height: 5).shadow(radius: 0.5, y: 1)
               .offset(
                 x: (i.isMultiple(of: 2) ? 1 : -1) * (size.width / 2 - 9),
                 y: (i < 2 ? 1 : -1) * (size.height / 2 - 10))
           }
         }
-        .background(shape.fill(rgb(0x111317)).offset(y: 4))
+        .background { shape.fill(rgb(0x111317)).offset(y: 4) }
         .shadow(color: .black.opacity(0.56), radius: 4, y: 6)
     }
   }
@@ -404,10 +403,10 @@
             .white, rgb(0xb5b4c0), .white, rgb(0x82818d),
           ], center: .center)
       )
-      .overlay(Circle().stroke(.black.opacity(0.54)))
-      .overlay(Circle().fill(rgb(0x191923)).padding(3))
-      .overlay(Circle().stroke(chosen ? highlight : tint, lineWidth: chosen ? 3 : 1.6).padding(4))
-      .overlay(Circle().fill(filled ? tint : Color.clear).padding(6.4))
+      .overlay { Circle().stroke(.black.opacity(0.54)) }
+      .overlay { Circle().fill(rgb(0x191923)).padding(3) }
+      .overlay { Circle().stroke(chosen ? highlight : tint, lineWidth: chosen ? 3 : 1.6).padding(4) }
+      .overlay { Circle().fill(filled ? tint : Color.clear).padding(6.4) }
       .shadow(color: .black.opacity(0.55), radius: 1, y: 1)
       .frame(width: 20, height: 20)
     }
@@ -452,7 +451,7 @@
         Circle().fill(glint).padding(15.5)
         ForEach(0..<4, id: \.self) { i in
           Circle().fill(screw).frame(width: 2.6, height: 2.6)
-            .overlay(Circle().fill(Color(white: 0.04)).frame(width: 1, height: 1))
+            .overlay { Circle().fill(Color(white: 0.04)).frame(width: 1, height: 1) }
             .offset(x: i % 2 == 0 ? -13.6 : 13.6, y: i < 2 ? -13.6 : 13.6)
         }
       }
@@ -500,16 +499,16 @@
 
       ZStack {
         Circle().fill(base)
-          .overlay(Circle().strokeBorder(bevel, lineWidth: 1))
+          .overlay { Circle().strokeBorder(bevel, lineWidth: 1) }
         hexNut.fill(silver)
-          .overlay(hexNut.stroke(bevel, style: StrokeStyle(lineWidth: 1, lineJoin: .round)))
+          .overlay { hexNut.stroke(bevel, style: StrokeStyle(lineWidth: 1, lineJoin: .round)) }
           .shadow(color: .black.opacity(0.7), radius: 1.5, y: 1)
         Circle().fill(collar).frame(width: 26, height: 26)
-          .overlay(Circle().strokeBorder(Color.black.opacity(0.45), lineWidth: 0.75))
+          .overlay { Circle().strokeBorder(Color.black.opacity(0.45), lineWidth: 0.75) }
         Circle().fill(gold).frame(width: 21.5, height: 21.5)
-          .overlay(Circle().strokeBorder(bevel, lineWidth: 1))
+          .overlay { Circle().strokeBorder(bevel, lineWidth: 1) }
         Circle().fill(hole).frame(width: 15, height: 15)
-          .overlay(Circle().strokeBorder(holeRim, lineWidth: 1))
+          .overlay { Circle().strokeBorder(holeRim, lineWidth: 1) }
       }
       .frame(width: 44, height: 44)
     }

@@ -209,7 +209,7 @@ struct FXPalette3: View {
   var body: some View {
     VStack(spacing: 10) {
       TextField(tr("搜索效果器", "Search effects"), text: $query)
-        .textFieldStyle(.roundedBorder).focused($focus).focusedValue(\.nativeText3, true)
+        .studioTextField().focused($focus)
         .onSubmit { if let first = matches.first { choose(first) } }
       if matches.isEmpty { Text(tr("没有匹配的效果器", "No matching effects")).foregroundStyle(skin.audioHint) }
       LazyVGrid(columns: [.init(.flexible()), .init(.flexible())]) {
