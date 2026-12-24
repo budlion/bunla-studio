@@ -117,7 +117,8 @@ import SwiftUI
 
   // Keep each gesture on one AppKit event queue, with increasing timestamps.
   // A prequeued up and synchronous down occasionally lost toolbar and drag events.
-  private static func pointer(_ window: NSWindow, from start: CGPoint, offset: CGPoint, pause: Int) async {
+  private static func pointer(_ window: NSWindow, from start: CGPoint, offset: CGPoint, pause: Int,
+                              ready: (() -> Bool)? = nil) async {
     await focus(window)
     gestureNumber += 1
     let number = gestureNumber
@@ -141,11 +142,21 @@ import SwiftUI
       }
       RunLoop.main.add(timer, forMode: .common)
     }
-    try? await Task.sleep(for: .milliseconds(pause))
+    // A workspace or layout change can settle well before its timeout. Wait
+    // for the requested state, leaving the same deadline for a busy renderer.
+    guard let ready else {
+      try? await Task.sleep(for: .milliseconds(pause))
+      return
+    }
+    let deadline = ContinuousClock.now + .milliseconds(pause)
+    repeat {
+      try? await Task.sleep(for: .milliseconds(20))
+    } while !ready() && ContinuousClock.now < deadline
   }
 
-  private static func click(_ window: NSWindow, at point: CGPoint, pause: Int = 450) async {
-    await pointer(window, from: point, offset: .zero, pause: pause)
+  private static func click(_ window: NSWindow, at point: CGPoint, pause: Int = 450,
+                            ready: (() -> Bool)? = nil) async {
+    await pointer(window, from: point, offset: .zero, pause: pause, ready: ready)
   }
 
   private static func switchWorkspace(_ pane: LoopSession3.Pane, in window: NSWindow,
@@ -161,7 +172,7 @@ import SwiftUI
     let label = tab.name + " at \(Int(window.frame.width)) pt"
     require(session.pane != pane, label + " starts in the other workspace")
     let y = (window.frame.height + window.contentLayoutRect.maxY) / 2
-    await click(window, at: CGPoint(x: tab.x, y: y))
+    await click(window, at: CGPoint(x: tab.x, y: y)) { session.pane == pane }
     require(session.pane == pane && window.isKeyWindow && window.attachedSheet == nil,
       label + " opens directly from the native toolbar")
     require(AudioCompanion3.testSession === session && session.ownsWorkspace && session.phase == phase
@@ -196,7 +207,7 @@ import SwiftUI
     return window.convertFromScreen(bounds)
   }
 
-  private static func command(_ key: CGKeyCode, in window: NSWindow) async {
+  private static func command(_ key: CGKeyCode, in window: NSWindow, shift: Bool = false) async {
     await focus(window)
     guard let menu = NSApp.mainMenu,
       let press = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true) else { exit(16) }
@@ -204,7 +215,7 @@ import SwiftUI
       submenu.delegate?.menuNeedsUpdate?(submenu)
       submenu.update()
     }
-    press.flags = .maskCommand
+    press.flags = shift ? [.maskCommand, .maskShift] : .maskCommand
     guard let event = NSEvent(cgEvent: press), menu.performKeyEquivalent(with: event) else {
       print("FAIL no command for key", key)
       for item in menu.items.compactMap(\.submenu).flatMap(\.items) where item.keyEquivalent.lowercased() == "z" {
@@ -270,6 +281,10 @@ import SwiftUI
       } else if i == 2 {
         StudioLanguage.shared.english = false
       }
+      // The mock device clock includes processing time. Sleeping another
+      // full interval after each buffer drifts badly during parallel builds.
+      let clock = ContinuousClock()
+      let start = clock.now
       for step in 0..<OverviewEnvelopeHistory3.capacity {
         for dsp in processors {
           var left = signal, right = signal.map { $0 * 0.8 }
@@ -278,7 +293,7 @@ import SwiftUI
         let peak = 0.09 + 0.63 * abs(sin(Double(step) * 1.7) * cos(Double(step) * 0.22))
         elapsed += 0.032
         session.previewMeters([Float(peak)], inputs: [.input(0): .peak(-8)], elapsed: elapsed)
-        try? await Task.sleep(for: .milliseconds(32))
+        try? await clock.sleep(until: start + .milliseconds(32 * (step + 1)))
       }
       let name = ["Overview", "OverviewCompact", "OverviewCompactChinese"][i]
       require(session.live && session.edits.patch == patch && desk.masterHasSignal
@@ -406,6 +421,11 @@ import SwiftUI
     require(session.graph.cables.first?.fx?.graph?.nodes.last?.bypassed == true, "G2 · Footswitch bypasses the selected pedal")
     await command(6, in: sheet)
     require(session.graph.cables.first?.fx?.graph == applied, "G2 · Command-Z in the sheet restores one footswitch")
+    await command(6, in: sheet, shift: true)
+    require(session.graph.cables.first?.fx?.graph?.nodes.last?.bypassed == true,
+      "G2 · Command-Shift-Z reapplies the footswitch in the same sheet")
+    await command(6, in: sheet)
+    require(session.graph.cables.first?.fx?.graph == applied, "G2 · Undo after redo restores the exact graph")
     let knob = control(sheet, "fx.knob.\(pedal.id).0")
     await drag(sheet, from: CGPoint(x: knob.midX, y: knob.midY), offset: CGPoint(x: 0, y: 32))
     let adjusted = session.graph.cables.first?.fx?.graph?.nodes.last
@@ -555,13 +575,15 @@ import SwiftUI
       }
       return signal
     }
-    for _ in 0..<10 {
+    let clock = ContinuousClock()
+    let start = clock.now
+    for frame in 1...10 {
       for (i, dsp) in processors.enumerated() {
         var left = buffers[i]
         var right = buffers[i].map { $0 * (i % 2 == 0 ? 0.84 : 1.12) }
         left.withUnsafeMutableBufferPointer { l in right.withUnsafeMutableBufferPointer { r in dsp.process(l, r) } }
       }
-      try? await Task.sleep(for: .milliseconds(42))
+      try? await clock.sleep(until: start + .milliseconds(42 * frame))
     }
     require(desk.masterAudible && desk.masterHasSignal, "Master notes follow the routed stereo signal")
     snapshot(window, "Console")
@@ -599,7 +621,9 @@ import SwiftUI
     // Interrupt selection animations repeatedly. Every click must land once.
     for i in 0..<12 {
       let console = !i.isMultiple(of: 2)
-      await click(window, at: CGPoint(x: window.frame.width / 2 + (console ? 24 : -24), y: y), pause: 210)
+      await click(window, at: CGPoint(x: window.frame.width / 2 + (console ? 24 : -24), y: y), pause: 210) {
+        desk.consoleMode == console
+      }
       require(desk.consoleMode == console && PlaybackDesk3().consoleMode == console,
         "Rapid layout click \(i + 1) selects and saves the requested view")
     }
@@ -644,7 +668,9 @@ import SwiftUI
     let tabY = (window.frame.height + window.contentLayoutRect.maxY) / 2
     for i in 0..<12 {
       let mixer = !i.isMultiple(of: 2)
-      await click(window, at: CGPoint(x: mixer ? 236 : 136, y: tabY), pause: 210)
+      await click(window, at: CGPoint(x: mixer ? 236 : 136, y: tabY), pause: 210) {
+        session.pane == (mixer ? .playback : .canvas)
+      }
       require(session.pane == (mixer ? .playback : .canvas) && session.phase == .idle &&
         desk.selected === selected && desk.limiterEnabled && desk.states.count == voices.count &&
         voices.indices.allSatisfy { desk.meter(voices[$0].id) === processors[$0].meter },

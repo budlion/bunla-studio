@@ -62,18 +62,29 @@ extension FocusedValues {
   }
 }
 
+/// SwiftUI may retain a focused value while a sheet edits several snapshots.
+/// Publish the current menu target from one stable object per presentation.
+final class BoardCommands3: ObservableObject {
+  @Published var target: EditTarget3?
+}
+
 struct EditCommands3: SwiftUI.Commands {
+  @FocusedObject private var board: BoardCommands3?
   @FocusedValue(\.nativeText3) private var nativeText
   @FocusedValue(\.musicEdits3) private var document
   @FocusedValue(\.graphEdits3) private var graph
   @FocusedValue(\.draftEdits3) private var drafts
 
   var body: some SwiftUI.Commands {
-    if nativeText != true, let target = graph ?? document {
+    if nativeText != true, let target = board?.target ?? graph ?? document {
       CommandGroup(replacing: .undoRedo) {
-        Button(target.undoTitle) { target.step(false) }
+        Button(target.undoTitle) {
+          if let board { board.target?.step(false) } else { target.step(false) }
+        }
           .keyboardShortcut("z", modifiers: .command).disabled(!target.canUndo)
-        Button(target.redoTitle) { target.step(true) }
+        Button(target.redoTitle) {
+          if let board { board.target?.step(true) } else { target.step(true) }
+        }
           .keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!target.canRedo)
       }
     }

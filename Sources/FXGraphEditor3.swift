@@ -51,6 +51,22 @@ struct FXHistory3 {
   }
 }
 
+/// Keep the menu outside the editor captured by each step closure.
+private struct BoardMenu3: ViewModifier {
+  let target: EditTarget3
+  let generation: Int
+  @StateObject private var menu = BoardCommands3()
+
+  func body(content: Content) -> some View {
+    content
+      .focusedSceneObject(menu)
+      .onChange(of: generation, initial: true) { menu.target = target }
+      .onChange(of: target.canUndo) { menu.target = target }
+      .onChange(of: target.canRedo) { menu.target = target }
+      .onDisappear { menu.target = nil }
+  }
+}
+
 struct FXGraphEditor3: View {
   typealias Port = FXGraph3.Port
   typealias Kind = FXGraph3.Kind
@@ -352,10 +368,7 @@ struct FXGraphEditor3: View {
         }
         Button(tr("继续编辑", "Keep editing"), role: .cancel) {}
       }
-      // Route menu edits to this board even when a picker has just returned
-      // focus to the sheet rather than to one of its controls.
-      .focusedValue(\.graphEdits3, command)
-      .focusedSceneValue(\.graphEdits3, command)
+      .modifier(BoardMenu3(target: command, generation: history.generation))
   }
 
   private var titleBlock: some View {
