@@ -102,7 +102,7 @@ module.exports=async function(browser,base,output){
         if(launch.height<44||Math.abs(launch.top-rect(".mac-action").top)>2||launch.bottom-rect('#listen').top>innerHeight||launch.right>rect(".mac-action").left)bad.push("web CTA");
         if(!document.querySelector("main > .family + #listen + #web-studio .web-invite[data-studio]"))bad.push("web studio order");
         const entries=[...document.querySelectorAll("a[data-studio]")];
-        if(entries.length!==4||entries.some(a=>a.href!==new URL("./studio.html?lang="+lang+(a.matches(".web-invite")?"&stage=1":""),location.href).href))bad.push("studio links");
+        if(entries.length!==5||entries.some(a=>a.href!==new URL("./studio.html?lang="+lang+(a.matches(".web-invite")?"&stage=1":""),location.href).href))bad.push("studio links");
         const play=document.querySelectorAll("a[data-play-page]");
         if(play.length!==1||play[0].href!==new URL("./play/?lang="+lang,location.href).href||
           play[0].getBoundingClientRect().height<44||play[0].scrollWidth>play[0].clientWidth+2)bad.push("Play entry");

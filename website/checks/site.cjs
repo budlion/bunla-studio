@@ -181,7 +181,7 @@ async function run() {
       assert.equal(await page.locator("#top").getAttribute("aria-label"), "Bunla");
       assert.equal(await page.locator(".studio-badge").getAttribute("aria-label"), lang === "en" ? "Open Web Studio" : "打开网页编曲");
       assert.deepEqual(await page.locator("[data-studio]").evaluateAll(links => links.map(a => a.getAttribute("href"))),
-        ["", "", "", "&stage=1"].map(suffix => "./studio.html?lang=" + lang + suffix), "Changing language updates every Web Studio entry");
+        ["", "", "", "", "&stage=1"].map(suffix => "./studio.html?lang=" + lang + suffix), "Changing language updates every Web Studio entry");
       const play = page.getByRole("link", { name: lang === "en" ? "Bunla Play · Instruments" : "Bunla Play · 乐器演奏", exact: true });
       assert.equal(await play.getAttribute("href"), "./play/?lang=" + lang);
       assert.equal(await page.locator(".play-link").getAttribute("href"), "#playground");
