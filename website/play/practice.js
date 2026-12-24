@@ -254,7 +254,7 @@
     },
     true,
   )
-  for (const id of ['panic', 'connect', 'typing']) $(id).addEventListener('click', cancel, true)
+  for (const id of ['panic', 'connect', 'typing', 'showLiveScore']) $(id).addEventListener('click', cancel, true)
   for (const id of ['channel', 'input']) $(id).addEventListener('change', cancel, true)
   for (const id of [
     'octUp',

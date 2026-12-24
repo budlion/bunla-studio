@@ -29,7 +29,7 @@ struct StudioMenuLayout3 {
 
   var title: String { english ? "Studio" : "制作台" }
   var directory: String { english ? "All tools…" : "全部工具…" }
-  var primary: [StudioTool3] { available([.learn, .instruments, .record, .take]) }
+  var primary: [StudioTool3] { available([.learn, .liveScore, .instruments, .record, .take]) }
   var editors: [StudioTool3] { available(StudioTool3.editors) }
   var effects: [StudioTool3] { available([.board, .blueprint, .compare, .units]) }
   var advanced: [StudioTool3] { available(ToolGroup3.advanced.items) }

@@ -15,7 +15,7 @@ async function verify() {
     const url = new URL(request.url, 'http://localhost')
     const key = url.pathname === '/play/' ? '/play/index.html' : url.pathname
     if (
-      !/^\/(play\/[\w.-]+|studio\/board(-editor)?\.js|studio\/engine\/(bank\.bin|FluidR3-License\.txt|LICENSE|NOTICE\.txt))$/.test(
+      !/^\/(play\/[\w.-]+|studio\/(?:board(?:-editor)?\.js|live-score(?:-import)?\.js|live-score\.css)|studio\/engine\/(bank\.bin|FluidR3-License\.txt|LICENSE|NOTICE\.txt))$/.test(
         key,
       )
     ) {
@@ -91,6 +91,9 @@ async function verify() {
     await page.reload()
     await current(1)
     await offlineStatus('ready')
+    await page.locator('#showLiveScore').click()
+    await page.locator('#bunla-live-score #browse').waitFor({timeout:3000})
+    await page.locator('#bunla-live-score #back').click()
     await context.setOffline(false)
     const update = () =>
       page.evaluate(async () => {

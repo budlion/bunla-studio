@@ -2298,11 +2298,26 @@ header .midi .dropdown:has(.lit) select {
   .note-glyph { display: none; }
 }
 
-#miniBar #showBoard { margin-left:auto; color:#9af5da; border-radius:20px; flex:none; }
+#miniBar #showLiveScore {
+  margin-left: auto;
+  flex: none;
+  border-radius: 22px;
+  color: #e9e1ff;
+  background: linear-gradient(145deg, #9981e05e, #61548e54);
+  border-color: #d4c3ff45;
+}
+#miniBar #showBoard { color:#9af5da; border-radius:20px; flex:none; }
 #miniBar #showBoard[aria-pressed=true] { color:#1d1b32; background:#8aeecf; }
 #miniBar #showBoard + #showFX { margin-left:0 }
 #rackActions[hidden] { display:none }
 @media(max-width:540px) {
- #miniBar #showBoard { padding-inline:8px; font-size:12px; }
+ #miniBar :is(#showBoard, #showLiveScore) { padding-inline:8px; font-size:12px; }
  #liveMini { min-width:0; overflow:hidden }
+}
+@media (max-width: 400px) {
+  #miniBar button { gap: 4px; }
+  #miniBar #showLiveScore svg, #miniBar #showFX svg, #miniVel { display: none; }
+}
+@media (max-width: 350px) {
+  #miniBar :is(#showBoard, #showLiveScore, #showFX, #showControls) { padding-inline: 5px; }
 }

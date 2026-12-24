@@ -1,4 +1,8 @@
 import WebKit
+#if os(macOS)
+  import AppKit
+  import UniformTypeIdentifiers
+#endif
 
 @MainActor
 final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
@@ -10,6 +14,7 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   var boardRequest: ((String?, @escaping (String?) -> Void) -> Void)?
   #if os(macOS)
     private let platform = "mac"
+    private var scorePicker: NSOpenPanel?
   #else
     private let platform = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
   #endif
@@ -61,6 +66,9 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
     webView.allowsLinkPreview = false
+    #if os(macOS)
+      webView.uiDelegate = self
+    #endif
     #if os(iOS)
       webView.isOpaque = false
       webView.scrollView.backgroundColor = .clear
@@ -94,6 +102,9 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
     pageReady = false
+    #if os(macOS)
+      scorePicker?.cancel(nil)
+    #endif
     disconnect()
   }
 
@@ -114,6 +125,9 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     pageReady = false
+    #if os(macOS)
+      scorePicker?.cancel(nil)
+    #endif
     disconnect()
     failure()
   }
@@ -194,6 +208,8 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
     view?.configuration.userContentController.removeScriptMessageHandler(forName: "playBoard")
     view?.configuration.userContentController.removeScriptMessageHandler(forName: "playMidi")
     #if os(macOS)
+      scorePicker?.cancel(nil)
+      view?.uiDelegate = nil
       view?.configuration.userContentController.removeScriptMessageHandler(forName: "playLanguage")
     #endif
     view?.navigationDelegate = nil
@@ -218,3 +234,37 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
     }
   }
 }
+
+#if os(macOS)
+  // macOS WebKit cancels file inputs without this delegate. iOS presents its
+  // own picker. Only a single user-selected file goes back to the local page.
+  extension WebCoordinator: WKUIDelegate {
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+      initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor ([URL]?) -> Void) {
+      guard webView === view, active, pageReady, scorePicker == nil,
+        PlayPage.accepts(webView.url, mainFrame: frame.isMainFrame, page: page),
+        !parameters.allowsMultipleSelection, !parameters.allowsDirectories,
+        let window = webView.window, window.attachedSheet == nil else {
+        completionHandler(nil)
+        return
+      }
+      let extensions = ["mid", "midi", "musicxml", "xml", "json"]
+      let picker = NSOpenPanel()
+      picker.allowedContentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
+      picker.canChooseDirectories = false
+      picker.allowsMultipleSelection = false
+      scorePicker = picker
+      picker.beginSheetModal(for: window) { [weak self, weak webView] result in
+        self?.scorePicker = nil
+        guard result == .OK, let self, let webView, self.view === webView, self.pageReady,
+          PlayPage.accepts(webView.url, mainFrame: true, page: self.page),
+          picker.urls.count == 1, let url = picker.url, url.isFileURL,
+          extensions.contains(url.pathExtension.lowercased()) else {
+          completionHandler(nil)
+          return
+        }
+        completionHandler([url])
+      }
+    }
+  }
+#endif

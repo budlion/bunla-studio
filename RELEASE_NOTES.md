@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+- Open Live Score in Play and Studio. Follow up to three parts with independent trails or switch to a steady line during playback. Read a local MIDI or uncompressed MusicXML file in Mist Blue or Candy Purple, or practice one part with touch or MIDI.
+
 - In Play on iPad, tap the label or arrow to choose a MIDI input, channel, keyboard range or effect. The menu keeps focus until you make a choice or dismiss it. Touch the instrument to resume playing.
 
 - Carry a pedalboard from Play to Studio or to an Audio send. Use up to 16 nodes with repeated effects and parallel branches. Save a JSON copy, preview it on the destination and apply it as one instrument edit. Studio keeps the previous rack and uses v4 projects only when a board is present.

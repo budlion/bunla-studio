@@ -8,6 +8,7 @@
 <title>Bunla Play</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="stylesheet" href="play.css">
+<link rel="stylesheet" href="../studio/live-score.css" media="not all">
 </head>
 <body>
 
@@ -20,7 +21,11 @@
 <label class="dropdown"><select id="channel" aria-label="MIDI channel"><option value="0">Omni</option></select><i data-icon="down"></i></label><button id="connect" title="Connect MIDI"><i data-icon="plug"></i><span>Connect</span></button></div>
 <button id="panic" aria-label="Stop all notes" title="Stop notes and sustain without disconnecting MIDI · Esc"><i data-icon="stop"></i></button>
 </header>
-<div id="miniBar"><div id="liveMini"><output id="miniNote" aria-label="Current note">—</output><span id="miniMeter"></span><span id="miniVel">Ready</span></div><button id="showBoard" aria-label="Pedalboard" title="Pedalboard">Board</button><button id="showFX" aria-controls="rack" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v4m0 5v9m7-18v9m0 5v4m7-18v3m0 5v10"/><circle cx="5" cy="9" r="2.4"/><circle cx="12" cy="14.5" r="2.4"/><circle cx="19" cy="8.5" r="2.4"/></svg> FX</button><button id="showControls" aria-expanded="false" aria-controls="deck">Controls ＋</button></div>
+<div id="miniBar">
+<div id="liveMini"><output id="miniNote" aria-label="Current note">—</output><span id="miniMeter"></span><span id="miniVel">Ready</span></div>
+<button id="showLiveScore" aria-haspopup="dialog" title="Import sheet music and play along"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 16V6l10-2v10M10 9l10-2M2 7h4M2 10h4M2 13h4"/><ellipse cx="7" cy="17" rx="3" ry="2.3"/><ellipse cx="17" cy="15" rx="3" ry="2.3"/></svg> Score</button>
+<button id="showBoard" aria-label="Pedalboard" title="Pedalboard">Board</button><button id="showFX" aria-controls="rack" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v4m0 5v9m7-18v9m0 5v4m7-18v3m0 5v10"/><circle cx="5" cy="9" r="2.4"/><circle cx="12" cy="14.5" r="2.4"/><circle cx="19" cy="8.5" r="2.4"/></svg> FX</button><button id="showControls" aria-expanded="false" aria-controls="deck">Controls ＋</button>
+</div>
 <div class="deck" id="deck" hidden>
 <div class="wheels">
 <label class="wheel"><span class="caps">Pitch</span><span class="well"><input type="range" aria-label="Pitch bend" id="bend" min="-8192" max="8191" value="0" step="1"></span><output for="bend" id="pitchValue">0</output></label>
@@ -69,6 +74,8 @@
 <script src="voices.js"></script>
 <script src="../studio/board.js"></script>
 <script src="../studio/board-editor.js"></script>
+<script src="../studio/live-score-import.js"></script>
+<script src="../studio/live-score.js"></script>
 <script src="board-audio.js"></script>
 <script src="instrument.js"></script>
 <script src="devices.js"></script>

@@ -53,10 +53,17 @@
     hint = null,
     serial = 0,
     view = 'keyboard',
-    surface = null
+    surface = null,
+    liveScore = null
   const localHold = () => space || latch,
     holdFor = (v) => (v.source === 'midi' ? pedals.has(v.channel) : localHold())
   function fire(type, detail) {
+    // Score input already sounds in press(). Don't advance the underlying
+    // instrument lesson or pedalboard exercise while the score has focus.
+    if (type === 'note' && liveScore) {
+      liveScore.note(detail)
+      return
+    }
     document.dispatchEvent(
       new CustomEvent('bunla-' + type, { detail: { ...detail, instrument: view } }),
     )
@@ -72,6 +79,7 @@
     if (v) el.style.setProperty('--v', Math.round((v.velocity * 100) / 127) + '%')
   }
   function draw() {
+    if (liveScore) return
     const sounding = new Map(),
       physical = new Map()
     let current = null
@@ -452,7 +460,13 @@
     holdChanged()
   }
   addEventListener('keydown', (e) => {
-    if (e.isComposing || !(e.target instanceof Element) || e.target.closest('dialog')) return
+    if (e.isComposing || !(e.target instanceof Element)) return
+    if (liveScore) {
+      // The score owns Escape, transport and form controls. Keep Play's
+      // typing layout for notes, including the user's current transposition.
+      if (!e.code.startsWith('Key') || !e.target.closest('#bunla-live-score') ||
+          e.composedPath()[0]?.matches?.('input:not([type=range]),textarea,select,[contenteditable=true]')) return
+    } else if (e.target.closest('dialog')) return
     if (e.code === 'Escape') {
       panic()
       return
@@ -464,8 +478,8 @@
       e.metaKey ||
       e.repeat ||
       !typing ||
-      (e.target.closest('button,a,select,textarea,input,[role=button],[contenteditable=true]') &&
-        (e.target.id !== 'libraryOpen' || e.code === 'Space'))
+      (!liveScore && e.target.closest('button,a,select,textarea,input,[role=button],[contenteditable=true]') &&
+        (!e.target.matches('#libraryOpen,#showLiveScore') || e.code === 'Space'))
     )
       return
     if (e.code === 'Space') {
@@ -476,6 +490,7 @@
       return
     }
     if (e.code === 'KeyZ' || e.code === 'KeyX') {
+      if (liveScore) return
       e.preventDefault()
       $(e.code === 'KeyZ' ? 'octDown' : 'octUp').click()
       return
@@ -689,7 +704,7 @@
       $('connect').disabled = false
     }
   }
-  function panic() {
+  function stopNotes() {
     window.PlaySound?.panic()
     pedals.clear()
     resetWheels(() => true)
@@ -699,9 +714,65 @@
     surface?.clear()
     surfaceNotes.clear()
     applyHint()
+  }
+  function panic() {
+    stopNotes()
     status(port ? 'Notes stopped. MIDI is still connected.' : 'Notes stopped and sustain released.')
   }
   $('panic').onclick = panic
+  $('showLiveScore').onclick = () => {
+    if (liveScore || document.querySelector('dialog[open]')) return
+    const error = 'Could not open the score. Reload and try again.'
+    if (!window.BunlaLiveScore?.open) return status(error, true)
+    stopNotes()
+    // Keep score playback separate from MIDI/typing, even at the same pitch.
+    const playback = new Map(), pressed = new Map()
+    let controller
+    liveScore = {
+      note({ midi, velocity }) {
+        const count = pressed.get(midi) || 0
+        if (velocity) {
+          pressed.set(midi, count + 1)
+          controller?.input(midi, true)
+        } else if (count > 1) pressed.set(midi, count - 1)
+        else if (pressed.delete(midi)) controller?.input(midi, false)
+      },
+    }
+    function close() {
+      controller = null
+      stopNotes()
+      liveScore = null
+      draw()
+    }
+    try {
+      controller = window.BunlaLiveScore.open({
+        product: 'Play',
+        lang: document.documentElement.lang.startsWith('zh') ? 'zh' : 'en',
+        ready: () => window.PlaySound?.ready(),
+        sound(pitch, down, velocity) {
+          const ids = playback.get(pitch) || []
+          if (down) {
+            const id = 'score-' + ++serial
+            ids.push(id)
+            playback.set(pitch, ids)
+            window.PlaySound?.start(view, { id, midi: pitch, velocity })
+          } else if (ids.length) {
+            window.PlaySound?.release(ids.shift())
+            if (!ids.length) playback.delete(pitch)
+          }
+        },
+        silence() {
+          for (const ids of playback.values())
+            for (const id of ids) window.PlaySound?.release(id, true)
+          playback.clear()
+        },
+        onClose: close,
+      })
+    } catch {
+      close()
+      status(error, true)
+    }
+  }
   addEventListener('blur', () => {
     cleanupLocal()
     resetWheels((s) => s === 'local')

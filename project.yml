@@ -13,7 +13,13 @@ targets:
     type: application
     platform: macOS
     deploymentTarget: "14.0"
-    sources: [Sources, Art, Icons.xcassets]
+    sources:
+      - Sources
+      - Art
+      - Icons.xcassets
+      - {path: website/studio/live-score.css, buildPhase: resources}
+      - {path: website/studio/live-score-import.js, buildPhase: resources}
+      - {path: website/studio/live-score.js, buildPhase: resources}
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: studio.rebuilt.bandroom3
       ARCHS: arm64
@@ -24,7 +30,13 @@ targets:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
-    sources: [Sources, Art, Icons.xcassets]
+    sources:
+      - Sources
+      - Art
+      - Icons.xcassets
+      - {path: website/studio/live-score.css, buildPhase: resources}
+      - {path: website/studio/live-score-import.js, buildPhase: resources}
+      - {path: website/studio/live-score.js, buildPhase: resources}
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: studio.rebuilt.bandroom3.mobile
       ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "Theme-classic Theme-celadon Theme-candyPink Theme-candyBlue Theme-candyGreen Theme-rose Theme-sky Theme-mint"

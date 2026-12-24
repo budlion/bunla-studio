@@ -287,6 +287,10 @@
     if (context) connectRack()
   }
   window.PlaySound = {
+    ready() {
+      enable()
+      return loading
+    },
     start,
     panic,
     release(id, force) {

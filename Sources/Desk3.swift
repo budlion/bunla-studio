@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Sheet3: String, Identifiable {
-  case capture, take, partImport, insert, rig, board, script, versions, assistant, loop, learn, rigCompare, tools, preferences, strudel
+  case capture, take, partImport, insert, rig, board, script, versions, assistant, loop, learn, rigCompare, tools, preferences, strudel, liveScore
   var id: String { rawValue }
 }
 // Opening a panel must not notify every timeline row, meter and fader.

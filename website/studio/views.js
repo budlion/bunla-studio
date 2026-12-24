@@ -33,6 +33,7 @@ export function appFrame() {
       ${btn('slower','minus','',t('Slower','减速'))}<label><input aria-label="BPM" id="bpm" type="number" min="40" max="220" step="1" inputmode="numeric"><span>BPM</span></label>${btn('faster','plus','',t('Faster','加速'))}
     </div><span class="meter">4/4</span>
     <div class="flexible"></div>
+    ${btn('live-score','liveScore',t('Live score','灵动乐谱'),undefined,'live-score-entry withtext','aria-haspopup="dialog"')}
     <div class="levels" aria-hidden="true"><i></i><i></i></div>
     <div id="track-count"></div>
     ${btn('add','plus',t('Add track','添加音轨'),undefined,'soft withtext')}

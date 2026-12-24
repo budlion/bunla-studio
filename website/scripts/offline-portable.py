@@ -27,6 +27,17 @@ def bundle(command, name):
 
 def portable(command):
     source = (STUDIO / "index.html").read_text(encoding="utf-8")
+    for asset in ("live-score.css", "live-score-import.js", "live-score.js"):
+        data = (STUDIO / asset).read_text(encoding="utf-8")
+        if asset.endswith(".css"):
+            tag = f'<link rel="stylesheet" href="./{asset}" media="not all">'
+            inline = '<style data-bunla-score media="not all">' + data + '</style>'
+        else:
+            tag = f'<script defer src="./{asset}"></script>'
+            inline = '<script>' + data + '</script>'
+        if source.count(tag) != 1:
+            raise ValueError("Missing local score asset " + asset)
+        source = source.replace(tag, inline)
     page = bundle(command, "app.js").decode("utf-8")
     css = (STUDIO / "style.css").read_text(encoding="utf-8")
     for name in ("mixer.css", "fx-graph.css", "automation.css"):

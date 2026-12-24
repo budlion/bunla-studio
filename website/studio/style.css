@@ -88,6 +88,12 @@ button.gold{background:linear-gradient(#ffe09a,#ffca65)}
 #track-count{white-space:nowrap}
 .levels{display:none}
 .transport .soft{color:var(--gold)}
+.live-score-entry{color:var(--mint);border-radius:99px;background:#80e8cb0e;box-shadow:inset 0 0 0 1px #80e8cb55}
+@media(max-width:980px){#track-count,.meter{display:none}}
+@media(max-width:815px){.live-score-entry{width:36px;padding:0}.live-score-entry span{display:none}}
+@media(max-width:560px){.live-score-entry{width:32px;height:32px}}
+@media(max-width:435px){.speed button{display:none}}
+@media(max-width:340px){.transport .readout{display:none}}
 /* The ruler and channels stay on screen while a long score moves. */
 .arrange{overflow:auto;overscroll-behavior:contain;position:relative;background:#29264b;container-type:size}
 .sheet{position:relative;min-width:calc(var(--left) + var(--bars)*76px);height:fit-content;isolation:isolate}

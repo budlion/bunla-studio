@@ -21,7 +21,7 @@ async function exercise(browser, width, height) {
   })
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url())
-    if (url.origin === 'https://play.invalid' && ['/studio/board.js','/studio/board-editor.js'].includes(url.pathname))
+    if (url.origin === 'https://play.invalid' && ['/studio/board.js','/studio/board-editor.js','/studio/live-score.css','/studio/live-score-import.js','/studio/live-score.js'].includes(url.pathname))
       return route.fulfill({ path: path.join(__dirname, '../../website', url.pathname) })
     const file = url.pathname.slice('/play/'.length)
     if (url.origin !== 'https://play.invalid' || !url.pathname.startsWith('/play/'))

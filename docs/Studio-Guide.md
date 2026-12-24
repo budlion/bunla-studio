@@ -18,6 +18,14 @@ On the [Bunla home page](https://bunla-studio.app/?lang=en), choose **Open Web S
 
 > **Tip**  A WAV file contains the sound you heard. Export **Web JSON** as well if you want to edit individual notes later.
 
+## Live Score (in development)
+
+Choose **Score** in Play to open a local MIDI or uncompressed MusicXML file. In Web Studio, choose **Live score** on the transport bar. On Mac, iPad or iPhone, find it in All Tools under performance and practice. Studio follows the open arrangement when it has notes. Opening another score keeps the arrangement intact. Only Web Studio offers a separate confirmation to add an imported part as a new track.
+
+In **Listen**, tap the bottom-right guide to alternate between **Steady line** and **Three trails** without restarting. Options lets you select either guide directly and choose Candy Purple or Mist Blue. The selections stay on this device. Tap a part at the left to highlight it. Use the part list at the bottom left to reach parts beyond the first three.
+
+**Score** keeps a simple position line. In **Practice**, use the on-screen keys or a connected MIDI input. **Wait for me** advances when you play the correct pitch or all pitches in the chord. The reader lays out pitches and beats anew. Standalone previews use the first tempo. Complex engraving and tempo changes can differ from the original.
+
 ## Record and edit a phrase
 
 Use **Add track** to search 40 sampled and synthesized sounds in English or Chinese. Press the triangle to audition the sound or select the name to add a track. To keep the notes and change the sound, select the guzheng, open **Keys** and choose erhu above the keys. Listen again at bar 5.

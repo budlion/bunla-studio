@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "16aa175b95108a65c4d41a46951179144143a839e236ed1c10f8a92e2d4fc45f",
+    "app.js": "8725135b847d2de59c80d75b48f4ff42de2a14eca90c25ae9dfd918e1c84f062",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "board-editor.js": "00fb41321d64ea63930d42d3000df171b34be6de39ccbd80e007f1690a5889f9",
@@ -26,9 +26,12 @@ const build = {
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
     "icons/192.png": "839ddef49644297059d00c9b29a4966924212026090f68fc4812f392dc4d1d01",
     "icons/512.png": "e25b68963457e8350adf7887545178366b8bc722773a4166e58bd3a9091f125f",
-    "index.html": "888aa2416dd76f673a81e59dc842a014f84edde3f7150c144b47d2b035716218",
+    "index.html": "cea114c1a0b9e60688bb3d663fce879a46145845c130c012763f8b4b09c0c764",
     "lessons.js": "76e224ac312d2cbaca2d93f6d5b4420ba5b226c4dca4ca664c3c958b4b58ba54",
     "library.js": "22c9353932fe3cbf17baf86e167b4932e71c2ca01f6d20ad956d85857f673659",
+    "live-score-import.js": "926b8616facf6547519fd250f91980bcb0ca4bfb0faf198336549724f3fad77f",
+    "live-score.css": "41de75530fa757e6263ab498413d971adf87dcabd4c58d94cb399aa4f39202f5",
+    "live-score.js": "e43dd83b8c9809aa1fe337d077048f914b63277d1fd4329b3730ab872a6941d8",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
     "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
@@ -43,16 +46,16 @@ const build = {
     "score.js": "f604896e9d6c686128bec4fb74c848e98ee82804e6541619078a0745cb1eb567",
     "stage-drums.js": "97807e1cd71ddbd2170d1993f144f994415ae378ae00798e91b83f713be1e9d4",
     "stage-keys.js": "7544efa2dda20f5f64d0d26f81db74ea396df3dad431dee094e18ef74991b4b2",
-    "stage-midi.js": "1da7f6f5a1e3455472da4435bee4b63727e4b99bb79bb46b7ebfadcf027f4a3b",
+    "stage-midi.js": "a6135dcab8d0e8869550e0264456b355d56be72af7e1e1792950347414ca9723",
     "stage-strings.js": "24374f645cf3792462e9304b36466cada72981bba12fbd8367d5940106428157",
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
-    "style.css": "b2b85548e4e4eec7a58ff9ce33219d079ad6ceb583ceff2744ae3d21374207e5",
+    "style.css": "0259dfce22755a3de5081bddfa31036ebf686f5efec75565b8de372b2fd86b8f",
     "takes.js": "16c6ebdf7db25a9f098566c822f1294c8e43b48adaa9adefe57d5157753459d7",
-    "ui.js": "c0141126a5ae6fe77d028b17602ed7a6bc1e330f79796e709f88ed937a03a688",
-    "views.js": "9f4e8ee2e33d70a418a7c573519a8e700deef9ff87be3545eab940e5ad7fd2db"
+    "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
+    "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "5ca200894e8fff490a49b853"
+  "version": "756f15b4428ef5a744d3afa5"
 };
 // END GENERATED
 

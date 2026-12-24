@@ -13,7 +13,9 @@ export function midiInput({down,up,drums,update,dialog=null}) {
     if(!keepPedal){if(channel)pedals.delete(channel);else pedals.clear();}
   }
   function read(port,data,time){
-    if(document.hidden||!document.hasFocus()||document.querySelector('dialog[open]')!==dialog)return;
+    if(document.hidden||!document.hasFocus())return;
+    const allowed=typeof dialog==='function'?dialog():dialog;
+    if(document.querySelector('dialog[open]')!==allowed)return;
     const [message,n,value]=data;
     if(!Number.isInteger(n)||!Number.isInteger(value)||n>127||value>127)return;
     const kind=message&240,channel=port+':'+(message&15),id='midi:'+channel+':'+n;

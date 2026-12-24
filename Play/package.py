@@ -46,7 +46,8 @@ paths = list(dict.fromkeys(['index.html', *references]))
 for asset in ('language.js', 'icon.png'):
     if (source / asset).is_file() and asset not in paths:
         paths.append(asset)
-paths += ['../studio/board.js', '../studio/board-editor.js']
+paths += ['../studio/board.js', '../studio/board-editor.js',
+          '../studio/live-score.css', '../studio/live-score-import.js', '../studio/live-score.js']
 paths += ['../studio/engine/' + f for f in ('bank.bin', 'NOTICE.txt', 'FluidR3-License.txt', 'LICENSE')]
 block = re.compile(r'^// BEGIN Play assets$.*?^// END Play assets$', re.M | re.S)
 if len(block.findall(worker_text)) != 1 or 'devices.js' not in paths or 'play.css' not in paths:
@@ -71,6 +72,11 @@ bundle.mkdir(exist_ok=True)
 rules = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
          "img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'")
 page = re.sub(r'(<meta http-equiv="Content-Security-Policy" content=")[^"]+', lambda m: m[1]+rules, page)
+score_link = '<link rel="stylesheet" href="../studio/live-score.css" media="not all">'
+if page.count(score_link) != 1:
+    raise ValueError('Missing score stylesheet')
+page = page.replace(score_link, '<style data-bunla-score media="not all">' +
+                    (source / '../studio/live-score.css').read_text() + '</style>')
 page = page.replace('<link rel="stylesheet" href="play.css">',
                     '<style>'+ (source / 'play.css').read_text()+'</style>')
 icon = base64.b64encode((source / 'icon.png').read_bytes()).decode('ascii')
