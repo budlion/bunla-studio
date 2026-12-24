@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+- Bunla Audio and Studio on Mac now let you wire effects for one app or one send. Open **Graph** in the effects rack to combine 13 built-in effects, repeat a processor or blend parallel branches. The editor keeps incomplete wiring in a draft. Recording locks structural changes. Keep a separate copy of older presets before upgrading.
+
 - Bunla Play offers 40 offline sounds. Search in English or Chinese, filter by instrument family and star favorites. Open the picker with ⌘K on Mac or tap the instrument name on iPad.
 - Mac and iPad remember your MIDI input and start listening when Play opens. Use the arrow button to switch keyboards. The separate stop button clears sustained notes without disconnecting. Mac adds an edge-to-edge window and a separate round Quit button.
 

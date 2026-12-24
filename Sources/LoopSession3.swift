@@ -63,7 +63,22 @@ extension Desk3 {
   @Published private(set) var inputs = [AudioPort3]()
   @Published private(set) var outputs = [AudioPort3]()
   @Published private(set) var apps = [(id: String, name: String)]()
+  private var patchRevision = 0
   @Published private(set) var edits = LoopEdits3() {
+    didSet {
+      commandRevision &+= 1
+      if oldValue.patch != edits.patch { patchRevision &+= 1 }
+    }
+  }
+  struct SendEditor: Identifiable {
+    let id = UUID()
+    let cable: LoopCable3
+    let draftKey: String
+    let title: String
+    let scope: String
+    var revision: Int
+  }
+  @Published var sendEditor: SendEditor? {
     didSet { commandRevision &+= 1 }
   }
   @Published private(set) var levels = [Float]()
@@ -115,6 +130,12 @@ extension Desk3 {
   @Published var message = ""
   @Published var selected: UUID?
   @Published var presetNames = [String]()
+  struct DryPreset {
+    let name: String
+    let patch: LoopPatch3
+    let revision: Int
+  }
+  @Published private(set) var dryPreset: DryPreset?
   private var lease, workspace: CaptureLease3?
   private var mixer: LoopMixer3?
   private var capturePlan: AudioCapturePlan3?
@@ -346,7 +367,7 @@ extension Desk3 {
     let revision = commandRevision
     let player = pane == .playback || (pane == .overview && overviewFocus != .routing)
     let current = player ? playback.target : target
-    let valid = ownsWorkspace && !closing && (pane != .overview || overviewFocusValid)
+    let valid = ownsWorkspace && !closing && sendEditor == nil && (pane != .overview || overviewFocusValid)
     return EditTarget3(undoTitle: current.undoTitle, redoTitle: current.redoTitle,
       canUndo: valid && current.canUndo, canRedo: valid && current.canRedo, step: { [weak self] redo in
         guard let self, valid, ownsWorkspace, !closing, pane == expectedPane,
@@ -371,6 +392,7 @@ extension Desk3 {
       guard let self else { return false }
       return canAdjustPlayback && !locked && !devices.quitting
     }
+    playback.mayApplyGraph = { [weak self] in self?.locked == false }
     playback.readTrims = { [weak self] uid in self?.trims(uid) ?? OutputTrims3() }
     playback.outputPort = { [weak self] uid in LoopEndpoints3.unique(uid, in: self?.outputs ?? []) }
     playback.onOutputFault = { [weak self] in await self?.refreshInventory() }
@@ -485,11 +507,40 @@ extension Desk3 {
     #endif
     return URL.applicationSupportDirectory.appending(path: "Bunla Audio/Patches.json")
   }
+
+  /// A versioned envelope prevents an older build from silently deleting all
+  /// graph fields when writing an unrelated preset. Legacy banks stay unwrapped.
+  private struct PresetBank: Codable {
+    let presets: [String: LoopPatch3]
+    private enum Keys: String, CodingKey { case version, presets }
+    init(_ presets: [String: LoopPatch3]) { self.presets = presets }
+
+    init(from decoder: Decoder) throws {
+      let container = try decoder.container(keyedBy: Keys.self)
+      if let version = try? container.decode(Int.self, forKey: .version) {
+        guard version == 2 else { throw Failure.invalid }
+        presets = try container.decode([String: LoopPatch3].self, forKey: .presets)
+      } else {
+        presets = try [String: LoopPatch3](from: decoder)
+      }
+    }
+
+    func encode(to encoder: Encoder) throws {
+      if presets.values.contains(where: { $0.graph.hasAdvancedFX }) {
+        var container = encoder.container(keyedBy: Keys.self)
+        try container.encode(2, forKey: .version)
+        try container.encode(presets, forKey: .presets)
+      } else {
+        try presets.encode(to: encoder)
+      }
+    }
+  }
+
   private func presets() throws -> [String: LoopPatch3] {
     if !FileManager.default.fileExists(atPath: presetURL.path(percentEncoded: false)) { return [:] }
     let data = try Data(contentsOf: presetURL, options: .mappedIfSafe)
     guard data.count <= 4 * 1024 * 1024 else { throw Failure.invalid }
-    do { return try JSONDecoder().decode([String: LoopPatch3].self, from: data) }
+    do { return try JSONDecoder().decode(PresetBank.self, from: data).presets }
     catch let problem as DecodingError {
       let context: DecodingError.Context
       switch problem {
@@ -497,7 +548,10 @@ extension Desk3 {
         context = c
       @unknown default: throw problem
       }
-      let path = context.codingPath
+      var path = context.codingPath
+      if path.count >= 6, path[0].stringValue == "presets", path[3].stringValue == "cables" {
+        path.removeFirst()
+      }
       if path.count >= 5, path[2].stringValue == "cables", let index = path[3].intValue,
         path[4].stringValue == "fx" {
         let name = path[0].stringValue
@@ -510,13 +564,15 @@ extension Desk3 {
   func savePreset(_ name: String) {
     guard readyToEdit else { return }
     do {
+      try edits.patch.validate()
       let key = name.trimmingCharacters(in: .whitespacesAndNewlines)
       var bank = try presets()
       guard !key.isEmpty, key.utf8.count <= 100, bank[key] == nil, bank.count < 32 else {
         throw OpusError(tr("名称重复或预设已满。最多 32 个。", "Use a new name. Up to 32 presets are allowed."))
       }
+      let upgrading = graph.hasAdvancedFX && !bank.values.contains { $0.graph.hasAdvancedFX }
       bank[key] = edits.patch
-      try write(bank)
+      try write(bank, upgrading: upgrading)
     } catch { message = error.localizedDescription }
   }
   func removePreset(_ name: String) {
@@ -527,29 +583,34 @@ extension Desk3 {
       try write(bank)
     } catch { message = error.localizedDescription }
   }
-  private func write(_ bank: [String: LoopPatch3]) throws {
+  private func write(_ bank: [String: LoopPatch3], upgrading: Bool = false) throws {
     let file = presetURL
-    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-    let data = try JSONEncoder().encode(bank)
-    guard data.count <= 4 * 1024 * 1024 else { throw Failure.invalid }
+    let files = FileManager.default
+    try files.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let data = try JSONEncoder().encode(PresetBank(bank))
+    guard data.count <= 4 * 1024 * 1024, bank.values.allSatisfy({ $0.graph.invalidSend == nil })
+    else { throw Failure.invalid }
+    if upgrading && files.fileExists(atPath: file.path(percentEncoded: false)) {
+      let backup = file.deletingLastPathComponent()
+        .appending(path: file.deletingPathExtension().lastPathComponent + "-v1.json")
+      if !files.fileExists(atPath: backup.path(percentEncoded: false)) {
+        try files.copyItem(at: file, to: backup)
+      }
+    }
     try data.write(to: file, options: .atomic)
     presetNames = bank.keys.sorted()
+    dryPreset = nil
     message = ""
   }
   func loadPreset(_ name: String) {
     guard readyToEdit else { return }
+    dryPreset = nil
     do {
       guard let saved = try presets()[name] else { throw Failure.invalid }
       try saved.validate()
       for (index, wire) in saved.graph.cables.enumerated() where wire.fx != nil {
-        let source = wire.source
         let bus = saved.graph.buses.first { $0.id == wire.bus }
-        let missingInput = source.inputDevice(in: saved.graph).map { uid in
-          !inputs.contains { $0.id == uid && (0..<$0.channels).contains(source.inputIndex ?? -1) }
-        } ?? false
-        let missingPlayer = source.app.map { id in !apps.contains { $0.id == id } } ?? false
-        let missingOutput = bus?.monitor == true && !outputs.contains { $0.id == saved.graph.output && $0.channels >= 2 }
-        if missingInput || missingPlayer || missingOutput {
+        if !sendAvailable(wire, in: saved.graph) {
           let path = "\(index + 1) → \(bus?.displayName ?? "?")"
           throw OpusError(tr("无法恢复连线 \(path)。请先连接音源和监听设备。原接线已保留。",
             "Cannot restore send \(path). Check the source and monitor. The current patch is unchanged."))
@@ -560,7 +621,41 @@ extension Desk3 {
       cancelRecovery()
       selected = nil
       message = tr("请核对声音来源和监听设备，再手动启动。", "Check sources and monitoring before starting.")
-    } catch { message = error.localizedDescription }
+    } catch {
+      message = error.localizedDescription
+      dryPreset = try? dryCopy(name)
+    }
+  }
+
+  /// Extract wiring only, even if an unknown processor prevented decoding.
+  /// No partial rack, file write, permission request or device access.
+  private func dryCopy(_ name: String) throws -> DryPreset {
+    let data = try Data(contentsOf: presetURL, options: .mappedIfSafe)
+    guard data.count <= 4 * 1024 * 1024,
+      let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw Failure.invalid }
+    let bank: [String: Any]
+    if let version = root["version"] as? Int {
+      guard version == 2, let wrapped = root["presets"] as? [String: Any] else { throw Failure.invalid }
+      bank = wrapped
+    } else { bank = root }
+    guard var value = bank[name] as? [String: Any], var graph = value["graph"] as? [String: Any],
+      var cables = graph["cables"] as? [[String: Any]], cables.contains(where: { $0["fx"] != nil })
+    else { throw Failure.invalid }
+    for i in cables.indices { cables[i]["fx"] = nil }
+    graph["cables"] = cables
+    value["graph"] = graph
+    let patch = try JSONDecoder().decode(LoopPatch3.self, from: JSONSerialization.data(withJSONObject: value))
+    try patch.validate()
+    return DryPreset(name: name, patch: patch, revision: patchRevision)
+  }
+
+  func openDryCopy(_ preview: DryPreset) {
+    guard readyToEdit, preview.revision == patchRevision, dryPreset?.name == preview.name,
+      dryPreset?.patch == preview.patch, preview.patch.graph.cables.allSatisfy({ $0.fx == nil }) else { return }
+    edit { $0 = preview.patch }
+    selected = nil
+    message = tr("已打开无效果副本。请核对音源和监听，再手动启动。",
+      "Dry copy opened. Check sources and monitoring before starting manually.")
   }
   func open() {
     closing = false
@@ -668,6 +763,80 @@ extension Desk3 {
       patch.graph.setMix(mix, for: source)
     }
   }
+
+  func openSendEditor(_ cable: LoopCable3, title: String, scope: String) {
+    guard sendEditor == nil, pane == .canvas, canMix, graph.cables.contains(cable) else { return }
+    drag(false)
+    let ids = graph.cables.filter { $0.sameSend(as: cable) }.map { $0.id.uuidString }.sorted()
+    sendEditor = SendEditor(cable: cable, draftKey: "send." + ids.joined(separator: "."),
+      title: title, scope: scope, revision: patchRevision)
+  }
+
+  func sendEditorAvailable(_ id: UUID) -> Bool {
+    guard let current = sendEditor, current.id == id, current.revision == patchRevision,
+      pane == .canvas, canMix, !devices.quitting,
+      let wire = graph.cables.first(where: { $0.id == current.cable.id && $0.sameSend(as: current.cable) })
+    else { return false }
+    return sendAvailable(wire, in: graph)
+  }
+
+  /// The sheet owns a draft for exactly one send. Each successful live update
+  /// renews its revision. A stale sheet cannot overwrite undo or a new patch.
+  func applySendGraph(_ next: FXGraph3, bypassed: Bool, editor: UUID, forward: Bool? = nil) -> Bool {
+    guard sendEditorAvailable(editor), let current = sendEditor,
+      let wire = graph.cables.first(where: { $0.id == current.cable.id })
+    else {
+      message = tr("接线或设备已变化，请核对音源后重新打开效果图。",
+        "Routing or devices changed. Check the source and reopen Graph.")
+      return false
+    }
+    guard let settings = (wire.fx ?? SendFX3()).applying(next, bypassed: bypassed, live: live) else {
+      message = tr("请检查效果器连接。采集中只能调整参数或旁通。",
+        "Check effect connections. During capture, adjust parameters or bypass only.")
+      return false
+    }
+    var patch = edits.patch
+    patch.graph.setFX(settings, for: wire)
+    // A layout-only edit on a live compact rack has no host representation.
+    // Undo it locally without moving a past or future host command.
+    if patch == edits.patch { return true }
+    if let forward {
+      guard let destination = edits.graphDestination(forward, editor: editor),
+        let saved = destination.graph.cables.first(where: { $0.id == wire.id }) else { return false }
+      let target = saved.fx ?? SendFX3()
+      guard target.bypass == (!next.nodes.isEmpty && bypassed),
+        target.editorGraph.matchesEditor(next) || (live && target.graph == nil && saved.fx == settings)
+      else { return false }
+      patch.graph.setFX(target, for: wire)
+      guard patch == destination else { return false }
+    }
+    guard !live || patch.topologyMatches(edits.patch) else {
+      message = tr("停止采集后再更改效果器连接。", "Stop capture before changing effect connections.")
+      return false
+    }
+    do {
+      if let forward { try edits.step(forward, live: live) }
+      else { try edits.edit(patch, live: live, graphEditor: editor) }
+      sendEditor?.revision = patchRevision
+      changed()
+      return true
+    } catch {
+      message = error.localizedDescription
+      return false
+    }
+  }
+
+  private func sendAvailable(_ wire: LoopCable3, in graph: LoopGraph3) -> Bool {
+    let source = wire.source
+    guard let bus = graph.buses.first(where: { $0.id == wire.bus }) else { return false }
+    if let uid = source.inputDevice(in: graph), let channel = source.inputIndex {
+      guard let input = LoopEndpoints3.unique(uid, in: inputs), (0..<input.channels).contains(channel)
+      else { return false }
+    }
+    if let id = source.app, !apps.contains(where: { $0.id == id }) { return false }
+    return !bus.monitor || (LoopEndpoints3.unique(graph.output, in: outputs)?.channels ?? 0) >= 2
+  }
+
   func edit(_ change: (inout LoopPatch3) -> Void) {
     guard canMix else { return }
     focusOverview(.routing)
@@ -676,6 +845,7 @@ extension Desk3 {
     do { try edits.edit(next, live: live); changed() } catch { message = error.localizedDescription }
   }
   private func changed() {
+    dryPreset = nil
     if !locked && recovery?.patch != edits.patch { cancelRecovery() }
     if !graph.cables.contains(where: { $0.id == selected }) { selected = nil }
     message = ""
@@ -989,6 +1159,7 @@ extension Desk3 {
   /// The menu bar keeps the session alive. Do not interrupt redirected players
   /// or drop takes. Stop capture so it never continues unseen.
   func closeWindow() {
+    sendEditor = nil
     finishGestures()
     windowHidden = true
     if busy {
@@ -1004,6 +1175,7 @@ extension Desk3 {
     if !ownsWorkspace { open() }
   }
   func close() {
+    sendEditor = nil
     trimDrag(false)
     devices.invalidate()
     closing = true

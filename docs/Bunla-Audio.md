@@ -109,6 +109,19 @@ A player’s connected left and right channels share one chain per bus. A lone c
 
 One player fader controls both channels across buses. Click a dB value for unity. A gold note in Audio marks signal or unmuted playback. Reduce Motion hides it.
 
+## Wire a parallel effect
+
+In Console click the app’s EQ display, or open **FX** in List. In Routing, click the cable and choose **+ FX**. Choose **Graph** in either inspector. Read the destination at the top before editing. An app graph precedes the app fader and is heard on linked sends. A cable graph belongs to just that send.
+
+Drag a knob or EQ fader up or down. Hold Shift for finer adjustments. Click a footswitch, tread or amp power switch to compare the sound with that effect bypassed. Drag the case to move a pedal. Use **Actual size** to read a crowded board, or use the controls below the board to set precise values.
+
+![Native pedalboard with four different enclosures](images/FX-Rig.png)
+
+1. Click the **+** on a cable and choose **Blend**. Path A keeps the current sound. B starts with a neutral EQ at 0% of the mix. Insert a compressor before B, select Blend and raise B to 35%. A now contributes 65%. Use another Blend to combine more paths.
+2. Repeat effects or use the selected node’s menu to replace, duplicate or move a processor. Drag the card to arrange it. Drop it on another cable’s **+** to change the order. Click an inlet to disconnect. Drag from an outlet to an open inlet, or click the ports in that order. Escape cancels. Loops and incomplete paths cannot be applied.
+3. Use **Apply draft** when ready. Live controls and bypass affect the current path when there is no draft. During capture, stop before applying new wiring. **Done** can keep a draft for this session. Undo and redo distinguish draft edits from applying them. Clearing to dry removes effects only after you apply.
+4. Each graph has 16 slots. Blend insertion needs two free slots. Across one routing patch, delay, chorus, flanger and reverb together can occupy up to 64 slots. An app saves its own settings. Use **Save a copy** for a send preset. Keep the previous library for older builds. Files containing graphs require this version or later.
+
 ## Send a mix to a call
 
 In **Audio routing**, choose **Add source**, select an interface and open **Input channels**. Pick the destination bus, select individual inputs or pair adjacent channels with **Stereo**, then choose **Apply**. For example, send guitar input 1 on one interface and keys 3–4 on another to the same bus. For separate recordings, choose **… → Add bus** and send the keys there.

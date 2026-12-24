@@ -126,11 +126,12 @@ final class PlaybackMeter3: @unchecked Sendable {
   }
 }
 
-/// One serial render callback per playback route. The control thread prepares
-/// all coefficients and posts a fixed-size, reference-free snapshot. The render
-/// thread never waits for the writer and keeps the last plan on contention.
+/// One serial control queue and one serial render callback per playback route.
+/// Only the control queue builds or disposes of graphs. The render thread
+/// never waits for the writer and keeps the last plan on contention.
 final class PlaybackRackDSP3: @unchecked Sendable {
   private struct Chain: Sendable {
+    let graph: FXGraphDSP3?
     let tone: PlaybackProfile3.EQ?
     let dynamics: PlaybackProfile3.Compressor?
     let eqFirst: Bool
@@ -139,7 +140,8 @@ final class PlaybackRackDSP3: @unchecked Sendable {
     var ceiling = 1.0
     let threshold, slope, attack, release, recovery: Double
 
-    init(_ profile: PlaybackProfile3, rate: Double) {
+    init(_ profile: PlaybackProfile3, rate: Double, graph: FXGraphDSP3?) {
+      self.graph = graph
       let e = profile.eq, c = profile.compressor
       tone = !profile.bypassed && !e.bypassed && profile.inserts.contains(.eq) ? e : nil
       dynamics = !profile.bypassed && !c.bypassed && profile.inserts.contains(.compressor) ? c : nil
@@ -153,11 +155,11 @@ final class PlaybackRackDSP3: @unchecked Sendable {
     }
 
     func matches(_ other: Chain) -> Bool {
-      tone == other.tone && dynamics == other.dynamics && eqFirst == other.eqFirst
+      graph === other.graph && tone == other.tone && dynamics == other.dynamics && eqFirst == other.eqFirst
     }
 
     @inline(__always) mutating func run(_ input: SIMD2<Double>, gain: SIMD2<Double>, limit: Double) -> SIMD2<Double> {
-      var pair = input
+      var pair = graph?.process(input) ?? input
       if eqFirst, let result = filter?.run(pair.x, pair.y) { pair = result }
       if dynamics != nil {
         let peak = max(abs(pair.x), abs(pair.y))
@@ -178,8 +180,8 @@ final class PlaybackRackDSP3: @unchecked Sendable {
     let chain: Chain
     let gain: SIMD2<Double>
     let limit: Double
-    init(_ profile: PlaybackProfile3, rate: Double, limiter: Bool) {
-      chain = Chain(profile, rate: rate)
+    init(_ profile: PlaybackProfile3, rate: Double, limiter: Bool, graph: FXGraphDSP3?) {
+      chain = Chain(profile, rate: rate, graph: graph)
       // Stereo balance, with no boost or crossfeed. Center is exactly unity.
       let balance = SIMD2(1 - max(0, profile.pan), 1 + min(0, profile.pan))
       gain = profile.muted ? .zero : balance * profile.gain
@@ -189,9 +191,16 @@ final class PlaybackRackDSP3: @unchecked Sendable {
 
   private let rate: Double
   private let supported: Bool
-  private let pending = OSAllocatedUnfairLock<Plan?>(initialState: nil)
+  private struct Exchange: Sendable {
+    var next: Plan?
+    var retired: FXGraphDSP3?
+  }
+  private let pending = OSAllocatedUnfairLock(initialState: Exchange())
+  // Control queue only. Master, solo, fader and limiter updates must not
+  // reset the histories of the running graph or restart its crossfade.
+  private var requested: FXGraph3?
+  private var prepared: FXGraphDSP3?
   private var current, previous: Chain
-  private var queued: Chain?
   private let ramp, fade: Int
   private var remainingGain = 0, remainingFade = 0
   private var gain, target: SIMD2<Double>
@@ -202,7 +211,10 @@ final class PlaybackRackDSP3: @unchecked Sendable {
     let safe = (32_000...192_000).contains(sampleRate) && profile.valid
     supported = safe
     rate = safe ? sampleRate : 48_000
-    let plan = Plan(safe ? profile : PlaybackProfile3(muted: true), rate: rate, limiter: limiter)
+    let settings = safe ? profile : PlaybackProfile3(muted: true)
+    requested = settings.bypassed ? nil : settings.graph
+    prepared = requested.map { FXGraphDSP3($0, rate: sampleRate) }
+    let plan = Plan(settings, rate: rate, limiter: limiter, graph: prepared)
     self.meter = meter
     meter.configure(rate)
     limit = plan.limit
@@ -216,28 +228,45 @@ final class PlaybackRackDSP3: @unchecked Sendable {
 
   func update(_ profile: PlaybackProfile3, limiter: Bool = false) {
     guard supported, profile.valid else { return }
-    let plan = Plan(profile, rate: rate, limiter: limiter)
-    pending.withLock { $0 = plan }
+    let graph = profile.bypassed ? nil : profile.graph
+    if graph != requested {
+      if !isLayoutChange(graph) { prepared = graph.map { FXGraphDSP3($0, rate: rate) } }
+      requested = graph
+    }
+    let plan = Plan(profile, rate: rate, limiter: limiter, graph: prepared)
+    pending.withLock {
+      $0.retired = nil
+      $0.next = plan
+    }
+  }
+
+  /// Moving or arranging cards must leave even an in-flight echo intact.
+  private func isLayoutChange(_ graph: FXGraph3?) -> Bool {
+    guard let graph, let requested, graph.sameTopology(as: requested) else { return false }
+    return graph.nodes.allSatisfy { node in
+      guard let old = requested.nodes.first(where: { $0.id == node.id }) else { return false }
+      return old.bypassed == node.bypassed && old.values == node.values
+    }
   }
 
   private func receive() {
     // Coalesce inserts until the crossfade ends. Mute always starts on the next block.
-    if let change = pending.withLockIfAvailable({ value -> Plan? in
-      defer { value = nil }
-      return value
-    }) ?? nil {
+    pending.withLockIfAvailableUnchecked { slot in
+      guard let change = slot.next else { return }
       limit = change.limit
       if change.gain != target {
         target = change.gain
         remainingGain = ramp
       }
-      queued = change.chain
-    }
-    guard remainingFade == 0, let next = queued else { return }
-    queued = nil
-    if !current.matches(next) {
+      guard remainingFade == 0 else { return }
+      slot.next = nil
+      guard !current.matches(change.chain) else { return }
+      // The writer clears this slot with every publication. Transfer the old
+      // reference before replacing previous, including on a very fast edit.
+      slot.retired = previous.graph
       previous = current
-      current = next
+      current = change.chain
+      current.ceiling = previous.ceiling
       if previous.tone == current.tone { current.filter = previous.filter }
       if previous.dynamics != nil { current.envelope = previous.envelope }
       remainingFade = fade
@@ -262,6 +291,9 @@ final class PlaybackRackDSP3: @unchecked Sendable {
         let dry = previous.run(pair, gain: gain, limit: limit)
         out += (dry - out) * (Double(remainingFade) / Double(fade))
         remainingFade -= 1
+        // A large block may outlast a complete transition. Start the latest
+        // queued chain at the boundary instead of waiting another whole block.
+        if remainingFade == 0 { receive() }
       }
       left[i] = Float(out.x)
       right[i] = Float(out.y)

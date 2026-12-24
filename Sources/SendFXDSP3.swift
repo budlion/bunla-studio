@@ -1,6 +1,75 @@
 #if os(macOS)
 import Foundation
 
+/// One processor per send, shared by the two routes of a linked stereo pair.
+/// Allocate the graph before the take. A live edit never replaces its kernels.
+final class SendFXInsert3 {
+  enum Plan {
+    case rack(SendFXDSP3.Plan)
+    case graph(FXGraph3, bypass: Bool)
+
+    init(_ fx: SendFX3) {
+      if let graph = fx.graph { self = .graph(graph, bypass: fx.bypass) }
+      else { self = .rack(SendFXDSP3.Plan(fx)) }
+    }
+  }
+
+  private let rack: SendFXDSP3?
+  private let engine: FXGraphDSP3?
+  private var settings: FXGraph3?
+  private var wet = 240
+  private var bypass = false
+
+  init(_ plan: Plan) {
+    switch plan {
+    case .rack(let controls):
+      rack = SendFXDSP3(controls)
+      engine = nil
+    case .graph(let graph, let off):
+      rack = nil
+      engine = FXGraphDSP3(graph, rate: 48_000, send: true)
+      settings = graph
+      bypass = off
+      wet = off ? 0 : 240
+    }
+  }
+
+  // LoopMixer validates topology for the whole patch before taking its lock.
+  func update(_ plan: Plan) {
+    switch plan {
+    case .rack(let controls): rack?.update(controls)
+    case .graph(let graph, let off):
+      if settings != graph {
+        engine?.update(graph)
+        settings = graph
+      }
+      bypass = off
+    }
+  }
+
+  func reset() {
+    rack?.reset()
+    engine?.reset()
+    wet = bypass ? 0 : 240
+  }
+
+  func process(_ input: SIMD2<Float>) -> SIMD2<Float> {
+    if let rack { return rack.process(input) }
+    guard let engine else { return input }
+    // Five milliseconds in either direction. Drain the mix to dry before
+    // dropping state so a later enable cannot replay a bypassed tail.
+    if bypass {
+      if wet == 0 { return input }
+      wet -= 1
+      if wet == 0 { engine.reset(); return input }
+    } else if wet < 240 { wet += 1 }
+    let pair = engine.process(SIMD2<Double>(input))
+    guard pair.x.isFinite, pair.y.isFinite else { engine.reset(); return input }
+    let value = SIMD2<Float>(Float(min(64, max(-64, pair.x))), Float(min(64, max(-64, pair.y))))
+    return wet == 240 ? value : input + (value - input) * (Float(wet) / 240)
+  }
+}
+
 /// Per-send insert chain (3-band EQ + peak-linked compressor) for one aligned stereo
 /// stream at 48 kHz. Pure math: no I/O, no locks and no allocations in `process`.
 /// The caller serializes `update`/`reset`/`process`; `Plan` is built off the lock.

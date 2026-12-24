@@ -14,6 +14,7 @@ struct LoopWorkspace3: View {
   @State private var publish = false
   private var command: EditTarget3 { session.focusedTarget }
   @State private var save = false
+  @State private var reviewDry = false
   @State private var name = ""
   @State private var confirmDiscard = false
   @FocusState private var reviewingTake: Bool
@@ -88,6 +89,10 @@ struct LoopWorkspace3: View {
           (routing || overview || session.protectsTake || session.recovery != nil) {
           Text(tr(session.message)).font(.callout).foregroundStyle(skin.accent)
             .fixedSize(horizontal: false, vertical: true).padding(10).textSelection(.enabled)
+          if session.dryPreset != nil && session.readyToEdit {
+            Button(tr("预览无效果副本…", "Preview dry copy…")) { reviewDry = true }
+              .padding(.bottom, 8).accessibilityIdentifier("send.fx.dryPreview")
+          }
         }
       } else {
         Spacer()
@@ -137,6 +142,9 @@ struct LoopWorkspace3: View {
       }
     }
     .sheet(isPresented: $session.showOutputDesk) { OutputDesk3(session: session) }
+    .sheet(item: $session.sendEditor) { editor in
+      SendFXSheet3(session: session, editor: editor).environment(\.studioSkin, skin)
+    }
     .sheet(item: $setup) { start in
       StudioRecipeSheet3(session: session, previous: start.patch)
     }
@@ -177,10 +185,27 @@ struct LoopWorkspace3: View {
       if windowToolbar { session.closeWindow() } else { session.close() }
     }
     .interactiveDismissDisabled(!windowToolbar && session.protectsTake)
+    .alert(tr("无效果接线预览", "Dry routing preview"), isPresented: $reviewDry,
+      presenting: session.dryPreset) { preview in
+      Button(tr("取消", "Cancel"), role: .cancel) {}
+      Button(tr("打开无效果副本", "Open dry copy")) { session.openDryCopy(preview) }
+    } message: { preview in
+      let lines = preview.patch.graph.cables.count
+      let names = preview.patch.graph.buses.map(\.displayName).joined(separator: " · ")
+      Text(tr("「\(preview.name)」有 \(lines) 条连线，通往 \(names)。副本移除所有发送效果，不会修改原预设或启动采集。",
+        "“\(preview.name)” has \(lines) connections to \(names). The copy removes all send effects. The saved preset stays intact and capture stays off."))
+    }
     .alert(tr("保存接线", "Save patch"), isPresented: $save) {
       TextField(tr("预设名称", "Preset name"), text: $name)
       Button(tr("取消", "Cancel"), role: .cancel) {}
-      Button(tr("保存", "Save")) { session.savePreset(name) }
+      Button(session.graph.hasAdvancedFX ? tr("另存副本", "Save a copy") : tr("保存", "Save")) {
+        session.savePreset(name)
+      }
+    } message: {
+      if session.graph.hasAdvancedFX {
+        Text(tr("旧版无法打开含效果图的预设库。请用新名称保存。首次升级时会保留原预设库的副本。",
+          "Older versions can’t open a preset library with graphs. Use a new name. The first upgrade keeps a copy of the original library."))
+      }
     }
     .confirmationDialog(tr("删除这个预设？", "Delete this preset?"),
       isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {

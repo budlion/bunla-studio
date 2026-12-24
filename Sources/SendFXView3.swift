@@ -7,17 +7,19 @@
     @Binding var fx: SendFX3
     let editable: Bool
     let drag: (Bool) -> Void
+    let openGraph: () -> Void
     @Environment(\.studioSkin) private var skin
     @State private var dragging: SendStage3?
     init(
       title: String, destinations: String, fx: Binding<SendFX3>, editable: Bool,
-      drag: @escaping (Bool) -> Void
+      drag: @escaping (Bool) -> Void, openGraph: @escaping () -> Void
     ) {
       self.title = title
       self.destinations = destinations
       self._fx = fx
       self.editable = editable
       self.drag = drag
+      self.openGraph = openGraph
     }
     private var stages: [SendStage3] {
       fx.order.reduce(into: []) { if !$0.contains($1), $0.count < 2 { $0.append($1) } }
@@ -33,7 +35,12 @@
             Text(tr("运行中可调参数或旁通，停止后可增删和排序", "Live mode locks add, remove, and reorder")).font(.caption2)
               .foregroundStyle(skin.audioHint).fixedSize(horizontal: false, vertical: true)
           }
-          if stages.isEmpty {
+          if let graph = fx.graph {
+            Text(graph.summary(!StudioLanguage.shared.english)).font(.callout)
+              .foregroundStyle(skin.text).fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+              .background(skin.audioSurface, in: RoundedRectangle(cornerRadius: 10))
+          } else if stages.isEmpty {
             Text(tr("未添加效果器，点击上方添加", "No processors active. Add EQ or Compressor above.")).font(.caption)
               .foregroundStyle(skin.audioHint).frame(maxWidth: .infinity, alignment: .leading).padding(10)
               .background(skin.audioSurface, in: RoundedRectangle(cornerRadius: 10))
@@ -42,7 +49,7 @@
               fx.bypass ? 0.55 : 1)
           }
         }.padding(12)
-      }.frame(width: 342, height: CGFloat((stages.isEmpty ? 152 : stages.count == 1 ? 262 : 359) + (editable ? 0 : 30))).background(skin.panel)
+      }.frame(width: 342, height: CGFloat((stages.isEmpty ? 182 : stages.count == 1 ? 262 : 359) + (editable ? 0 : 30))).background(skin.panel)
         .tint(skin.audioTint).onDisappear {
           dragging = nil
           drag(false)
@@ -69,17 +76,22 @@
     }
     private var orderBar: some View {
       HStack(spacing: 6) {
-        ForEach(missing, id: \.self) { s in
-          pill(name(s), "plus", false, !editable) { if editable { fx.order = stages + [s] } }
-            .accessibilityIdentifier(s == .eq ? "send.fx.eq" : "send.fx.compressor").accessibilityLabel(
-              tr("添加", "Add") + " " + name(s))
+        if fx.graph == nil {
+          ForEach(missing, id: \.self) { s in
+            pill(name(s), "plus", false, !editable) { if editable { fx.order = stages + [s] } }
+              .accessibilityIdentifier(s == .eq ? "send.fx.eq" : "send.fx.compressor").accessibilityLabel(
+                tr("添加", "Add") + " " + name(s))
+          }
         }
-        Spacer(minLength: 0)
         if stages.count == 2 {
           pill(tr("交换", "Swap"), "arrow.up.arrow.down", false, !editable, swap).accessibilityIdentifier(
             "send.fx.swap"
           ).accessibilityLabel(tr("交换效果器顺序", "Swap processor order"))
         }
+        Spacer(minLength: 0)
+        pill(tr("效果图", "Graph"), "point.3.connected.trianglepath.dotted", true, false, openGraph)
+          .accessibilityIdentifier("send.fx.graph")
+          .accessibilityLabel(tr("打开效果图", "Open Graph") + " · " + title)
       }
     }
     private func stageCard(_ stage: SendStage3, idx: Int) -> some View {

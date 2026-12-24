@@ -23,12 +23,58 @@ struct SendFX3: Codable, Equatable {
   var ratio = 1.0
   var attack = 10.0
   var release = 120.0
+  // A graph replaces the compact rack. Its empty order also makes an older
+  // reader fail rack validation instead of playing a different signal path.
+  var graph: FXGraph3?
+
+  var isEmpty: Bool { graph == nil && order.isEmpty }
 
   var valid: Bool {
-    (1...2).contains(order.count) && Set(order).count == order.count
-      && [low, mid, high].allSatisfy { (-12...12).contains($0) }
-      && (-60...0).contains(threshold) && (1...12).contains(ratio)
-      && (1...100).contains(attack) && (20...800).contains(release)
+    guard [low, mid, high].allSatisfy({ (-12...12).contains($0) }),
+      (-60...0).contains(threshold), (1...12).contains(ratio),
+      (1...100).contains(attack), (20...800).contains(release) else { return false }
+    if let graph { return order.isEmpty && !graph.nodes.isEmpty && graph.valid }
+    return (1...2).contains(order.count) && Set(order).count == order.count
+  }
+
+  var editorGraph: FXGraph3 {
+    if let graph { return graph }
+    let nodes = order.enumerated().map { i, stage in
+      FXGraph3.Node(id: i + 1, kind: stage == .eq ? .eq : .compressor, a: i,
+        values: stage == .eq ? [low, mid, high] : [threshold, ratio, attack, release],
+        bypassed: stage == .eq ? eqOff : compOff)
+    }
+    return FXGraph3(nodes: nodes, output: nodes.count)
+  }
+
+  /// During a take the compact DSP must remain installed. Project controls
+  /// back onto its existing slots only when every wire and stage still matches.
+  func applying(_ next: FXGraph3, bypassed: Bool, live: Bool) -> Self? {
+    guard next.valid else { return nil }
+    if next.nodes.isEmpty { return Self() }
+    if graph == nil && live {
+      guard editorGraph.sameTopology(as: next) else { return nil }
+      var value = self
+      value.bypass = bypassed
+      for node in next.nodes {
+        switch node.kind {
+        case .eq:
+          value.eqOff = node.bypassed
+          value.low = node.values[0]
+          value.mid = node.values[1]
+          value.high = node.values[2]
+        case .compressor:
+          value.compOff = node.bypassed
+          value.threshold = node.values[0]
+          value.ratio = node.values[1]
+          value.attack = node.values[2]
+          value.release = node.values[3]
+        default: return nil
+        }
+      }
+      return value
+    }
+    return Self(bypass: bypassed, graph: next)
   }
 }
 
@@ -44,6 +90,15 @@ struct LoopCable3: Codable, Equatable, Identifiable {
 
   func sameSend(as other: Self) -> Bool {
     bus == other.bus && source.mixKey == other.source.mixKey
+  }
+
+  func sameFXTopology(as other: Self) -> Bool {
+    guard fx?.order == other.fx?.order else { return false }
+    switch (fx?.graph, other.fx?.graph) {
+    case (nil, nil): return true
+    case let (a?, b?): return a.sameTopology(as: b)
+    default: return false
+    }
   }
 }
 
@@ -72,7 +127,7 @@ struct LoopGraph3: Codable, Equatable {
   mutating func setFX(_ fx: SendFX3, for cable: LoopCable3) {
     guard cables.contains(where: { $0.id == cable.id && $0.sameSend(as: cable) }) else { return }
     for i in cables.indices where cables[i].sameSend(as: cable) {
-      cables[i].fx = fx.order.isEmpty ? nil : fx
+      cables[i].fx = fx.isEmpty ? nil : fx
     }
   }
 
@@ -81,6 +136,25 @@ struct LoopGraph3: Codable, Equatable {
       guard let fx = c.fx else { return false }
       return !fx.valid || cables.contains { c.sameSend(as: $0) && $0.fx != fx }
     }
+  }
+
+  /// Time effects reserve a stereo history even while bypassed. A stereo
+  /// send has just one processor, regardless of which cable was added first.
+  var withinSendMemoryBudget: Bool {
+    var seen = [UUID: Set<LoopSource3>]()
+    var count = 0
+    for cable in cables {
+      guard let graph = cable.fx?.graph,
+        seen[cable.bus, default: []].insert(cable.source.mixKey).inserted else { continue }
+      for node in graph.nodes {
+        switch node.kind {
+        case .delay, .chorus, .flanger, .reverb: count += 1
+        default: continue
+        }
+        if count > 64 { return false }
+      }
+    }
+    return true
   }
 
   func inputSource(device uid: String, channel: Int) -> LoopSource3 {
@@ -199,6 +273,10 @@ struct LoopPatch3: Codable, Equatable {
       let number = (graph.cables.firstIndex { $0.id == bad.id } ?? 0) + 1
       throw OpusError(tr("连线 \(number) → \(name) 的效果器无效。", "Invalid effects on connection \(number) → \(name)."))
     }
+    guard graph.withinSendMemoryBudget else {
+      throw OpusError(tr("所有发送合计最多可用 64 个延迟、合唱、镶边或混响节点。",
+        "Across all sends, use up to 64 Delay, Chorus, Flanger or Reverb nodes in total."))
+    }
     let groups = Set(sources.map(\.mixKey))
     guard graph.validSourceMix, graph.sourceMix?.keys.allSatisfy(groups.contains) != false else {
       throw invalid
@@ -248,7 +326,7 @@ struct LoopPatch3: Codable, Equatable {
     var other = next
     other.graph.copySourceMix(from: graph)
     for i in other.graph.cables.indices where i < graph.cables.count {
-      guard other.graph.cables[i].fx?.order == graph.cables[i].fx?.order else { return false }
+      guard other.graph.cables[i].sameFXTopology(as: graph.cables[i]) else { return false }
       other.graph.cables[i].fx = graph.cables[i].fx
       other.graph.cables[i].pan = graph.cables[i].pan
       other.graph.cables[i].gainDB = graph.cables[i].gainDB
@@ -278,12 +356,18 @@ struct LoopEdits3 {
       history.finish()
     }
   }
-  mutating func edit(_ next: LoopPatch3, live: Bool) throws {
+  mutating func edit(_ next: LoopPatch3, live: Bool, graphEditor: UUID? = nil) throws {
     try next.validate()
     guard next != patch else { return }
     guard !live || patch.topologyMatches(next) else { throw Failure.invalid }
-    history.record(from: patch, to: next, label: "Routing")
+    guard graphEditor == nil || !history.isGrouping else { throw Failure.invalid }
+    history.record(from: patch, to: next, label: graphEditor?.uuidString ?? "Routing")
     patch = next
+  }
+  func graphDestination(_ forward: Bool, editor: UUID) -> LoopPatch3? {
+    let owner = forward ? history.redoAction : history.undoAction
+    guard !history.isGrouping, owner == editor.uuidString else { return nil }
+    return history.next(forward: forward)
   }
   mutating func step(_ forward: Bool, live: Bool) throws {
     let old = patch
@@ -297,6 +381,18 @@ struct LoopEdits3 {
 }
 
 #if os(macOS)
+extension FXGraph3 {
+  /// Old rack slots have no coordinates. The editor arranges them on open,
+  /// but their undo snapshots must remain the exact original rack values.
+  func matchesEditor(_ displayed: Self) -> Bool {
+    if self == displayed { return true }
+    guard nodes.contains(where: { $0.x == 0 && $0.y == 0 }) else { return false }
+    var arranged = self
+    arranged.arrange()
+    return arranged == displayed
+  }
+}
+
 /// A draft is local to Studio's routing sheet. It has no remembered devices,
 /// permissions, virtual destination or transport state.
 struct StudioRecipe3: Equatable {
@@ -361,10 +457,15 @@ struct StudioRecipe3: Equatable {
 }
 
 extension LoopGraph3 {
+  var hasAdvancedFX: Bool { cables.contains { $0.fx?.graph != nil } }
+
   var recordingFX: [LoopBus3] {
     buses.filter { bus in
       bus.record && cables.contains { wire in
         guard wire.bus == bus.id, let fx = wire.fx, !fx.bypass else { return false }
+        if let graph = fx.graph {
+          return graph.nodes.contains { $0.kind != .blend && !$0.bypassed }
+        }
         return fx.order.contains { $0 == .eq ? !fx.eqOff : !fx.compOff }
       }
     }

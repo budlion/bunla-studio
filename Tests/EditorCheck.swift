@@ -385,6 +385,27 @@ import SwiftUI
       try render(LoopWorkspace3(session: insert, done: {}), "EditorInsert-" + (english ? "en" : "zh"),
         CGSize(width: 720, height: 450))
       let suffix = english ? "-en" : "-zh"
+      var pedals = FXGraph3()
+      for kind in [FXGraph3.Kind.overdrive, .chorus, .delay, .reverb] {
+        try pedals.insert(kind, at: .init(target: 0))
+      }
+      func editor(_ graph: FXGraph3) -> some View {
+        FXGraphEditor3(title: tr("吉他 → 耳机", "Guitar → Headphones"),
+          scope: tr("监听", "Monitoring"), draftKey: "test-pedals", graph: graph, bypassed: false,
+          canApplyTopology: true, apply: { _, _, _ in false })
+      }
+      for (name, kinds) in [("Rig", [FXGraph3.Kind.wah, .fuzz, .overdrive, .amp]),
+                            ("Dynamics", [.gate, .compressor, .eq, .distortion]),
+                            ("Space", [.tremolo, .flanger, .delay, .reverb])] {
+        var chain = FXGraph3()
+        for kind in kinds { try chain.insert(kind, at: .init(target: 0)) }
+        try render(editor(chain), "Editor" + name + suffix, CGSize(width: 1380, height: 614))
+      }
+      try render(editor(pedals), "EditorPedals" + suffix, CGSize(width: 1320, height: 576))
+      let blend = try pedals.insert(.blend, at: .init(target: 4))
+      try pedals.replace(blend - 1, with: .flanger)
+      pedals.nodes[pedals.nodes.count - 1].values = [0.35]
+      try render(editor(pedals), "EditorParallel" + suffix, CGSize(width: 1100, height: 670))
       let recipeSize = CGSize(width: 536, height: 455)
       let recipe = LoopSession3(testPresetURL: URL(filePath: "Recipe.json"))
       recipe.previewDevices([port], inputs: [m4, other], apps: voices)
@@ -733,6 +754,9 @@ import SwiftUI
   static func main() throws {
     let app = NSApplication.shared
     try LoopRoutingCheck3.run(check)
+    try FXGraphCheck3.run(check)
+    try FXGraphDSPCheck3.run(check)
+    try FXPlaybackCheck3.run()
     try PlaybackRackCheck.run()
     try AppPlaybackCheck3.run(check)
     try SystemVolumeCheck3.run(check)

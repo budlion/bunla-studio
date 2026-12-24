@@ -173,6 +173,7 @@ struct ConsoleListMaster3: View {
 
 struct MixerConsole3: View {
   @ObservedObject var session: LoopSession3
+  let openGraph: (PlaybackRack3) -> Void
   @Environment(\.studioSkin) private var skin
   private var desk: PlaybackDesk3 { session.playback }
 
@@ -185,7 +186,7 @@ struct MixerConsole3: View {
       let height = max(340, bounds.size.height)
       let compact = height < 500
       HStack(spacing: 0) {
-        ConsoleChannels3(session: session, width: available, height: height, capacity: count)
+        ConsoleChannels3(session: session, width: available, height: height, capacity: count, openGraph: openGraph)
         ConsoleMaster3(session: session, height: height).frame(width: master, height: height)
       }.foregroundStyle(skin.text)
         .background(LinearGradient(colors: [skin.panel.opacity(0.33), skin.panel.opacity(0.09)],
@@ -205,6 +206,7 @@ private struct ConsoleChannels3: View {
   @ObservedObject var session: LoopSession3
   let width, height: CGFloat
   let capacity: Int
+  let openGraph: (PlaybackRack3) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduced
   @Environment(\.studioSkin) private var skin
   // Menu items use the same bundle IDs. Give only the strips scroll targets.
@@ -225,7 +227,7 @@ private struct ConsoleChannels3: View {
             ForEach(desk.apps, id: \.id) { app in
               Group {
                 if let rack = desk.rack(app.id) {
-                  ConsoleStrip3(session: session, rack: rack, height: stripHeight)
+                  ConsoleStrip3(session: session, rack: rack, height: stripHeight, openGraph: openGraph)
                 }
               }
               .frame(width: width / CGFloat(capacity), height: stripHeight)
@@ -331,6 +333,7 @@ private struct ConsoleStrip3: View {
   @ObservedObject var session: LoopSession3
   @ObservedObject var rack: PlaybackRack3
   let height: CGFloat
+  let openGraph: (PlaybackRack3) -> Void
   @Environment(\.studioSkin) private var skin
   @State private var effects = false
   private var id: String { rack.bundleID }
@@ -360,12 +363,24 @@ private struct ConsoleStrip3: View {
         }.frame(maxWidth: .infinity).contentShape(Rectangle())
       }.accessibilityAddTraits(selected ? .isSelected : []).help(name)
       Button { desk.select(id); effects = true } label: {
-        ConsoleEQ3(profile: rack.profile, color: color)
+        Group {
+          if let graph = rack.profile.graph {
+            let title = rack.profile.effectsActive ? tr("效果图", "Graph") : tr("已旁通", "Bypassed")
+            Label(title + " · " + String(graph.nodes.count), systemImage: "point.3.connected.trianglepath.dotted")
+              .font(.callout.bold()).lineLimit(1).minimumScaleFactor(0.8)
+              .foregroundStyle(rack.profile.effectsActive ? color : skin.audioHint)
+          } else {
+            ConsoleEQ3(profile: rack.profile, color: color)
+          }
+        }.frame(maxWidth: .infinity)
           .frame(height: compact ? 32 : min(72, height * 0.10)).contentShape(Rectangle())
-      }.help(tr("打开效果器", "Open effects")).accessibilityLabel(name + tr(" · 效果器", " · Effects"))
+      }.help(rack.profile.graphCaption).accessibilityLabel(name + " · " + rack.profile.graphCaption)
         .accessibilityIdentifier("audio.console.effects." + id)
         .popover(isPresented: $effects) {
-          PlaybackRackPanel3(rack: rack).disabled(rack.transitioning)
+          PlaybackRackPanel3(rack: rack) {
+            effects = false
+            DispatchQueue.main.async { openGraph(rack) }
+          }.disabled(rack.transitioning)
             .padding(16).frame(width: 560).background(skin.panel).foregroundStyle(skin.text)
             .onDisappear { rack.drag(false) }
         }

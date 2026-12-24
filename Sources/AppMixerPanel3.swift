@@ -9,6 +9,14 @@ struct AppMixerPanel3: View {
   private var desk: PlaybackDesk3 { session.playback }
 
   @Binding var choosingApp: Bool
+  @State private var graphEdit: PlaybackGraphEdit3?
+
+  private func openGraph(_ rack: PlaybackRack3) {
+    guard session.canAdjustPlayback, desk.rack(rack.bundleID) === rack, !rack.transitioning else { return }
+    desk.select(rack.bundleID)
+    rack.drag(false)
+    graphEdit = PlaybackGraphEdit3(rack, in: session)
+  }
 
   private var addFavorite: some View {
     let title = tr("添加收藏", "Add favorite")
@@ -57,7 +65,7 @@ struct AppMixerPanel3: View {
           Label(selected.error, systemImage: "exclamationmark.triangle")
             .font(.callout).foregroundStyle(skin.accent).padding(8)
         }
-        MixerConsole3(session: session).transition(.opacity)
+        MixerConsole3(session: session, openGraph: openGraph).transition(.opacity)
       } else {
         GeometryReader { bounds in
           let metrics = AppMixColumns3(bounds.size.width, standalone: standalone)
@@ -78,7 +86,7 @@ struct AppMixerPanel3: View {
                       if i > 0 {
                         Divider().padding(.leading, standalone ? 98 : 16).padding(.trailing, 16)
                       }
-                      let row = AppMixRow3(session: session, rack: rack, index: i, metrics: metrics)
+                      let row = AppMixRow3(session: session, rack: rack, index: i, metrics: metrics, openGraph: openGraph)
                       row.id("player.\(app.id)")
                     }
                   }
@@ -145,6 +153,7 @@ struct AppMixerPanel3: View {
         }.padding(14)
       }
     }.motion3(desk.effectsID, .selection).motion3(standalone && desk.consoleMode, .selection)
+      .sheet(item: $graphEdit) { edit in PlaybackGraphSheet3(session: session, edit: edit) }
   }
 }
 
@@ -162,6 +171,7 @@ private struct AppMixRow3: View {
   @ObservedObject var rack: PlaybackRack3
   let index: Int
   let metrics: AppMixColumns3
+  let openGraph: (PlaybackRack3) -> Void
   @Environment(\.studioSkin) private var skin
   @Environment(\.audioWindow3) private var standalone
   @State private var over = false
@@ -297,7 +307,8 @@ private struct AppMixRow3: View {
     let available = destination != nil && !idle
     let title = idle && !standalone ? tr("等待播放", "Idle") : state == nil ? tr("接管", "Route") : tr("还原", "Restore")
     let action = state == .starting ? tr("取消", "Cancel") : state == .stopping ? tr("正在还原", "Restoring") : title
-    let effects = tr("效果器", "Effects")
+    let effects = rack.profile.graphCaption
+    let symbol = rack.profile.graph == nil ? "slider.horizontal.3" : "point.3.connected.trianglepath.dotted"
     VStack(spacing: 0) {
       HStack(spacing: 12) {
         HStack(spacing: 4) {
@@ -334,14 +345,13 @@ private struct AppMixRow3: View {
           .accessibilityIdentifier("audio.playback.route.\(id)")
         Button(action: toggleFX) {
           if standalone {
-            let active = !rack.profile.inserts.isEmpty && !rack.profile.bypassed
-            AudioCircle3(symbol: "slider.horizontal.3", selected: opened,
-              tint: active || opened ? skin.audioTint : nil, size: 32)
+            AudioCircle3(symbol: symbol, selected: opened,
+              tint: rack.profile.effectsActive || opened ? skin.audioTint : nil, size: 32)
               .frame(width: 42)
           } else {
             HStack(spacing: 5) {
-              Image(systemName: "slider.horizontal.3")
-                .foregroundStyle(rack.profile.inserts.isEmpty || rack.profile.bypassed ? skin.audioHint : skin.audioTint)
+              Image(systemName: symbol)
+                .foregroundStyle(rack.profile.effectsActive ? skin.audioTint : skin.audioHint)
               Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).rotationEffect(.degrees(opened ? 90 : 0))
             }.frame(width: 42, height: 32).contentShape(Rectangle())
           }
@@ -362,7 +372,7 @@ private struct AppMixRow3: View {
           .font(.callout).foregroundStyle(skin.accent).padding(.bottom, 10)
       }
       if opened {
-        PlaybackRackPanel3(rack: rack).disabled(rack.transitioning)
+        PlaybackRackPanel3(rack: rack) { openGraph(rack) }.disabled(rack.transitioning)
           .padding(.horizontal, standalone ? 22 : 18).padding(.bottom, standalone ? 12 : 16).reveal3(y: -4)
       }
     }

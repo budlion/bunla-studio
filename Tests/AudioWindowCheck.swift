@@ -206,7 +206,12 @@ import SwiftUI
     }
     press.flags = .maskCommand
     guard let event = NSEvent(cgEvent: press), menu.performKeyEquivalent(with: event) else {
-      print("FAIL no command for key", key); exit(17)
+      print("FAIL no command for key", key)
+      for item in menu.items.compactMap(\.submenu).flatMap(\.items) where item.keyEquivalent.lowercased() == "z" {
+        print(item.title, item.isEnabled)
+      }
+      if let s = AudioCompanion3.testSession { print("Undo target", s.focusedTarget.undoTitle, s.focusedTarget.canUndo, "editor open", s.sendEditor != nil) }
+      exit(17)
     }
     try? await Task.sleep(for: .milliseconds(420))
   }
@@ -371,7 +376,46 @@ import SwiftUI
     await click(pop, at: CGPoint(x: swap.midX, y: swap.midY))
     require(session.graph.cables.first?.fx?.order == [.compressor, .eq] && !session.live,
       "FX2 · Swap in the native inspector preserves the idle state")
-    await click(window, at: CGPoint(x: 300, y: 136))
+    let graphButton = control(pop, "send.fx.graph")
+    await click(pop, at: CGPoint(x: graphButton.midX, y: graphButton.midY), pause: 750)
+    guard let sheet = window.attachedSheet else {
+      print("FX sheet requested", session.sendEditor != nil, "inspector visible", pop.isVisible,
+        "windows", NSApp.windows.filter(\.isVisible).map(\.frame))
+      require(false, "G1 · The cable opens a graph sheet"); return
+    }
+    func tap(_ host: NSWindow, _ name: String) async {
+      let rect = control(host, name)
+      await click(host, at: CGPoint(x: rect.midX, y: rect.midY), pause: 420)
+    }
+    await tap(sheet, "fx.add")
+    guard let palette = NSApp.windows.first(where: {
+      $0 !== sheet && $0 !== window && $0.isVisible && $0.frame.width >= 348 && $0.frame.width < 400 && $0.frame.height >= 255
+    }) else { require(false, "G2 · Effects picker appears"); return }
+    await tap(palette, "fx.add.blend")
+    require(session.graph.cables.first?.fx?.graph == nil && !session.live, "G2 · Parallel path is a draft until applied")
+    if let root = sheet.contentView, let bitmap = root.bitmapImageRepForCachingDisplay(in: root.bounds) {
+      root.cacheDisplay(in: root.bounds, to: bitmap)
+      try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: output).appending(path: "Graph.png"))
+    }
+    await tap(sheet, "fx.apply")
+    let applied = session.graph.cables.first?.fx?.graph
+    require(applied?.nodes.count == 4 && applied?.nodes.last?.kind == .blend && !session.live,
+      "G2 · Apply commits the repeated EQ and parallel return as one edit")
+    guard let pedal = applied?.nodes.last else { exit(18) }
+    await tap(sheet, "fx.switch.\(pedal.id)")
+    require(session.graph.cables.first?.fx?.graph?.nodes.last?.bypassed == true, "G2 · Footswitch bypasses the selected pedal")
+    await command(6, in: sheet)
+    require(session.graph.cables.first?.fx?.graph == applied, "G2 · Command-Z in the sheet restores one footswitch")
+    let knob = control(sheet, "fx.knob.\(pedal.id).0")
+    await drag(sheet, from: CGPoint(x: knob.midX, y: knob.midY), offset: CGPoint(x: 0, y: 32))
+    let adjusted = session.graph.cables.first?.fx?.graph?.nodes.last
+    require((adjusted?.values.first ?? 0) > 0 && adjusted?.x == pedal.x && adjusted?.y == pedal.y,
+      "G2 · Dragging the Blend knob changes the ratio without moving its enclosure")
+    await command(6, in: sheet)
+    require(session.graph.cables.first?.fx?.graph == applied, "G2 · One undo restores the whole knob gesture")
+    await tap(sheet, "fx.done")
+    session.history(false)
+    require(session.graph.cables.first?.fx?.order == [.compressor, .eq], "G2 · One undo restores the old rack")
     session.selected = nil
     session.edit { $0 = original }
   }
@@ -482,6 +526,18 @@ import SwiftUI
     require(watch.titles.contains { $0.contains("Spotify") && $0.contains("Route") }
       && watch.titles.contains { $0.contains("Music") } && desk.states.isEmpty,
       "No routes opens the app menu and dismissal does not start a route")
+    let strip = control(window, "audio.console.effects." + voices[0].id)
+    await click(window, at: CGPoint(x: strip.midX, y: strip.midY))
+    guard let fx = NSApp.windows.first(where: {
+      $0 !== window && $0.isVisible && $0.frame.width >= 550 && $0.frame.width < 610
+    }) else { require(false, "G1 · Mixer inspector appears"); return }
+    let open = control(fx, "audio.playback.graph." + voices[0].id)
+    await click(fx, at: CGPoint(x: open.midX, y: open.midY), pause: 750)
+    guard let sheet = window.attachedSheet else { require(false, "G1 · Mixer opens the pedal sheet"); return }
+    let done = control(sheet, "fx.done")
+    await click(sheet, at: CGPoint(x: done.midX, y: done.midY))
+    require(window.attachedSheet == nil && desk.states.isEmpty && desk.rack(voices[0].id)?.profile.graph == nil,
+      "G1 · Opening and closing an app graph preserves the legacy rack without taking over audio")
     desk.previewRoutes(meters)
     desk.toggleLimiter()
     desk.select(voices[0].id)
