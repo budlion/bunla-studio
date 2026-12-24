@@ -479,7 +479,7 @@
       e.repeat ||
       !typing ||
       (!liveScore && e.target.closest('button,a,select,textarea,input,[role=button],[contenteditable=true]') &&
-        (!e.target.matches('#libraryOpen,#showLiveScore') || e.code === 'Space'))
+        (!e.target.matches('#libraryOpen,#showLiveScore,#showPractice') || e.code === 'Space'))
     )
       return
     if (e.code === 'Space') {

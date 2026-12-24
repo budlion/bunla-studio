@@ -623,7 +623,12 @@
       layout = parts.map((track, v) => {
         const button = document.createElement('button')
         button.className = 'voice'
-        button.style.cssText = '--v:' + inks[v] + ';left:' + (X - S * 3.87) / 2 + 'px;top:' + rows[v] + 'px'
+        // Keep voice targets inside the score even before ResizeObserver redraws the canvas.
+        const fraction = rows[v] / H
+        const keys = mode === 'play' ? keyboard.offsetHeight : 0
+        button.style.setProperty('--v', inks[v])
+        button.style.left = 'clamp(22px, 4.4%, 64px)'
+        button.style.top = 'calc(' + fraction * 100 + '% - ' + fraction * keys + 'px)'
         button.setAttribute('aria-label', track.name)
         button.title = track.name
         button.setAttribute('aria-pressed', focus === page + v)

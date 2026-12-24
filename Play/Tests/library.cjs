@@ -33,6 +33,12 @@ async function exercise(browser, host, width, height) {
   const voices = () => $('#library button[data-voice]:visible').evaluateAll((rows) =>
     rows.map((row) => row.dataset.voice).sort(),
   )
+  const freePlay = async () => {
+    assert(await $('#teaching').isHidden())
+    assert(await $('#showPractice').isVisible())
+    assert((await $('#showPractice').innerText()).trim(), 'Practice must have a visible label')
+    assert.equal(await $('#bed .target, .bsv-guide').count(), 0, 'no lesson guides in free play')
+  }
   const search = $('#voiceSearch')
   const fits = async () => {
     assert(
@@ -62,6 +68,9 @@ async function exercise(browser, host, width, height) {
   }
   assert.equal(await $('html').getAttribute('data-host'), host)
   assert.equal(await $('html').getAttribute('lang'), touch ? 'zh-CN' : 'en')
+  await freePlay()
+  assert(await $('#deck').isVisible())
+  assert.equal(await $('#showControls').getAttribute('aria-expanded'), 'true')
   await fits()
   await open()
   await search.pressSequentially('asdfghjkl')
@@ -83,7 +92,7 @@ async function exercise(browser, host, width, height) {
     assert.deepEqual(await page.evaluate(() => BunlaPlay.notes.map((v) => v.midi)), [60])
     await page.keyboard.up('a')
   }
-  assert.equal(await $('#lessonCount').textContent(), '1 / 3')
+  assert.equal(await $('#lessonCount').textContent(), '0 / 3', 'free play must not score C4')
   assert.equal(await $('.note-glyph').count(), 0, 'reduced motion suppresses flourishes')
   if (!touch) {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -92,6 +101,14 @@ async function exercise(browser, host, width, height) {
     await $('.note-glyph').waitFor({ state: 'detached' })
     await page.emulateMedia({ reducedMotion: 'reduce' })
   }
+  await activate('#showPractice')
+  assert(await $('#teaching').isVisible())
+  assert(await $('#bed [data-note="60"].target').isVisible())
+  await activate('#bed [data-note="60"]')
+  assert.equal(await $('#lessonCount').textContent(), '1 / 3')
+  await activate('#lessonFree')
+  await freePlay()
+  assert(await $('#deck').isVisible())
   await open()
   await family('all')
   const all = await voices()
@@ -121,9 +138,10 @@ async function exercise(browser, host, width, height) {
     assert.equal(await page.evaluate(() => BunlaPlay.notes.length), 0)
     assert.equal(await $('#library').isVisible(), false)
   }
-  assert(await $('#teaching').isVisible())
+  await freePlay()
   assert.equal(await $('#lessonStages [data-stage]').count(), 3)
   await activate('#showFX')
+  assert(await $('#teaching').isHidden())
   await activate('#starter')
   assert.equal(await $('.fxSlot[data-k]').count(), 2)
   await fits()
@@ -133,6 +151,7 @@ async function exercise(browser, host, width, height) {
   assert.equal(await page.evaluate(() => BunlaPlay.instrument), 'keyboard')
   assert.equal(await $('.fxSlot[data-k]').count(), 0, 'each instrument owns its effects')
   await activate('#showFX')
+  await freePlay()
   assert.equal(await $('#lessonCount').textContent(), '1 / 3')
   await open()
   await family('favorites')
@@ -140,6 +159,7 @@ async function exercise(browser, host, width, height) {
   await activate('#showFX')
   assert.equal(await $('.fxSlot[data-k]').count(), 2, 'the violin rack survives switching')
   await page.reload()
+  await freePlay()
   await open()
   await family('favorites')
   assert.deepEqual(await voices(), ['violin'], 'favorites survive relaunch')
@@ -188,6 +208,12 @@ async function hotplug(browser) {
   assert.equal(await page.locator('#voiceSearch').inputValue(), 'flute')
   await page.keyboard.press('Escape')
   await page.locator('#nextInput').click()
+  await page.evaluate(() => {
+    playMidiReceive('two', [144, 60, 80])
+    playMidiReceive('two', [128, 60, 0])
+  })
+  assert.equal(await page.locator('#lessonCount').textContent(), '0 / 3', 'MIDI free play')
+  await page.locator('#showPractice').click()
   const progress = await page.locator('#lessonCount').textContent()
   await page.evaluate(() => playMidiReceive('two', [144, 60, 80]))
   assert.equal(await page.evaluate(() => BunlaPlay.notes.length), 1)

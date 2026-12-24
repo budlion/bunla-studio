@@ -369,7 +369,6 @@
     const open = root.hidden
     if (open && !$('deck').hidden) $('showControls').click()
     $('showFX').setAttribute('aria-expanded', open)
-    $('teaching').hidden = open
     root.hidden = !open
     press = null
     root.dataset.lit = false

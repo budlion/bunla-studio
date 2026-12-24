@@ -32,7 +32,7 @@ const build = {
     "live-score-import.js": "b824bdc76f84e5eb465f1d23ca0699dedbf9d4dc0ec5c8de62b1b5aa1f5d5bfe",
     "live-score-pdf.js": "2f17a4c70ebf85747d0b10a14e5b9df8677a6d51eef9c8e32f19f92b26ca86bb",
     "live-score.css": "3e95c7e7ade274cb2cdb3ec317d27cf7d2888d41f91be97d80bdb963f8fd3ac3",
-    "live-score.js": "4f52a13f592e365bd29c3b11467d2ad7ac264da18bd5266e79ada1fc7611a733",
+    "live-score.js": "bcb16731ef57cbb2e6ae5cccab0276824f2738632c9e4d10dbc08ff61344fc87",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
     "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
@@ -57,7 +57,7 @@ const build = {
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "86fceac590bdfb1d306acb4d"
+  "version": "05c827ce4cdaeb0883d492c0"
 };
 // END GENERATED
 

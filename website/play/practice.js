@@ -54,7 +54,7 @@
   root.innerHTML = `<div id="lessonStages" role="group" aria-label="Choose a drill"><span>Practice<small id="lessonCount"></small></span><button data-stage="1">1</button><button data-stage="2">2</button><button data-stage="3">3</button></div>
  <div id="lessonText" aria-live="polite" aria-atomic="true"><strong id="lessonTitle"></strong><span id="lessonFeedback"></span></div>
  <div id="lessonActions"><button id="lessonHint">Show me</button><button id="lessonAction">Next</button><button id="lessonFree">Free play</button><button id="lessonClear" aria-label="Clear all practice progress" title="Clear all practice progress"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 .7 8M3 3v6h6"/></svg></button></div>`
-  root.hidden = false
+  root.hidden = true
   const stages = [...root.querySelectorAll('[data-stage]')],
     storage = 'bunla.play.practice.v1'
   function readProgress() {
@@ -80,7 +80,7 @@
   let kind = api.instrument,
     stage = 0,
     done = false,
-    free = false,
+    free = true,
     shown = true,
     waiting = null,
     timeout = 0,
@@ -119,7 +119,7 @@
     const target = window.PlayVoices[kind].layout === 'keyboard' ? physical() : drill()[0]
     const key = window.PlayVoices[kind].layout === 'keyboard' && document.querySelector('#bed [data-note="' + target + '"]')
     const missing = window.PlayVoices[kind].layout === 'keyboard' && !key && !free && !done
-    api.hint(shown && !free && !done && !missing ? target : null)
+    api.hint(shown && !root.hidden && !done && !missing ? target : null)
     $('lessonHint').hidden = free || done || (shown && !missing)
     $('lessonHint').textContent = missing ? 'Show key' : 'Show me'
     if (free || done) return
@@ -195,9 +195,25 @@
     guide()
   }
   $('lessonAction').onclick = () => begin(done && stage < 2 ? stage + 1 : stage)
+  // Practice is an explicit, session-only opt-in. Only this file reveals the
+  // strip, and aria-expanded mirrors what is actually on screen.
+  const toggle = $('showPractice')
+  function reveal() {
+    root.hidden = free || !$('rack').hidden
+    toggle.setAttribute('aria-expanded', String(!root.hidden))
+  }
+  function setPractice(on) {
+    const changed = !free !== on
+    free = !on
+    if (on && !$('rack').hidden) $('showFX').click()
+    reveal()
+    if (changed) begin()
+  }
+  toggle.onclick = () => setPractice(root.hidden)
   $('lessonFree').onclick = () => {
-    free = !free
-    begin()
+    setPractice(false)
+    if ($('deck').hidden) $('showControls').click()
+    toggle.focus({ preventScroll: true })
   }
   // WKWebView's default window.confirm response is Cancel. Use the same
   // accessible modal on every host, including an explicit, non-destructive default.
@@ -236,6 +252,7 @@
   })
   document.addEventListener('bunla-rack', () => {
     cancel()
+    reveal()
     if ($('rack').hidden) guide()
   })
   function cancel() {
@@ -340,4 +357,5 @@
     }
   })
   begin(0)
+  reveal()
 })()

@@ -2298,8 +2298,18 @@ header .midi .dropdown:has(.lit) select {
   .note-glyph { display: none; }
 }
 
-#miniBar #showLiveScore {
+#miniBar #showPractice {
   margin-left: auto;
+  flex: none;
+  padding-inline: 11px;
+  border-radius: 22px;
+  font-size: 12px;
+}
+#miniBar #showPractice[aria-expanded=true] {
+  color: #162d31;
+  background: var(--mint);
+}
+#miniBar #showLiveScore {
   flex: none;
   border-radius: 22px;
   color: #e9e1ff;
@@ -2311,13 +2321,15 @@ header .midi .dropdown:has(.lit) select {
 #miniBar #showBoard + #showFX { margin-left:0 }
 #rackActions[hidden] { display:none }
 @media(max-width:540px) {
- #miniBar :is(#showBoard, #showLiveScore) { padding-inline:8px; font-size:12px; }
+ #miniBar :is(#showPractice, #showBoard, #showLiveScore) { padding-inline:8px; font-size:12px; }
  #liveMini { min-width:0; overflow:hidden }
 }
 @media (max-width: 400px) {
+  #miniBar { flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  #miniBar #liveMini { display: none; }
   #miniBar button { gap: 4px; }
   #miniBar #showLiveScore svg, #miniBar #showFX svg, #miniVel { display: none; }
 }
 @media (max-width: 350px) {
-  #miniBar :is(#showBoard, #showLiveScore, #showFX, #showControls) { padding-inline: 5px; }
+  #miniBar :is(#showPractice, #showBoard, #showLiveScore, #showFX, #showControls) { padding-inline: 5px; }
 }

@@ -61,6 +61,7 @@ struct HostChecks {
         let script = """
           !!document.getElementById('panic')
             && !!document.getElementById('clearPractice')
+            && !!document.getElementById('showPractice')
             && document.getElementById('sound')?.getAttribute('aria-busy') !== 'true'
             && !window.AudioContext && !window.webkitAudioContext && !window.OfflineAudioContext
             && typeof window.webkit?.messageHandlers?.playMidi?.postMessage === 'function'
@@ -160,6 +161,11 @@ struct HostChecks {
             throw Error('Offline instrument library did not open with all voices')
           document.getElementById('libraryClose').click()
           if (picker.open) throw Error('Instrument library did not close')
+          const teaching = document.getElementById('teaching')
+          if (teaching.getClientRects().length || !document.getElementById('deck').getClientRects().length)
+            throw Error('Expected the performance controls without a lesson on launch')
+          document.getElementById('showPractice').click()
+          if (!teaching.getClientRects().length) throw Error('Practice did not open')
           const dialog = document.getElementById('clearPractice')
           const cancel = document.getElementById('keepProgress')
           document.getElementById('lessonClear').click()
@@ -167,6 +173,8 @@ struct HostChecks {
             throw Error('Missing in-page confirmation with a safe default')
           cancel.click()
           if (dialog.open) throw Error('Cancel did not dismiss confirmation')
+          document.getElementById('lessonFree').click()
+          if (teaching.getClientRects().length) throw Error('Free play did not dismiss practice')
           window.panicCount = 0
           document.getElementById('panic').addEventListener('click', () => window.panicCount++)
           window.got = []

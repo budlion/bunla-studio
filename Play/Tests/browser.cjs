@@ -115,11 +115,14 @@ async function previewAndCancel(dial, slot, cancel) {
           await p.screenshot({ path: process.env.D + '/play' + width + n + '.png', fullPage: true })
         },
         send = (...data) => p.evaluate((d) => dev.onmidimessage({ data: d }), data)
+      assert(await $('#deck').isVisible())
+      assert(await $('#teaching').isHidden())
       await snap('home')
+      await $('#showControls').click()
+      assert(await $('#deck').isHidden())
       await $('#showControls').click()
       assert(await $('#deck').isVisible())
       await snap('controls')
-      await $('#showControls').click()
       assert.equal(await p.evaluate(() => calls), 0)
       await p.keyboard.down('a')
       await p.keyboard.down('a')
@@ -127,9 +130,14 @@ async function previewAndCancel(dial, slot, cancel) {
       assert((await states()).some((x) => x.midi === 60))
       await snap('key')
       await p.keyboard.up('a')
+      assert.equal(await $('#lessonCount').textContent(), '0 / 3')
+      await $('#showPractice').click()
+      await $('#bed [data-note="60"]').tap()
       assert(await $('#teaching').evaluate((x) => x.classList.contains('passed')))
+      await $('#lessonFree').click()
       for (let k of ['guitar', 'drums', 'guzheng', 'keyboard']) {
         await $('#instruments [data-instrument=' + k + ']').click()
+        assert(await $('#teaching').isHidden())
         await snap(k + 'demo')
       }
       await tabDemo()
@@ -167,6 +175,8 @@ async function previewAndCancel(dial, slot, cancel) {
         dev.state = 'connected'
         mock.onstatechange()
       })
+      assert(await $('#teaching').isHidden())
+      await $('#showPractice').click()
       const tab = async (k) => $('#instruments [data-instrument=' + k + ']').click()
       for (const k of ['keyboard', 'guitar', 'drums', 'guzheng']) {
         await tab(k)
@@ -175,6 +185,7 @@ async function previewAndCancel(dial, slot, cancel) {
         await t.tap()
         assert(await $('#teaching').evaluate((x) => x.classList.contains('passed')), k + ' touch')
       }
+      await $('#lessonFree').click()
       await tab('keyboard')
       await $('#showFX').click()
       for (const k of ['keyboard', 'guitar', 'drums', 'guzheng']) {
@@ -255,6 +266,8 @@ async function previewAndCancel(dial, slot, cancel) {
       await tab('keyboard')
       assert.equal(await $('.fxSlot[data-k]').count(), 2)
       await $('#showFX').tap()
+      assert(await $('#teaching').isHidden(), 'closing FX must not start practice')
+      await $('#showPractice').tap()
       assert(await $('#teaching').isVisible())
 
       await $('#channel').selectOption('1')
@@ -294,6 +307,9 @@ async function previewAndCancel(dial, slot, cancel) {
       }
       await $('#panic').click()
       await p.reload()
+      assert(await $('#teaching').isHidden())
+      assert(await $('#deck').isVisible())
+      await $('#showPractice').click()
       assert.equal(await $('#lessonCount').innerText(), '3 / 3')
       await $('#lessonStages [data-stage="3"]').click()
       await p.keyboard.press('d')
