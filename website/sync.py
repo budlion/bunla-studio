@@ -23,6 +23,9 @@ NOTARIZATION = 'macOS-notarization.json'
 AUDIO_TEMPLATE = 'audio-v3.2.4-beta.1'
 AUDIO_FILES = ('/audio.html','/bunla-audio.js','/bunla-audio.css','/navigation.js',
                '/assets/BunlaAudio.svg','/assets/audio-console.png','/assets/audio-overview.png')
+FAMILY_FILES = ('/family.css','/bunla-play.js','/assets/family-studio.webp','/assets/family-audio.webp',
+                '/assets/family-play.webp','/assets/play-library.webp','/assets/play-score.webp',
+                '/assets/play-board.webp','/assets/audio-board.webp')
 PLAY_FILES = ('index.html','icon.png','play.css','language.js','instrument.js','devices.js',
               'surfaces.js','performance.js','practice.js','board-audio.js','effects.js','voices.js','library.js')
 PLAY_STUDIO = ('board.js', 'board-editor.js', 'live-score.css', 'pdf-engine.js',
@@ -241,6 +244,9 @@ def render_audio(html, audio):
         html = html.replace('data-stable hidden','data-stable')
         if tuple(map(int,match.groups()[:3])) >= (3,3,0):
             html = html.replace('data-overview hidden','data-overview')
+        if tuple(map(int,match.groups()[:3])) >= (3,4,0):
+            html = html.replace('data-boards hidden','data-boards')
+            html = html.replace('assets/audio-console.png','assets/family-audio.webp')
         html = html.replace('Mac Beta','Mac').replace('Console preview','Console').replace('新版调音台预览','调音台')
     elif not match[4].startswith('beta.'):
         html = html.replace('Mac Beta','Mac Preview')
@@ -413,7 +419,11 @@ def build(channels,blobs,audio=None,play=None):
     page=out/'audio.html'
     page.write_text(render_audio(page.read_text(),audio))
     home=out/'index.html'
-    home.write_text(render(home.read_text(),release,audio).replace('<!-- Play Mac downloads -->',play_links(play)))
+    home.write_text(render(home.read_text(),release,audio))
+    for entry in (home, out/'play.html'):
+        template = entry.read_text()
+        check(template.count('<!-- Play Mac downloads -->') == 1, 'Missing Play downloads in '+entry.name)
+        entry.write_text(template.replace('<!-- Play Mac downloads -->',play_links(play)))
     validate_audio_pages(home.read_text(),page.read_text(),audio)
     (out/'SHA256SUMS.txt').write_text(''.join(f['sha256']+'  '+f['name']+'\n' for f in release['files'].values()))
     files={}
@@ -485,10 +495,12 @@ def verify_mac_cdn(release):
     print('Verified Mac update',url,received,digest.hexdigest())
 
 def live_pages_match(plan):
-    """Check both entry points and their assets while KV propagates."""
+    """Check product entry points and their assets while KV propagates."""
     files = plan['files']
     paths = [('/index.html','/?lang='+lang) for lang in ('en','zh')]
-    paths.extend(('/audio.html','/audio.html?lang='+lang) for lang in ('en','zh'))
+    for page in ('/audio.html','/play.html'):
+        paths.extend((page,page+'?lang='+lang) for lang in ('en','zh'))
+    paths.extend((path,path) for path in FAMILY_FILES)
     paths.extend((path,path) for path in AUDIO_FILES if path!='/audio.html')
     try:
         for key,url in paths:

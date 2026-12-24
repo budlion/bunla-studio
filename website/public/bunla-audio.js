@@ -1,9 +1,10 @@
 import { initialLanguage, setLanguage, getSprite } from "./music.js?v=1";
-import { navigation } from "./navigation.js?v=1";
+import { navigation } from "./navigation.js?v=2";
 
 const one = selector => document.querySelector(selector);
 const deck = one(".device"), play = one("#listen-mix"), video = one("video");
 const knobs = [...deck.querySelectorAll("input")];
+const imageLabels = [...document.querySelectorAll("[data-alt]")].map(el => [el,el.alt,el.dataset.alt]);
 let lang = initialLanguage();
 const t = (zh, en) => lang === "en" ? en : zh;
 const refreshMenu = navigation(t);
@@ -25,11 +26,12 @@ function translate() {
   document.title = "Bunla Audio · " + t("Mac 音频路由与应用混音","Audio routing and app mixing for Mac");
   description.content = t(zhDescription,"Adjust the volume of each Mac app, listen to a backing track and record separate WAV files with Bunla Audio.");
   for (const [el,zh,en] of copy) el.textContent = t(zh,en);
+  for (const [el,zh,en] of imageLabels) el.alt = t(zh,en);
   for (const link of document.querySelectorAll("[data-home]")) link.href = "./?lang=" + lang;
   one("#lang span").textContent = t("EN","中文");
   one("#lang").setAttribute("aria-label",t("Switch to English","切换到中文"));
   one(".overview-zoom img").alt = t("总览中的吉他录音和耳机回放连线","Guitar recording and headphone playback paths in Overview");
-  one("#mixer img").alt = t("放大调音台截图，查看六个应用的独立推子和主控电平表","Enlarge the Console screenshot with six app faders and a master meter");
+  one(".console-zoom img").alt = t("放大调音台截图，查看各个应用的独立推子和主控电平表","Enlarge the Console screenshot with individual app faders and a master meter");
   video.setAttribute("aria-label",t("音频路由与应用混音演示","Audio routing and App mixer demo"));
   refreshMenu();
   feedback();

@@ -1,4 +1,4 @@
-import { navigation } from "./navigation.js?v=1";
+import { navigation } from "./navigation.js?v=2";
 import { initialLanguage, setLanguage, getSprite, notes, syllables, firstBar } from "./music.js?v=1";
 import { waves } from "./waveforms.js?v=3";
 
@@ -114,13 +114,14 @@ function selectRecording(index, complete) {
     full = complete;
     seekTo = null;
     song.src = recording();
-    const url = new URL(location.href);
-    if (side) url.searchParams.set("side", tracks[side].side); else url.searchParams.delete("side");
-    if (full) url.searchParams.set("take", "full"); else url.searchParams.delete("take");
-    history.replaceState(null, "", url);
     drawTrack();
     displayTime(0);
   }
+  const url = new URL(location.href);
+  if (side) url.searchParams.set("side", tracks[side].side); else url.searchParams.delete("side");
+  if (full) url.searchParams.set("take", "full"); else url.searchParams.delete("take");
+  url.hash = "listen";
+  history.replaceState(null, "", url);
   playSong();
 }
 if (side || full) song.src = recording();
@@ -643,10 +644,10 @@ for (const link of all("[data-jump]")) {
 function translate() {
   document.documentElement.lang = t("zh-CN", "en");
   one('meta[name="description"]').content = t(
-    "听民乐、摇滚、古典三版《D 大调卡农》，或在 Bunla Studio 里打开工程，试着改写一小节。",
-    "Hear Pachelbel’s Canon on guzheng and erhu, electric guitars or three solo violins. Open any of the three scores in Bunla Studio."
+    "用 Bunla Studio 编曲，用 Audio 在 Mac 上为每个应用混音，或打开 Play 在线演奏、跟谱练习。",
+    "Arrange in Bunla Studio, mix Mac apps with Bunla Audio or play instruments and follow a score in Bunla Play."
   );
-  document.title = "Bunla Studio · " + t("同一首卡农，三种编配", "One canon, three ensembles");
+  document.title = "Bunla · " + t("编曲、混音与乐器演奏", "Arrange, mix and play");
   one("#lang span").textContent = t("EN", "中文");
   label(one("#lang"), t("Switch to English", "切换到中文"));
   for (const [element, zh, en] of bilingual) element.textContent = t(zh, en);
@@ -730,3 +731,8 @@ function revealTarget(){
 }
 window.addEventListener("hashchange",revealTarget);
 revealTarget();
+
+// Shared listening links still open at the selected arrangement, without autoplay.
+if (!location.hash && (sessionChoice.has("side") || sessionChoice.has("take"))) {
+  one("#listen").scrollIntoView({block:"start", behavior:"instant"});
+}

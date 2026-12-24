@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#232044">
+  <title>Bunla Play · 乐器演奏与灵动乐谱</title>
+  <meta name="description" content="在线弹奏键盘、吉他、架子鼓和古筝，从 40 种音色中挑选喜欢的声音，连接 MIDI 键盘，跟着灵动乐谱练习。">
+  <meta property="og:title" content="Bunla Play · Instruments and Live Score">
+  <meta property="og:description" content="Play keys, guitar, drums and guzheng. Explore 40 sounds, plug in a MIDI keyboard and follow a score in your browser.">
+  <meta property="og:image" content="https://bunla-studio.app/assets/family-play.webp">
+  <meta property="og:url" content="https://bunla-studio.app/play.html">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://bunla-studio.app/play.html">
+  <link rel="alternate" hreflang="en" href="https://bunla-studio.app/play.html?lang=en">
+  <link rel="alternate" hreflang="zh-CN" href="https://bunla-studio.app/play.html?lang=zh">
+  <link rel="icon" href="play/icon.png" type="image/png">
+  <link rel="preload" as="font" type="font/woff2" href="assets/jakarta-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="type.css?v=1">
+  <link rel="stylesheet" href="room.css?v=11">
+  <link rel="stylesheet" href="bunla-audio.css?v=2">
+  <link rel="stylesheet" href="family.css?v=1">
+  <script type="module" src="bunla-play.js?v=1"></script>
+</head>
+<body class="play-page">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.6" ry="10"/><path d="M2 12h20"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+</svg>
+<a class="skip" href="#overview"><span data-en="Skip to Bunla Play">跳至 Bunla Play</span></a>
+<header class="wrap masthead">
+  <a class="wordmark" data-product href="./?lang=zh" aria-label="Bunla"><img src="assets/rabbit.png" width="36" height="36" alt=""><span class="letters" aria-hidden="true"><b>B</b><b>u</b><b>n</b><b>l</b><b>a</b></span></a>
+  <button id="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="打开菜单">
+    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+  </button>
+  <nav id="main-nav" aria-label="页面导航">
+    <a data-product href="./?lang=zh#studio">Studio</a>
+    <a data-product href="audio.html?lang=zh">Audio</a>
+    <a href="#overview" aria-current="page">Play</a>
+    <a href="#instruments" data-en="Instruments">乐器库</a>
+    <a href="#score" data-en="Live Score">灵动乐谱</a>
+    <a href="#board" data-en="Pedalboard">效果板</a>
+  </nav>
+  <div class="tools">
+    <button type="button" id="lang" aria-label="Switch to English"><svg class="icon" aria-hidden="true"><use href="#globe"/></svg><span>EN</span></button>
+    <a class="get-small" href="#download"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span data-en="Download">下载</span></a>
+  </div>
+</header>
+<main class="wrap">
+  <section id="overview" class="play-intro">
+    <div>
+      <div class="identity"><img src="play/icon.png" width="56" height="56" alt=""><strong>Bunla Play</strong></div>
+      <h1><span data-en="Your keyboard,">手边的键盘，</span><br><b data-en="your instrument.">就是乐器。</b></h1>
+      <p class="pitch" data-en="Press A for middle C, tap a key on screen or plug in a MIDI keyboard. Start playing right in your browser.">按 A 键弹出中央 C，或直接点按屏幕上的琴键。接上 MIDI 键盘，也能在浏览器里弹。</p>
+      <div class="primary">
+        <a class="get" data-product href="./play/?lang=zh"><span data-en="Play now">立即演奏</span> ↗</a>
+        <a class="tour" href="#download"><span data-en="Get for Mac">下载 Mac 版</span> ↓</a>
+      </div>
+    </div>
+    <img class="play-screen" src="assets/family-play.webp" width="1200" height="760" alt="Bunla Play 键盘与演奏控制台" data-alt="Bunla Play keyboard and controls">
+  </section>
+  <div class="play-stories">
+    <article id="instruments" class="play-story">
+      <figure class="play-story__figure">
+        <img width="1280" height="800" src="assets/play-library.webp" alt="Bunla Play 的音色库与四种演奏面" data-alt="The Bunla Play sound library and its four playing surfaces" loading="lazy" decoding="async">
+      </figure>
+      <div class="play-story__copy">
+        <h2 data-en="Four ways to play. 40 sounds.">四种弹法，40 种音色。</h2>
+        <p data-en="Play a chord on the keys, strum the guitar, tap the drums or sweep across the guzheng. Search sounds in English or Chinese and star your favorites.">在键盘上按和弦，换到吉他扫弦，轻敲鼓面，或在古筝上划过一排琴弦。音色库支持中英文搜索，常用的音色可以收藏。</p>
+      </div>
+    </article>
+    <article id="score" class="play-story play-story--reverse">
+      <div class="play-story__copy">
+        <h2 data-en="Follow one part or the whole score.">看清每个声部，跟上每一拍。</h2>
+        <p data-en="Open a MIDI, MusicXML or MXL file. Trace the parts with three bouncing arcs or follow a steady line. Keep a PDF alongside for reference.">打开 MIDI、MusicXML 或 MXL 乐谱。用三条跳跃的弧线分辨声部，或切换到匀速竖线跟拍。PDF 可以放在旁边对照原谱。</p>
+      </div>
+      <figure class="play-story__figure">
+        <img width="1280" height="800" src="assets/play-score.webp" alt="Live Score 在乐谱上显示演奏位置" data-alt="Live Score showing the playing position on a score" loading="lazy" decoding="async">
+      </figure>
+    </article>
+    <article id="board" class="play-story">
+      <figure class="play-story__figure">
+        <img width="1300" height="850" src="assets/play-board.webp" alt="串联与并联排布的效果器踏板" data-alt="Effects pedals arranged in series and in parallel" loading="lazy" decoding="async">
+      </figure>
+      <div class="play-story__copy">
+        <h2 data-en="Wire your own pedalboard.">接上踏板，试试你的音色。</h2>
+        <p data-en="Chain two pedals or split off a dry path. Save your connections and settings as JSON to use the same board in Audio and Studio.">把两块踏板串起来，或分一路保留原声。把喜欢的接线和参数存成 JSON，在 Audio 和 Studio 中接着用。</p>
+      </div>
+    </article>
+  </div>
+  <section id="download" class="play-install">
+    <h2 data-en="Play on your Mac">在 Mac 上演奏</h2>
+    <!-- Play Mac downloads -->
+    <a class="tour" data-product href="./play/?lang=zh" data-en="Open the web instrument ↗">打开网页版演奏 ↗</a>
+  </section>
+</main>
+<footer class="wrap">
+  <a data-product href="./?lang=zh" data-en="Back to Bunla">返回 Bunla 首页</a>
+  <a href="https://github.com/budlion/bunla-studio/tree/main/Play">GitHub</a>
+  <a href="#overview" data-en="Back to top ↑">返回顶部 ↑</a>
+</footer>
+</body>
+</html>
