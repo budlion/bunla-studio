@@ -92,7 +92,6 @@ button.gold{background:linear-gradient(#ffe09a,#ffca65)}
 @media(max-width:980px){#track-count,.meter{display:none}}
 @media(max-width:815px){.live-score-entry{width:36px;padding:0}.live-score-entry span{display:none}}
 @media(max-width:560px){.live-score-entry{width:32px;height:32px}}
-@media(max-width:435px){.speed button{display:none}}
 @media(max-width:340px){.transport .readout{display:none}}
 /* The ruler and channels stay on screen while a long score moves. */
 .arrange{overflow:auto;overscroll-behavior:contain;position:relative;background:#29264b;container-type:size}
@@ -343,7 +342,12 @@ dialog pre{padding:14px;color:var(--mint);background:var(--deep);white-space:pre
   .code-header select{max-width:85px;height:33px}
   #toast{width:max-content;text-align:center}
 }
-@media(max-width:380px){.brand{display:none}.top,.transport{gap:2px}.speed button{width:17px}.controls{gap:1px}.controls button{width:30px}.readout{padding:0 3px}#clock{font-size:12px}.speed button{display:none}#bpm{width:39px}.transport .soft{padding-inline:4px}}
+@media(max-width:435px){
+  .transport{gap:2px}.controls{gap:1px}.controls button{width:30px}
+  .readout{padding:0 3px}#clock{font-size:12px}.transport .soft{padding-inline:4px}
+}
+@media(max-width:384px){.speed button{display:none}#bpm{width:39px}}
+@media(max-width:380px){.brand{display:none}.top{gap:2px}}
 @media(max-height:680px) and (min-width:561px){
   #workspace{grid-template-rows:48px 47px minmax(176px,1fr) 239px;min-height:547px}
   .top,.transport{padding-block:2px}.controls button,.controls .play{width:35px;height:35px}

@@ -52,12 +52,12 @@ const build = {
     "stage-strings.js": "24374f645cf3792462e9304b36466cada72981bba12fbd8367d5940106428157",
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
-    "style.css": "0259dfce22755a3de5081bddfa31036ebf686f5efec75565b8de372b2fd86b8f",
+    "style.css": "53938c8833023f7b72b766471a33ccb5fc55c0aae7212bf20f943f4552beed95",
     "takes.js": "16c6ebdf7db25a9f098566c822f1294c8e43b48adaa9adefe57d5157753459d7",
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "7b1047402d96a60e4eac0f0f"
+  "version": "d860ce0eedcda478510d8a90"
 };
 // END GENERATED
 
