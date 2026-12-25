@@ -23,7 +23,8 @@ NOTARIZATION = 'macOS-notarization.json'
 AUDIO_TEMPLATE = 'audio-v3.2.4-beta.1'
 AUDIO_FILES = ('/audio.html','/bunla-audio.js','/bunla-audio.css','/navigation.js',
                '/assets/BunlaAudio.svg','/assets/audio-console.png','/assets/audio-overview.png')
-FAMILY_FILES = ('/family.css','/bunla-play.js','/assets/family-studio.webp','/assets/family-audio.webp',
+FAMILY_FILES = ('/site.css','/site.js','/downloads.js','/score-view.js','/assets/audio.png','/assets/rabbit.png','/play/icon.png',
+                '/family.css','/bunla-play.js','/assets/family-studio.webp','/assets/family-audio.webp',
                 '/assets/family-play.webp','/assets/play-library.webp','/assets/play-score.webp',
                 '/assets/play-board.webp','/assets/audio-board.webp')
 PLAY_FILES = ('index.html','icon.png','play.css','language.js','instrument.js','devices.js',
@@ -123,7 +124,7 @@ def mac_archive(release):
         check('notarization' not in release, 'Unexpected notarization record')
     return path, mac
 
-def output_assets(release, blobs, local=None):
+def output_assets(release, blobs, local=None, installers=None):
     tag = release['tag_name']
     check(release_match(tag), 'Invalid release version')
     assets = {a['name']:a for a in release['assets']}
@@ -153,6 +154,10 @@ def output_assets(release, blobs, local=None):
     pending = {}
     result = dict(version=tag, files=files, chunkSize=CHUNK, signed=signed, notarized=signed)
     if signed:
+        if installers is not None and not local:
+            digest = verified_installer(release, sums)
+            if digest:
+                installers[tag] = digest
         def unique_fields(pairs):
             check(len(dict(pairs))==len(pairs), 'Duplicate notarization field')
             return dict(pairs)
@@ -215,32 +220,86 @@ def validate_audio_pages(home: str, page: str, audio: str) -> None:
     base = f'https://github.com/{REPO}/releases'
     h, p = Doc(home), Doc(page)
     entries = [d['href'] for t,d in h.links if t=='a' and 'data-audio-page' in d]
-    check(entries == ['audio.html?lang=zh'] * 2, 'Both home links must open the Audio page')
-    for doc, cls in ((h,'audio-release'),(p,'notes-link')):
+    check(entries == ['audio.html?lang=zh'] and 'audio.html?lang=zh#mixer' in h.hrefs('family-primary'),
+          'Missing home Audio navigation or mixer link')
+    for doc, cls in ((h,'audio-release'),(p,'audio-release')):
         check(doc.hrefs(cls) == [f'{base}/tag/{audio}'], 'Wrong Audio release on '+cls)
     if not match[4]:
-        check(p.hrefs('get') == [f'{base}/download/{audio}/{audio_package(audio)}'],
-              'Wrong stable Audio download')
         for doc in (h,p):
+            check(doc.hrefs('audio-zip') == [f'{base}/download/{audio}/{audio_package(audio)}'],
+                  'Wrong stable Audio download')
             for _, attrs in doc.links:
                 version = re.search(r'/releases/(?:tag|download)/(audio-v[^/?#]+)',attrs['href'])
                 check(not version or version[1]==audio, 'Stale Audio link '+attrs['href'])
             check('mac beta' not in ' '.join(doc.text).lower(), 'Stale Audio beta label')
 
-def render_audio(html, audio):
-    """The checked beta Installer belongs only to that exact release."""
-    if not audio or audio == AUDIO_TEMPLATE:
-        return html
+# The first standalone installers shipped after their ZIP checksums. Pin those
+# two published artifacts. Future installers must appear in the release sums.
+LEGACY_INSTALLERS = {
+    'v3.4.0': '8ad4a69e203ce8395c22918cf59e7bf3d74fe9deecd847473a7752416a605a20',
+    'audio-v3.4.0': '4b13d86d7877c53c28c9a4d9780472d7ebe4db17b24f766aa684f306b93ff5de',
+}
+RELEASES = f'https://github.com/{REPO}/releases'
+
+def installer_name(tag):
+    return 'Bunla-'+('Audio-' if tag.startswith('audio-') else 'Studio-')+tag.split('v')[1]+'-macOS-arm64.pkg'
+
+def verified_installer(release, sums):
+    tag = release['tag_name']
+    name = installer_name(tag)
+    if release['prerelease'] or name not in uploaded(release):
+        return None
+    asset, = [a for a in release['assets'] if a['name']==name]
+    hashes = [s.split() for s in sums if s.endswith(name)]
+    expected = LEGACY_INSTALLERS.get(tag)
+    if expected is None and not hashes:
+        return None
+    if hashes:
+        check(len(hashes)==1 and len(hashes[0])==2 and hashes[0][1] in (name, './'+name),
+              'Malformed installer checksum '+name)
+        expected = expected or hashes[0][0]
+        check(expected==hashes[0][0], 'Installer checksum changed '+name)
+    check(re.fullmatch('[0-9a-f]{64}',expected) and asset.get('digest')=='sha256:'+expected,
+          'GitHub installer digest mismatch '+name)
+    return expected
+
+def download_row(product, tag, icon, archive='', installer='', sums='', trust=''):
+    version = tag.split('v',1)[1]
+    key = product.lower()
+    notes = f'{RELEASES}/tag/{tag}'
+    links = f'<a class="notes-link {key}-release" href="{notes}"><span data-en="Release notes">版本说明</span></a>'
+    if sums:
+        links += f'<a href="{sums}" aria-label="Bunla {product} SHA-256">SHA-256</a>'
+    buttons = ''
+    if installer:
+        buttons += f'<a class="install {key}-pkg" href="{installer}"><span data-en="Installer · PKG">安装包 · PKG</span></a>'
+    if archive:
+        buttons += f'<a class="archive {key}-zip" href="{archive}">ZIP</a>'
+    return f'''<section class="download-row" data-product-id="{key}" aria-label="Bunla {product}">
+      <img width="46" height="46" src="{icon}" alt="">
+      <div><strong>Bunla {product}<span>{version}</span></strong>{links}{trust}</div>
+      {buttons}
+    </section>'''
+
+def play_links(version):
+    if not version:
+        return ''
+    tag = 'play-v'+version
+    base = f'{RELEASES}/download/{tag}'
+    stem = f'{base}/Bunla-Play-{version}-macOS-arm64'
+    return download_row('Play',tag,'play/icon.png',stem+'.zip',stem+'.pkg',base+'/SHA256SUMS')
+
+def render_audio(html, audio, installers=()):
     match = release_match(audio)
     check(audio.startswith('audio-v') and match, 'Invalid Audio tag')
-    root = 'https://github.com/'+REPO+'/releases/'
-    installer = root+'download/'+AUDIO_TEMPLATE+'/Bunla-Audio-3.2.4-beta.1-macOS-arm64-r2.pkg'
-    check(installer in html, 'Audio installer link missing')
-    # The legacy dev fallback can lack a notarization manifest. Only the stable
-    # channel always has a verified, signed ZIP from output_assets().
-    link = root+'tag/'+audio
+    base = f'{RELEASES}/download/{audio}/'
+    archive = installer = sums = ''
     if not match[4]:
-        link = root+'download/'+audio+'/'+audio_package(audio)
+        archive = base+audio_package(audio)
+        sums = base+'SHA256SUMS'
+        if audio in installers:
+            installer = base+installer_name(audio)
+            sums = 'Audio-SHA256SUMS.txt'
         html = html.replace('data-stable hidden','data-stable')
         if tuple(map(int,match.groups()[:3])) >= (3,3,0):
             html = html.replace('data-overview hidden','data-overview')
@@ -248,44 +307,44 @@ def render_audio(html, audio):
             html = html.replace('data-boards hidden','data-boards')
             html = html.replace('assets/audio-console.png','assets/family-audio.webp')
         html = html.replace('Mac Beta','Mac').replace('Console preview','Console').replace('新版调音台预览','调音台')
+    elif audio == AUDIO_TEMPLATE:
+        installer = base+'Bunla-Audio-3.2.4-beta.1-macOS-arm64-r2.pkg'
     elif not match[4].startswith('beta.'):
         html = html.replace('Mac Beta','Mac Preview')
-    html = html.replace(' · not in 3.2.4-beta.1','').replace(' · 3.2.4-beta.1 尚未包含','')
-    return html.replace(installer,link).replace('3.2.4-beta.1',audio.removeprefix('audio-v'))
+    if audio != AUDIO_TEMPLATE:
+        html = html.replace(' · not in 3.2.4-beta.1','').replace(' · 3.2.4-beta.1 尚未包含','')
+    row = download_row('Audio',audio,'assets/audio.png',archive,installer,sums)
+    check(html.count('<!-- Family downloads -->')==1, 'Missing family downloads')
+    return html.replace('<!-- Family downloads -->','<!-- Studio row -->\n    '+row+'\n    <!-- Play row -->')
 
-def render(html, release, audio=None):
-    tag=release['version']
-    _,mac=mac_archive(release)
-    kit=release['files'][f'/{tag}/Bunla-Studio-{tag[1:]}-docs-and-skill.zip']
-    en=tag[1:]
-    zh=en
-    if release.get('signed'):
-        replacements = [
-            ('-macOS-arm64-unsigned.zip', '-macOS-arm64-signed.zip'),
-            ('· Unsigned"', '· Notarized by Apple"'), ('· 未签名</span>', '· 已获 Apple 公证</span>'),
-            ('Unzip to open. This preview is unsigned and unnotarized. macOS may block it.',
-             'Signed with Developer ID and notarized by Apple. Unzip and move Bunla.app to Applications.'),
-            ('未签名、未公证，macOS 可能阻止打开。', '已签名并通过 Apple 公证。解压后将 Bunla.app 拖到「应用程序」。')
-        ]
-        for before,after in replacements:
-            check(before in html,'Missing Mac trust label '+before)
-            html=html.replace(before,after)
-    if '-' not in tag:
-        html=html.replace('下载 Mac 预览版','下载 Mac 版').replace('This preview is','This build is')
-    else:
-        en=en.replace('-preview.', ' Preview ').replace('-rc.',' RC ')
-        zh=zh.replace('-preview.', ' 预览版 ').replace('-rc.', ' 候选版 ')
-    for before,after in [('3.2.0-preview.1',tag[1:]),('3.2 preview',en),('3.2 预览版',zh),
-                         ('98 MB',f"{round(mac['bytes']/1e6)} MB"),('37 MB',f"{round(kit['bytes']/1e6)} MB")]:
-        check(before in html,'Missing template label '+before)
-        html=html.replace(before,after)
-    for path in release['files']:
-        check('href="/download'+path+'"' in html, 'Missing link '+path)
-    if audio:
-        previous = '/releases/tag/'+AUDIO_TEMPLATE
-        check(html.count(previous)==1,'Missing Audio release link')
-        html=html.replace(previous,'/releases/tag/'+audio)
-    return html
+def render(html, release, audio=None, play=None, installers=()):
+    tag = release['version']
+    path, _ = mac_archive(release)
+    kit = f'/{tag}/Bunla-Studio-{tag[1:]}-docs-and-skill.zip'
+    check(kit in release['files'], 'Missing Studio project kit')
+    pkg = f'{RELEASES}/download/{tag}/{installer_name(tag)}' if tag in installers else ''
+    trust = ('<p class="trust" data-en="Notarized by Apple">已通过 Apple 公证</p>' if release.get('signed') else
+             '<p class="trust" data-en="This build is unsigned and unnotarized. macOS may block it.">未签名、未公证，macOS 可能阻止打开。</p>')
+    studio = download_row('Studio',tag,'assets/rabbit.png','/download'+path,pkg,'SHA256SUMS.txt',trust)
+    title = '下载 Mac 预览版' if '-' in tag else '下载 Mac 版'
+    header = f'''<section class="downloads" id="download" aria-labelledby="download-title">
+    <button type="button" hidden autofocus>×</button>
+    <h2 id="download-title" data-en="Download for Mac">{title}</h2>
+    <p data-en="Apple silicon only (arm64) · macOS 14 or later">仅支持 Apple 芯片（arm64）· macOS 14 或更高版本</p>
+    '''
+    footer = f'''
+    <p data-en="PKG includes an installer. Unzip ZIP files and drag the app to Applications. App Mixer requires macOS 14.2 or later.">PKG 可引导安装。使用 ZIP 时，解压后把应用拖入「应用程序」。应用混音需要 macOS 14.2 或更高版本。</p>
+    <a href="/download{kit}" data-en="Studio · Offline scores and guides ↗">Studio 离线工程与手册 ↗</a>
+  </section>'''
+    html = render_audio(html, audio or AUDIO_TEMPLATE, installers)
+    return html.replace('<!-- Studio row -->',header+studio).replace('<!-- Play row -->',play_links(play)+footer)
+
+def write_checksums(out, filename, release, installers):
+    sums = ''.join(f['sha256']+'  '+f['name']+'\n' for f in release['files'].values())
+    tag = release['version']
+    if tag in installers:
+        sums += installers[tag]+'  '+installer_name(tag)+'\n'
+    (out/filename).write_text(sums)
 
 def build_studio(out):
     # The same manifest selects the runtime files for the site and the offline ZIP.
@@ -381,21 +440,7 @@ def play_mac(releases):
                        [[sha256(record).hexdigest(), NOTARIZATION]]), 'Play checksum mismatch')
     return version
 
-def play_links(version):
-    if not version:
-        return ''
-    base = f'https://github.com/{REPO}/releases/download/play-v{version}'
-    file = f'{base}/Bunla-Play-{version}-macOS-arm64'
-    return f'''<div class="file-links play-downloads">
-      <img loading="lazy" width="38" height="38" src="play/icon.png" alt="">
-      <div><strong>Bunla Play {version}</strong>
-        <p class="spec"><span data-en="Apple silicon · macOS 14 or later">Apple 芯片 · macOS 14 或更高版本</span></p></div>
-      <a href="{file}.pkg"><span data-en="Mac installer">Mac 安装包</span> · PKG</a>
-      <a href="{file}.zip">Mac · ZIP</a>
-      <a href="{base}/SHA256SUMS">SHA-256</a>
-    </div>'''
-
-def build(channels,blobs,audio=None,play=None):
+def build(channels,blobs,audio=None,play=None,installers=()):
     # A verified channel takes precedence over the legacy dev or fixture link.
     audio = audio_release([],channels) or audio or AUDIO_TEMPLATE
     release=channels.get('stable') or channels['preview']
@@ -416,16 +461,13 @@ def build(channels,blobs,audio=None,play=None):
     for path in (ROOT.parent/'docs/audio').glob('*.mp3'):
         shutil.copyfile(path,out/'audio'/path.name)
     shutil.copyfile(ROOT.parent/'scripts/BunlaAudio.svg',out/'assets/BunlaAudio.svg')
-    page=out/'audio.html'
-    page.write_text(render_audio(page.read_text(),audio))
-    home=out/'index.html'
-    home.write_text(render(home.read_text(),release,audio))
-    for entry in (home, out/'play.html'):
-        template = entry.read_text()
-        check(template.count('<!-- Play Mac downloads -->') == 1, 'Missing Play downloads in '+entry.name)
-        entry.write_text(template.replace('<!-- Play Mac downloads -->',play_links(play)))
+    home, page = out/'index.html', out/'audio.html'
+    for entry in (home, page, out/'play.html'):
+        entry.write_text(render(entry.read_text(),release,audio,play,installers))
     validate_audio_pages(home.read_text(),page.read_text(),audio)
-    (out/'SHA256SUMS.txt').write_text(''.join(f['sha256']+'  '+f['name']+'\n' for f in release['files'].values()))
+    write_checksums(out,'SHA256SUMS.txt',release,installers)
+    if audio in installers:
+        write_checksums(out,'Audio-SHA256SUMS.txt',channels['audio-stable'],installers)
     files={}
     for file in sorted(out.rglob('*')):
         if file.is_dir() or file.name=='_headers':
@@ -568,6 +610,7 @@ def publish(plan,blobs):
 if __name__=='__main__':
     os.chdir(ROOT)
     blobs={}
+    installers = {}
     audio=play=None
     if '--fixture' in sys.argv:
         seed=json.loads(Path('distribution/release.json').read_text())
@@ -575,10 +618,10 @@ if __name__=='__main__':
     else:
         pages=json.loads(gh('api','--paginate','--slurp','repos/'+REPO+'/releases?per_page=100'))
         releases=[r for group in pages for r in group]
-        channels={c:output_assets(r,blobs) for c,r in select(releases).items()}
+        channels={c:output_assets(r,blobs,installers=installers) for c,r in select(releases).items()}
         audio=audio_release(releases,channels)
         play=play_mac(releases)
-    plan=build(channels,blobs,audio,play)
+    plan=build(channels,blobs,audio,play,installers)
     print('Website',len(plan['files']),'files',[(c,r['version']) for c,r in channels.items()])
     if '--publish' in sys.argv:
         check('--fixture' not in sys.argv and os.getenv('GITHUB_REF')=='refs/heads/main','Only main can publish')

@@ -50,6 +50,21 @@ class SiteSync(unittest.TestCase):
         self.assertEqual(sync.select(rows+[release('v4.0.0-beta.01')]),actual)
         with self.assertRaises(ValueError):sync.select([dict(rows[1],prerelease=False)])
 
+    def test_optional_installer_matches_published_digest(self):
+        for tag in ['audio-v4.0.0','v4.0.0',*sync.LEGACY_INSTALLERS]:
+            name = sync.installer_name(tag)
+            digest = sync.LEGACY_INSTALLERS.get(tag,'a'*64)
+            entry = dict(name=name,state='uploaded',size=1024,digest='sha256:'+digest)
+            release = dict(tag_name=tag,prerelease=False,assets=[entry])
+            self.assertEqual(sync.verified_installer(release,[]),sync.LEGACY_INSTALLERS.get(tag))
+            sums = [digest+'  ./'+name]
+            self.assertEqual(sync.verified_installer(release,sums),digest)
+            for change in (dict(prerelease=True),dict(assets=[])):
+                self.assertIsNone(sync.verified_installer(dict(release,**change),sums))
+            entry['digest'] = 'sha256:'+'f'*64
+            with self.assertRaises(ValueError):
+                sync.verified_installer(release,sums)
+
     def test_audio_page_uses_only_the_known_installer(self):
         page=(sync.ROOT/'public/audio.html').read_text()
         beta=sync.render_audio(page,'audio-v3.2.4-beta.1')
@@ -74,7 +89,7 @@ class SiteSync(unittest.TestCase):
         self.assertEqual(sync.audio_release([],preview),'audio-v3.3.0-beta.1')
         page=sync.render_audio((sync.ROOT/'public/audio.html').read_text(),tag)
         self.assertIn('/releases/download/'+tag+'/Bunla-Audio-3.2.5-macOS-arm64.zip"',page)
-        self.assertIn('/releases/tag/'+tag+'">3.2.5</a>',page)
+        self.assertIn('/releases/tag/'+tag+'"',page)
         self.assertIn('Console · simulated audio',page)
         self.assertIn('调音台 · 模拟音源',page)
         self.assertNotIn('data-stable hidden',page)
@@ -92,7 +107,7 @@ class SiteSync(unittest.TestCase):
     def test_validate_audio_pages(self):
         tag = 'audio-v3.3.0'
         stale = 'audio-v3.2.4-beta.1'
-        home = (sync.ROOT/'public/index.html').read_text().replace(sync.AUDIO_TEMPLATE,tag)
+        home = sync.render_audio((sync.ROOT/'public/index.html').read_text(),tag)
         page = sync.render_audio((sync.ROOT/'public/audio.html').read_text(),tag)
         sync.validate_audio_pages(home,page,tag)
 
@@ -152,7 +167,7 @@ class SiteSync(unittest.TestCase):
                         home = blobs[files['/index.html']['sha256']].decode()
                         page = blobs[files['/audio.html']['sha256']].decode()
                         play = blobs[files['/play.html']['sha256']].decode()
-                        for html in (home,play):
+                        for html in (home,page,play):
                             self.assertIn(sync.play_links('1.1.0'),html)
                         for html in (home,page):
                             self.assertIn('/releases/tag/'+tag+'"',html)
@@ -321,11 +336,11 @@ class SiteSync(unittest.TestCase):
                 html=sync.render((sync.ROOT/'public/index.html').read_text(),release)
                 updated=sync.render((sync.ROOT/'public/index.html').read_text(),release,'audio-v3.2.3-dev.1')
                 self.assertIn('/releases/tag/audio-v3.2.3-dev.1"',updated)
-                self.assertEqual(updated.count('/download/v'+version+'/'),3)
-                self.assertEqual(html.count('/download/v'+version+'/'),3)
+                self.assertEqual(updated.count('/download/v'+version+'/'),2)
+                self.assertEqual(html.count('/download/v'+version+'/'),2)
                 self.assertEqual('下载 Mac 预览版' in html,'-' in version)
                 self.assertIn('未签名、未公证',html)
-                self.assertEqual(html.count('-macOS-arm64-unsigned.zip'),2)
+                self.assertEqual(html.count('-macOS-arm64-unsigned.zip'),1)
                 self.assertIs(release['signed'],False)
                 self.assertIs(release['notarized'],False)
                 files[next(iter(files))]=b'bad'
@@ -348,7 +363,7 @@ class SiteSync(unittest.TestCase):
         self.assertIs(release['signed'],True)
         self.assertIs(release['notarized'],True)
         html=sync.render((sync.ROOT/'public/index.html').read_text(),release)
-        self.assertEqual(html.count('/download/v3.2.3/'+name),2)
+        self.assertEqual(html.count('/download/v3.2.3/'+name),1)
         home=sync.render((sync.ROOT/'public/index.html').read_text(),release,'audio-v3.2.5')
         self.assertIn('/releases/tag/audio-v3.2.5"',home)
         self.assertNotIn('audio-v3.2.4-beta.1',home)

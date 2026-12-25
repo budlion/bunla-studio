@@ -14,10 +14,31 @@ module.exports = async function checkFamily(browser, base, output) {
     return u.pathname === target && u.searchParams.get('lang') === lang;
   });
   try {
+    let manifest;
     for (const lang of ['zh','en']) {
       for (const route of ['/','/play.html','/audio.html']) {
         await page.goto(new URL(route+'?lang='+lang,base).href);
         await page.evaluate(() => document.fonts.ready);
+        assert.equal(await page.locator('a[href="#download"]').count(),1);
+        await page.tap('.get-small');
+        const panel = page.locator('dialog.downloads[open]');
+        assert.equal(await panel.locator('h2').innerText(),lang==='zh'?'下载 Mac 版':'Download for Mac');
+        const files = await panel.locator('a').evaluateAll(items=>items.map(a=>a.href));
+        assert.deepEqual(files,manifest ??= files);
+        assert.equal(new Set(files).size,files.length);
+        await page.keyboard.press('Escape');
+        assert.ok(await page.locator('.get-small').evaluate(a=>a===document.activeElement));
+        if (route!=='/audio.html') {
+          const score = page.locator('#live-score');
+          await score.scrollIntoViewIfNeeded();
+          await page.waitForSelector('#live-score[aria-label]');
+          assert.equal(await page.locator('.voices span').count(),3);
+          await page.tap('[data-mode="line"]');
+          assert.equal(await page.locator('[data-mode="line"]').getAttribute('aria-pressed'),'true');
+          await page.tap('[data-mode="jump"]');
+          assert.equal(await page.locator('[data-mode="jump"]').getAttribute('aria-pressed'),'true');
+          await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+        }
         const links = await internalLinks();
         const expected = route === '/' ? ['/audio.html','/play.html','/studio.html','/play/']
           : route === '/play.html' ? ['/audio.html','/','/play/'] : ['/','/play.html'];

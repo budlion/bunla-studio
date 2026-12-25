@@ -1,0 +1,113 @@
+/* Bunla family. Keep the existing purple surfaces, photography and fonts. */
+.family .family-product {--tone:var(--mint)}
+.family .product-actions a.family-primary:last-child {color:var(--base); text-decoration:none}
+.masthead .tools .get-small {
+  display:inline-flex;align-items:center;border:1px solid #bbffeea6;
+  min-height:44px;border-radius:24px;padding:8px 17px;
+  background:linear-gradient(#a0f9e5,var(--mint));color:var(--base);font-weight:720;
+}
+.tools .get-small:hover {filter:brightness(1.07)}
+.masthead .get-small .icon {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@media(min-width:931px) {
+  .family {padding-block:clamp(26px,3vw,48px)}
+  .family h1 {font-size:clamp(32px,3.6vw,56px);margin-block:0 clamp(24px,2.1vw,34px)}
+  .family-product {gap:11px}
+  .product-view {aspect-ratio:1.88}
+  .family-product .product-actions a {min-height:44px}
+}
+@media(max-width:560px) {
+  .family .product-actions {grid-column:1}
+  .family .product-view {grid-row:1/4}
+  .masthead .tools .get-small {padding:6px 13px}
+  .masthead .get-small .icon {display:none}
+  .masthead .tools {gap:10px}
+  .masthead .wordmark {gap:6px;font-size:20px}
+  .masthead .wordmark img {width:30px}
+}
+#listen {
+  display:grid;grid-template-columns:30% minmax(0,1fr);gap:26px 5%;
+  grid-template-areas:'intro live' 'cover live' 'player player';padding:clamp(35px,3.3vw,56px) 0;
+}
+#listen .intro {grid-area:intro;align-self:start}
+#listen #headline {font-size:clamp(32px,3.4vw,52px);margin-block:8px 13px;letter-spacing:-.036em}
+#listen .lead {font-size:clamp(15px,1.23vw,18px);line-height:1.65;max-width:26em;margin:0}
+#listen #record {grid-area:cover;margin:0;width:min(66%,194px);justify-self:start;align-self:center}
+#listen .player {grid-area:player}
+#listen .live {grid-area:live}
+.live {
+  min-width:0;padding:14px clamp(10px,1.5vw,25px) 17px;border-radius:24px;
+  background:linear-gradient(135deg,#383464,#28254d);border:1px solid #d2caff40;
+  box-shadow:0 15px 30px #100d2636,inset 0 1px 0 #ffffff14;
+}
+.live-bar,.voices,.modes {display:flex;align-items:center}
+.live-bar {justify-content:space-between;gap:4px;flex-wrap:wrap}
+.modes {border-radius:24px;background:#1a1736a8;box-shadow:inset 0 0 0 1px #dfdeff21;padding:3px}
+.live button {font-size:14px;font-weight:650;line-height:1.2;padding:0 15px;color:var(--faint);min-height:37px;cursor:pointer;border-radius:23px}
+.modes button[aria-pressed="true"] {background:#686096;color:white;box-shadow:inset 0 1px 1px #f2eeff66}
+.live button:hover {color:white}
+#preview-motion {color:var(--mint);padding:0 5px;min-height:43px}
+#live-score {display:block;width:100%;height:clamp(237px,19.5vw,320px);margin:10px 0;border-radius:15px}
+.voices {justify-content:center;gap:clamp(13px,2vw,38px);font-size:13px;font-weight:560}
+.voices span::before {content:'';display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#cbb6ff}
+.voices span:nth-child(2)::before {background:#ffc69a}
+.voices span:nth-child(3)::before {background:#9ef0ce}
+.still summary {color:var(--mint);font-weight:620;cursor:pointer;padding:12px 0}
+.more {border-block-start:1px solid var(--line)}
+.more > summary {display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;font-weight:660;padding:24px 0;font-size:clamp(17px,1.6vw,23px)}
+.more > summary::-webkit-details-marker {display:none}
+.more > summary::after {content:'+';color:var(--mint);text-align:center;flex:0 0 36px;font-size:24px;font-weight:400;line-height:36px;border-radius:50%;background:#eeeaff12}
+.more[open] > summary::after {content:'−'}
+@media(max-width:930px) {
+  #listen {grid-template-columns:minmax(0,1fr) 20%;grid-template-areas:'intro cover' 'live live' 'player player';gap:20px 4%;width:min(92%,680px)}
+  #listen #record {width:100%}
+  #listen .lead {max-width:none}
+  .live button {min-height:44px}
+}
+@media(max-width:560px){
+  .live {padding:9px 8px 12px;border-radius:18px}
+  .live button,#preview-motion {font-size:12px;padding-inline:9px}
+  #preview-motion {padding-inline:4px}
+  .voices {font-size:12px;gap:12px}
+  #listen #headline {font-size:30px;margin-block:6px}
+  #listen .lead {font-size:14px}
+  #listen #motion-label {font-size:12px}
+  #live-score {height:220px}
+  .more > summary {padding-block:15px}
+}
+html:has(.downloads[open]) {overflow:hidden}
+.downloads {
+  width:min(94vw,615px);max-width:none;max-height:90dvh;color:white;margin:auto;
+  border:1px solid #ddd4ff4f;border-radius:28px;background:linear-gradient(145deg,#3c366a,#25214a);
+  padding:clamp(18px,3vw,32px);box-shadow:0 30px 80px #100c2a80;
+}
+.downloads::backdrop {background:#0e0a2aba;backdrop-filter:blur(7px)}
+.downloads h2 {font-size:clamp(24px,3vw,30px);margin:0 40px 4px 0;line-height:1.3;letter-spacing:-.02em}
+.downloads button {position:absolute;top:16px;right:16px}
+.downloads button {width:40px;height:40px;border-radius:50%;cursor:pointer;background:#ffffff14;font-size:24px;line-height:1}
+.downloads p {color:var(--faint);font-size:14px;line-height:1.65;margin:0 0 18px}
+.downloads section+p {margin:17px 0 6px}
+.downloads a {display:inline-flex;align-items:center;color:var(--mint);min-height:32px;font-size:14px;font-weight:600}
+.downloads a:hover {text-decoration:underline;text-underline-offset:4px}
+.download-row {display:grid;align-items:center;grid-template-columns:46px 1fr auto auto;gap:12px;padding:16px 0 11px;border-top:1px solid var(--line)}
+.download-row:last-of-type {border-bottom:1px solid var(--line)}
+.download-row strong {display:block;font-size:17px}
+.download-row strong span {color:var(--faint);font-size:13px;font-weight:500;margin-left:9px}
+.download-row div a {font-size:13px;color:var(--faint);margin-right:14px}
+.download-row a:is(.install,.archive) {justify-content:center;padding:0 15px;border-radius:100px;min-height:44px;background:#ffffff12}
+.download-row a.install {background:var(--mint);color:var(--base);font-weight:730}
+@media(max-width:570px) {
+  .downloads {border-radius:20px}
+  .download-row {grid-template-columns:40px 1fr auto;gap:4px 12px;padding:13px 0}
+  .download-row img {width:40px;height:40px}
+  .download-row div {grid-column:2/4}
+  .download-row a.install {grid-column:1/3}
+  .download-row a.archive {min-width:72px}
+  .download-row div a {margin-right:10px}
+  .download-row strong {font-size:16px}
+}
+
+.family .product-actions .family-primary {min-height:44px; min-width:0; white-space:nowrap}
+section.downloads {position:relative;margin:2rem auto}
+.downloads button[hidden] {display:none}
+.downloads .trust {font-size:12px;line-height:1.45;margin:3px 0 0}
+@media(max-width:355px) {.family .web-link svg {display:none}}

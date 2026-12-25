@@ -97,9 +97,9 @@ async function launchCase(browser,{profile,lang='en',extra='',timeout,oldCSP=fal
       p.setDefaultTimeout(9000);
       p.on('pageerror',e=>errors.push(e.message));
       await mockOrigins(qa,local);
-      for (const entry of ['.family-primary[data-studio]', '.web-link', '.studio-badge', '.web-invite', ...(lang==='zh'?['.studio-menu']:[])]) {
+      for (const entry of ['.family-primary[data-studio]', '.web-invite']) {
         await p.goto(site+'?lang='+lang);
-        if(entry==='.studio-menu') await p.tap('#nav-toggle');
+        if(entry==='.web-invite') await p.locator('details.more > summary').first().tap();
         if(entry==='.web-invite') await p.locator(entry).press('Enter');
         else await p.tap(entry);
         const stage=entry==='.web-invite';
@@ -118,6 +118,7 @@ async function launchCase(browser,{profile,lang='en',extra='',timeout,oldCSP=fal
       }
       for(const [mode,selector] of [['mix','[data-pane=mix]'],['fx','#fx-layer[open] [data-fx=back]']]){
         await p.goto(site+'?lang='+lang);
+        await p.locator('details.more > summary').first().tap();
         await p.tap('[data-desk='+mode+']');
         await p.waitForURL(root+'studio/?lang='+lang+'&'+mode+'=1');
         await p.waitForSelector(selector);

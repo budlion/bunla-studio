@@ -22,7 +22,9 @@
   <link rel="stylesheet" href="web-studio.css?v=6">
   <link rel="stylesheet" href="collection.css?v=1">
   <link rel="stylesheet" href="family.css?v=1">
-  <script type="module" src="room.js?v=16"></script>
+  <script type="module" src="room.js?v=17"></script>
+  <link rel="stylesheet" href="site.css?v=1">
+  <script type="module" src="site.js?v=1"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -49,26 +51,17 @@
     <a href="#studio">Studio</a>
     <a data-audio-page href="audio.html?lang=zh">Audio</a>
     <a data-product href="play.html?lang=zh">Play</a>
-    <a class="studio-menu" data-studio href="./studio.html?lang=zh"><span data-en="Web Studio">网页编曲</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-    <a href="#listen"><span data-en="Listen">听音室</span></a>
+    <a href="#listen"><span data-en="Live Score">灵动乐谱</span></a>
     <a href="#features"><span data-en="Features">功能索引</span></a>
-    <a href="#download"><span data-en="Download">下载</span></a>
     <a class="compact-link" href="#screens"><span data-en="Screens">界面</span></a>
     <a class="compact-link play-link" href="#playground"><span data-en="Play a bar">四拍练习</span></a>
     <a class="compact-link guide" href="Bunla-Studio-Guide-zh-CN.pdf"><span data-en="Guide">使用手册</span></a>
   </nav>
   <div class="tools">
     <button type="button" id="lang" aria-label="Switch to English"><svg class="icon" aria-hidden="true"><use href="#globe"/></svg> <span>EN</span></button>
-    <a class="studio-badge" data-studio href="./studio.html?lang=zh">
-      <svg viewBox="0 0 28 22" width="28" height="22" aria-hidden="true">
-        <rect width="28" height="22" rx="5" fill="currentColor"/>
-        <rect x="3" y="4" width="6" height="15" rx="1.4" fill="#ffda78"/>
-        <rect x="11" y="4" width="6" height="15" rx="1.4" fill="#ffabc7"/>
-        <rect x="19" y="4" width="6" height="15" rx="1.4" fill="#fff"/>
-        <path d="M10 4v8M18 4v8" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
-      </svg>
-      <span data-en="Web Studio">网页编曲</span>
-    </a>
+    <a class="get-small" href="#download" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+    <span data-en="Download">下载</span></a>
   </div>
 </header>
 <main>
@@ -80,43 +73,50 @@
         <p data-en="Record an idea, layer instruments and shape a full arrangement.">录下旋律，为每件乐器写下自己的声部。</p>
         <div class="product-view"><img src="assets/family-studio.webp" width="1200" height="760" alt="多轨编曲时间线" data-alt="Multitrack arrangement"></div>
         <div class="product-actions">
-          <a class="family-primary" data-studio href="./studio.html?lang=zh"><span data-en="Web Studio">网页编曲</span><span aria-hidden="true">↗</span></a>
-          <a href="#studio"><span data-en="Explore Studio">了解 Studio</span></a>
+          <a class="family-primary web-link" data-studio href="./studio.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#piano"/></svg><span data-en="Web Studio">网页编曲</span><span aria-hidden="true">↗</span></a>
         </div>
       </article>
-      <article class="family-product mix">
-        <h2><img src="assets/BunlaAudio.svg" width="48" height="48" alt="">Bunla Audio</h2>
+      <article id="bunla-audio" class="family-product mix">
+        <h2><img src="assets/audio.png" width="48" height="48" alt="">Bunla Audio</h2>
         <p data-en="Balance Mac apps in your headphones and record just your guitar.">单独调节每个应用的音量，听着伴奏只录吉他。</p>
         <div class="product-view"><img src="assets/family-audio.webp" width="1220" height="708" alt="应用推子与主控" data-alt="Individual app faders and master strip"></div>
         <div class="product-actions">
-          <a class="family-primary" data-product href="audio.html?lang=zh"><span data-en="Explore Audio">探索 Audio</span><span aria-hidden="true">→</span></a>
-          <a data-product href="audio.html?lang=zh#download"><span data-en="Get for Mac">Mac 下载</span></a>
+          <a class="family-primary" data-product href="audio.html?lang=zh#mixer"><span data-en="Try the mixer">试试混音</span><span aria-hidden="true">→</span></a>
         </div>
       </article>
       <article class="family-product perform">
         <h2><img src="play/icon.png" width="48" height="48" alt="">Bunla Play</h2>
-        <p data-en="Pick one of 40 sounds. Play by touch, keyboard or MIDI.">选一种音色，点按琴键或接上 MIDI 键盘，跟着乐谱弹。</p>
+        <p data-en="Choose from 40 sounds. Follow the score by touch or MIDI.">选好音色，用触屏或 MIDI 键盘跟着乐谱弹。</p>
         <div class="product-view"><img src="assets/family-play.webp" width="1200" height="760" alt="演奏键盘和打击垫" data-alt="Playable keys and drum pads"></div>
         <div class="product-actions">
-          <a class="family-primary" data-product href="./play/?lang=zh"><span data-en="Play now">立即演奏</span><span aria-hidden="true">↗</span></a>
-          <a data-product href="play.html?lang=zh"><span data-en="Explore Play">了解 Play</span></a>
+          <a class="family-primary studio-badge" data-play-page href="./play/?lang=zh"><svg viewBox="0 0 28 22" width="28" height="22" aria-hidden="true">
+        <rect width="28" height="22" rx="5" fill="currentColor"/>
+        <rect x="3" y="4" width="6" height="15" rx="1.4" fill="#ffda78"/>
+        <rect x="11" y="4" width="6" height="15" rx="1.4" fill="#ffabc7"/>
+        <rect x="19" y="4" width="6" height="15" rx="1.4" fill="#fff"/>
+        <path d="M10 4v8M18 4v8" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+      </svg><span data-en="Play now">立即演奏</span><span aria-hidden="true">↗</span></a>
         </div>
       </article>
     </div>
   </section>
   <section id="listen" class="wrap split hero" aria-labelledby="headline">
+
     <div class="intro">
-      <div class="room-entry">
-        <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Listening room">编曲听音室</span></p>
-        <a class="duet-link" id="start-duet" href="duet.html"><span data-en="Play a duet">一起弹二重奏</span> <span aria-hidden="true">→</span></a>
+      <p class="kicker" id="motion-label">Bunla Play · Studio</p>
+      <h2 id="headline" data-en="Live Score">灵动乐谱</h2>
+      <p class="lead" data-en="Follow three voices in Canon. Switch arrangements to hear how they fit together.">看《卡农》的三个声部轮流进入。换一种编配，听听旋律如何交织。</p>
+    </div>
+    <div class="live">
+      <div class="live-bar">
+        <div class="modes" role="group" aria-labelledby="motion-label">
+          <button type="button" data-mode="jump" aria-pressed="true" data-en="Three trails">三声部跳跃</button>
+          <button type="button" data-mode="line" aria-pressed="false" data-en="Playhead">匀速竖线</button>
+        </div>
+        <button type="button" id="preview-motion" hidden></button>
       </div>
-      <h2 id="headline"><span data-en="One canon,">同一首卡农，</span><br><span data-en="three ensembles">三种编配</span><b><span data-en=".">。</span></b></h2>
-      <p class="lead"><span data-en="One melody for guzheng, guitar and violin.">听古筝、电吉他和小提琴演绎同一段旋律。</span> <span data-en="Make your own arrangement in Bunla Studio.">在 Bunla Studio 里，编出自己的版本。</span></p>
-      <div class="hero-actions">
-        <a class="web-link" data-studio href="./studio.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#piano"/></svg><span data-en="Open Web Studio">打开网页编曲</span></a>
-        <a class="mac-action" href="/download/v3.2.0-preview.1/Bunla-Studio-3.2.0-preview.1-macOS-arm64-unsigned.zip" download aria-describedby="hero-spec"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span data-en="Download for Mac">下载 Mac 预览版</span></a>
-      </div>
-      <p class="spec" id="hero-spec"><span data-en="Mac · Apple silicon · macOS 14+ · 98 MB · Unsigned">Mac · Apple 芯片 · macOS 14+ · 98 MB · 未签名</span></p>
+      <canvas id="live-score" role="img"></canvas>
+      <div class="voices"></div>
     </div>
     <button id="record" type="button" aria-label="播放江月">
       <span class="disc" aria-hidden="true"><span class="label"></span></span>
@@ -158,6 +158,8 @@
       <noscript><p><a href="audio/Jiangyue-full.mp3">江月 · Jiangyue</a> / <a href="audio/Twin-full.mp3">双弦回声 · Twin Echoes</a> / <a href="audio/Classical-full.mp3">三把小提琴 · Three Violins</a></p></noscript>
     </div>
   </section>
+
+  <details class="more"><summary class="wrap"><span data-en="Play along · Guzheng, rhythm and duets">动手试试 · 古筝、节拍和二重奏</span></summary>
   <section id="web-studio" aria-labelledby="web-title">
     <a class="wrap web-invite" data-studio href="./studio.html?lang=zh&amp;stage=1" aria-labelledby="web-title web-action" aria-describedby="web-lesson">
       <img src="assets/mini-keys.svg" width="612" height="288" loading="lazy" alt="">
@@ -172,40 +174,6 @@
       <span data-en="More tools">也可以直接打开</span>
       <a data-desk="mix" href="./studio.html?lang=zh&amp;mix=1"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg><span data-en="Mixer">混音台</span></a>
       <a data-desk="fx" href="./studio.html?lang=zh&amp;fx=1"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 4h6v5H3zM15 15h6v5h-6zM15 4h6v5h-6zM9 6.5h6M6 9v6q0 2.5 3 2.5h6"/></svg><span data-en="Effects blueprint">效果器蓝图</span></a>
-      <a data-play-page href="./play/?lang=zh"><svg class="icon" aria-hidden="true"><use href="#piano"/></svg><span data-en="Bunla Play · Instruments">Bunla Play · 乐器演奏</span></a>
-    </div>
-  </section>
-  <section class="gallery" id="screens" aria-labelledby="gallery-title">
-    <div class="wrap showcase">
-      <div class="gallery-copy">
-        <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg><span data-en="Bunla Studio on Mac">Mac 实机截图</span></p>
-        <h2 id="gallery-title"><span data-en="Inside the studio">走进工作台</span></h2>
-        <div class="gallery-choices" role="group" aria-labelledby="gallery-title">
-          <button type="button" aria-pressed="true" aria-controls="showcase-view" data-panel="keys"><span class="shot-no" aria-hidden="true">01</span><span><strong><span data-en="Play">演奏台</span></strong><small><span data-en="Try a melody on the double keyboard.">用双排琴键，试一段旋律。</span></small></span></button>
-          <button type="button" aria-pressed="false" aria-controls="showcase-view" data-panel="harp" id="instruments"><span class="shot-no" aria-hidden="true">02</span><span><strong><span data-en="Instruments">乐器展示</span></strong><small><span data-en="Move from a harp to the guitar fretboard.">从竖琴的琴弦，看到吉他的指板。</span></small></span></button>
-          <button type="button" aria-pressed="false" aria-controls="showcase-view" data-panel="mix"><span class="shot-no" aria-hidden="true">03</span><span><strong><span data-en="Mix">编曲与混音</span></strong><small><span data-en="Bring the instruments in one by one.">把《江月》的乐器一轨轨加回来。</span></small></span></button>
-          <button type="button" aria-pressed="false" aria-controls="showcase-view" data-panel="rig"><span class="shot-no" aria-hidden="true">04</span><span><strong><span data-en="Pedal graph">效果器蓝图</span></strong><small><span data-en="Follow the guitar through two paths.">沿着连线，听吉他音色的变化。</span></small></span></button>
-          <button type="button" aria-pressed="false" aria-controls="showcase-view" data-panel="ride"><span class="shot-no" aria-hidden="true">05</span><span><strong><span data-en="Automation">自动化</span></strong><small><span data-en="Draw a curve to bring out the melody.">画一条曲线，让旋律渐渐浮现。</span></small></span></button>
-        </div>
-      </div>
-      <figure class="gallery-preview">
-        <button type="button" id="showcase-view" aria-haspopup="dialog">
-          <img data-shot="keys" src="assets/studio-keys.webp" alt="紫色演奏台的钢琴键盘与多轨编曲" data-alt="Piano keys beneath a multitrack arrangement in the purple workspace" width="2760" height="1840" loading="lazy" decoding="async">
-          <img data-shot="harp" src="assets/studio-harp.webp" alt="音乐会竖琴的演奏界面" data-alt="Concert harp in Play instruments" width="960" height="540" loading="lazy" hidden>
-          <img data-shot="mix" src="assets/studio-mix.webp" alt="江月的多轨编曲和混音推子" data-alt="Jiangyue tracks and mixer faders" width="1410" height="975" loading="lazy" decoding="async" hidden>
-          <img data-shot="rig" src="assets/studio-rig.webp" alt="带有并行连线的吉他效果器蓝图" data-alt="Guitar effects connected in parallel" width="1180" height="720" loading="lazy" decoding="async" hidden>
-          <img data-shot="ride" src="assets/studio-ride.webp" alt="多轨音符和音量自动化曲线" data-alt="Multitrack score with a volume automation curve" width="1410" height="975" loading="lazy" decoding="async" hidden>
-          <span class="zoom-hint"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg><span data-en="Enlarge">查看大图</span></span>
-        </button>
-        <div class="voice-bank" role="group" aria-label="Instruments" hidden>
-          <button type="button" aria-pressed="true" data-instrument="harp"><span data-en="Harp">竖琴</span></button>
-          <button type="button" aria-pressed="false" data-instrument="guzheng"><span data-en="Guzheng">古筝</span></button>
-          <button type="button" aria-pressed="false" data-instrument="guqin"><span data-en="Guqin">古琴</span></button>
-          <button type="button" aria-pressed="false" data-instrument="guitar"><span data-en="Guitar">电吉他</span></button>
-          <button type="button" aria-pressed="false" data-instrument="bass"><span data-en="Bass">贝斯</span></button>
-        </div>
-        <figcaption aria-live="polite"></figcaption>
-      </figure>
     </div>
   </section>
   <section id="playground" class="band" aria-labelledby="try-title">
@@ -214,6 +182,7 @@
         <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Play a bar">四拍练习</span></p>
         <h2 id="try-title"><span data-en="What goes on beat three?">第三拍，弹什么？</span></h2>
         <p class="lead"><span data-en="Listen for the gap on beat three. Fill it with Do, then try Fa. Which one would you keep?">先听一遍，第三拍空着。试试填一个 Do，再换成 Fa。你更喜欢哪一句？</span></p>
+        <a class="duet-link" id="start-duet" href="duet.html"><span data-en="Play a duet">一起弹二重奏</span><span aria-hidden="true">→</span></a>
         <div id="beats"></div>
         <div class="actions">
           <button class="solid" id="phrase"><svg class="icon" aria-hidden="true"><use href="#play"/></svg> <svg class="icon" aria-hidden="true"><use href="#stop"/></svg> <span></span></button>
@@ -262,6 +231,7 @@
       </a> <small data-en="Studio · All tools → Open project">Bunla Studio · 全部工具 → 打开工程</small>
     </div>
   </section>
+  </details>
   <section class="wrap studio" id="studio" aria-labelledby="studio-title">
     <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Bunla Studio">Bunla Studio</span></p>
     <h2 id="studio-title"><span data-en="From a phrase to a full band">从一句旋律到一支乐队</span></h2>
@@ -318,6 +288,40 @@
     </div>
   </section>
 
+  <details class="more"><summary class="wrap"><span data-en="Studio screenshots and feature index">Studio 界面与功能索引</span></summary>
+  <section class="gallery" id="screens" aria-labelledby="gallery-title">
+    <div class="wrap showcase">
+      <div class="gallery-copy">
+        <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg><span data-en="Bunla Studio on Mac">Mac 实机截图</span></p>
+        <h2 id="gallery-title"><span data-en="Inside the studio">走进工作台</span></h2>
+        <div class="gallery-choices" role="group" aria-labelledby="gallery-title">
+          <button type="button" aria-pressed="true" aria-controls="showcase-view" data-panel="keys"><span class="shot-no" aria-hidden="true">01</span><span><strong><span data-en="Play">演奏台</span></strong><small><span data-en="Try a melody on the double keyboard.">用双排琴键，试一段旋律。</span></small></span></button>
+          <button type="button" aria-pressed="false" aria-controls="showcase-view" data-panel="harp" id="instruments"><span class="shot-no" aria-hidden="true">02</span><span><strong><span data-en="Instruments">乐器展示</span></strong><small><span data-en="Move from a harp to the guitar fretboard.">从竖琴的琴弦，看到吉他的指板。</span></small></span></button>
+          <button type="button" aria-pressed="false" aria-controls="showcase-view" data-panel="mix"><span class="shot-no" aria-hidden="true">03</span><span><strong><span data-en="Mix">编曲与混音</span></strong><small><span data-en="Bring the instruments in one by one.">把《江月》的乐器一轨轨加回来。</span></small></span></button>
+          <button type="button" aria-pressed="false" aria-controls="showcase-view" data-panel="rig"><span class="shot-no" aria-hidden="true">04</span><span><strong><span data-en="Pedal graph">效果器蓝图</span></strong><small><span data-en="Follow the guitar through two paths.">沿着连线，听吉他音色的变化。</span></small></span></button>
+          <button type="button" aria-pressed="false" aria-controls="showcase-view" data-panel="ride"><span class="shot-no" aria-hidden="true">05</span><span><strong><span data-en="Automation">自动化</span></strong><small><span data-en="Draw a curve to bring out the melody.">画一条曲线，让旋律渐渐浮现。</span></small></span></button>
+        </div>
+      </div>
+      <figure class="gallery-preview">
+        <button type="button" id="showcase-view" aria-haspopup="dialog">
+          <img data-shot="keys" src="assets/studio-keys.webp" alt="紫色演奏台的钢琴键盘与多轨编曲" data-alt="Piano keys beneath a multitrack arrangement in the purple workspace" width="2760" height="1840" loading="lazy" decoding="async">
+          <img data-shot="harp" src="assets/studio-harp.webp" alt="音乐会竖琴的演奏界面" data-alt="Concert harp in Play instruments" width="960" height="540" loading="lazy" hidden>
+          <img data-shot="mix" src="assets/studio-mix.webp" alt="江月的多轨编曲和混音推子" data-alt="Jiangyue tracks and mixer faders" width="1410" height="975" loading="lazy" decoding="async" hidden>
+          <img data-shot="rig" src="assets/studio-rig.webp" alt="带有并行连线的吉他效果器蓝图" data-alt="Guitar effects connected in parallel" width="1180" height="720" loading="lazy" decoding="async" hidden>
+          <img data-shot="ride" src="assets/studio-ride.webp" alt="多轨音符和音量自动化曲线" data-alt="Multitrack score with a volume automation curve" width="1410" height="975" loading="lazy" decoding="async" hidden>
+          <span class="zoom-hint"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg><span data-en="Enlarge">查看大图</span></span>
+        </button>
+        <div class="voice-bank" role="group" aria-label="Instruments" hidden>
+          <button type="button" aria-pressed="true" data-instrument="harp"><span data-en="Harp">竖琴</span></button>
+          <button type="button" aria-pressed="false" data-instrument="guzheng"><span data-en="Guzheng">古筝</span></button>
+          <button type="button" aria-pressed="false" data-instrument="guqin"><span data-en="Guqin">古琴</span></button>
+          <button type="button" aria-pressed="false" data-instrument="guitar"><span data-en="Guitar">电吉他</span></button>
+          <button type="button" aria-pressed="false" data-instrument="bass"><span data-en="Bass">贝斯</span></button>
+        </div>
+        <figcaption aria-live="polite"></figcaption>
+      </figure>
+    </div>
+  </section>
   <section id="features" data-family="0" aria-labelledby="features-title">
     <div class="wrap">
       <div class="index-head">
@@ -402,55 +406,8 @@
       </aside>
     </div>
   </section>
-  <section class="audio-desk wrap" id="bunla-audio" aria-labelledby="audio-title">
-    <div class="audio-story">
-      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Bunla Audio · Mac">Bunla Audio · Mac</span></p>
-      <h2 id="audio-title"><span data-en="Your guitar on one track.">吉他一轨，</span> <span data-en="The band on another.">伴奏一轨。</span></h2>
-      <p><span data-en="Open Record → Audio → Audio routing. Send your guitar and a backing app to separate buses. Play a verse, then mute the backing track and listen to your timing.">打开「录音 → 音频 → 音频路由」，把吉他和播放伴奏的应用分别接到两条总线上。录一段主歌，关掉伴奏，听听自己的节拍。</span></p>
-      <p><span data-en="Just practicing? Open Bunla Audio on its own. In App mixer, turn the lesson down in your headphones while you play along.">只想跟着练习？单独打开 Bunla Audio，在「应用混音」里调低耳机中的课程音量，再跟着弹。</span></p>
-      <div class="audio-links">
-        <a class="audio-preview-link" data-audio-page href="audio.html?lang=zh"><span data-en="Explore Bunla Audio">探索 Bunla Audio</span> <span aria-hidden="true">→</span></a>
-        <a class="audio-release" href="https://github.com/budlion/bunla-studio/releases/tag/audio-v3.2.4-beta.1"><span data-en="Mac downloads">下载 Mac 版</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-      </div>
-      <small><span data-en="Separate download for Apple silicon. App mixer requires macOS 14.2+. See the Audio release notes for installation details.">单独下载，仅支持 Apple 芯片。应用混音需 macOS 14.2 或更高版本。安装说明见 Audio 版本页。</span></small>
-    </div>
-    <figure>
-      <video width="880" height="468" muted controls playsinline preload="none" aria-labelledby="audio-caption"
-        poster="assets/bunla-audio-routing.png" src="assets/bunla-audio-preview.mp4"></video>
-      <figcaption id="audio-caption"><span data-en="Bunla Audio · Routing and App mixer · 11 s, silent demo with simulated sources">Bunla Audio · 音频路由与应用混音 · 11 秒无声演示，使用模拟音源</span></figcaption>
-    </figure>
-  </section>
-  <section class="download" id="download" aria-labelledby="get-title">
-    <div class="wrap">
-      <div class="download-card">
-        <div class="download-name">
-          <img src="assets/rabbit.png" width="72" height="72" alt="" loading="lazy">
-          <div><h2 id="get-title">Bunla Studio <small><span data-en="3.2 preview">3.2 预览版</span></small></h2>
-          <p class="spec"><span data-en="Apple silicon only · macOS 14+">仅支持 Apple 芯片 · macOS 14+</span></p></div>
-        </div>
-        <div class="files">
-          <div class="primary-file">
-            <a class="mac-action" href="/download/v3.2.0-preview.1/Bunla-Studio-3.2.0-preview.1-macOS-arm64-unsigned.zip" download aria-describedby="mac-warning"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span data-en="Download for Mac">下载 Mac 预览版</span><small>98 MB</small></a>
-            <p id="mac-warning"><span data-en="arm64 ZIP · Unzip to open. This preview is unsigned and unnotarized. macOS may block it.">arm64 ZIP · 未签名、未公证，macOS 可能阻止打开。</span></p>
-          </div>
-          <div class="kit-file">
-            <a class="kit-action" href="/download/v3.2.0-preview.1/Bunla-Studio-3.2.0-preview.1-docs-and-skill.zip" download><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span data-en="Offline scores and guides">离线工程与手册</span><small>37 MB</small></a>
-            <p><span data-en="Includes three editable Canon scores, scripts, MP3 excerpts and both PDF guides.">包含三版卡农的完整工程、脚本、MP3 试听片段和中英文手册。</span></p>
-          </div>
-        </div>
-        <div class="file-links">
-          <a class="guide" href="Bunla-Studio-Guide-zh-CN.pdf"><span data-en="User guide">使用手册</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-          <a href="https://github.com/budlion/bunla-studio/releases/tag/v3.2.0-preview.1"><span data-en="Release notes">版本说明</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-          <a href="SHA256SUMS.txt">SHA-256 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-        </div>
-        <details class="build-info"><summary><span data-en="Build for Mac, iPhone or iPad">从源码构建 Mac、iPhone 或 iPad 版</span></summary>
-          <p><span data-en="Open the project in Xcode. The iOS preview is for the arm64 simulator. Sign a separate build for devices running iOS or iPadOS 17 or later.">用 Xcode 打开工程。iOS 预览包只适用于 arm64 模拟器，在 iOS 或 iPadOS 17 以上的真机运行需要单独签名。</span>
-          <a href="https://github.com/budlion/bunla-studio/tree/main#build-and-run"><span data-en="Build instructions">构建说明</span> <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></p>
-        </details>
-      </div>
-      <!-- Play Mac downloads -->
-    </div>
-  </section>
+  </details>
+  <!-- Family downloads -->
 </main>
 <footer class="wrap">
   <a class="wordmark" aria-label="Bunla" href="#top"><img src="assets/rabbit.png" alt="" width="27" height="27"><span class="letters" aria-hidden="true"><b>B</b><b>u</b><b>n</b><b>l</b><b>a</b></span></a>
