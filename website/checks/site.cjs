@@ -42,7 +42,7 @@ const server = http.createServer((req, res) => {
 async function checkLanguages(browser, base) {
   const visit = async (page, expected, query = "") => {
     await page.goto(new URL("./" + query, base).href);
-    await page.waitForSelector("#keys button");
+    await page.waitForSelector("#keys button", {state:"attached"});
     assert.equal(await page.locator("html").getAttribute("lang"), expected);
     assert.equal(await page.locator("#lang span").innerText(), expected === "en" ? "中文" : "EN");
     assert.match(await page.title(), expected === "en" ? /Arrange, mix and play/ : /编曲、混音与乐器演奏/);
@@ -139,7 +139,8 @@ async function run() {
     let filmRequests = 0;
     page.on("request", req => { if (req.url().endsWith(".mp4")) filmRequests++; });
     await page.goto(base, { waitUntil:"load" });
-    await page.waitForSelector("#keys button");
+    await page.waitForSelector("#keys button", {state:"attached"});
+    for (const section of await page.locator("details.more > summary").all()) await section.click();
     const film = page.locator("#replies");
     assert.ok(await film.evaluate(v => v.paused && v.preload === "none" && !v.autoplay && v.controls && v.playsInline));
     const poster = await page.request.get(await film.evaluate(v => v.poster));
@@ -158,7 +159,7 @@ async function run() {
     const mascot = page.locator(".wordmark img");
     assert.equal(await mascot.count(), 2);
     assert.ok(await mascot.evaluateAll(nodes => nodes.every(el =>
-      el.naturalWidth === 128 && el.naturalHeight === 128 && el.src.endsWith("/assets/rabbit.png"))));
+      el.naturalWidth === 384 && el.naturalHeight === 384 && el.src.endsWith("/assets/rabbit.png"))));
     const favicon = await page.locator('link[rel="icon"]').evaluate(node => node.href);
     assert.ok(favicon.endsWith("/assets/rabbit-small.png"));
     assert.equal((await page.request.get(favicon)).status(), 200);
@@ -179,10 +180,10 @@ async function run() {
       assert.match(await page.locator('[data-track="2"]').innerText(), lang === "en" ? /Three Violins/ : /三把小提琴/);
       assert.equal(await page.locator('[data-track="2"] small').innerText(), lang === "en" ? "Classical" : "古典");
       assert.equal(await page.locator("#top").getAttribute("aria-label"), "Bunla");
-      assert.equal(await page.locator(".studio-badge").getAttribute("aria-label"), lang === "en" ? "Open Web Studio" : "打开网页编曲");
+      assert.equal(await page.locator(".web-link").getAttribute("aria-label"), lang === "en" ? "Open Web Studio" : "打开网页编曲");
       assert.deepEqual(await page.locator("[data-studio]").evaluateAll(links => links.map(a => a.getAttribute("href"))),
-        ["", "", "", "", "&stage=1"].map(suffix => "./studio.html?lang=" + lang + suffix), "Changing language updates every Web Studio entry");
-      const play = page.getByRole("link", { name: lang === "en" ? "Bunla Play · Instruments" : "Bunla Play · 乐器演奏", exact: true });
+        ["", "&stage=1"].map(suffix => "./studio.html?lang=" + lang + suffix), "Changing language updates every Web Studio entry");
+      const play = page.locator(".family-primary[data-play-page]");
       assert.equal(await play.getAttribute("href"), "./play/?lang=" + lang);
       assert.equal(await page.locator(".play-link").getAttribute("href"), "#playground");
       assert.equal(await page.locator("#film-title").innerText(), lang === "en" ? "Three replies" : "三声应答");
@@ -194,15 +195,15 @@ async function run() {
       assert.equal(await page.locator('meta[property="og:url"]').getAttribute("content"), "https://bunla-studio.app/");
       assert.ok(await page.locator('a[href^="https://github.com/"]').evaluateAll(links =>
         links.length >= 5 && links.every(link => /^\/budlion\/bunla-studio(\/|$)/.test(link.pathname))));
-      assert.match(await page.locator("#get-title").innerText(), /Bunla Studio\s+\d+\.\d+\.\d+/);
+      assert.match(await page.locator(".download-row strong").first().textContent(), /Bunla Studio\s*\d+\.\d+\.\d+/);
       assert.equal(await page.locator('meta[name="theme-color"]').getAttribute("content"), "#232044");
       assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(35, 32, 68)");
       assert.equal(await page.locator("#toggle").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(138, 241, 213)");
       const companion = page.locator("#bunla-audio");
-      assert.match(await companion.locator("h2").innerText(), lang === "en" ? /guitar/ : /吉他/);
-      assert.match(await companion.locator(".audio-release").getAttribute("href"), /^https:\/\/github\.com\/budlion\/bunla-studio\/releases\/tag\/audio-v\d+\.\d+\.\d+(?:-(dev|preview|beta|rc)\.\d+)?$/);
-      assert.equal(await companion.locator("video").getAttribute("preload"), "none");
-      assert.ok(await companion.locator("video").evaluate(v => v.paused && v.muted && v.controls && !v.autoplay));
+      assert.equal(await companion.locator("h2").innerText(),"Bunla Audio");
+      assert.equal(new URL(await companion.locator(".family-primary").evaluate(a=>a.href)).hash,"#mixer");
+      assert.equal(await companion.locator("video").count(),0);
+      await click(".get-small");
       const download = page.locator("#download");
       const details = await download.innerText();
       assert.match(details, /arm64/);
@@ -214,15 +215,16 @@ async function run() {
         .match(/Bunla-Studio-(.+)-macOS-arm64-(signed|unsigned)\.zip$/m);
       const asset = "/download/v" + version + "/Bunla-Studio-" + version;
       const mac = asset + "-macOS-arm64-" + trust + ".zip";
-      assert.deepEqual(await page.locator(".mac-action").evaluateAll(links => links.map(a=>a.getAttribute("href"))),[mac,mac]);
+      assert.deepEqual(await page.locator(".studio-zip").evaluateAll(links => links.map(a=>a.getAttribute("href"))),[mac]);
       if (trust==="signed") {
-        assert.match(details, lang==="en" ? /notarized by Apple/ : /通过 Apple 公证/);
-        assert.match(await page.locator("#hero-spec").innerText(),lang==="en" ? /Notarized by Apple/ : /已获 Apple 公证/);
+        assert.match(details, lang==="en" ? /notarized by Apple/i : /通过 Apple 公证/);
+        assert.equal(await download.locator(".trust").count(),1);
       } else {
         assert.match(details, lang==="en" ? /unsigned and unnotarized/ : /未签名、未公证/);
       }
-      assert.equal(await download.locator(".files a").last().getAttribute("href"), asset + "-docs-and-skill.zip");
-      assert.equal(await download.locator('a[href*="releases/tag/"]').getAttribute("href"), release + "tag/v" + version);
+      assert.equal(await download.locator('a[href$="docs-and-skill.zip"]').getAttribute("href"), asset + "-docs-and-skill.zip");
+      assert.equal(await download.locator(".studio-release").getAttribute("href"), release + "tag/v" + version);
+      await page.keyboard.press("Escape");
       assert.ok(await page.locator(".guide").evaluateAll(links => links.every(l => l.href.endsWith(".pdf"))));
       for (const [width,height] of [[1440,950],[1280,800],[1024,768],[931,820],[834,1194],[768,1024],[390,844],[320,640]]) {
         await page.setViewportSize({width,height});
@@ -232,20 +234,20 @@ async function run() {
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         await layout();
         if (width <= 430) {
-          assert.ok(await page.locator(".studio-badge").evaluate(a => {
+          assert.ok(await page.locator(".get-small").evaluate(a => {
             const box = a.getBoundingClientRect();
             return box.height >= 44 && box.width >= 44 && box.bottom <= innerHeight &&
               box.left >= document.querySelector("#lang").getBoundingClientRect().right &&
               box.right <= document.querySelector("#nav-toggle").getBoundingClientRect().left &&
               document.querySelector(".wordmark").getBoundingClientRect().right <=
                 document.querySelector("#lang").getBoundingClientRect().left;
-          }), "Web Studio stays available beside the language button at " + width);
+          }), "Download stays available beside the language button at " + width);
         }
-        await page.locator("#listen").evaluate(el => el.scrollIntoView({block:"start",behavior:"instant"}));
+        await page.locator("#start-duet").evaluate(el => el.scrollIntoView({block:"center",behavior:"instant"}));
         assert.ok(await page.locator("#start-duet").evaluate(a => {
           const rect = a.getBoundingClientRect();
           return rect.top >= 0 && rect.bottom <= innerHeight && rect.height >= 44;
-        }), "Duet link in listening viewport at " + width);
+        }), "Duet link in practice section at " + width);
         assert.ok(await page.locator("[data-track]").evaluateAll(buttons => buttons.every(button => {
           const box = button.getBoundingClientRect();
           return box.height >= 44 && [...button.children].every(child => {
@@ -257,7 +259,9 @@ async function run() {
         assert.ok(await page.locator("#top .letters").isVisible(), "Full wordmark at " + width);
         await shot(lang + "-" + width);
         if (output && [390,1280].includes(width)) {
+          await click(".get-small");
           await download.screenshot({path:path.join(output, "builds-" + lang + "-" + width + ".png")});
+          await page.keyboard.press("Escape");
           await page.locator("#string-film").screenshot({path:path.join(output, "strings-" + lang + "-" + width + ".png")});
         }
       }
@@ -462,14 +466,15 @@ async function run() {
       console.log("H.264/AAC playback unavailable in this browser. Use BROWSER_PATH with Chrome for film playback checks.");
     }
     await page.reload();
-    await page.waitForSelector("#keys button");
+    await page.waitForSelector("#keys button", {state:"attached"});
     assert.equal(await page.locator("html").getAttribute("lang"),"en");
     await page.goto(new URL("./", base).href);
-    await page.waitForSelector("#keys button");
+    await page.waitForSelector("#keys button", {state:"attached"});
     assert.equal(await page.locator("html").getAttribute("lang"),"en");
     await click("#lang");
     assert.ok(!await page.locator("#advanced").evaluate(el => el.open));
     assert.equal(await page.locator("#advanced-index").evaluate(el => el.open), false);
+    await page.locator("details.more > summary").last().click();
     const search = page.locator("#lookup");
     for (const [term, id] of [["harp", "strings"], ["单旋律", "transcribe"], ["Transcribe", "transcribe"], ["Mac routing", "routing"], ["Audio routing", "routing"], ["音频路由", "routing"], ["Routing canvas", "routing"], ["路由画布", "routing"], ["Loopback", "routing"], ["回环蓝图", "routing"], ["App mixer", "routing"], ["应用混音", "routing"]]) {
       await search.fill(term);
@@ -532,7 +537,7 @@ async function run() {
     }
     const phone = await browser.newPage({ locale:"zh-CN", viewport:{width:390,height:844}, isMobile:true, hasTouch:true });
     await phone.goto(base);
-    await phone.waitForSelector("#keys button");
+    await phone.waitForSelector("#keys button", {state:"attached"});
     if (output) await phone.screenshot({path:path.join(output, "phone.png")});
     await phone.tap("#nav-toggle");
     await phone.waitForSelector("#main-nav");
@@ -576,7 +581,8 @@ async function run() {
       await offline.route("**/*.mp3",route => route.abort());
       await offline.route("**/*.mp4",route => route.abort());
       await offline.goto(base);
-      await offline.waitForSelector("#keys button");
+      await offline.waitForSelector("#keys button", {state:"attached"});
+      await offline.locator("details.more > summary").first().click();
       await offline.click('[data-cue="5"]');
       await offline.waitForSelector("#film-error:not([hidden])");
       assert.ok(await offline.locator("#string-film a[download]").isVisible());

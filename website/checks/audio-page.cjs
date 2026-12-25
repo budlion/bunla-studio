@@ -44,7 +44,7 @@ module.exports = async function audioPage(browser, base, output) {
   for (const lang of ["en","zh"]) {
     for (const file of ["./","audio.html"]) {
       await visit(file+"?lang="+lang);
-      await page.waitForSelector(file === "./" ? "#keys button" : "#listen-mix[aria-label]");
+      await page.waitForSelector(file === "./" ? "#keys button" : "#listen-mix[aria-label]", {state:"attached"});
       await page.evaluate(()=>document.fonts.ready);
       for (const width of [320,390,768,930,931,1024,1101,1261,1280,1440]) {
         await page.setViewportSize({width,height:840});
@@ -57,17 +57,17 @@ module.exports = async function audioPage(browser, base, output) {
         assert.ok(ok, file+" "+lang+" navigation or content overflow at "+width);
       }
       if (file === "./") {
-        assert.equal(await page.locator("[data-audio-page]").count(),2);
+        assert.equal(await page.locator("[data-audio-page]").count(),1);
         await click("#main-nav [data-audio-page]");
         await state("idle");
         assert.ok(page.url().endsWith("audio.html?lang="+lang));
       }
       if (output) await page.screenshot({path:path.join(output,"Audio-"+lang+".png"),animations:"disabled"});
-      const version = await page.locator(".notes-link").textContent();
+      const version = await page.locator('[data-product-id="audio"] strong span').textContent();
       const stable = !version.includes("-");
       const root = "https://github.com/budlion/bunla-studio/releases/";
-      const download = await page.locator(".get").getAttribute("href");
-      assert.equal(await page.locator(".notes-link").getAttribute("href"), root+"tag/audio-v"+version);
+      const download = await page.locator(stable ? ".audio-zip" : ".audio-release").getAttribute("href");
+      assert.equal(await page.locator(".audio-release").getAttribute("href"), root+"tag/audio-v"+version);
       assert.equal(await page.locator("#mixer [data-stable]").isVisible(), stable);
       const [major,minor] = version.split(".").map(Number);
       const overview = stable && (major > 3 || (major === 3 && minor >= 3));
@@ -93,7 +93,7 @@ module.exports = async function audioPage(browser, base, output) {
       await click("details:first-child summary");
       assert.ok(await page.locator("details:first-child").evaluate(d=>d.open));
       await click("header .wordmark");
-      await page.waitForSelector("#keys button");
+      await page.waitForSelector("#keys button",{state:"attached"});
       assert.ok(page.url().endsWith("/?lang="+lang));
     }
   }

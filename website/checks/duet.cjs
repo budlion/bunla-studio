@@ -53,6 +53,7 @@ module.exports = async function duet(browser, base, output) {
     return score;
   };
   await page.goto(new URL("./?lang=en&side=C&take=full",base).href);
+  await page.locator("details.more > summary").first().click();
   await page.waitForSelector("#keys button");
   await page.locator("#open-score summary").click();
   assert.match(await page.locator("#open-score").innerText(), /JSON.*All tools → Open project/);

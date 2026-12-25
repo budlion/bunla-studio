@@ -23,7 +23,7 @@ async function studioMotion(page,lang,width){
           content:css.content,position:css.position,pointer:css.pointerEvents,image:css.backgroundImage,
           visible:(element.closest("svg")||element).getBoundingClientRect().width>0};
       });
-      const layout=[".studio-badge",".studio-badge span",".web-link",".web-link span",".hero-actions .mac-action"].map(selector=>{
+      const layout=[".studio-badge",".studio-badge span",".web-link",".web-link span",".get-small"].map(selector=>{
         const {x,y,width,height}=document.querySelector(selector).getBoundingClientRect();
         return [x,y,width,height];
       });
@@ -85,6 +85,7 @@ module.exports=async function(browser,base,output){
     page.on("response",r=>{if (r.status()>=400) issues.push(r.status()+" "+r.url())});
     await page.goto(base+"?lang="+lang);
     await page.evaluate(()=>document.fonts.ready);
+    for (const section of await page.locator("details.more > summary").all()) await section.click();
     assert.ok(await page.evaluate(()=>document.fonts.check('650 16px "Plus Jakarta Sans"')));
     for(const width of [1440,1280,1100,1024,931,834,768,741,640,430,390,375,360,320]){
       const height=width>=1440?945:width>740?830:width<=360?680:844;
@@ -96,21 +97,20 @@ module.exports=async function(browser,base,output){
         const bad=[], rect=s=>document.querySelector(s).getBoundingClientRect();
         if (document.documentElement.scrollWidth>innerWidth+1) bad.push("overflow");
         if(Math.abs(rect("#edition").top-rect("#open-score summary").top)>4)bad.push("files wrap");
-        if(rect(".mac-action").bottom-rect('#listen').top>innerHeight||rect(".mac-action").height<44)bad.push("main CTA");
-        const trial=rect(".studio-badge"), launch=rect(".hero-actions a:first-child[data-studio]");
-        if(trial.width<44||trial.height<44||trial.right>innerWidth||trial.left<rect("#lang").right-1)bad.push("header trial");
-        if(launch.height<44||Math.abs(launch.top-rect(".mac-action").top)>2||launch.bottom-rect('#listen').top>innerHeight||launch.right>rect(".mac-action").left)bad.push("web CTA");
-        if(!document.querySelector("main > .family + #listen + #web-studio .web-invite[data-studio]"))bad.push("web studio order");
+        const trial=rect(".get-small");
+        if(trial.width<44||trial.height<44||trial.right>innerWidth||trial.left<rect("#lang").right-1)bad.push("header download");
+        if(rect(".family-primary[data-studio]").height<44||rect("#live-score").width<200)bad.push("primary actions");
+        if(!document.querySelector("main > .family + #listen + .more #web-studio .web-invite[data-studio]"))bad.push("web studio order");
         const entries=[...document.querySelectorAll("a[data-studio]")];
-        if(entries.length!==5||entries.some(a=>a.href!==new URL("./studio.html?lang="+lang+(a.matches(".web-invite")?"&stage=1":""),location.href).href))bad.push("studio links");
+        if(entries.length!==2||entries.some(a=>a.href!==new URL("./studio.html?lang="+lang+(a.matches(".web-invite")?"&stage=1":""),location.href).href))bad.push("studio links");
         const play=document.querySelectorAll("a[data-play-page]");
         if(play.length!==1||play[0].href!==new URL("./play/?lang="+lang,location.href).href||
           play[0].getBoundingClientRect().height<44||play[0].scrollWidth>play[0].clientWidth+2)bad.push("Play entry");
         if(rect("#top").right>rect("#lang").left+1)bad.push("mobile tools");
         if(rect("#main-nav").width && (rect("#top").right>rect("#main-nav").left-4 || rect("#main-nav").right>rect("#lang").left-4)) bad.push("nav");
-        for(const e of document.querySelectorAll("h1,.web-link,.studio-badge,.mac-action,.kit-action,.gallery-choices button,.sides button")) if(e.scrollWidth>e.clientWidth+2)bad.push(e.className||e.tagName);
+        for(const e of document.querySelectorAll("h1,.web-link,.studio-badge,.get-small,.gallery-choices button,.sides button")) if(e.scrollWidth>e.clientWidth+2)bad.push(e.className||e.tagName);
         if(document.querySelector(".intro").getBoundingClientRect().bottom>rect(".player").top+1)bad.push("hero");
-        if(document.querySelector(".hero-actions .mac-action").href!==document.querySelector(".files .mac-action").href)bad.push("download");
+        if(document.querySelectorAll('a[href="#download"]').length!==1)bad.push("download");
         return bad;
       },lang);
       if(warnings.length)issues.push([lang,width,warnings]);
@@ -129,7 +129,7 @@ module.exports=async function(browser,base,output){
           await page.screenshot({path:path.join(output,"listening-"+lang+"-"+width+".png"),clip:{x:0,y:0,width,height:bottom},fullPage:true,animations:"disabled"});
           await page.locator("#screens").scrollIntoViewIfNeeded();
           await page.waitForFunction(()=>document.querySelector("[data-shot=keys]").naturalWidth>0);
-          for(const id of ["web-studio","screens","download","features"]) await page.locator("#"+id).screenshot({path:path.join(output,id+"-"+lang+"-"+width+".png"),animations:'disabled'});
+          for(const id of ["web-studio","screens","features"]) await page.locator("#"+id).screenshot({path:path.join(output,id+"-"+lang+"-"+width+".png"),animations:'disabled'});
         }
       }
     }
@@ -185,6 +185,6 @@ module.exports=async function(browser,base,output){
     await page.locator(".web-invite img").evaluate(img=>img.decode());
     await page.close();
   }
-  console.log("28 layout and project-help checks, direct downloads, font, gallery, keyboard navigation, focus, staggered Studio notes, reduced motion");
   assert.deepEqual(issues,[]);
+  console.log("28 layout and project-help checks, direct downloads, font, gallery, keyboard navigation, focus, staggered Studio notes, reduced motion");
 }

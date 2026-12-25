@@ -4,7 +4,7 @@ Edit the bilingual product pages in `public/`. The homepage introduces Studio, A
 
 - Studio opens the arranger at `/studio.html`.
 - `/audio.html` shows the Mac mixer, routing, overview and effects supported by the verified release.
-- `/play.html` introduces the instruments, Live Score and pedalboard. Keep `/play/` for direct entry into the instrument. Both Play download sections use the same verified release in `sync.py`.
+- `/play.html` introduces the instruments, Live Score and pedalboard. Keep `/play/` for direct entry into the instrument. The home and Play pages share a lazy-loaded Live Score view. The silent animation runs only while visible. Playback follows the existing player clock.
 
 Use `?lang=zh` or `?lang=en` on any of these pages. The build copies the canonical PDF guides, score JSON and audio excerpts from the app repository. Only `out/` becomes public. Never add ZIPs, private credentials or personal recordings.
 
@@ -29,7 +29,9 @@ Open `/audio.html` from the home navigation or the Audio section. Both links and
 
 The two-track demo waits for a gesture, then renders a 16-second guitar and piano loop in the browser. Drag a dial or use the arrow keys. Double-click a dial to restore it or choose **Reset** for all three. Starting the tour video or leaving the tab pauses the demo. The browser never taps Mac apps or asks for input access.
 
-The homepage and Audio page prefer the verified stable Audio release, even when a newer beta exists. The Audio download button links to the matching notarized ZIP on GitHub. The version below it opens the release notes. When only previews are available, the checked 3.2.4-beta.1 release links to its r2 Installer. Other previews open their GitHub release. The Console screenshot uses simulated sources. The Overview tour and native screenshot appear for stable Audio 3.3.0 and later.
+All three landing pages have one #download entry each. The build renders the same links in the HTML and enhances them into a dialog when JavaScript is available. Each product keeps its own version. The Studio and Audio installers are optional. Include their checksums in SHA256SUMS for new releases. The two 3.4.0 installer hashes are pinned because the original checksum files cover only the ZIPs and metadata. The site checks each installer against GitHub and includes the verified digest in the corresponding product checksum file. The updater continues to use the ZIPs.
+
+The product pages prefer the verified stable Audio release, even when a newer beta exists. The Audio download button links to the matching notarized ZIP on GitHub. The release notes link uses the same tag. When only previews are available, the checked 3.2.4-beta.1 release links to its r2 Installer. Other previews open their GitHub release. The Console screenshot uses simulated sources. The Overview tour and native screenshot appear for stable Audio 3.3.0 and later.
 
 The build checks both homepage links, the release notes and the download against the same selected Audio tag. Publishing requires the Audio page, its scripts, style sheet, icon and captures. The verification step compares the live manifest and the bytes served at both entry points in both languages, then checks the supporting files. A stale homepage or a missing Audio page fails verification even when the Studio download is current.
 
