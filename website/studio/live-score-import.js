@@ -251,7 +251,9 @@
       .pop()
       .replace(/\.(midi?|smf|kar)$/i, '')
       .trim();
-    return { title: title || base || say('Untitled', '未命名'), bpm, bars, beatsPerBar, tracks, warnings };
+    const firstMeter = meters[0]?.tick === 0 ? meters[0].key : (4 << 8) | 2;
+    const meter = (firstMeter >> 8) + '/' + 2 ** (firstMeter & 255);
+    return { title: title || base || say('Untitled', '未命名'), bpm, bars, beatsPerBar, meter, tracks, warnings };
   }
   function parseMusicXML(text, filename, zh) {
     const STEP_SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -531,6 +533,17 @@
               const velocity =
                 Number.isFinite(nDyn) && nDyn > 0 ? clamp(Math.round(nDyn * 0.9), 1, 127) : curVelocity;
               const noteObj = { pitch, start, duration, velocity };
+              // Optional MusicXML guitar tab. The practice surface checks concert pitch
+              // against standard tuning before using a string as an explicit location.
+              for (const nt of kids(el, 'notations')) {
+                for (const tech of kids(nt, 'technical')) {
+                  const string = txt(tech, 'string'), fret = txt(tech, 'fret');
+                  if (/^[1-6]$/.test(string) && /^\d{1,2}$/.test(fret) && +fret <= 22) {
+                    noteObj.string = +string;
+                    noteObj.fret = +fret;
+                  }
+                }
+              }
               notes.push(noteObj);
               if (tieTypes.has('start')) openTies.set(tieKey, noteObj);
               else openTies.delete(tieKey);
@@ -570,6 +583,7 @@
       bpm: firstBpm || 120,
       bars: Math.max(1, Math.ceil((scoreEnd - 1e-6) / beatsPerBar)),
       beatsPerBar,
+      ...(firstMeterKey ? { meter: firstMeterKey } : {}),
       tracks,
       warnings,
     };

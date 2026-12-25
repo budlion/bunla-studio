@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+- Live Score practice in Play and Studio now pairs a wrapping score with a playable guitar neck or piano. Switch surfaces at the same beat, reveal note names, or loop a short passage with fewer hints on each pass.
+
 - The website now opens with Studio, Audio and Play side by side. [Explore Play](https://bunla-studio.app/play.html?lang=en) or [try the Audio mixer](https://bunla-studio.app/audio.html?lang=en#mixer). Existing performance and listening links still open directly.
 
 ## Studio and Audio 3.4.0 · Play 1.1.0

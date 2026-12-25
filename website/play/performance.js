@@ -747,6 +747,7 @@
     try {
       controller = window.BunlaLiveScore.open({
         product: 'Play',
+        instrument: layout(view),
         lang: document.documentElement.lang.startsWith('zh') ? 'zh' : 'en',
         ready: () => window.PlaySound?.ready(),
         sound(pitch, down, velocity) {

@@ -101,7 +101,7 @@ struct LiveScorePanel3: View {
       }
       guard let css = source("live-score", "css"), let engine = source("pdf-engine", "js"),
         let reader = source("live-score-import", "js"), let pdf = source("live-score-pdf", "js"),
-        let score = source("live-score", "js") else { return nil }
+        let follow = source("live-score-follow", "js"), let score = source("live-score", "js") else { return nil }
       // No imported file, project string, or device name is ever interpolated into this HTML.
       let nonce = UUID().uuidString
       return """
@@ -114,6 +114,7 @@ struct LiveScorePanel3: View {
         <script nonce="\(nonce)">\(engine)</script>
         <script nonce="\(nonce)">\(reader)</script>
         <script nonce="\(nonce)">\(pdf)</script>
+        <script nonce="\(nonce)">\(follow)</script>
         <script nonce="\(nonce)">\(score)</script></body></html>
         """
     }
@@ -216,7 +217,7 @@ struct LiveScorePanel3: View {
             let pitch = part.instrument == 3 && drums.indices.contains(note.pitch) ? drums[note.pitch] : note.pitch
             return ["pitch": pitch, "start": note.start, "duration": note.duration, "velocity": note.velocity]
           }
-          return ["name": part.name, "notes": notes]
+          return ["name": part.name, "notes": notes, "voice": part.instrument == 1 ? "guitar" : ""]
         }
         options["score"] = ["title": desk.score.title, "bpm": first.bpm, "beatsPerBar": meter,
           "bars": Int(ceil(clock.length / meter)), "barStarts": clock.beats, "tracks": tracks] as [String: Any]

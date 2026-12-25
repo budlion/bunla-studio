@@ -26,13 +26,14 @@ const build = {
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
     "icons/192.png": "42289340e4179ac446a2052292887218fdb3e861c8205e4118d8d00ec9ca30ac",
     "icons/512.png": "0097cb22c2727de9e2aa00e58d063346b13e070d031c0a1d69a8cc19957871a4",
-    "index.html": "9a29b6239fd20a6822eb2d84b1de162fadb4bff63530f6c6501a75387ff8ac15",
+    "index.html": "c4e4eb78842f73d7e8f78e1086ce44679fde00265724a0a21a7816ba3a9cfbf0",
     "lessons.js": "76e224ac312d2cbaca2d93f6d5b4420ba5b226c4dca4ca664c3c958b4b58ba54",
     "library.js": "22c9353932fe3cbf17baf86e167b4932e71c2ca01f6d20ad956d85857f673659",
-    "live-score-import.js": "b824bdc76f84e5eb465f1d23ca0699dedbf9d4dc0ec5c8de62b1b5aa1f5d5bfe",
+    "live-score-follow.js": "7fc950100d48e11045b26c126071b44c0da39f0c4d2f18ac1948ab8f25bf066b",
+    "live-score-import.js": "67c0c13a89f28464549e018b1c117720548824e2b6e89114397ae0464a87d620",
     "live-score-pdf.js": "2f17a4c70ebf85747d0b10a14e5b9df8677a6d51eef9c8e32f19f92b26ca86bb",
-    "live-score.css": "3e95c7e7ade274cb2cdb3ec317d27cf7d2888d41f91be97d80bdb963f8fd3ac3",
-    "live-score.js": "bcb16731ef57cbb2e6ae5cccab0276824f2738632c9e4d10dbc08ff61344fc87",
+    "live-score.css": "ed7f14f2bde791d165da088057b42cf2de2dcb8cedcec12bcd7ead4d98f4ed6c",
+    "live-score.js": "f2cf4467e253ac7aa7454990b72155be6a29a84d272c48d6c96a3d21f3a56994",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
     "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
@@ -57,7 +58,7 @@ const build = {
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "093f2234ed8a282ffcb10b9c"
+  "version": "2bc2ed53841d087e5798e9bf"
 };
 // END GENERATED
 

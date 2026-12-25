@@ -59,7 +59,7 @@ bash scripts/stage-docs.sh "$scratch/$kit"
 archive "$kit"
 cp -R Bunla.xcodeproj Sources Art Config Icons.xcassets "$scratch/src/"
 mkdir -p "$scratch/src/website/studio"
-cp website/studio/{live-score.css,live-score.js,live-score-import.js,live-score-pdf.js,pdf-engine.js} "$scratch/src/website/studio/"
+cp website/studio/{live-score.css,live-score.js,live-score-import.js,live-score-pdf.js,live-score-follow.js,pdf-engine.js} "$scratch/src/website/studio/"
 cd "$scratch/src"
 xcodebuild -version
 build_release Bunla macOS arm64

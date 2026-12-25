@@ -12,7 +12,7 @@ GitHub runs the [repository checks](../.github/workflows/ci.yml) on Linux. In pa
 
 ## Shared score assets
 
-Keep the [Live Score](Live-Score.md) scripts, styles and PDF.js license in both products. Rebuild the Studio worker with `python3 website/scripts/offline.py build` and the Play HTML with `python3 Play/package.py`. Compare the packaged score assets against those inputs and verify a PDF and MXL pair offline. Audiveris is an optional local application. Keep its distribution separate. Validate manual linking on sandboxed hosts. A simulated CLI pass covers the handoff only.
+Keep the [Live Score](Live-Score.md) scripts, styles and PDF.js license in both products. Rebuild the Studio worker with `python3 website/scripts/offline.py build` and the Play HTML with `python3 Play/package.py`. Check that `live-score-follow.js` loads before `live-score.js` in each offline document and the Studio WebKit shell. Compare the packaged score assets against those inputs and verify a PDF and MXL pair offline. Audiveris is an optional local application. Keep its distribution separate. Validate manual linking on sandboxed hosts. A simulated CLI pass covers the handoff only.
 
 ## Bunla Play
 

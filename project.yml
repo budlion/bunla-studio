@@ -21,6 +21,7 @@ targets:
       - {path: website/studio/pdf-engine.js, buildPhase: resources}
       - {path: website/studio/live-score-import.js, buildPhase: resources}
       - {path: website/studio/live-score-pdf.js, buildPhase: resources}
+      - {path: website/studio/live-score-follow.js, buildPhase: resources}
       - {path: website/studio/live-score.js, buildPhase: resources}
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: studio.rebuilt.bandroom3
@@ -40,6 +41,7 @@ targets:
       - {path: website/studio/pdf-engine.js, buildPhase: resources}
       - {path: website/studio/live-score-import.js, buildPhase: resources}
       - {path: website/studio/live-score-pdf.js, buildPhase: resources}
+      - {path: website/studio/live-score-follow.js, buildPhase: resources}
       - {path: website/studio/live-score.js, buildPhase: resources}
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: studio.rebuilt.bandroom3.mobile
