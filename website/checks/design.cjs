@@ -185,6 +185,6 @@ module.exports=async function(browser,base,output){
     await page.locator(".web-invite img").evaluate(img=>img.decode());
     await page.close();
   }
-  console.log("28 layout and project-help checks, direct downloads, font, gallery, keyboard navigation, focus, staggered Studio notes, reduced motion");
   assert.deepEqual(issues,[]);
+  console.log("28 layout and project-help checks, direct downloads, font, gallery, keyboard navigation, focus, staggered Studio notes, reduced motion");
 }

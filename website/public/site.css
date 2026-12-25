@@ -28,6 +28,7 @@
   display:grid;grid-template-columns:30% minmax(0,1fr);gap:26px 5%;
   grid-template-areas:'intro live' 'cover live' 'player player';padding:clamp(35px,3.3vw,56px) 0;
 }
+#listen::before {right:-3%}
 #listen .intro {grid-area:intro;align-self:start}
 #listen #headline {font-size:clamp(32px,3.4vw,52px);margin-block:8px 13px;letter-spacing:-.036em}
 #listen .lead {font-size:clamp(15px,1.23vw,18px);line-height:1.65;max-width:26em;margin:0}
