@@ -7,7 +7,13 @@
   const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v))
   const sequence = (track) =>
     track.notes
-      .map((n) => ({ pitch: n.pitch, start: n.start, duration: n.duration, velocity: n.velocity ?? 96 }))
+      .map((n) => ({
+        pitch: n.pitch,
+        start: n.start,
+        duration: n.duration,
+        velocity: n.velocity ?? 96,
+        ...(Number.isInteger(n.string) && Number.isInteger(n.fret) ? { string: n.string, fret: n.fret } : {}),
+      }))
       .sort((a, b) => a.start - b.start || a.pitch - b.pitch)
   function normalized(raw) {
     if (!raw || !Array.isArray(raw.tracks) || raw.tracks.length > 64) throw Error()
@@ -57,6 +63,12 @@
         : null
     return {
       barStarts,
+      meter:
+        typeof raw.meter === 'string' && /^\d{1,2}\/\d{1,2}$/.test(raw.meter)
+          ? raw.meter
+          : !barStarts && beatsPerBar === 4
+            ? '4/4'
+            : null,
       title: String(raw.title || '').slice(0, 128),
       bpm,
       beatsPerBar,
@@ -440,6 +452,11 @@
       '</button>'
 
     Object.assign(icons, {
+      layers: '<path d="M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17"/>',
+      guitar:
+        '<path d="M11.2 9.5C8.9 7.6 6.7 9.1 6.6 11.4C6.6 12.6 6 13.1 4.4 13.5C1 14.2 1.2 18.2 3.4 20.4C5.5 22.5 9.7 23 10.4 19.4C10.7 18 11.4 17.3 12.6 17.3C15 17.2 16.4 15 14.6 12.7L20.6 6.5L22 3.2L20.6 1.9L17.5 3.3ZM10.5 14.5a1.45 1.45 0 1 1-2.9 0a1.45 1.45 0 1 1 2.9 0M5 16L8 19M17 4L16 3M20 7L21 8"/>',
+      hint: '<path d="M9 18H15M10 22H14M9 15C9 13 5 12 5 8A7 7 0 1 1 19 8C19 12 15 13 15 15Z"/>',
+
       back: '<path d="M15 4 7 12l8 8"/>',
       file: '<path d="M2 19V5h7l3 3h10v11H2Zm10-8v6m-3-3h6"/>',
       line: '<path d="M12 3v18M4 8h5m6 0h5M4 16h5m6 0h5"/><circle cx="12" cy="3.5" r="2"/>',
@@ -475,7 +492,14 @@
       tr('打开一份乐谱', 'Open a score') +
       '</strong><p>PDF · MusicXML · MXL · MIDI</p><button id="browse">' +
       tr('选择本机文件', 'Choose a local file') +
-      '</button></div><div id="keyboard"></div></div>' +
+      '</button></div><div id="keyboard" hidden><div id="tools">' +
+      buttons('instrument', 'keys', tr('切换乐器', 'Instrument'), '…') +
+      '<div id="cues"><span id="actual"><b></b><small></small></span><span id="later"><b></b><small></small></span></div>' +
+      buttons('hint', 'hint', tr('预告下一音', 'Next note'), tr('下一音', 'Next')) +
+      buttons('names', 'layers', tr('音名叠层', 'Note names'), '…') +
+      buttons('fold', 'down', tr('收起乐器', 'Collapse instrument')) +
+      '</div><div id="bed"><canvas id="face" aria-hidden="true"></canvas><div id="keys"></div>' +
+      '<button id="shift" hidden></button></div><div id="ruler" aria-hidden="true"></div></div></div>' +
       '<footer><div class="rail"><span class="time" id="elapsed"></span><div class="range"><div class="line"><div class="pos"></div><div class="dot"></div></div><input type="range" min="0" max="10000" value="0" aria-label="' +
       tr('播放位置', 'Position') +
       '"></div><span class="time" id="total"></span></div>' +
@@ -511,8 +535,15 @@
       notify(error?.message || tr('无法打开，请检查乐谱格式。', 'Check the score format.'))
     }
     const pdf = globalThis.BunlaScorePDF?.create({
-      panel, stage, zh, tr, notify, normalized,
-      invalidate() { loadToken++ },
+      panel,
+      stage,
+      zh,
+      tr,
+      notify,
+      normalized,
+      invalidate() {
+        loadToken++
+      },
       onOpen() {
         pause()
         score = null
@@ -530,7 +561,7 @@
       onView(name) {
         if (name === 'original' && mode === 'play') switchMode('listen')
         refresh()
-      }
+      },
     })
     function save() {
       preference = { theme: ink ? 'ink' : 'light', motion }
@@ -547,19 +578,25 @@
       const readingPDF = panel.dataset.pdfView === 'original'
       $('nav').hidden = readingPDF
       $('#title h1').textContent = readingPDF ? pdf.file.name : score?.title || nativeTitle
-      $('#title small').textContent = readingPDF ? tr('PDF 原谱', 'Original PDF') : score
-        ? tr(
-            '第 ' + (page + 1) + '–' + Math.min(page + 3, score.tracks.length) + ' 声部',
-            'Parts ' + (page + 1) + '–' + Math.min(page + 3, score.tracks.length),
-          )
-        : 'Bunla ' + opts.product
+      $('#title small').textContent = readingPDF
+        ? tr('PDF 原谱', 'Original PDF')
+        : mode === 'play'
+          ? score.tracks[focus].name
+          : score
+            ? tr(
+                '第 ' + (page + 1) + '–' + Math.min(page + 3, score.tracks.length) + ' 声部',
+                'Parts ' + (page + 1) + '–' + Math.min(page + 3, score.tracks.length),
+              )
+            : 'Bunla ' + opts.product
       $('#empty').hidden = !!score || readingPDF
       $('footer').hidden = !score
       $('#pace').hidden = !score || readingPDF
       $('#pace').disabled = usesTransport()
-      $('#loop').hidden = usesTransport() || isWaiting()
-      $('#loop').classList.toggle('on', loop)
-      $('#loop').setAttribute('aria-pressed', loop)
+      $('#loop').hidden = usesTransport()
+      const repeating = mode === 'play' ? !!practiceLoop : loop
+      $('#loop').classList.toggle('on', repeating)
+      $('#loop').setAttribute('aria-pressed', repeating)
+      if (mode === 'play') updateTools()
       for (const id of ['listen', 'read', 'play']) {
         $('#' + id).setAttribute('aria-pressed', id === mode)
         $('#' + id).disabled = !score
@@ -576,15 +613,18 @@
       $('#detail').innerHTML = ic(mode === 'play' ? 'keys' : motion) + '<span>' + motionName + '</span>'
       $('#detail').title = motionName
       $('#detail').setAttribute('aria-label', motionName + ' · ' + tr('切换', 'Switch'))
-      $('#toggle').hidden = isWaiting()
       $('#keyboard').hidden = mode !== 'play'
-      $('#group').hidden = !score || score.tracks.length <= 3
+      $('#group').hidden = !score || score.tracks.length <= (mode === 'play' ? 1 : 3)
       updatePlay()
       fit()
     }
     function updatePlay() {
       const toggle = $('#toggle'),
-        label = playing ? tr('暂停', 'Pause') : tr('播放', 'Play')
+        label = playing
+          ? tr('暂停', 'Pause')
+          : isWaiting()
+            ? tr('播放示范', 'Play demonstration')
+            : tr('播放', 'Play')
       toggle.innerHTML = ic(playing ? 'toggle' : 'go')
       toggle.setAttribute('aria-label', label)
       toggle.title = label
@@ -604,9 +644,11 @@
       cv.height = Math.round(H * D)
       cv.style.height = H + 'px'
       ctx.setTransform(D, 0, 0, D, 0, 0)
+      cv.removeAttribute('aria-label')
       const parts = visible()
       $('#parts').replaceChildren()
       if (!score || !W) return
+      if (mode === 'play') return fitPractice()
       const count = parts.length
       const spacing = Math.min(H / (count + 0.36), 320)
       rows = parts.map((_, v) => H * 0.5 + (v - (count - 1) * 0.5) * spacing)
@@ -625,10 +667,9 @@
         button.className = 'voice'
         // Keep voice targets inside the score even before ResizeObserver redraws the canvas.
         const fraction = rows[v] / H
-        const keys = mode === 'play' ? keyboard.offsetHeight : 0
         button.style.setProperty('--v', inks[v])
         button.style.left = 'clamp(22px, 4.4%, 64px)'
-        button.style.top = 'calc(' + fraction * 100 + '% - ' + fraction * keys + 'px)'
+        button.style.top = fraction * 100 + '%'
         button.setAttribute('aria-label', track.name)
         button.title = track.name
         button.setAttribute('aria-pressed', focus === page + v)
@@ -660,9 +701,10 @@
       }
       return lo
     }
-    function rowLayout(track, v, spacing) {
+    function rowLayout(track, v, spacing, useBass) {
       const pitches = track.notes.map((n) => n.pitch).sort((a, b) => a - b)
-      const bass = pitches[Math.floor(pitches.length / 2)] < 60
+      const bass = useBass ?? pitches[Math.floor(pitches.length / 2)] < 60
+      // Middle lines are D3 (bass) and B4 (treble).
       const reference = bass ? 29 : 41
       const notes = track.notes.map((n) => {
         const p = n.pitch % 12
@@ -777,12 +819,12 @@
       const size = sprite.width / D
       ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size)
     }
-    function drawNote(n, v, x, y, s, active) {
-      const col = ink ? hi[v] : inks[v]
+    function drawNote(n, v, x, y, s, active, practice) {
+      const col = practice ? (ink ? '#e4dcff' : '#314e74') : ink ? hi[v] : inks[v]
       const stem = A(col, ink ? 0.82 : 0.84)
       const yy = y + (n.dy * s) / 2,
         dir = n.beam?.dir ?? (n.dy < 0 ? 1 : -1)
-      const scale = W < 500 ? 0.9 : 0.85
+      const scale = practice ? practice.glyph : W < 500 ? 0.9 : 0.85
       const stemX = x - dir * s * 0.644 * scale * headAspect,
         tip = n.beam ? y + n.beam.tip * s : yy + dir * s * 2.58
       const age = beat - n.start
@@ -795,10 +837,11 @@
         line(x - 0.84 * s, ledger, x + 0.84 * s, ledger, stem, Math.max(0.7, s * 0.053))
       }
       if (n.duration < 3.96) {
-        const width = Math.max(0.88, s * 0.076)
+        const width = Math.max(0.88, s * (practice ? 0.094 : 0.076))
         line(stemX, yy, stemX, tip, stem, width)
         if (n.beam?.until != null) {
-          const nextX = coordinate(n.beam.until) - dir * s * 0.644 * scale * headAspect
+          const nextX =
+            (practice?.position ?? coordinate)(n.beam.until) - dir * s * 0.644 * scale * headAspect
           for (let k = 0; k < n.beam.flags; k++) {
             const a = tip - dir * s * (0.09 + 0.335 * k)
             line(
@@ -807,7 +850,7 @@
               nextX + width / 2,
               a + n.beam.slope * s,
               stem,
-              Math.max(1.3, 0.195 * s),
+              Math.max(1.3, (practice ? 0.316 : 0.195) * s),
             )
           }
         }
@@ -830,6 +873,50 @@
       if ([0.75, 1.5, 3].some((d) => Math.abs(n.duration - d) < 0.015))
         dot(x + 0.86 * s, yy - (n.dy % 2 === 0 ? 0.35 : 0) * s, s * 0.11, stem)
       const hit = active && age >= -0.015 && age < Math.min(0.34, n.duration)
+      if (practice) {
+        const current = practice.state === 'current'
+        const size = s * scale
+        if (n.duration >= 1.96) {
+          const hue = current
+            ? ink
+              ? '#8affdf'
+              : '#018478'
+            : practice.state === 'next'
+              ? ink
+                ? '#c5a8ff'
+                : '#6c41ad'
+              : stem
+          if (current) haze(x, yy, s * 2.4, s * 1.6, hue, 0.36)
+          ctx.beginPath()
+          ctx.ellipse(x, yy, size * 0.55, size * 0.36, -0.382, 0, TAU)
+          pen(hue, size * 0.148)
+        } else {
+          const key = practice.state + ':' + size
+          if (!heads.has(key)) {
+            const sprite = document.createElement('canvas')
+            sprite.width = sprite.height = Math.ceil(5.6 * size * D)
+            const g = sprite.getContext('2d')
+            g.setTransform(D, 0, 0, D, sprite.width / 2, sprite.height / 2)
+            follow.stone(
+              g,
+              0,
+              0,
+              size,
+              current,
+              practice.state === 'past',
+              practice.state === 'next',
+              !ink,
+              D,
+            )
+            if (heads.size > 80) heads.clear()
+            heads.set(key, sprite)
+          }
+          const sprite = heads.get(key),
+            w = sprite.width / D
+          ctx.drawImage(sprite, x - w / 2, yy - w / 2, w, w)
+        }
+        return
+      }
       if (n.duration >= 1.96) {
         ctx.save()
         ctx.translate(x, yy)
@@ -894,6 +981,10 @@
     function render() {
       if (!score || closed) return
       if (!W || !layout || !H) return drawProgress()
+      if (mode === 'play') {
+        ctx.clearRect(0, 0, W, H)
+        return drawPractice()
+      }
       const scene = inScene()
       // A constant camera speed keeps the cursor moving evenly, including across bar boundaries.
       clipStart = drag ? drag.origin : Math.max(0, end - span()) * (beat / end)
@@ -1006,6 +1097,16 @@
         voice(n.pitch, down, n.velocity)
       }
     }
+    function rewindPreview() {
+      // Unwind the demo's ownership only. A player can hold a key across a loop.
+      const down = new Map()
+      for (const press of pointers.values())
+        if (press.sounding) down.set(press.pitch, 1 + (down.get(press.pitch) || 0))
+      for (const [pitch, count] of voices) {
+        for (let i = down.get(pitch) || 0; i < count; i++) voice(pitch, false)
+      }
+      restartSound()
+    }
     function restartSound() {
       plan()
       while (nextEvent < events.length && events[nextEvent].at < beat) {
@@ -1054,6 +1155,12 @@
     }
     function locate(to) {
       const position = clip(to, 0, end)
+      if (practiceLoop && (position < practiceLoop.start || position >= practiceLoop.end)) {
+        practiceLoop = null
+        lap = 0
+        $('#loop').classList.remove('on')
+        $('#loop').setAttribute('aria-pressed', false)
+      }
       beat = position
       if (usesTransport()) {
         clock.beat = beat
@@ -1062,13 +1169,18 @@
         opts.transport.seek(beat)
       } else {
         stopKeys()
-        if (isWaiting()) preparePractice()
+        if (isWaiting()) readyGroup()
         else if (playing) restartSound()
       }
       render()
     }
     async function toggle() {
-      if (!score || isWaiting()) return
+      if (!score) return
+      if (isWaiting()) {
+        waiting = false
+        received.clear()
+        refresh()
+      }
       if (playing) {
         pause()
         return
@@ -1099,15 +1211,19 @@
           const delta = Math.max(0, now - lastTick)
           lastTick = now
           beat += (delta * bpm) / 60000
-          if (beat >= end) {
-            if (loop) locate(beat % end)
+          if (practiceLoop && beat >= practiceLoop.end) {
+            lap++
+            beat =
+              practiceLoop.start + ((beat - practiceLoop.start) % (practiceLoop.end - practiceLoop.start))
+            rewindPreview()
+          } else if (beat >= end) {
+            if (loop && mode !== 'play') locate(beat % end)
             else {
               beat = end
               pause()
             }
           } else if (delta > 150) {
-            stopKeys()
-            restartSound()
+            rewindPreview()
           } else catchUp()
           render()
         }
@@ -1115,6 +1231,7 @@
       fr = requestAnimationFrame(tick)
     }
     function mount(value, isImport) {
+      practiceLoop = null
       score = value
       imported = isImport
       focus = -1
@@ -1172,7 +1289,10 @@
           if (focus < 0) focus = page
           waiting = true
           preparePractice()
-        } else if (followsProject()) opts.transport.seek(beat)
+        } else {
+          practiceLoop = null
+          if (followsProject()) opts.transport.seek(beat)
+        }
         opts.onPractice?.(next === 'play')
       }
       mode = next
@@ -1185,51 +1305,331 @@
       if (score && mode !== 'listen') switchMode('listen')
       else refresh()
     }
-    function preparePractice() {
-      const track = score.tracks[focus]
-      const groups = new Map()
-      for (const n of track.notes) {
-        if (!groups.has(n.start)) groups.set(n.start, new Set())
-        groups.get(n.start).add(n.pitch)
-      }
-      pattern = Array.from(groups, ([start, pitches]) => ({ start, pitches }))
-      practiceIndex = lowerBound(
-        pattern.map((n) => n.start),
-        beat - 0.00001,
-      )
-      if (practiceIndex >= pattern.length) practiceIndex = 0
-      received.clear()
-      if (waiting) beat = pattern[practiceIndex].start
-      showKeys()
-    }
+    // Practice is a view of one selected part. The project clock stays paused
+    // until the user leaves practice, even when the local demonstration plays.
+    const follow = globalThis.BunlaScoreFollow
     const noteName = (pitch) =>
       ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][pitch % 12] +
       (Math.floor(pitch / 12) - 1)
+    const board = follow.createBoard(root, tr, noteName)
+    let kind = null,
+      layer = 2,
+      expanded = true,
+      hint = true,
+      fade = false
+    let phrases = [],
+      groupStarts = [],
+      practiceRows = [],
+      pages = [],
+      density = [],
+      practiceLoop = null,
+      lap = 0
+    const layerNames = [
+      tr('隐藏音名', 'Hide names'),
+      tr('落点音名', 'Targets'),
+      tr('乐句音名', 'Phrase'),
+      tr('全部音名', 'All notes'),
+    ]
+    function setLayer(value) {
+      layer = value
+      updateTools()
+      showKeys()
+    }
+    function updateTools() {
+      const isG = kind === 'guitar'
+      const name = isG ? tr('吉他', 'Guitar') : tr('钢琴', 'Piano')
+      $('#instrument').innerHTML = ic(isG ? 'guitar' : 'keys') + '<span>' + name + '</span>' + ic('down')
+      $('#instrument').setAttribute('aria-label', tr('切换乐器 · ', 'Instrument · ') + name)
+      $('#names span').textContent = layerNames[layer]
+      $('#names').title = layerNames[layer] + ' (N)'
+      $('#names').setAttribute('aria-label', $('#names').title)
+      $('#names').dataset.layer = layer
+      $('#hint').setAttribute('aria-pressed', hint)
+      $('#hint').hidden = $('#names').hidden = !expanded
+      $('#fold').setAttribute('aria-expanded', expanded)
+      $('#fold').setAttribute(
+        'aria-label',
+        expanded ? tr('收起乐器', 'Collapse instrument') : tr('展开乐器', 'Expand instrument'),
+      )
+      $('#keyboard').classList.toggle('folded', !expanded)
+      $('#cues').hidden = !expanded
+      $('#bed').hidden = !expanded
+      $('#ruler').hidden = !expanded || !isG
+    }
+    function selectInstrument(value) {
+      releasePointers()
+      kind = value
+      expanded = true
+      updateTools()
+      fit()
+    }
+    $('#fold').onclick = () => {
+      releasePointers()
+      expanded = !expanded
+      updateTools()
+      fit()
+    }
+    $('#shift').onclick = () => selectInstrument('piano')
+    $('#hint').onclick = () => {
+      hint = !hint
+      updateTools()
+      render()
+    }
+    function preparePractice() {
+      const track = score.tracks[focus]
+      if (!kind)
+        kind =
+          opts.instrument === 'guitar' ||
+          ['guitar', 'nylon', 'overdrive', 'distortion'].includes(track.voice) ||
+          track.notes.some((n) => n.string)
+            ? 'guitar'
+            : 'piano'
+      const groups = new Map()
+      for (const n of track.notes) {
+        if (!groups.has(n.start)) groups.set(n.start, [])
+        groups.get(n.start).push(n)
+      }
+      density = bars.map(() => 0)
+      phrases = bars.map(() => new Set())
+      pattern = Array.from(groups, ([start, notes]) => {
+        const bar = barIndex(start)
+        density[bar]++
+        const pitches = new Set(notes.map((n) => n.pitch))
+        for (const p of pitches) phrases[bar].add(p)
+        return { start, bar, pitches, notes, until: Math.max(...notes.map((n) => start + n.duration)) }
+      })
+      groupStarts = pattern.map((g) => g.start)
+      practiceLoop = null
+      lap = 0
+      readyGroup()
+    }
+    function readyGroup() {
+      practiceIndex = lowerBound(groupStarts, beat - 1e-6)
+      received.clear()
+      if (!waiting) return
+      if (practiceLoop && (!pattern[practiceIndex] || pattern[practiceIndex].start >= practiceLoop.end))
+        practiceIndex = practiceLoop.index
+      if (practiceIndex >= pattern.length) practiceIndex = 0
+      beat = pattern[practiceIndex].start
+    }
+    function practiceFrame() {
+      const index = waiting && !drag ? practiceIndex : lowerBound(groupStarts, beat + 1e-7) - 1
+      const group = pattern[index]
+      let active = group && beat < group.until ? group : null
+      if (active && !waiting && group.pitches.size > 1) {
+        const notes = group.notes.filter((n) => n.start + n.duration > beat)
+        if (notes.length !== group.notes.length) {
+          if (group.sounding?.notes.length !== notes.length) {
+            const pitches = new Set(notes.map((n) => n.pitch))
+            const places = (group.places ??= follow.guitarPositions(group.notes)).filter((p) =>
+              pitches.has(p.pitch),
+            )
+            group.sounding = { start: group.start, notes, pitches, places }
+          }
+          active = group.sounding
+        }
+      }
+      let after = pattern[index + 1]
+      if (practiceLoop && (!after || after.start >= practiceLoop.end)) after = pattern[practiceLoop.index]
+      const quiet = !!practiceLoop && fade && lap > 1
+      const next = hint && (!practiceLoop || !fade || lap < 1) ? after : null
+      return { active, next, quiet }
+    }
     function showKeys() {
-      const el = $('#keyboard')
-      const target = pattern[practiceIndex]?.pitches
-      const pitches = target ? [...target] : [60]
-      const low = clip(Math.floor(Math.min(...pitches) / 12) * 12, 0, 115)
-      const high = Math.min(127, Math.max(low + 12, ...pitches))
-      const keys = Array.from({ length: high - low + 1 }, (_, i) => low + i)
-      const list = keys.length > 25 ? [...pitches] : keys
-      if (el.dataset.list !== list.join()) {
-        el.dataset.list = list.join()
-        el.replaceChildren(
-          ...list.map((pitch) => {
-            const key = document.createElement('button')
-            key.dataset.pitch = pitch
-            key.textContent = noteName(pitch)
-            if (key.textContent.includes('♯')) key.className = 'accidental'
-            return key
-          }),
-        )
+      if (mode !== 'play' || !expanded || !score) return
+      const frame = practiceFrame()
+      for (const group of [frame.active, frame.next]) {
+        if (group && !group.places) group.places = follow.guitarPositions(group.notes)
       }
-      for (const k of el.children) {
-        const p = +k.dataset.pitch
-        k.classList.toggle('want', waiting && !!target?.has(p) && !received.has(p))
-        k.classList.toggle('pressed', held.has(p))
+      board.update({ ...frame, kind, layer, phrase: phrases[barIndex(beat)], held, received, ratio: D })
+    }
+    function releasePointers() {
+      for (const id of pointers.keys()) keyUp(id)
+    }
+    function setSection(count) {
+      if (!count) {
+        practiceLoop = null
+        lap = 0
+        refresh()
+        return
       }
+      const first = barIndex(beat)
+      const start = bars[first],
+        stop = bars[first + count] ?? end
+      const index = lowerBound(groupStarts, start)
+      if (!pattern[index] || pattern[index].start >= stop)
+        return notify(tr('这段没有可练习的音符', 'No notes in this passage'))
+      practiceLoop = { start, end: stop, index, count: Math.min(count, bars.length - first) }
+      lap = 0
+      locate(start)
+      refresh()
+    }
+    let firstBars = []
+    function fitPractice() {
+      const w = W - 2 * inset()
+      const track = score.tracks[focus]
+      // A part spanning both hands needs a grand staff. Never force a
+      // second staff for the sake of filling an empty line.
+      const split = track.notes.some((n) => n.pitch < 53) && track.notes.some((n) => n.pitch >= 64)
+      pages = follow.followLayout(w, H / (split ? 1.82 : 1), density)
+      firstBars = pages.map((p) => p[0].first)
+      const spacing = H / (split ? 2 : 1) / Math.max(1, ...pages.map((p) => p.length))
+      S = clip(Math.min(spacing / 9.42, w / 20), 4, 19.5)
+      layout = split
+        ? [false, true].map((bass, i) =>
+            rowLayout({ notes: track.notes.filter((n) => (n.pitch < 60) === bass) }, i, spacing, bass),
+          )
+        : [rowLayout(track, 0, spacing)]
+      render()
+    }
+    const inset = () => clip(W * 0.025, 10, 40)
+    function drawPractice() {
+      const currentBar = barIndex(beat)
+      const pageBar = drag?.sheetBar ?? currentBar
+      const sheet = pages[lowerBound(firstBars, pageBar + 1) - 1]
+      if (!sheet) return
+      const first = sheet[0].first + 1,
+        last = sheet.at(-1).first + sheet.at(-1).count
+      const description = tr('第 ' + first + ' 至 ' + last + ' 小节', 'Bars ' + first + ' to ' + last)
+      if (cv.getAttribute('aria-label') !== description) cv.setAttribute('aria-label', description)
+      const { active, next, quiet } = practiceFrame()
+      const spacing = H / sheet.length / layout.length
+      const left = inset(),
+        right = W - left
+      const mark = ink ? '#e3def9' : '#355270'
+      // Allocate ledger space only where it is needed. All systems on this
+      // page use one staff size, even when one bar reaches deep into the bass.
+      const margins = layout.map(({ notes, starts }) => {
+        let above = 4.45,
+          below = 4.45
+        const stop = lowerBound(starts, bars[last] ?? end)
+        for (let j = lowerBound(starts, bars[first - 1]); j < stop; j++) {
+          above = Math.max(above, 1.05 - notes[j].dy / 2)
+          below = Math.max(below, 1.05 + notes[j].dy / 2)
+        }
+        return { above, below }
+      })
+      const room = margins.reduce((sum, m) => sum + m.above + m.below, 0)
+      const s = Math.min(
+        S,
+        (spacing * layout.length) / room,
+        (right - left) / (Math.max(...sheet.map((r) => r.count)) * 16.2 + 6),
+      )
+      const spare = (spacing * layout.length - room * s) / layout.length
+      const staffGap = layout.length === 2 ? (margins[0].below + margins[1].above) * s + spare : 0
+      practiceRows = sheet.map(({ first, count }, i) => {
+        const selected = currentBar >= first && currentBar < first + count
+        const signature = first === 0 ? score.meter : null
+        const from = left + (signature ? 6 : 4.25) * s
+        const width = (right - from) / count
+        const pad = Math.min(width * 0.18, 1.55 * s)
+        const spanAt = (b) => (bars[b + 1] ?? end) - bars[b]
+        const xAt = (b, t) =>
+          from + (b - first) * width + pad + ((width - pad * 1.55) * (t - bars[b])) / spanAt(b)
+        // Ease the bar margin into the final interval so the cursor crosses
+        // a bar line without jumping and still lands on each onset.
+        const stop = bars[currentBar + 1] ?? end
+        const lastOnset = groupStarts[lowerBound(groupStarts, stop) - 1] ?? 0
+        const margin = currentBar < first + count - 1 ? 1.55 * pad : 0
+        const x =
+          xAt(currentBar, beat) +
+          margin *
+            clip(
+              (beat - Math.max(bars[currentBar], lastOnset)) / (stop - Math.max(bars[currentBar], lastOnset)),
+            )
+        const topY = spacing * i * layout.length + margins[0].above * s + spare / 2
+        if (layout.length === 2) line(left, topY - 2 * s, left, topY + staffGap + 2 * s, A(mark, 0.6))
+        for (const [part, { notes, starts, bass, occupied }] of layout.entries()) {
+          const y = topY + part * staffGap
+          if (selected) {
+            const top = y - 4.12 * s
+            haze(x, y, s * 1.38, s * 4.55, ink ? '#6dffe3' : '#24ac9b', 0.2)
+            line(
+              x,
+              top,
+              x,
+              y + 4.1 * s,
+              grad(x, top, x, y + 4.1 * s, [
+                [0, ink ? '#eafffd' : '#038579'],
+                [1, '#72f9e300'],
+              ]),
+              Math.max(0.95, s * 0.074),
+            )
+            dot(x, top, s * 0.16, ink ? '#dcfff9' : '#077d74')
+          }
+          const rails = grad(left, 0, right, 0, [
+            [0, A(mark, 0.08)],
+            [0.04, A(mark, selected ? 0.52 : 0.38)],
+            [0.96, A(mark, selected ? 0.52 : 0.38)],
+            [1, A(mark, 0.18)],
+          ])
+          for (let j = -2; j <= 2; j++)
+            line(left, y + j * s, right, y + j * s, rails, Math.max(0.7, s * 0.058))
+          ;(bass ? bassClef : clef)(left + 2.08 * s, y + (bass ? 0 : 0.49 * s), s * 0.84, A(mark, 0.94))
+          if (signature) {
+            const [upper, lower] = signature.split('/')
+            label(upper, from - 1.4 * s, y - s, 1.98 * s, mark, 680)
+            label(lower, from - 1.4 * s, y + s, 1.98 * s, mark, 680)
+          }
+          for (let b = first; b < first + count; b++) {
+            const bx = from + (b - first) * width
+            if (practiceLoop && bars[b] >= practiceLoop.start && bars[b] < practiceLoop.end)
+              line(bx + 2, y + 3.45 * s, bx + width - 2, y + 3.45 * s, ink ? '#81efd7' : '#149c90', 2)
+            if (b > first && part === 0)
+              line(bx, topY - 2 * s, bx, topY + staffGap + 2 * s, A(mark, 0.45), 0.98)
+            if (part === 0)
+              label(
+                String(b + 1).padStart(2, '0'),
+                bx + s * 0.24,
+                y - 3.15 * s,
+                clip(s * 0.72, 9, 13),
+                b === currentBar ? (ink ? '#8cffdf' : '#01796e') : A(mark, 0.75),
+                570,
+              )
+            if (!occupied.has(b)) {
+              ctx.fillStyle = A(mark, 0.66)
+              ctx.fillRect(bx + width * 0.5 - s * 0.65, y - s, s * 1.3, s * 0.47)
+            }
+            const a = lowerBound(starts, bars[b]),
+              z = lowerBound(starts, bars[b + 1] ?? end)
+            const position = (t) => xAt(b, t)
+            // Reduce only the glyphs for dense subdivisions, retaining the staff pitch grid.
+            const glyph = clip((width - pad * 1.55) / Math.max(1, density[b]) / s / 1.48, 0.38, 1)
+            for (let k = a; k < z; k++) {
+              const n = notes[k],
+                now = !quiet && n.start === active?.start && beat < n.start + n.duration
+              const state = now
+                ? 'current'
+                : n.start === next?.start
+                  ? 'next'
+                  : n.start < beat
+                    ? 'past'
+                    : 'idle'
+              drawNote(n, 0, position(n.start), y, s, true, { state, glyph, position })
+            }
+          }
+          if (part === 0) line(right, topY - 2 * s, right, topY + staffGap + 2 * s, A(mark, 0.55))
+        }
+        return { first, count, from, width, pad }
+      })
+      showKeys()
+      drawProgress()
+    }
+    function hitBeat(e) {
+      const box = cv.getBoundingClientRect()
+      const r =
+        practiceRows[
+          clip(Math.floor(((e.clientY - box.top) * practiceRows.length) / H), 0, practiceRows.length - 1)
+        ]
+      const x = e.clientX - box.left - r.from
+      const n = clip(Math.floor(x / r.width), 0, r.count - 1)
+      const b = r.first + n
+      const t =
+        bars[b] +
+        clip((x - n * r.width - r.pad) / (r.width - r.pad * 1.55)) * ((bars[b + 1] ?? end) - bars[b])
+      const k = lowerBound(groupStarts, t)
+      const closest = groupStarts[k] === undefined || t - groupStarts[k - 1] < groupStarts[k] - t ? k - 1 : k
+      return pattern[closest]?.bar === b ? groupStarts[closest] : t
     }
     function input(pitch, down = true) {
       if (closed || mode !== 'play') return
@@ -1248,7 +1648,12 @@
         if (received.size === group.pitches.size) {
           received.clear()
           $('#msg').hidden = true
-          if (++practiceIndex < pattern.length) beat = pattern[practiceIndex].start
+          practiceIndex++
+          if (practiceLoop && (!pattern[practiceIndex] || pattern[practiceIndex].start >= practiceLoop.end)) {
+            practiceIndex = practiceLoop.index
+            lap++
+          }
+          if (practiceIndex < pattern.length) beat = pattern[practiceIndex].start
           else {
             beat = end
             notify(tr('本轮完成 · 点上一小节再练', 'Complete · Go back a bar to repeat'))
@@ -1260,21 +1665,28 @@
     }
     const keyboard = $('#keyboard')
     function keyDown(pitch, id) {
-      if (pointers.has(id)) return
-      pointers.set(id, pitch)
+      if (pointers.has(id) || mode !== 'play') return
+      // Reused pointer IDs must not revive a press released while audio
+      // was starting or release the demo voice on the same pitch.
+      const press = { pitch, sounding: false }
+      pointers.set(id, press)
       input(pitch, true)
       Promise.resolve(opts.ready?.())
         .then(() => {
-          if (pointers.get(id) === pitch) voice(pitch, true)
+          if (pointers.get(id) !== press) return
+          voice(pitch, true)
+          press.sounding = true
         })
-        .catch(fail)
+        .catch((error) => {
+          if (pointers.get(id) === press) fail(error)
+        })
     }
     function keyUp(id) {
-      const p = pointers.get(id)
-      if (p === undefined) return
+      const press = pointers.get(id)
+      if (!press) return
       pointers.delete(id)
-      voice(p, false)
-      input(p, false)
+      if (press.sounding) voice(press.pitch, false)
+      if (![...pointers.values()].some((p) => p.pitch === press.pitch)) input(press.pitch, false)
     }
     keyboard.onpointerdown = (e) => {
       const k = e.target.closest('[data-pitch]')
@@ -1289,8 +1701,9 @@
         (e) => keyUp(e.pointerId)
     keyboard.onclick = (e) => {
       if (e.detail !== 0 || !e.target.dataset.pitch) return
-      keyDown(+e.target.dataset.pitch, 'keyboard')
-      setTimeout(() => keyUp('keyboard'), 120)
+      const id = Symbol('keyboard')
+      keyDown(+e.target.dataset.pitch, id)
+      setTimeout(() => keyUp(id), 120)
     }
 
     function dismiss() {
@@ -1301,6 +1714,7 @@
       popup.hidden = $('#veil').hidden = false
       popup.style.top = anchor.getBoundingClientRect().bottom + 8 + 'px'
       popup.style.maxHeight = 'calc(100% - ' + (anchor.getBoundingClientRect().bottom + 24) + 'px)'
+      popup.style.bottom = ''
       popup.style.left = ''
       popup.style.right = 'var(--gutter)'
       function section(text) {
@@ -1322,7 +1736,47 @@
         }
         popup.append(b)
       }
-      if (anchor.id === 'group') {
+      if (['instrument', 'names', 'loop'].includes(anchor.id)) {
+        popup.style.top = 'auto'
+        popup.style.bottom = '12%'
+        popup.style.maxHeight = '79%'
+        if (anchor.id === 'instrument') {
+          popup.style.left = 'var(--gutter)'
+          popup.style.right = 'auto'
+          section(tr('演奏位置', 'Playing surface'))
+          for (const [id, title] of [
+            ['guitar', tr('吉他', 'Guitar')],
+            ['piano', tr('钢琴', 'Piano')],
+          ])
+            item(id === 'guitar' ? 'guitar' : 'keys', title, () => selectInstrument(id), id === kind, id)
+        } else if (anchor.id === 'names') {
+          section(tr('音名叠层 · N', 'Note names · N'))
+          layerNames.forEach((label, i) =>
+            item('layers', label, () => setLayer(i), i === layer, 'layer-' + i),
+          )
+        } else {
+          section(tr('循环练习', 'Practice loop'))
+          for (const [i, title] of [
+            tr('关闭循环', 'Off'),
+            tr('本小节', 'One bar'),
+            tr('两小节', 'Two bars'),
+          ].entries()) {
+            if (i === 2 && barIndex(beat) + 1 >= bars.length) continue
+            item('loop', title, () => setSection(i), (practiceLoop?.count ?? 0) === i, 'loop-' + i)
+          }
+          item(
+            'hint',
+            tr('逐轮减少提示', 'Fade hints each pass'),
+            () => {
+              fade = !fade
+              lap = 0
+              render()
+            },
+            fade,
+            'fade',
+          )
+        }
+      } else if (anchor.id === 'group') {
         popup.style.top = 'auto'
         popup.style.bottom = '12%'
         popup.style.maxHeight = '79%'
@@ -1382,7 +1836,12 @@
             }
             pause()
             try {
-              if ((await opts.addTrack(score.tracks[Math.max(focus, 0)], score)) !== false) close()
+              // Fretboard annotations belong to the reader, not the project file.
+              const track = score.tracks[Math.max(focus, 0)]
+              const notes = track.notes.map(({ pitch, start, duration, velocity }) => ({
+                pitch, start, duration, velocity,
+              }))
+              if ((await opts.addTrack({ ...track, notes }, score)) !== false) close()
             } catch (e) {
               fail(e)
             }
@@ -1391,13 +1850,14 @@
       popup.querySelector('button')?.focus()
     }
     $('#veil').onclick = dismiss
-    for (const id of ['settings', 'group', 'pace']) $('#' + id).onclick = (e) => menu(e.currentTarget)
+    for (const id of ['settings', 'group', 'pace', 'instrument', 'names'])
+      $('#' + id).onclick = (e) => menu(e.currentTarget)
     for (const id of ['listen', 'read', 'play']) $('#' + id).onclick = () => switchMode(id)
     $('#detail').onclick = () => {
       if (mode === 'play') {
         pause()
         waiting = !waiting
-        preparePractice()
+        readyGroup()
         refresh()
       } else changeMotion(motion === 'line' ? 'jump' : 'line')
     }
@@ -1409,6 +1869,7 @@
     }
     $('#toggle').onclick = toggle
     $('#loop').onclick = () => {
+      if (mode === 'play') return menu($('#loop'))
       loop = !loop
       refresh()
     }
@@ -1416,12 +1877,21 @@
     $('#next').onclick = () => locate(bars[barIndex(beat) + 1] ?? end)
     function beginDrag(e) {
       if (!score || drag || e.button !== 0) return
-      drag = { origin: clipStart, id: e.pointerId, originBeat: beat }
+      drag = {
+        origin: clipStart,
+        id: e.pointerId,
+        originBeat: beat,
+        sheetBar: e.currentTarget === cv ? barIndex(beat) : null,
+      }
       e.currentTarget.setPointerCapture(e.pointerId)
       if (!usesTransport()) stopKeys()
     }
     function moveDrag(e) {
       if (!drag || drag.id !== e.pointerId) return
+      if (mode === 'play') {
+        beat = hitBeat(e)
+        return render()
+      }
       const dx = e.clientX - cv.getBoundingClientRect().left - X
       beat = clip(drag.origin + dx / unit, 0, end)
       render()
@@ -1478,6 +1948,10 @@
       (e) => {
         if (e.defaultPrevented || e.target.closest?.('#pdf-viewer')) return
         if (e.metaKey || e.ctrlKey || e.altKey || !score || !popup.hidden) return
+        if (mode === 'play' && e.code === 'KeyN' && !e.repeat && !e.isComposing) {
+          e.preventDefault()
+          setLayer((layer + 1) % layerNames.length)
+        }
         if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON' && !isWaiting()) {
           e.preventDefault()
           toggle()
@@ -1499,7 +1973,7 @@
     window.addEventListener(
       'blur',
       () => {
-        if (pointers.size) stopKeys()
+        if (pointers.size) releasePointers()
       },
       eventOptions,
     )

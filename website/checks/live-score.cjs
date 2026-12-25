@@ -249,6 +249,7 @@ async function check() {
       else active.delete(pitch)
     }
     assert(independent.events.length > 0 && !active.size)
+    await require('./score-follow.cjs')(p,reader)
     assert.deepEqual(errors, [])
     console.log('PASS live score transport, trails, persistence, safe import and responsive touch')
   } finally {

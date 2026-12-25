@@ -612,7 +612,9 @@ Choose **Score** in Play to open a PDF, MIDI or MusicXML file. In Web Studio, ch
 
 In **Listen**, tap the bottom-right guide to alternate between **Steady line** and **Three trails** without restarting. Options lets you select either guide directly and choose Candy Purple or Mist Blue. The selections stay on this device. Tap a part at the left to highlight it. Use the part list at the bottom left to reach parts beyond the first three.
 
-**Score** keeps a simple position line. In **Practice**, use the on-screen keys or a connected MIDI input. **Wait for me** advances when you play the correct pitch or all pitches in the chord. The reader lays out pitches and beats anew. Standalone previews use the first tempo. Complex engraving and tempo changes can differ from the original.
+**Score** keeps a simple position line. In **Practice**, choose a part and tap **Piano** or **Guitar** to switch surfaces. Mint marks the current note, violet the next. Tap the layers button or press **N** to change note names. Guitar positions are suggestions unless the file supplies matching string and fret numbers.
+
+**Wait for me** advances after all pitches in the chord arrive by touch or MIDI. Tap it to switch to **Follow**, then press Play. Repeat one or two bars and optionally fade hints on each pass. Standalone previews use the first tempo. Complex notation may differ from the original.
 
 ### Compare a PDF with the transcription
 

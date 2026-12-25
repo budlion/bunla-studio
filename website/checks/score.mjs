@@ -10,6 +10,10 @@ import { PATTERNS, fromPattern, parsePattern, patternVoice, toPattern } from "..
 import { instruments } from "../studio/engine/instruments.js";
 import { demo } from "../studio/presets.js";
 
+test("Practice assigns strings and piano ranges and paginates dense bars", async () => {
+  await import("../../Tests/score-follow.cjs");
+});
+
 function rejects(code, action) {
   assert.throws(action, e => e instanceof ScoreError && e.code === code && describe(e,"zh") !== describe(e,"en"));
 }

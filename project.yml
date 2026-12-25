@@ -6,8 +6,8 @@ settings:
     INFOPLIST_KEY_CFBundleDisplayName: "Bunla Studio"
     INFOPLIST_KEY_CFBundleName: "Bunla Studio"
     INFOPLIST_KEY_NSMicrophoneUsageDescription: "录制乐器和人声到当前作品，按需启用输入监听"
-    MARKETING_VERSION: "3.4.0"
-    CURRENT_PROJECT_VERSION: 45
+    MARKETING_VERSION: "3.4.1"
+    CURRENT_PROJECT_VERSION: 47
 targets:
   Bunla:
     type: application
@@ -21,6 +21,7 @@ targets:
       - {path: website/studio/pdf-engine.js, buildPhase: resources}
       - {path: website/studio/live-score-import.js, buildPhase: resources}
       - {path: website/studio/live-score-pdf.js, buildPhase: resources}
+      - {path: website/studio/live-score-follow.js, buildPhase: resources}
       - {path: website/studio/live-score.js, buildPhase: resources}
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: studio.rebuilt.bandroom3
@@ -40,6 +41,7 @@ targets:
       - {path: website/studio/pdf-engine.js, buildPhase: resources}
       - {path: website/studio/live-score-import.js, buildPhase: resources}
       - {path: website/studio/live-score-pdf.js, buildPhase: resources}
+      - {path: website/studio/live-score-follow.js, buildPhase: resources}
       - {path: website/studio/live-score.js, buildPhase: resources}
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: studio.rebuilt.bandroom3.mobile

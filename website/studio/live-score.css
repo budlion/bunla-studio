@@ -1176,41 +1176,6 @@ button#toggle {
   border: 1px solid #ffffff99;
   box-shadow: 0 5px 20px #2269641a;
 }
-#keyboard {
-  display: flex;
-  gap: 3px;
-  position: absolute;
-  bottom: 0;
-  left: var(--gutter);
-  right: var(--gutter);
-  height: clamp(62px, 14vh, 132px);
-  overflow-x: auto;
-  border-radius: 13px;
-}
-#keyboard button {
-  flex: 1 0 40px;
-  display: grid;
-  align-content: end;
-  padding-bottom: 9px;
-  font-size: 13px;
-  touch-action: none;
-  border-radius: 5px;
-  background: linear-gradient(#fdfdff, #dddff1);
-  color: #342c52;
-  box-shadow: inset 0 -4px 1px #17174326;
-}
-#keyboard .accidental {
-  background: linear-gradient(#36345e, #252442);
-  color: #e0e1f4;
-}
-#keyboard .want {
-  background: linear-gradient(#b6faeb, #76dbc7);
-  color: #182640;
-}
-#keyboard .pressed {
-  background: #be9bee;
-  color: #19173b;
-}
 @media (max-width: 1020px) {
   #app header .cluster,
   #app .hgroup {
@@ -1310,13 +1275,6 @@ button#toggle {
     font-size: 12px;
     line-height: 16px;
   }
-  #app #keyboard {
-    gap: 1px;
-  }
-  #app #keyboard button {
-    flex-basis: 24px;
-    font-size: 10px;
-  }
   #app #empty {
     padding-bottom: 0;
     gap: 6px;
@@ -1340,9 +1298,7 @@ button#toggle {
   #app .range {
     height: 24px;
   }
-  #app #keyboard {
-    height: 44px;
-  }
+
   #app #title {
     display: none;
   }
@@ -1564,5 +1520,425 @@ button#toggle {
   }
   #pdf-work {
     padding-bottom: 0;
+  }
+}
+
+/* The lower practice deck belongs to the score pane, even in PDF comparison. */
+#stage {
+  container-type: size;
+}
+#keyboard {
+  --bed-height: clamp(147px, 28cqh, 246px);
+  position: absolute;
+  bottom: 0;
+  left: min(var(--gutter), 3cqw);
+  right: min(var(--gutter), 3cqw);
+  display: grid;
+  gap: 7px;
+}
+#tools,
+#cues,
+#cues span {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+#tools {
+  gap: 9px;
+}
+#tools button {
+  height: 42px;
+  min-height: 42px;
+  font-size: 14px;
+}
+#tools button.wide {
+  padding: 0 16px;
+}
+#tools button svg {
+  width: 19px;
+}
+#tools button#fold {
+  width: 42px;
+}
+#tools #instrument svg:last-child {
+  width: 14px;
+}
+#tools button[aria-pressed='true'],
+#tools #names:not([data-layer='0']) {
+  color: var(--mint);
+}
+.folded #fold svg {
+  transform: rotate(180deg);
+}
+#cues {
+  flex: 1;
+  justify-content: center;
+  gap: 15px;
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+#cues span {
+  gap: 8px;
+}
+#cues b {
+  font-size: 20px;
+  letter-spacing: -0.035em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#cues small {
+  color: var(--sub);
+  font-size: 14px;
+  white-space: nowrap;
+}
+#later {
+  color: #754ba7;
+}
+.ink #later {
+  color: #d7baff;
+}
+#actual:not([hidden]) + #later:before {
+  content: '→';
+  margin-right: 8px;
+  font-weight: 400;
+  color: var(--sub);
+}
+#bed {
+  position: relative;
+  height: var(--bed-height);
+  touch-action: none;
+  isolation: isolate;
+  box-shadow: 0 3px 13px #120d2f45;
+  border-radius: 13px;
+}
+#face {
+  pointer-events: none;
+}
+#keyboard #keys {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 13px;
+}
+#keys .note-pad {
+  display: flex;
+  position: absolute;
+  min-height: 0;
+  touch-action: none;
+  outline-offset: -3px;
+  background: none;
+  padding: 0;
+  transition: none;
+  line-height: 1;
+}
+#keys .note-pad span {
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  letter-spacing: -0.02em;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: clamp(10px, calc(var(--spot) * 0.41), 14px);
+  font-weight: 560;
+  color: #f4e6de;
+  min-width: 0;
+}
+#bed[data-kind='guitar'] .named span {
+  background: #190f16ee;
+  box-shadow: 0 0 0 1px #ffebc232;
+  padding: 0.27em 0.46em;
+}
+#bed[data-kind='piano'] .note-pad {
+  border-radius: 5px;
+  align-items: flex-end;
+  padding-bottom: calc(var(--bed-height) * 0.12);
+}
+#bed[data-kind='piano'] .accidental {
+  z-index: 1;
+  padding-bottom: calc(var(--bed-height) * 0.053);
+}
+#bed[data-kind='piano'] .note-pad span {
+  color: #4b4563;
+}
+#bed[data-kind='piano'] .accidental span {
+  color: #ece8ff;
+  font-size: 11px;
+}
+#bed[data-kind='piano'] .want,
+#bed[data-kind='piano'] .pressed {
+  background: linear-gradient(transparent 58%, #51e8c68c 91%, #3fcfa48a);
+}
+#bed #keys :is(.want, .pressed, .soon) span {
+  padding: 0;
+  width: var(--spot);
+  height: var(--spot);
+  font-weight: 700;
+  font-size: clamp(9px, calc(var(--spot) * 0.39), 14px);
+  background: radial-gradient(ellipse at 38% 15%, #eefffc, #84f6dc 48%, #3fcdbe);
+  color: #093839;
+  box-shadow:
+    inset 0 0 0 1px #faffffe0,
+    0 1px 4px #0328299c,
+    0 0 16px #55eed49c;
+}
+#bed #keys .soon:not(.want, .pressed) span {
+  background: #2e2044eb;
+  color: #ecddff;
+  box-shadow:
+    inset 0 0 0 2px #dbbaff,
+    0 0 11px #b09cee8c;
+}
+#bed #keys .soon.want span {
+  outline: 2px solid #d3bcff;
+  outline-offset: 1px;
+}
+#bed #keys .pressed span {
+  transform: scale(0.9);
+  background: #ffda93;
+  box-shadow: 0 0 12px #f6c777;
+}
+#ruler {
+  height: 16px;
+  position: relative;
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.2;
+}
+#ruler span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+#ruler .now {
+  color: var(--mint);
+  font-weight: 740;
+}
+#ruler .future {
+  color: #8756bc;
+  font-weight: 650;
+}
+.ink #ruler .future {
+  color: #d9bfff;
+}
+#shift {
+  position: absolute;
+  right: 1%;
+  bottom: 5%;
+  padding: 0 12px;
+  border-radius: 22px;
+  min-height: 32px;
+  background: #302348;
+  color: #f1e7ff;
+  font-size: 13px;
+  box-shadow: 0 0 0 1px #baa1db;
+}
+#shift:disabled {
+  pointer-events: none;
+  bottom: 100%;
+  margin-bottom: 5px;
+  right: 25%;
+}
+#app[data-mode='play'] #msg {
+  bottom: auto;
+  top: 13%;
+  font-size: 14px;
+  z-index: 4;
+}
+#app[data-mode='play'] #stage:before {
+  display: none;
+}
+#app[data-mode='play'] header {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+#app[data-mode='play'] footer {
+  padding-top: 5px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+@media (min-width: 790px) {
+  #app[data-mode='play'] footer {
+    display: grid;
+    align-items: center;
+    grid-template-columns: auto auto minmax(125px, 1fr) auto;
+    gap: 16px;
+  }
+  #app[data-mode='play'] .row {
+    display: contents;
+  }
+  #app[data-mode='play'] .transport {
+    grid-area: 1/1;
+    gap: 8px;
+  }
+  #app[data-mode='play'] #caption {
+    grid-area: 1/2;
+    gap: 7px;
+  }
+  #app[data-mode='play'] .rail {
+    grid-area: 1/3;
+    gap: 10px;
+  }
+  #app[data-mode='play'] .cluster {
+    gap: 9px;
+  }
+  #app[data-mode='play'] #bar {
+    font-size: 14px;
+  }
+  #app[data-mode='play'] #toggle {
+    width: 50px;
+    height: 50px;
+  }
+}
+@container (max-width:960px) {
+  #tools button.wide {
+    padding: 0 11px;
+  }
+  #tools #hint span {
+    display: none;
+  }
+  #cues {
+    gap: 6px;
+  }
+  #cues small {
+    font-size: 12px;
+  }
+  #cues b {
+    font-size: 17px;
+  }
+  #cues span {
+    gap: 4px;
+  }
+}
+@container (max-width:740px) {
+  #tools #names span,
+  #tools #instrument span {
+    display: none;
+  }
+  #tools {
+    gap: 5px;
+  }
+  #tools button.wide {
+    padding: 0 10px;
+  }
+  #tools button svg {
+    width: 18px;
+  }
+  #cues span {
+    flex-direction: column;
+    gap: 1px;
+  }
+  #actual:not([hidden]) + #later:before {
+    display: none;
+  }
+  #cues {
+    gap: 15px;
+  }
+}
+@container (max-width:490px) {
+  #tools button.wide,
+  #tools button#fold {
+    width: 36px;
+    min-width: 36px;
+    padding: 0;
+    gap: 0;
+  }
+  #tools #instrument svg:last-child {
+    width: 9px;
+  }
+  #tools {
+    gap: 3px;
+  }
+  #cues small {
+    font-size: 10px;
+  }
+  #cues {
+    gap: 6px;
+  }
+  #cues b {
+    font-size: 14px;
+  }
+  #bed[data-kind='guitar'] .named span {
+    padding: 0.25em 0.24em;
+    font-size: 10px;
+  }
+}
+@container (max-height:405px) {
+  #keyboard {
+    --bed-height: clamp(80px, 39cqh, 145px);
+    gap: 3px;
+  }
+  #tools button {
+    min-height: 34px;
+    height: 34px;
+  }
+  #ruler {
+    height: 12px;
+    font-size: 10px;
+  }
+  #bed[data-kind='guitar'] .named span {
+    padding: 1px 4px;
+    font-size: 9px;
+  }
+}
+@container (max-height:245px) {
+  #keyboard {
+    --bed-height: 36cqh;
+  }
+  #ruler {
+    display: none;
+  }
+  #tools #hint span,
+  #tools #names span {
+    display: none;
+  }
+}
+#app[data-mode='play'] #loop {
+  display: inline-flex;
+}
+#app[data-mode='play'] .folded #fold {
+  margin-left: auto;
+}
+#app[data-mode='play'] #tools .wide {
+  box-shadow: inset 0 1px 0 #ffffff1c;
+}
+#app[data-mode='play'] .glass {
+  border-color: var(--edge);
+}
+#app[data-mode='play'] #keyboard #tools :is(#hint[aria-pressed='true'], #names:not([data-layer='0'])) {
+  background: linear-gradient(150deg, #7af0de32, #62d1c516);
+  border-color: color-mix(in srgb, var(--mint) 47%, transparent);
+}
+#app[data-mode='play'] #bed[data-kind='guitar'] .note-pad:is(.soon, .want, .pressed) span {
+  width: min(95%, calc(var(--spot) * 1.42));
+}
+@media (max-width: 520px) {
+  #app[data-mode='play'] .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  #app[data-mode='play'] .transport,
+  #app[data-mode='play'] footer .cluster {
+    gap: 3px;
+  }
+  #app[data-mode='play'] footer button.round,
+  #app[data-mode='play'] #detail {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+  #app[data-mode='play'] footer #toggle {
+    width: 44px;
+    height: 44px;
+  }
+  #app[data-mode='play'] #caption:has(#group[hidden]) {
+    display: none;
+  }
+}
+@container (max-height:245px) {
+  #bed[data-kind='guitar'] .note-pad:not(.want, .pressed, .soon).named span {
+    padding: 0 4px;
+    font-size: 9px;
   }
 }

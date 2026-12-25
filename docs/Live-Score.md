@@ -14,6 +14,17 @@ Codex integrated the interaction and visual decisions. Claude Code contributed t
 - Imported scores and practice can run independently of the project. Local preview dispatches note transitions through the host. Closing releases preview notes and drops subscriptions. Web Studio can append a selected imported part only after confirmation and validation. The native Studio reader does not edit a project.
 - Appearance and motion are local preferences. A standalone Play score can stay in memory while the page is open. A PDF comparison ends when the reader closes. No file is uploaded by the reader.
 
+## Instrument follow V2
+
+Practice works with the selected part only. A full-width system holds up to four measures. Dense bars consume more space. The page follows the current bar and the view uses both clefs for parts spanning low and high registers. This is a simplified concert-pitch transcription. The original PDF remains the source for editorial marks and written transpositions.
+
+- Tap a note on the staff to move there. Choose Guitar or Piano to change the playing surface at the same location. The choice changes the input diagram only. The host keeps its original voice.
+- The solid marker is the current target. The ring shows the next onset. Toggle the light bulb to hide the preview. The layers menu and **N** cycle through hidden names, targets only, the current measure and all positions. Piano C labels help with orientation. The same pitch can appear in multiple places on a guitar.
+- The six-string diagram uses standard tuning and frets 0 through 22. A MusicXML string and fret that match the decoded pitch take priority. Otherwise the reader maximizes playable notes on different strings near the fifth fret. These positions are suggestions, with no inference of the player's real fingering or hand reach. Out-of-range chords offer a switch to piano.
+- Wait for me accepts the target pitches in any order. Follow uses the local preview clock. One- or two-bar practice loops can fade hints, dropping the preview on pass two and both instrument markers on pass three. Seeking beyond the selection cancels the loop. Closing the sheet releases local voices. None of these controls write to a project.
+
+The practice deck uses the same score, part selection, pitch input and playback lifetime as the existing reader. A separate timer or a second embedded player would drift on a seek and duplicate notes. Instrument geometry is cached between onsets and hit targets remain accessible buttons. The score, controls and touch surfaces are local assets. Roll back the practice code and its offline and native resource lists together. No data migration is needed.
+
 ## PDF comparison and recognition
 
 Open the original before requesting recognition. The first page must render before a new document can replace the current one. A recognition result must pass the same MusicXML reader and score normalization as a manual import. Only then does the reader show the two panes. Codex chose a session-local copy to avoid uploading scans or adding large attachments to projects. The external PDF remains untouched. The user keeps the original and any corrected MusicXML for reuse.

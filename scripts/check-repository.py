@@ -66,7 +66,7 @@ def main():
         "docs/pdf/Bandroom-Studio-Architecture-zh-CN.pdf",
         "docs/pdf/Bandroom-Studio-Guide-en.pdf", "docs/pdf/Bandroom-Studio-Guide-zh-CN.pdf",
     }
-    score_assets = {"live-score.css", "pdf-engine.js", "live-score-import.js", "live-score-pdf.js", "live-score.js"}
+    score_assets = {"live-score.css", "pdf-engine.js", "live-score-import.js", "live-score-pdf.js", "live-score-follow.js", "live-score.js"}
     required.update("website/studio/" + name for name in score_assets)
     problems = [f"Missing from Git: {name}" for name in sorted(required - files.keys())]
     # Both XcodeGen targets share all Swift sources and script resources. A new

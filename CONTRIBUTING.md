@@ -8,7 +8,7 @@ When changing the shared pedalboard, run `node website/checks/board-engine.mjs` 
 
 Run `bash Play/Apple/Tests/check.sh` from a Mac desktop session. Its sandboxed test app uses a dedicated test identifier and the Play entitlements. Check both the first load and recovery after a simulated WebKit termination.
 
-For [Live Score](docs/Live-Score.md) changes, run the shared reader and PDF checks on the web entries and portable bundles. The pinned PDF.js runtime is checked in. To reproduce it, use the npm tarball named in `website/scripts/build-score-pdf.py` and run `python3 website/scripts/build-score-pdf.py /path/to/pdfjs-dist-6.5.438.tgz --esbuild /path/to/esbuild` with esbuild 0.27.2. The script verifies the tarball before reading the selected entries. Rebuild both offline manifests after asset changes. Run `node website/scripts/guides.cjs --manuals-only` to refresh the two handbooks.
+For [Live Score](docs/Live-Score.md) changes, run the shared reader and PDF checks on the web entries and portable bundles. Run `node Tests/score-follow.cjs` for the mapping and pagination fixtures. The reader check includes `website/checks/score-follow.cjs` for touch, input lifetimes, looping and string annotations. The pinned PDF.js runtime is checked in. To reproduce it, use the npm tarball named in `website/scripts/build-score-pdf.py` and run `python3 website/scripts/build-score-pdf.py /path/to/pdfjs-dist-6.5.438.tgz --esbuild /path/to/esbuild` with esbuild 0.27.2. The script verifies the tarball before reading the selected entries. Rebuild both offline manifests after asset changes. Run `node website/scripts/guides.cjs --manuals-only` to refresh the two handbooks.
 
 ## Reproduce an issue
 
