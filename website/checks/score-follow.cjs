@@ -142,7 +142,17 @@ module.exports = async function checkPractice(page, reader) {
     [320, 568],
   ]) {
     await page.setViewportSize({ width, height })
-    await page.waitForTimeout(75)
+    // A viewport resize resolves before ResizeObserver repaints the fretboard.
+    // Require both backing stores to match the new layout before hit testing.
+    await page.waitForFunction(() => {
+      const root = document.querySelector('#bunla-live-score>div').shadowRoot
+      const ratio = Math.min(2, devicePixelRatio || 1)
+      return ['#cv', '#face'].every(id => {
+        const canvas = root.querySelector(id)
+        return canvas.width === Math.round(canvas.clientWidth * ratio) &&
+          canvas.height === Math.round(canvas.clientHeight * ratio)
+      })
+    }, null, { timeout: 2000 })
     const bad = await find('#app').evaluate((el) => {
       const root = el.getRootNode()
       const cv = el.querySelector('#cv').getBoundingClientRect()

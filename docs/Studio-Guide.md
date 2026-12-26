@@ -608,6 +608,8 @@ The original code, documentation and artwork are licensed under the [Apache Lice
 
 Choose **Score** in Play to open a PDF, MIDI or MusicXML file. In Web Studio, choose **Live score** on the transport bar. On Mac, iPad or iPhone, find it in All Tools under performance and practice. Studio follows the open arrangement when it has notes. Opening another score keeps the arrangement intact. Only Web Studio offers a separate confirmation to add an imported part as a new track.
 
+Choose **Repertoire** on the empty page or in Options. Search 200 offline melodies by title or composer in English or Chinese. Piano and Guitar each have five levels. Pick a piece to start **Wait for me**. Back returns to your previous score.
+
 ### Playback and practice
 
 In **Listen**, tap the bottom-right guide to alternate between **Steady line** and **Three trails** without restarting. Options lets you select either guide directly and choose Candy Purple or Mist Blue. The selections stay on this device. Tap a part at the left to highlight it. Use the part list at the bottom left to reach parts beyond the first three.

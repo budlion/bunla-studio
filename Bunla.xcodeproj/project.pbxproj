@@ -240,6 +240,7 @@
 		86F90718AEAE8FF98C2278D4 /* AudioTranscription3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 010A6A7563D70B03971957B4 /* AudioTranscription3.swift */; };
 		888C41D78DD71B5F25418443 /* OutputDesk3.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5CAE41DB1091960F3E0A06 /* OutputDesk3.swift */; };
 		88B89256C77E239D8124405F /* syntax.js in Resources */ = {isa = PBXBuildFile; fileRef = 1BC22CF522984E5785663591 /* syntax.js */; };
+		88E1DA3A8116259A9B749A78 /* live-score-repertoire.js in Resources */ = {isa = PBXBuildFile; fileRef = 2A4864DA197E854F5AEB992B /* live-score-repertoire.js */; };
 		89B889695BF6D83D39CD5ACF /* Render3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC14C92F3EFE2911AC7AAD4 /* Render3.swift */; };
 		89EFFA10095AA0075E38997B /* StringMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C306AF83FBEB0968FE4B94B2 /* StringMotion.swift */; };
 		8A1BEA1E7A53E971EE7F8F01 /* Zheng67.wav in Resources */ = {isa = PBXBuildFile; fileRef = 6E38F0ADF105DDE85B34E7D3 /* Zheng67.wav */; };
@@ -344,6 +345,7 @@
 		C6F45F4907E7C1EB2A9F313A /* Zheng45.wav in Resources */ = {isa = PBXBuildFile; fileRef = C60531D346709E68F1C2B82D /* Zheng45.wav */; };
 		C7596C7252B71F1580D307AE /* Canon.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2AD883D4F0C1793CF794741 /* Canon.swift */; };
 		C77F57DF3EE7B8912652AF83 /* EditCommands3.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8D7EC4D069B4375B95BBB97 /* EditCommands3.swift */; };
+		C785F979DF52FCE4077F7B6D /* live-score-repertoire.js in Resources */ = {isa = PBXBuildFile; fileRef = 2A4864DA197E854F5AEB992B /* live-score-repertoire.js */; };
 		C7FB6719D7F5041EEBE6E492 /* Proposals3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1668D1D00244DFBB10509F38 /* Proposals3.swift */; };
 		C800EF2224CE55D9D0C1980A /* Zheng74.wav in Resources */ = {isa = PBXBuildFile; fileRef = 84764C4322C1EFD23062B339 /* Zheng74.wav */; };
 		C96186C1B7D8041CA1BFC21D /* FXGraph3.swift in Sources */ = {isa = PBXBuildFile; fileRef = D383A15E99C09E502C66767B /* FXGraph3.swift */; };
@@ -482,6 +484,7 @@
 		25FA5E17527F55A0FE17E65E /* RigCompare3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RigCompare3.swift; sourceTree = "<group>"; };
 		27B5CD46A8CE2238CC21A30D /* Erhu74.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Erhu74.wav; sourceTree = "<group>"; };
 		29E257118200425BC6DB111B /* SendFXButton3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendFXButton3.swift; sourceTree = "<group>"; };
+		2A4864DA197E854F5AEB992B /* live-score-repertoire.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "live-score-repertoire.js"; sourceTree = "<group>"; };
 		2C319E0D942F388E61BF4F4F /* sprintf-License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "sprintf-License.txt"; sourceTree = "<group>"; };
 		32F91F46611D4F5CB7AEB05A /* Erhu62.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Erhu62.wav; sourceTree = "<group>"; };
 		3347F9A9173EFB45B237F924 /* Opus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Opus.swift; sourceTree = "<group>"; };
@@ -669,6 +672,7 @@
 				7ED2365AA7871ECFE63D988B /* live-score-follow.js */,
 				5774AF412A312F4B90C184D4 /* live-score-import.js */,
 				3730040D60FA6C9A13532BCD /* live-score-pdf.js */,
+				2A4864DA197E854F5AEB992B /* live-score-repertoire.js */,
 				0D1FAA111B2057AE25F60821 /* live-score.css */,
 				E18ECE0518286798223CD796 /* live-score.js */,
 				23E5FBA97E86D4711B759B87 /* pdf-engine.js */,
@@ -1046,6 +1050,7 @@
 				5D39B6FDC457D427E3479B2D /* live-score-follow.js in Resources */,
 				744E65EDD78C50475C7559D6 /* live-score-import.js in Resources */,
 				A9C0960368DC291578EB9EF0 /* live-score-pdf.js in Resources */,
+				C785F979DF52FCE4077F7B6D /* live-score-repertoire.js in Resources */,
 				A7C3C7977C04BA9ABB8447B2 /* live-score.css in Resources */,
 				B24AA6C086BBE06E6DE9AA99 /* live-score.js in Resources */,
 				A799A8246C7E32D900633FD2 /* notation.js in Resources */,
@@ -1113,6 +1118,7 @@
 				CF65EB82A32CA722D93D85EA /* live-score-follow.js in Resources */,
 				FD7D1D7A99E6F8FB13312920 /* live-score-import.js in Resources */,
 				4953FB393541142A28293591 /* live-score-pdf.js in Resources */,
+				88E1DA3A8116259A9B749A78 /* live-score-repertoire.js in Resources */,
 				778102B2C0E1A34FBAF1DD84 /* live-score.css in Resources */,
 				6076EF777C93C55BB2991D92 /* live-score.js in Resources */,
 				67A39AB42156597E2E6F8C02 /* notation.js in Resources */,

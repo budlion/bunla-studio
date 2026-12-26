@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+- Play and Studio share 200 offline single-line studies in Live Score. Search in Chinese or English, choose a piano or guitar level and return to your original score after practicing. The [catalog notes](docs/Repertoire.md) explain excerpts and editions.
+
 ## Studio 3.4.1 · Play 1.1.1
 
 - Live Score practice in Play and Studio now pairs a wrapping score with a playable guitar neck or piano. Switch surfaces at the same beat, reveal note names, or loop a short passage with fewer hints on each pass.

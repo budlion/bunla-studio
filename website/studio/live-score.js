@@ -482,6 +482,7 @@
         .map((k, i) => '<button id="' + k + '">' + ic(['spark', 'book', 'keys'][i]) + labels[k] + '</button>')
         .join('') +
       '</nav><div class="cluster">' +
+      buttons('library', 'book', tr('名曲练习', 'Repertoire')) +
       buttons('import', 'file', tr('导入乐谱', 'Import score')) +
       buttons('pace', 'tempo', tr('播放速度', 'Tempo'), 'BPM') +
       buttons('settings', 'tune', tr('外观和选项', 'Options')) +
@@ -490,7 +491,9 @@
       ic('book') +
       '<strong>' +
       tr('打开一份乐谱', 'Open a score') +
-      '</strong><p>PDF · MusicXML · MXL · MIDI</p><button id="browse">' +
+      '</strong><p>PDF · MusicXML · MXL · MIDI</p><button id="open-library">' +
+      tr('名曲练习', 'Repertoire') + ' · ' + globalThis.BunlaRepertoire.entries.length +
+      '</button><button id="browse">' +
       tr('选择本机文件', 'Choose a local file') +
       '</button></div><div id="keyboard" hidden><div id="tools">' +
       buttons('instrument', 'keys', tr('切换乐器', 'Instrument'), '…') +
@@ -546,6 +549,7 @@
       },
       onOpen() {
         pause()
+        clearReturnPoint()
         score = null
         imported = true
         mode = 'listen'
@@ -570,6 +574,7 @@
       } catch {}
       opts.onPreference?.(preference)
     }
+    let returnPoint = null, closePicker = null
     function refresh() {
       panel.classList.toggle('ink', ink)
       panel.dataset.motion = motion
@@ -589,6 +594,10 @@
               )
             : 'Bunla ' + opts.product
       $('#empty').hidden = !!score || readingPDF
+      $('#library').hidden = !score && !readingPDF
+      const backLabel = returnPoint ? tr('返回原谱', 'Back to score') : tr('返回', 'Back')
+      $('#back').title = backLabel
+      $('#back').setAttribute('aria-label', backLabel)
       $('footer').hidden = !score
       $('#pace').hidden = !score || readingPDF
       $('#pace').disabled = usesTransport()
@@ -635,14 +644,10 @@
     function fit() {
       heads.clear()
       W = stage.clientWidth
-      H = stage.clientHeight
-      const keyboard = $('#keyboard')
-      if (mode === 'play') H -= keyboard.offsetHeight
-      H = Math.max(1, H)
+      H = Math.max(1, cv.clientHeight)
       D = Math.min(devicePixelRatio || 1, 2)
       cv.width = Math.round(W * D)
       cv.height = Math.round(H * D)
-      cv.style.height = H + 'px'
       ctx.setTransform(D, 0, 0, D, 0, 0)
       cv.removeAttribute('aria-label')
       const parts = visible()
@@ -1259,7 +1264,7 @@
       const ticket = ++loadToken
       pdf?.cancel()
       if (pdf && /\.pdf$/i.test(file.name)) return pdf.open(file)
-      if (pdf?.file && /\.(mxl|xml|musicxml)$/i.test(file.name)) return pdf.pair(file)
+      if (!returnPoint && pdf?.file && /\.(mxl|xml|musicxml)$/i.test(file.name)) return pdf.pair(file)
       try {
         if (file.size > 8388608) throw Error(tr('请选择 8 MB 以内的乐谱。', 'Choose a score up to 8 MB.'))
         let parsed = await opts.parseFile?.(file)
@@ -1274,6 +1279,7 @@
         const value = normalized(raw)
         if (closed || ticket !== loadToken) return
         pause()
+        clearReturnPoint()
         pdf?.close()
         if (opts.product === 'Play') remembered = value
         mount(value, true)
@@ -1632,7 +1638,7 @@
       return pattern[closest]?.bar === b ? groupStarts[closest] : t
     }
     function input(pitch, down = true) {
-      if (closed || mode !== 'play') return
+      if (closed || closePicker || mode !== 'play') return
       if (!down) {
         held.delete(pitch)
         showKeys()
@@ -1801,6 +1807,8 @@
           )
         }
       } else {
+        item('book', tr('名曲练习', 'Repertoire'), openLibrary, null, 'library')
+        if (returnPoint) item('back', tr('返回原谱', 'Back to score'), restoreScore, null, 'return-score')
         section(tr('播放指引', 'Playback guide'))
         for (const key of ['line', 'jump'])
           item(key, labels[key], () => changeMotion(key), key === motion, key)
@@ -1821,14 +1829,14 @@
             key,
           )
         }
-        if (imported && original)
+        if (!returnPoint && imported && original)
           item('back', tr('返回当前工程', 'Current project'), () => {
             pause()
             loadToken++
             pdf?.close()
             mount(original, false)
           })
-        if (imported && score && opts.addTrack)
+        if (!returnPoint && imported && score && opts.addTrack)
           item('group', tr('将所选声部加入新轨', 'Add selected part as new track'), async () => {
             if (focus === -1 && score.tracks.length > 1) {
               notify(tr('请先点左侧声部图标', 'Select a part on the left first'))
@@ -1861,6 +1869,64 @@
         refresh()
       } else changeMotion(motion === 'line' ? 'jump' : 'line')
     }
+    function openLibrary() {
+      if (closed || closePicker) return
+      const progress = [...received]
+      pause()
+      // Release sounding keys, but keep pitches already accepted in a chord.
+      for (const pitch of progress) received.add(pitch)
+      showKeys()
+      closePicker = globalThis.BunlaScorePicker.open({
+        panel, zh, instrument: kind || opts.instrument,
+        onClose() { closePicker = null },
+        onChoose(id, instrument) {
+          const value = normalized(globalThis.BunlaRepertoire.score(id, zh))
+          pause()
+          loadToken++
+          pdf?.cancel()
+          // Only save on the first choice. Switching exercises must always
+          // return to the underlying project/import, never another exercise.
+          returnPoint ??= {
+            score, imported, focus, page, mode, bpm, beat, waiting, loop, kind, hint,
+            layer, expanded, fade, practiceLoop, practiceIndex, progress, lap, restorePDF: pdf?.suspend(),
+          }
+          panel.dataset.repertoire = id
+          kind = instrument
+          loop = false
+          expanded = true
+          mount(value, true)
+          switchMode('play')
+          $('#library').focus()
+        },
+      })
+    }
+    function clearReturnPoint() {
+      returnPoint = null
+      delete panel.dataset.repertoire
+    }
+    function restoreScore() {
+      if (!returnPoint) return
+      pause()
+      loadToken++
+      pdf?.cancel()
+      const saved = returnPoint
+      clearReturnPoint()
+      if (saved.score) mount(saved.score, saved.imported)
+      else {
+        score = null
+        opts.onPractice?.(false)
+      }
+      ;({ imported, focus, page, mode, bpm, beat, waiting, loop, kind, hint, layer, expanded, fade } = saved)
+      saved.restorePDF?.()
+      if (mode === 'play') {
+        preparePractice()
+        ;({ practiceLoop, practiceIndex, lap, beat } = saved)
+        for (const pitch of saved.progress) received.add(pitch)
+        opts.onPractice?.(true)
+      }
+      refresh()
+    }
+    $('#library').onclick = $('#open-library').onclick = openLibrary
     $('#import').onclick = $('#browse').onclick = () => $('#file').click()
     $('#file').onchange = (e) => {
       const file = e.target.files[0]
@@ -1922,6 +1988,7 @@
     function close() {
       if (closed) return
       closed = true
+      closePicker?.()
       operation++
       loadToken++
       clearTimeout(noticeTimer)
@@ -1936,10 +2003,11 @@
       current = null
       opts.onClose?.()
     }
-    $('#back').onclick = close
+    $('#back').onclick = () => returnPoint ? restoreScore() : close()
     dialog.oncancel = (e) => {
       e.preventDefault()
       if (!popup.hidden) dismiss()
+      else if (returnPoint) restoreScore()
       else close()
     }
     dialog.onclose = close
@@ -1989,6 +2057,7 @@
       dialog.showModal()
       current = controller
       resize.observe(stage)
+      resize.observe(keyboard)
       if (opts.score) {
         original = normalized(opts.score)
         if (opts.transport?.initial) Object.assign(clock, opts.transport.initial)

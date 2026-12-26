@@ -28,7 +28,7 @@ def bundle(command, name):
 
 def portable(command):
     source = (STUDIO / "index.html").read_text(encoding="utf-8")
-    for asset in ("live-score.css", "pdf-engine.js", "live-score-import.js", "live-score-pdf.js", "live-score-follow.js", "live-score.js"):
+    for asset in ("live-score.css", "pdf-engine.js", "live-score-import.js", "live-score-pdf.js", "live-score-follow.js", "live-score-repertoire.js", "live-score.js"):
         data = (STUDIO / asset).read_text(encoding="utf-8")
         if asset.endswith(".css"):
             tag = f'<link rel="stylesheet" href="./{asset}" media="not all">'

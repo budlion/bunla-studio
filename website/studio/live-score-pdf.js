@@ -580,6 +580,14 @@
       pair,
       cancel,
       close,
+      // The reader can temporarily borrow the stage without tearing down a
+      // paired document, its page, zoom or the native viewer's session.
+      suspend() {
+        if (!session) return
+        const prior = panel.dataset.pdfView
+        view('score')
+        return () => view(prior)
+      },
       get file() {
         return session?.file
       },

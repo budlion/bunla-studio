@@ -130,7 +130,7 @@ async function exercise(browser, width, height, bundled) {
       const { origin, pathname } = new URL(route.request().url())
       if (
         origin !== 'https://play.invalid' ||
-        !/^\/(play\/[a-z-]+\.(js|html|css|png)|studio\/(?:board(?:-editor)?\.js|(?:pdf-engine|live-score(?:-import|-pdf|-follow)?)\.js|live-score\.css))$/.test(pathname)
+        !/^\/(play\/[a-z-]+\.(js|html|css|png)|studio\/(?:board(?:-editor)?\.js|(?:pdf-engine|live-score(?:-import|-pdf|-follow|-repertoire)?)\.js|live-score\.css))$/.test(pathname)
       )
         return route.abort()
       if (pathname === '/play/instrument.js')

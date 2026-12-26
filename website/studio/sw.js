@@ -26,14 +26,15 @@ const build = {
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
     "icons/192.png": "42289340e4179ac446a2052292887218fdb3e861c8205e4118d8d00ec9ca30ac",
     "icons/512.png": "0097cb22c2727de9e2aa00e58d063346b13e070d031c0a1d69a8cc19957871a4",
-    "index.html": "c4e4eb78842f73d7e8f78e1086ce44679fde00265724a0a21a7816ba3a9cfbf0",
+    "index.html": "06ace70233a1e3d8703f612450073bfdcbcf2c67002e32afb9e116110eaf2709",
     "lessons.js": "76e224ac312d2cbaca2d93f6d5b4420ba5b226c4dca4ca664c3c958b4b58ba54",
     "library.js": "22c9353932fe3cbf17baf86e167b4932e71c2ca01f6d20ad956d85857f673659",
     "live-score-follow.js": "7fc950100d48e11045b26c126071b44c0da39f0c4d2f18ac1948ab8f25bf066b",
     "live-score-import.js": "67c0c13a89f28464549e018b1c117720548824e2b6e89114397ae0464a87d620",
-    "live-score-pdf.js": "2f17a4c70ebf85747d0b10a14e5b9df8677a6d51eef9c8e32f19f92b26ca86bb",
-    "live-score.css": "ed7f14f2bde791d165da088057b42cf2de2dcb8cedcec12bcd7ead4d98f4ed6c",
-    "live-score.js": "f2cf4467e253ac7aa7454990b72155be6a29a84d272c48d6c96a3d21f3a56994",
+    "live-score-pdf.js": "49f2312874b51bae9ea78e6a32669174df80ed49965936b4704cce5f85d5cd4e",
+    "live-score-repertoire.js": "32f279fcc7063a21208c2875e6cc7fc93b0f36afcf41612853549e28e1c2db05",
+    "live-score.css": "8953283f6a8024939dfe64a6d1a038fdbe3d1a5dd895fbcda6174e188dc7a098",
+    "live-score.js": "f6b2eb49077609aa1dfda24e733c91181d3f4eaa3fbbb429b6e3645c9e1b77c7",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
     "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
@@ -58,7 +59,7 @@ const build = {
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "2bc2ed53841d087e5798e9bf"
+  "version": "49d442f5d643193cf7ebafe8"
 };
 // END GENERATED
 

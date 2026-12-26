@@ -47,7 +47,7 @@ for asset in ('language.js', 'icon.png'):
     if (source / asset).is_file() and asset not in paths:
         paths.append(asset)
 paths += ['../studio/board.js', '../studio/board-editor.js',
-          '../studio/live-score.css', '../studio/pdf-engine.js', '../studio/live-score-import.js', '../studio/live-score-pdf.js', '../studio/live-score-follow.js', '../studio/live-score.js']
+          '../studio/live-score.css', '../studio/pdf-engine.js', '../studio/live-score-import.js', '../studio/live-score-pdf.js', '../studio/live-score-follow.js', '../studio/live-score-repertoire.js', '../studio/live-score.js']
 paths += ['../studio/engine/' + f for f in ('bank.bin', 'NOTICE.txt', 'FluidR3-License.txt', 'LICENSE')]
 block = re.compile(r'^// BEGIN Play assets$.*?^// END Play assets$', re.M | re.S)
 if len(block.findall(worker_text)) != 1 or 'devices.js' not in paths or 'play.css' not in paths:
