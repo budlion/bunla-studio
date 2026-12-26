@@ -16,6 +16,7 @@ for file in docs/Validation-{Audio-Workflows,Capture-Recovery,Studio-Recipes}.md
     docs/images/{Audio-Outputs,Audio-Priority,FX-Rig,Studio-Recipe-Practice,Studio-Recipe-Teaching,Studio-Recipe-Review}.png; do
   cmp "$file" "$kit/$file"
 done
+cmp docs/Repertoire.md "$kit/docs/Repertoire.md"
 cmp docs/images/Bunla-Audio-Glass-Start.png "$kit/docs/images/Bunla-Audio-Glass-Start.png"
 for file in website/public/assets/audio-overview.png Tests/fixtures/web-answer.json docs/images/{Rehearsal-Compare,Web-Part-Import,Audio-Rehearsal,Audio-Recording-Time,Audio-Share-Limit}.png; do
   cmp "$file" "$kit/$file"

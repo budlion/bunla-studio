@@ -85,6 +85,9 @@ async function check() {
       await reader.waitFor()
       if (product === 'play') {
         await reader.locator('#browse').waitFor()
+        await tap('#open-library')
+        assert.equal(await reader.locator('[data-work]').count(), 200)
+        await tap('.rp-head button')
         await reader.locator('#file').setInputFiles(submitted)
       }
       await reader.locator('#detail').waitFor()
@@ -103,6 +106,7 @@ async function check() {
       await tap('#listen')
       const motion = await panel.getAttribute('data-motion')
       const title = await reader.locator('h1').textContent()
+      await require('./score-repertoire.cjs')(p, reader)
       await reader
         .locator('#file')
         .setInputFiles({ name: 'invalid.xml', mimeType: 'text/xml', buffer: Buffer.from('<invalid/>') })
