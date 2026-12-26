@@ -13,7 +13,7 @@ Choosing a study starts **Wait for me** on the selected surface. Switch to Liste
 
 ## Source register
 
-The [shared asset](../website/studio/live-score-repertoire.js) holds the edition, localized titles, stable identifier and literal note events at 480 ticks per quarter. Playback uses the existing local instruments. It requires no recordings, external score requests or account. The historical edition is the source for each selection. The catalog uses the following transcriptions and reference numbers.
+The shared asset `website/studio/live-score-repertoire.js` holds the edition, localized titles, stable identifier and literal note events at 480 ticks per quarter. Playback uses the existing local instruments. It requires no recordings, external score requests or account. The historical edition is the source for each selection. The catalog uses the following transcriptions and reference numbers.
 
 - 110 [Mutopia](https://www.mutopiaproject.org/legal.html) public-domain entries with dated historical source editions. The linked record identifies the publication and transcription.
 - 48 public-domain melodies from the Crane books, Moffat and the 1922 carol collection in Project Gutenberg. Each identifier includes the transcription filename.
