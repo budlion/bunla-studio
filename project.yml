@@ -15,6 +15,7 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - Sources
+      - {path: Products/StudioRemote.html, buildPhase: resources}
       - Art
       - Icons.xcassets
       - {path: website/studio/live-score.css, buildPhase: resources}

@@ -299,3 +299,189 @@ struct PartImportPanel3: View {
     }
   }
 }
+
+/// Only the take number and suggested one-based bar come from the filename.
+/// Keep a bounded copy of the chosen excerpt, independent of the picker URL.
+struct SketchTake3 {
+  struct Hint {
+    let take: Int
+    let bar: Int
+
+    init?(_ name: String) throws {
+      // Browsers can add a parenthesized copy number after repeated downloads.
+      let pattern = #/Bunla-Sketch-T([0-9]+)-B([0-9]+)(?: \([1-9][0-9]*\))?\.wav/#
+      guard let match = name.wholeMatch(of: pattern) else { return nil }
+      guard let take = Int(match.1), (1...99).contains(take), String(take) == match.1,
+        let bar = Int(match.2), (1...512).contains(bar), String(bar) == match.2 else {
+        throw OpusError(tr("录音编号或小节无效，请从 Sketch 重新导出。",
+          "Invalid take number or bar. Export the excerpt from Sketch again."))
+      }
+      self.take = take
+      self.bar = bar
+    }
+  }
+
+  let hint: Hint
+  let clip: Clip3
+  private let revision: UUID
+  static var stale: OpusError {
+    OpusError(tr("工程已改变，请重新选择 Sketch 录音。", "Project changed. Choose the Sketch recording again."))
+  }
+
+  init(_ file: URL, hint: Hint, revision: UUID) throws {
+    // Sketch writes just fmt and data. Reject truncated frames, extra chunks,
+    // inconsistent sizes and trailing material before any decoder sees them.
+    let invalid = OpusError(tr("录音无效或超过 90 秒，请从 Sketch 重新导出。",
+      "Invalid recording or longer than 90 seconds. Export the excerpt from Sketch again."))
+    let limit = 44 + 96000 * 90 * 4
+    let input = try FileHandle(forReadingFrom: file)
+    defer { try? input.close() }
+    guard let data = try input.read(upToCount: limit + 1), data.count > 44, data.count <= limit else {
+      throw invalid
+    }
+    func u16(_ i: Int) -> Int { Int(data[i]) | Int(data[i + 1]) << 8 }
+    func u32(_ i: Int) -> Int { u16(i) | u16(i + 2) << 16 }
+    let rate = u32(24), channels = u16(22), bytes = data.count - 44
+    let stride = channels * 2
+    guard data.prefix(4) == Data("RIFF".utf8), u32(4) == data.count - 8,
+      data[8..<16] == Data("WAVEfmt ".utf8), u32(16) == 16, u16(20) == 1,
+      (1...2).contains(channels), (8000...96000).contains(rate),
+      u32(28) == rate * stride, u16(32) == stride, u16(34) == 16,
+      data[36..<40] == Data("data".utf8), u32(40) == bytes,
+      bytes % stride == 0, bytes / stride <= 90 * rate else { throw invalid }
+    self.hint = hint
+    self.revision = revision
+    clip = Clip3(name: "Sketch T\(hint.take)", audio: data, start: 0,
+      duration: Double(bytes / stride) / Double(rate))
+  }
+
+  func isCurrent(on desk: Desk3) -> Bool {
+    desk.controlRevision == revision && !desk.isGrouping && desk.sheet == .sketchImport &&
+      desk.incomingSketch?.clip.id == clip.id
+  }
+
+  func insert(on desk: Desk3, bar: Int) throws {
+    guard isCurrent(on: desk) else { throw Self.stale }
+    var score = desk.score
+    guard (1...512).contains(bar), let last = score.bars.last else {
+      throw OpusError(tr("请选择第 1 至 512 小节。", "Choose a bar from 1 to 512."))
+    }
+    // The suggested downbeat can be beyond the current end. Extend only the
+    // candidate, using the final meter and the tempo at the end of the ramp.
+    if bar > score.bars.count {
+      let extra = Bar3(n: last.n, d: last.d, bpm: last.endBPM, endBPM: last.endBPM)
+      score.bars.append(contentsOf: repeatElement(extra, count: bar - score.bars.count))
+    }
+    let beat = score.clock.start(of: bar - 1)
+    let part = Part3(name: clip.name, instrument: 4, clips: [clip])
+    let candidate = try PerformanceTake3.adding([part], to: score, at: beat)
+    desk.install(candidate, action: .addTrack)
+    guard desk.score == candidate else { throw OpusError(desk.error) }
+    desk.focus = part.id
+    desk.seek(beat)
+    desk.hint = tr("已将录音插入第 \(bar) 小节。可一步撤销。",
+      "Inserted the recording at bar \(bar). Undo removes the new track.")
+  }
+}
+
+struct SketchImportPanel3: View {
+  @Environment(\.studioSkin) private var skin
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.scenePhase) private var phase
+  @ObservedObject var d: Desk3
+  let draft: SketchTake3
+  @State private var position: String
+  @State private var player: Preview3?
+  @State private var failure = ""
+
+  init(d: Desk3, draft: SketchTake3) {
+    self.d = d
+    self.draft = draft
+    _position = State(initialValue: String(draft.hint.bar))
+  }
+
+  private var bar: Int? {
+    guard let n = Int(position), (1...512).contains(n) else { return nil }
+    return n
+  }
+
+  var body: some View {
+    let current = draft.isCurrent(on: d)
+    let label = tr("插入小节", "Start bar")
+    VStack(alignment: .leading, spacing: 14) {
+      Label(tr("插入 Sketch 录音", "Insert Sketch take"), systemImage: "waveform.badge.plus")
+        .font(.headline).foregroundStyle(skin.accent)
+      ScrollView {
+        VStack(alignment: .leading, spacing: 12) {
+          Text(tr("第 \(draft.hint.take) 次录音", "Take \(draft.hint.take)") +
+            String(format: " · %.2f s", draft.clip.duration))
+            .font(.title3.bold()).monospacedDigit()
+          pad(player == nil ? tr("试听录音", "Listen to take") : tr("停止", "Stop"),
+            player == nil ? "play.fill" : "stop.fill", false, 44) { listen() }
+            .disabled(!current).accessibilityIdentifier("sketch.listen")
+          Divider()
+          Text(tr(d.score.title)).fontWeight(.medium)
+          Text(tr("新增音轨", "New track") + " · " + draft.clip.name)
+          HStack {
+            Text(label)
+            TextField(label, text: $position).textFieldStyle(.roundedBorder)
+              .frame(width: 70).monospacedDigit().accessibilityIdentifier("sketch.bar")
+              #if os(iOS)
+                .keyboardType(.numberPad)
+              #endif
+            Stepper(label, value: Binding(get: { bar ?? draft.hint.bar },
+              set: { position = String($0) }), in: 1...512).labelsHidden()
+          }.disabled(!current)
+          Text(tr("按原时长嵌入录音，必要时延长工程。可一步撤销。",
+            "The recording keeps its duration. Extra bars are added if needed. One undo restores the project."))
+          if d.score.parts.contains(where: \.solo) {
+            Text(tr("取消独奏后可听到新轨。", "Turn off Solo to hear the new track in the mix."))
+          }
+          if !current { Text(SketchTake3.stale.localizedDescription).bold() }
+          else if bar == nil { Text(tr("请选择第 1 至 512 小节。", "Choose a bar from 1 to 512.")).bold() }
+          else if !failure.isEmpty { Text(displayStatus(failure)).bold().textSelection(.enabled) }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+          .fixedSize(horizontal: false, vertical: true).font(.callout)
+      }
+      HStack {
+        pad(tr("取消", "Cancel"), "", false, 44) { stop(); dismiss() }.keyboardShortcut(.cancelAction)
+        Spacer()
+        pad(tr("写入新轨", "Insert track"), "plus", true, 44) {
+          guard let bar else { return }
+          stop()
+          do { try draft.insert(on: d, bar: bar); dismiss() }
+          catch { failure = error.localizedDescription }
+        }.disabled(!current || bar == nil).accessibilityIdentifier("sketch.insert")
+      }
+    }.padding().background(skin.panel)
+      .onChange(of: position) { _, _ in failure = "" }
+      .onChange(of: phase) { _, value in if value != .active { stop() } }
+      .onReceive(d.stopAudition) { stop() }
+      .onDisappear { stop() }
+      #if os(macOS)
+        .frame(minWidth: 380, idealWidth: 450, minHeight: 350, idealHeight: 410)
+      #endif
+  }
+
+  private func stop() {
+    player?.stop()
+    player = nil
+  }
+
+  private func listen() {
+    if player != nil { stop(); return }
+    guard draft.isCurrent(on: d) else { return }
+    failure = ""
+    let p = Preview3()
+    player = p
+    p.run(draft.clip.audio, device: d.device, finished: { [weak p] success in
+      guard let p, player === p else { return }
+      stop()
+      if !success { failure = tr("试听中断。", "Playback was interrupted.") }
+    }) { [weak p] problem in
+      guard let p, player === p, let problem else { return }
+      stop()
+      failure = problem
+    }
+  }
+}

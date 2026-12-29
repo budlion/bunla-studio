@@ -1,0 +1,477 @@
+.rem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(322px, 38%);
+  align-items: center;
+  gap: clamp(32px, 6vw, 84px);
+}
+.remDesk {
+  min-width: 0;
+}
+.remSubtitle {
+  margin: 9px 0 23px;
+}
+.remStudio {
+  padding: 22px 25px;
+}
+.remStudio h2 .ic {
+  color: var(--mint);
+  width: 25px;
+  height: 25px;
+}
+.remStudio h2 small {
+  font-size: 13px;
+}
+#remHostState {
+  font-size: 14px;
+  font-weight: 620;
+}
+.remReadout {
+  margin: 19px 0 10px;
+}
+#remHostTime {
+  font-size: clamp(25px, 3vw, 37px);
+  line-height: 1.2;
+}
+.remScale {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  font: 13px var(--num);
+  color: var(--mut);
+  margin-bottom: 6px;
+}
+.remTrack {
+  height: 114px;
+  position: relative;
+  overflow: hidden;
+}
+.remTrack svg {
+  height: 100%;
+  width: 100%;
+  color: var(--mint);
+}
+.remTrack:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, #b3afe438 0 1px, transparent 1px 25%),
+    repeating-linear-gradient(90deg, #cab8ff0f 0 1px, transparent 1px 6.25%);
+}
+#remCursor,
+#remMarks i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 12px #ffce8877;
+}
+#remMarks i {
+  width: 1px;
+  background: #ffdd8055;
+}
+#remMarks i:before {
+  position: absolute;
+  content: '';
+  top: 0;
+  width: 14px;
+  height: 19px;
+  background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+.remLog {
+  margin-top: 12px;
+}
+.remLog button {
+  font-size: 14px;
+  padding: 0 6px;
+}
+#remHistory {
+  height: 93px;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin-bottom: 13px;
+}
+#remHistory > .row {
+  min-height: 44px;
+  font-size: 14px;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+#remHistory > .row > small {
+  margin-inline: auto;
+}
+#remHistory .ic {
+  width: 15px;
+}
+#remHistory > small {
+  display: block;
+  padding-top: 12px;
+}
+.remLab {
+  padding-top: 15px;
+}
+.remLab button {
+  font-size: 14px;
+}
+.remFrame {
+  width: min(100%, 338px);
+  border-radius: 52px;
+  margin: auto;
+  padding: 4px;
+  background: linear-gradient(
+    115deg,
+    #928ca4,
+    #e8e6ed 8%,
+    #333042 35%,
+    #868195 48%,
+    #c1bdcd 57%,
+    #43404f 79%,
+    #86819c 88%,
+    #d7cfe1 94%,
+    #777487
+  );
+  box-shadow:
+    0 2px 3px #0008,
+    inset 1px 0 #fff9,
+    0 28px 60px #0d0c2e88,
+    0 0 95px #6c61be29;
+}
+.remHandset {
+  border: 7px solid #0e0d19;
+  border-radius: 49px;
+  padding: 52px 18px 24px;
+  position: relative;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 29%, #53497588, transparent 60%),
+    linear-gradient(#232043, #28244d 72%, #302953);
+  box-shadow: inset 0 0 0 1px #cdbeff2b;
+}
+.remHandset:before,
+.remHandset:after {
+  position: absolute;
+  content: '';
+  width: 94px;
+  height: 24px;
+  background: #0d0c17;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 44px;
+}
+.remHandset:after {
+  top: auto;
+  bottom: 8px;
+  height: 4px;
+  background: #d5d1eb;
+  width: 116px;
+}
+.remHeader {
+  font-size: 14px;
+}
+.remHeader strong {
+  gap: 6px;
+  white-space: nowrap;
+}
+.remHeader button {
+  font-size: 13px;
+  padding: 0 13px;
+}
+.remSong {
+  font-size: 23px;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+  margin: 28px 0 4px;
+}
+#remTake {
+  color: var(--red);
+  font-weight: 600;
+  font-size: 14px;
+}
+.remDisplay {
+  padding-top: 23px;
+}
+#remPhoneTime {
+  font-size: clamp(43px, 5.7vw, 60px);
+  letter-spacing: -0.045em;
+  line-height: 1.22;
+}
+#remPosition {
+  font-size: 15px;
+  color: var(--soft);
+  margin-top: 6px;
+}
+.remBeat {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+  margin: 19px auto;
+}
+.remBeat i {
+  width: 30px;
+  height: 5px;
+  background: #aea8da4a;
+  border-radius: 4px;
+}
+.remBeat .remOn {
+  background: var(--gold);
+  box-shadow: 0 0 12px #ffce8877;
+}
+.remOffline .remBeat i {
+  background: #aea8da4a;
+  box-shadow: none;
+}
+.remOffline #remPhoneTime {
+  opacity: 0.65;
+}
+.remOffline #remTake {
+  color: var(--gold);
+}
+#remNotice {
+  min-height: 48px;
+  display: grid;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--soft);
+  text-wrap: balance;
+}
+.remOffline #remNotice {
+  color: var(--gold);
+}
+.remActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 18px;
+  margin: 19px 0 28px;
+}
+.remActions > div {
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  min-width: 94px;
+}
+.remActions button {
+  width: 90px;
+  height: 90px;
+  box-shadow:
+    0 3px 8px #09071d77,
+    0 0 0 4px #262043,
+    0 0 0 5px #a993e142,
+    inset 0 2px 2px #fff5;
+}
+.remActions .ic {
+  width: 33px;
+  height: 33px;
+  stroke-width: 1.85;
+}
+#remTransport {
+  color: #ff92aa;
+  background: linear-gradient(145deg, #5c496d, #3b3155);
+}
+#remTransport.remStart {
+  background: #ff98ac;
+  color: #391f3c;
+}
+#remTransport.remStart .ic {
+  background: #381939;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+}
+#remTransport.remStart path {
+  display: none;
+}
+.remSim {
+  font-size: 12px;
+  display: block;
+  margin-bottom: 7px;
+}
+@media (max-width: 920px) {
+  .remStudio {
+    padding: 18px;
+  }
+  #remHistory > .row > small {
+    font-size: 12px;
+  }
+  .remStudio h2 small {
+    display: none;
+  }
+  .rem {
+    gap: 25px;
+  }
+  .remLab small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .rem {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .remFrame {
+    grid-row: 1;
+  }
+  .remDesk .eyebrow,
+  .remDesk h1,
+  .remSubtitle {
+    display: none;
+  }
+  .remHeader {
+    font-size: 15px;
+  }
+}
+@media (max-width: 560px) {
+  .remFrame {
+    padding: 0;
+    background: none;
+    width: 100%;
+    box-shadow: none;
+  }
+  .remHandset {
+    padding: 0 6px 10px;
+    background: none;
+    box-shadow: none;
+    border: none;
+    border-radius: 0;
+  }
+  .remHandset:before,
+  .remHandset:after {
+    display: none;
+  }
+  #remPhoneTime {
+    font-size: clamp(52px, 16vw, 70px);
+  }
+  .remActions {
+    max-width: 310px;
+    margin: 16px auto 24px;
+  }
+  .remActions button {
+    width: 96px;
+    height: 96px;
+  }
+  .rem {
+    gap: 10px;
+  }
+  .remStudio {
+    padding: 16px;
+  }
+  .remLab small {
+    max-width: 118px;
+  }
+  .remLab button {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 410px) {
+  #remHistory > .row > small {
+    display: none;
+  }
+  #remHistory > .row {
+    justify-content: space-between;
+  }
+  .remStudio {
+    padding: 14px;
+  }
+  #remHostPosition {
+    font-size: 12px;
+  }
+}
+
+.remFeedback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+#remQuickUndo {
+  border: 1px solid #8af1d55c;
+  border-radius: 26px;
+  padding: 0 16px;
+  color: var(--mint);
+}
+#remQuickUndo[hidden] {
+  display: none;
+}
+
+#remPanel,
+#remArchive {
+  max-width: 860px;
+  padding: 22px;
+  margin: 24px auto;
+}
+#remPanel textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  color: var(--soft);
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+}
+#remPanel .stack {
+  gap: 10px;
+}
+#remPanel .stack button,
+#remAllow {
+  justify-self: start;
+}
+.remTrack canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#remFiles audio {
+  display: block;
+  width: min(310px, 100%);
+  min-width: 0;
+  max-width: 100%;
+}
+#remMode {
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+#remMode small {
+  display: block;
+  margin-top: 6px;
+}
+#remTake.sub {
+  color: var(--mut);
+}
+#remTake.red {
+  color: var(--red);
+}
+#remHistory .row {
+  justify-content: space-between;
+}
+#remArchive .remLab {
+  gap: 8px;
+}
+#remLabInfo {
+  flex: 1;
+}
+.rem.controller {
+  display: block;
+}
+.remStudio {
+  position: relative;
+}
+@media (max-width: 760px) {
+  #remRoles {
+    width: 100%;
+  }
+  #remRoles button {
+    flex: 1;
+  }
+  #remTitle,
+  #remDesc {
+    display: none !important;
+  }
+  #remMode {
+    display: block;
+  }
+}

@@ -58,6 +58,12 @@ Open **Mixer** and turn down **A** on the guitar. Compare the decay after its la
 - **Last take · v3** saves just your recording or the answer you kept. Download it before you switch projects or reload. See chapter 13 to add it to a native project.
 - **Strudel · Selected track** previews tempo, sound and mix changes. **Pattern draft** saves your source text and comments separately.
 
+### Rehearse or trim a take (development builds)
+
+Open **Set** or **Sketch** from Web Studio’s Export menu or Web Play. In Set, check the revision and cue before sending one player’s .bunlaset file. Share the PDF separately.
+
+In Sketch, trim a recording and save the selected WAV. Keep the filename. In native Studio, choose **Import audio**, check the bar and insert a new track. Undo removes it.
+
 ### Prepare for a trip
 
 1. Open the editor while connected. Select the cloud and wait for **Offline ready**. Disconnect, reopen the same address and play a bar.
