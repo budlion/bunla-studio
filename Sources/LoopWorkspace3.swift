@@ -142,6 +142,9 @@ struct LoopWorkspace3: View {
       }
     }
     .sheet(isPresented: $session.showOutputDesk) { OutputDesk3(session: session) }
+    .sheet(item: $session.pathInspection) { inspection in
+      PlaybackPathSheet3(session: session, rack: inspection.rack).environment(\.studioSkin, skin)
+    }
     .sheet(item: $session.sendEditor) { editor in
       SendFXSheet3(session: session, editor: editor).environment(\.studioSkin, skin)
     }
@@ -182,6 +185,7 @@ struct LoopWorkspace3: View {
       }
     }
     .onDisappear {
+      session.pathInspection = nil
       if windowToolbar { session.closeWindow() } else { session.close() }
     }
     .interactiveDismissDisabled(!windowToolbar && session.protectsTake)

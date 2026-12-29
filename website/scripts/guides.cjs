@@ -11,7 +11,7 @@ const repository="https://github.com/budlion/bunla-studio/blob/main/";
 const groups=[
   [1,"Web Studio","网页编曲"],[4,"Workspace","工作台"],[7,"Play and learn","演奏与练习"],
   [13,"Recording","录音与编辑"],[19,"Mixing","效果与混音"],[23,"Advanced tools","进阶工具"],
-  [27,"Settings and support","设置与帮助"],[30,"Technical reference","技术参考"],[35,"In development","开发版"]
+  [27,"Settings and support","设置与帮助"],[30,"Technical reference","技术参考"],[35,"Live Score","灵动乐谱"]
 ];
 const css=fs.readFileSync(path.join(__dirname,"guide.css"),"utf8");
 const digits=n=>String(n).padStart(2,"0");
@@ -40,7 +40,7 @@ function handbook(zh) {
     return frame(t(en,cn),n+2,'<div class="chapter">'+t('Chapter ','第 ')+digits(n)+t('',' 章')+'</div><article>'+page+'</article>');
   }).join("");
   const cover='<div class="page cover"><div class="byline">'+brand+'</div><h1>'+title+'</h1><p>'+
-    t('Web Studio and Bunla Studio 3.3.0 for Mac, iPad and iPhone','网页编曲与 Bunla Studio 3.3.0　/　Mac、iPad 和 iPhone')+
+    t('Web Studio and Bunla Studio 3.4.1 for Mac, iPad and iPhone','网页编曲与 Bunla Studio 3.4.1　/　Mac、iPad 和 iPhone')+
     '</p><section><div class="vinyl"></div><img class="art" src="jiangyue.webp" alt="'+t('Jiangyue record sleeve','《江月》唱片封面')+
     '"></section><footer><a href="#index">'+contents+'　↗</a><a href="'+website+'studio.html?lang='+t('en','zh')+'">'+t('Open Web Studio','打开网页编曲')+'　↗</a></footer></div>';
   const index=frame(t("English","简体中文"),2,'<h2 id="index"><mark>'+contents+'</mark></h2><p>'+

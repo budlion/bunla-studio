@@ -299,6 +299,7 @@ extension Desk3 {
   private var selection: PhraseSelection3?
   private var scan = UUID()
   let devices = DeviceControl3()
+  @Published var pathInspection: PlaybackPathInspection3?
   @Published var showOutputDesk = false {
     didSet {
       if showOutputDesk != oldValue {

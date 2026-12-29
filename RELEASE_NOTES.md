@@ -8,12 +8,16 @@
 
 ## Unreleased
 
+## Studio and Audio 3.4.1 · Play 1.1.1
+
 - Play and Studio remember progress for each repertoire piece locally. Open a passage in Studio with a practice code or a web link. Choose where a new track starts and undo the insertion in one step.
 - On Apple devices, Play waits for the foreground before opening a newly selected MIDI keyboard. Disconnecting cancels the pending switch.
 
 - Play and Studio share 200 offline single-line studies in Live Score. Search in Chinese or English, choose a piano or guitar level and return to your original score after practicing. The [catalog notes](docs/Repertoire.md) explain excerpts and editions.
 
-## Studio 3.4.1 · Play 1.1.1
+- A late route start now checks the latest outputs before reporting playback. If a device disappears, is replaced or changes rate, check the interruption notice before restoring.
+
+- On Mac, open **Audio path…** on a player's output in Audio or Studio. Check the active device and channels, clock, sample rates, mute and solo state, recent level and effects without changing playback.
 
 - Live Score practice in Play and Studio now pairs a wrapping score with a playable guitar neck or piano. Switch surfaces at the same beat, reveal note names, or loop a short passage with fewer hints on each pass.
 

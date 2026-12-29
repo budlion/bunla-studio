@@ -438,6 +438,10 @@ import SwiftUI
       value.gain = 0.68
       value.eq.lowDB = 2
     }
+    let originalProfile = rack.profile
+    try render(PlaybackPathSheet3(session: routing, rack: rack), "EditorAudioPath", CGSize(width: 456, height: 362))
+    try check(rack.profile == originalProfile && routing.playback.states.isEmpty && routing.playback.selected === rack,
+      "Inspecting an idle player cannot start routing, change settings or move focus")
     let appUndo = routing.focusedTarget
     routing.playback.select("test.music")
     appUndo.step(false)
