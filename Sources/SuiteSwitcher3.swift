@@ -96,7 +96,7 @@ private struct SuiteGrid3: View {
           .accessibilityIdentifier("suite.blocked")
       }
     }
-    .padding(14).foregroundStyle(skin.text).background(skin.base.ignoresSafeArea())
+    .padding(14).foregroundStyle(skin.text).background { skin.base.ignoresSafeArea() }
     .environment(\.colorScheme, skin.scheme)
   }
 }
@@ -164,7 +164,7 @@ private struct SuiteGrid3: View {
           }
           .scrollBounceBehavior(.basedOnSize)
           .frame(idealWidth: 362, idealHeight: 395)
-          .background(skin.base.ignoresSafeArea())
+          .background { skin.base.ignoresSafeArea() }
           .presentationDetents([.height(395), .large])
         }
       }

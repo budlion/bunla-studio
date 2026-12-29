@@ -233,7 +233,7 @@ struct Root3: View {
       ) { Button(tr("好", "OK")) { switchIssue = nil } } message: { Text(switchIssue ?? "") }
     #endif
     .environment(\.studioSkin, skin).environment(\.colorScheme, skin.scheme)
-    .tint(skin.accent).background(skin.base.ignoresSafeArea())
+    .tint(skin.accent).background { skin.base.ignoresSafeArea() }
   }
 
   private var nativeDesks: some View {

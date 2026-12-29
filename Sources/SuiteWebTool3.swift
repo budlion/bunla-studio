@@ -97,8 +97,9 @@ private struct SuitePage3: SuitePlatformPage3 {
     init(_ page: SuitePage3) { self.page = page }
 
     private func trusted(_ url: URL?) -> Bool {
-      guard let url, url.isFileURL, (url.host ?? "").isEmpty else { return false }
-      return url.standardizedFileURL.path == page.file.standardizedFileURL.path
+      guard let url, url.isFileURL, (url.host(percentEncoded: false) ?? "").isEmpty else { return false }
+      return url.standardizedFileURL.path(percentEncoded: false)
+        == page.file.standardizedFileURL.path(percentEncoded: false)
     }
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
       guard message.name == "suiteBusy", message.frameInfo.isMainFrame,
@@ -175,10 +176,11 @@ private struct SuitePage3: SuitePlatformPage3 {
       let name = (suggestedFilename as NSString).lastPathComponent
       guard page.active, !["", ".", "..", "/"].contains(name),
             ["blob", "data"].contains(response.url?.scheme ?? "") else { completionHandler(nil); return }
-      let dir = FileManager.default.temporaryDirectory.appendingPathComponent("Bunla-Export-" + UUID().uuidString)
+      let dir = FileManager.default.temporaryDirectory
+        .appending(component: "Bunla-Export-" + UUID().uuidString, directoryHint: .isDirectory)
       do {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
-        let url = dir.appendingPathComponent(name)
+        let url = dir.appending(component: name, directoryHint: .notDirectory)
         pending[ObjectIdentifier(download)] = url
         completionHandler(url)
       } catch { completionHandler(nil) }
