@@ -48,9 +48,11 @@
       waiting = null
     } else access.onstatechange?.()
   }
-  window.playMidiReceive = (id, data) => {
-    if (id === selected && Array.isArray(data) && data.length === 3)
-      access?.inputs.get(id)?.onmidimessage?.({ data })
+  window.playMidiReceive = (id, data, epoch) => {
+    if (id === selected && Array.isArray(data) && data.length === 3) {
+      const timeStamp = Number.isFinite(epoch) ? performance.now() - Math.max(0, Date.now() - epoch) : undefined
+      access?.inputs.get(id)?.onmidimessage?.({ data, timeStamp })
+    }
   }
   window.playMidiError = () => {
     if (!access) return

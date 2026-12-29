@@ -128,8 +128,8 @@
     $('sustain').querySelector('span').textContent =
       pedals.size && !localHold() ? 'MIDI pedal' : 'Sustain'
   }
-  function press(id, midi, velocity, source, channel = 0, key = midi) {
-    if (document.hidden || $('clearPractice')?.open || $('library').open) return
+  function press(id, midi, velocity, source, channel = 0, key = midi, time) {
+    if (document.hidden || $('clearPractice')?.open || $('library').open || $('takePanel').open) return
     if (midi < 0 || midi > 127 || !Number.isInteger(midi)) return
     if (voices.has(id)) release(id, true)
     const v = {
@@ -141,16 +141,18 @@
       key,
       held: false,
     }
+    window.PlayTake?.attack(v, time)
     voices.set(id, v)
     window.PlaySound?.start(view, v)
     last = v
     draw()
     fire('note', v)
   }
-  function release(id, force = false) {
+  function release(id, force = false, time) {
     const v = voices.get(id)
     if (!v) return
     const wasHeld = v.held
+    if (!wasHeld) window.PlayTake?.lift(v.id, time)
     if (!force && holdFor(v)) v.held = true
     else {
       voices.delete(id)
@@ -165,13 +167,14 @@
       if (test(v)) {
         voices.delete(id)
         window.PlaySound?.release(id, true)
-        if (!v.held) offs.push(v)
+        if (!v.held) { window.PlayTake?.lift(id); offs.push(v) }
       }
     if (last && test(last)) last = null
     draw()
     offs.forEach((v) => fire('note', { ...v, velocity: 0, cancelled: true }))
   }
   function holdChanged() {
+    window.PlayTake?.pedal(0, localHold())
     clearWhere((v) => v.held && !holdFor(v))
   }
   function applyHint() {
@@ -189,6 +192,8 @@
   }
   window.BunlaPlay = {
     selectInstrument: switchTo,
+    sustained: channel => channel ? pedals.has(channel) : localHold(),
+    stopNotes,
     get notes() {
       return [...voices.values()].map((v) => ({ ...v }))
     },
@@ -410,10 +415,11 @@
     gestures.clear()
     space = false
     latch = false
+    window.PlayTake?.pedal(0, false)
     clearWhere((v) => v.source !== 'midi')
   }
   function switchTo(kind) {
-    if (kind === view || !Object.hasOwn(window.PlayVoices, kind)) return
+    if (window.PlayTake?.active || kind === view || !Object.hasOwn(window.PlayVoices, kind)) return
     const isKeys = layout(kind) === 'keyboard'
     if (!isKeys && !window.BunlaSurfaces) {
       status('This view is still being prepared.', true)
@@ -542,7 +548,9 @@
     chosen = '',
     chosenLabel = '',
     generation = 0
-  function clearMidi(channel = 0) {
+  function clearMidi(channel = 0, time) {
+    if (channel) window.PlayTake?.reset(channel, time)
+    else window.PlayTake?.interrupt(true)
     if (channel) pedals.delete(channel)
     else pedals.clear()
     resetWheels((s) => s !== 'local' && (!channel || s === channel))
@@ -554,22 +562,24 @@
       ch = (s & 15) + 1
     if (document.hidden || (+$('channel').value && +$('channel').value !== ch)) return
     if (!Number.isInteger(n) || n < 0 || n > 127 || !Number.isInteger(v) || v < 0 || v > 127) return
-    if (kind === 144 && v > 0) press('midi-' + ++serial, n, v, 'midi', ch)
+    if (kind === 144 && v > 0) press('midi-' + ++serial, n, v, 'midi', ch, n, event.timeStamp)
     else if (kind === 128 || kind === 144) {
       for (const x of voices.values())
         if (x.source === 'midi' && x.channel === ch && x.midi === n && !x.held) {
-          release(x.id)
+          release(x.id, false, event.timeStamp)
           break
         }
     } else if (kind === 176) {
       if (n === 64) {
+        window.PlayTake?.pedal(ch, v >= 64, event.timeStamp)
         if (v >= 64) pedals.add(ch)
         else pedals.delete(ch)
         holdChanged()
       }
       if (n === 1) setWheel('mod', v, ch)
-      if (n === 120 || n === 123) clearMidi(ch)
+      if (n === 120 || n === 123) clearMidi(ch, event.timeStamp)
       if (n === 121) {
+        window.PlayTake?.pedal(ch, false, event.timeStamp)
         pedals.delete(ch)
         holdChanged()
         resetWheels((s) => s === ch)
@@ -705,6 +715,7 @@
     }
   }
   function stopNotes() {
+    window.PlayTake?.interrupt()
     window.PlaySound?.panic()
     pedals.clear()
     resetWheels(() => true)

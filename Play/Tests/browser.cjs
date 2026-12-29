@@ -351,6 +351,7 @@ async function previewAndCancel(dial, slot, cancel) {
       )
       await p.close()
     }
+    await require('./take-transfer.cjs')(b, path.resolve(__dirname, '../Bundle/index.html'))
   } finally {
     await b.close()
   }

@@ -11,6 +11,7 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   private let failure: () -> Void
   private let languageChanged: (Bool) -> Void
   // The host only opens system panels. A message may never supply a file path.
+  var takeRequest: ((String, @escaping (Bool) -> Void) -> Void)?
   var boardRequest: ((String?, @escaping (String?) -> Void) -> Void)?
   #if os(macOS)
     private let platform = "mac"
@@ -64,6 +65,7 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
     #endif
     configuration.userContentController.add(self, name: "playMidi")
     configuration.userContentController.add(self, name: "playBoard")
+    configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "playTake")
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.navigationDelegate = self
     webView.allowsLinkPreview = false
@@ -214,6 +216,7 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
   func stop() {
     pageReady = false
     disconnect()
+    view?.configuration.userContentController.removeScriptMessageHandler(forName: "playTake", contentWorld: .page)
     view?.configuration.userContentController.removeScriptMessageHandler(forName: "playBoard")
     view?.configuration.userContentController.removeScriptMessageHandler(forName: "playMidi")
     #if os(macOS)
@@ -234,15 +237,35 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
     case .devices(let devices):
       let rows = devices.map { ["id": $0.id, "name": $0.name] }
       view.callAsyncJavaScript("window.playMidiDevices(rows)", arguments: ["rows": rows], in: nil, in: .page)
-    case .input(let id, let messages):
+    case .input(let id, let messages, let timestamps):
       guard id == selected else { return }
-      view.callAsyncJavaScript("for (const bytes of batch) window.playMidiReceive(id, bytes)",
-                               arguments: ["id": id, "batch": messages], in: nil, in: .page)
+      // Keep the original interval between notes even if WebKit receives the
+      // whole batch at once. Only transient input uses this time reference.
+      let now = mach_absolute_time(), epoch = Date().timeIntervalSince1970 * 1000
+      var base = mach_timebase_info_data_t()
+      mach_timebase_info(&base)
+      let scale = Double(base.numer) / Double(base.denom) / 1_000_000
+      let stamps = timestamps.map { epoch - Double(now - min(now, $0)) * scale }
+      view.callAsyncJavaScript("batch.forEach((bytes, i) => window.playMidiReceive(id, bytes, stamps[i]))",
+                               arguments: ["id": id, "batch": messages, "stamps": stamps], in: nil, in: .page)
     case .error:
       disconnect()
       view.callAsyncJavaScript("window.playMidiError('MIDI input unavailable. Reconnect or use the screen.')",
                                in: nil, in: .page)
     }
+  }
+}
+
+extension WebCoordinator: WKScriptMessageHandlerWithReply {
+  func userContentController(_ userContentController: WKUserContentController,
+    didReceive message: WKScriptMessage, replyHandler: @escaping @MainActor (Any?, String?) -> Void) {
+    guard message.name == "playTake", message.webView === view, active, pageReady,
+      PlayPage.accepts(view?.url, mainFrame: message.frameInfo.isMainFrame, page: page),
+      let export = PlayTakeExport(message.body), let takeRequest else {
+      replyHandler(false, nil)
+      return
+    }
+    takeRequest(export.json) { success in replyHandler(success, nil) }
   }
 }
 
