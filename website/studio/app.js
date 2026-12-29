@@ -1,3 +1,4 @@
+import {suiteHub} from './suite-hub.js';
 import {reviewLocations} from './review-notes.js';
 import {btn,icon,escape as esc,t,noteName,lang,setLanguage,$,$$,clamp,color,label,groups} from './ui.js';
 import {appFrame,offlineText,arrangement,editor,tabs,drumName,trackName,keyShortcut,highlight,timingButton} from './views.js';
@@ -187,6 +188,7 @@ function render(full=false,center=false){
     desk.detach();closeStage();
     document.documentElement.lang=lang==='zh'?'zh-CN':'en';
     workspace.innerHTML=appFrame();
+    suite?.mount();
   }
   renderTracks(center);renderEditor(center);drawStatus();updateClock();
 }
@@ -729,6 +731,17 @@ async function analyze(){
   }finally{exporting=false;}
 }
 const hostedTools=/^https?:$/.test(location.protocol)&&!globalThis.BUNLA_ASSETS&&!globalThis.bunlaPlatform;
+const suite=hostedTools&&window.top===window?suiteHub({
+  workspace,toast,
+  canLeave(){
+    if(state.recording)toast(t('Stop recording before switching workspaces.','请先停止录音，再切换工作区。'));
+    else if(rollDrag||exporting)toast(t('Finish the edit or export before switching workspaces.','请先完成编辑或导出，再切换工作区。'));
+    else return true;
+    return false;
+  },
+  pause(){stop();midi.close();audio.releaseKeys();},
+  mix(){if(state.tab!=='mix')tab('mix');}
+}):null;
 let reviewSession
 function inspectReview(){
   if(state.recording || preview || exporting) return toast(t('Finish recording or preview first.', '请先完成录音或试听。'))
@@ -1261,7 +1274,7 @@ document.addEventListener('change',({target:el})=>{
 let keyboardFocus=false;
 document.addEventListener('pointerdown',()=>keyboardFocus=false);
 document.addEventListener('keydown',e=>{
-  if(liveScore||e.target.id==='bunla-live-score')return;
+  if(liveScore||e.target.id==='bunla-live-score'||suite?.ownsKeys(e))return;
   if(e.key==='Tab')keyboardFocus=true;
   if(e.isComposing||e.defaultPrevented||desk.key(e))return;
   if(modal.open){

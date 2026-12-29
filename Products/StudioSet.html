@@ -1,0 +1,3008 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+
+    <title>Bunla Set · 排练单</title>
+    <style>
+:root {
+  color-scheme: dark;
+  --page: #232044;
+  --panel: #363361;
+  --surface: #49437a;
+  --mint: #8af1d5;
+  --gold: #ffdd80;
+  --text: #faf9ff;
+  --soft: #e2dfff;
+  --dim: #c3bfdf;
+  --line: #dcd5ff26;
+  --well: #181633;
+  --violet: #d9b7ff;
+  font:
+    16px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  color: var(--text);
+  background: var(--page);
+  font-variant-numeric: tabular-nums;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: radial-gradient(ellipse 76% 510px at 45% -170px, #51477880, transparent), var(--page);
+  min-height: 100svh;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+strong,
+h1,
+h2,
+b {
+  font-weight: 650;
+}
+h1 {
+  font-size: clamp(30px, 4vw, 46px);
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+button {
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  padding: 0 14px;
+  border-radius: 13px;
+  background: none;
+  font-size: 15px;
+  font-weight: 560;
+  transition:
+    background-color 0.16s,
+    filter 0.2s;
+}
+button:active {
+  filter: brightness(0.83);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  button:not(:disabled):hover,
+  a:hover {
+    filter: brightness(1.13);
+    background-color: #ffffff13;
+  }
+}
+svg {
+  display: block;
+}
+svg.ico {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.row,
+.brand,
+.seg,
+.bar,
+.desk,
+.coat,
+footer,
+.tape,
+.actions,
+.control {
+  display: flex;
+  align-items: center;
+}
+.row {
+  gap: 10px;
+}
+.spread,
+footer {
+  justify-content: space-between;
+}
+.wrap {
+  flex-wrap: wrap;
+}
+.brand {
+  gap: 11px;
+  font-size: 25px;
+  letter-spacing: -0.9px;
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  font-weight: 760;
+}
+.brand em {
+  font-style: normal;
+  font-weight: 430;
+  color: var(--soft);
+}
+.brand > svg {
+  width: 41px;
+  height: 41px;
+  filter: drop-shadow(0 3px 3px #12102a60);
+}
+.bar {
+  height: 90px;
+  gap: 14px;
+  justify-content: space-between;
+}
+.seg,
+.round,
+.glass,
+.frost {
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 #ffffff19,
+    0 3px 9px #0f0d2d30;
+}
+.seg {
+  border-radius: 30px;
+  background: #17152e7d;
+  padding: 3px;
+  position: relative;
+  gap: 2px;
+}
+.seg button {
+  border-radius: 24px;
+  color: var(--dim);
+  padding: 0 20px;
+}
+.seg button[aria-pressed='true'] {
+  background: linear-gradient(#58518b, #494179);
+  box-shadow:
+    inset 0 0 0 1px #c8baff52,
+    0 2px 5px #0d0a2f44;
+  color: #fff;
+}
+.seg button[aria-pressed='true'] svg {
+  color: var(--mint);
+}
+.glass,
+.round,
+.frost {
+  background: linear-gradient(167deg, #ada6de31, #8780c427), #312e5585;
+}
+.glass,
+.round {
+  border-radius: 30px;
+}
+.round {
+  height: 46px;
+  width: 46px;
+  padding: 0;
+  flex-shrink: 0;
+}
+.primary {
+  background: linear-gradient(165deg, #abffe7, #79e3cb 80%);
+  color: #1c2040;
+  box-shadow:
+    0 4px 16px #0c0a2f38,
+    inset 0 1px 2px #fff9,
+    inset 0 -2px 2px #459c9566;
+  border-radius: 30px;
+  font-weight: 700;
+}
+button.primary:hover {
+  background-color: var(--mint);
+}
+.play {
+  width: 64px;
+  height: 64px;
+}
+.play svg.ico {
+  width: 29px;
+  height: 29px;
+}
+.ghost {
+  color: var(--soft);
+}
+.mint {
+  color: var(--mint);
+}
+.gold {
+  color: var(--gold);
+}
+.dim,
+small {
+  color: var(--dim);
+}
+small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.num {
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  letter-spacing: -0.035em;
+}
+section,
+footer {
+  width: min(1104px, 93%);
+  margin: auto;
+}
+footer {
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  margin-top: 34px;
+  padding: 18px 0 max(20px, env(safe-area-inset-bottom));
+  color: var(--dim);
+  font-size: 13px;
+}
+footer a {
+  color: var(--soft);
+  text-decoration: none;
+  border-radius: 24px;
+  min-height: 44px;
+  padding: 0 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 580;
+}
+footer a[aria-current] {
+  color: var(--mint);
+  box-shadow: inset 0 0 0 1px #8af1d559;
+  background: #8af1d511;
+}
+#status {
+  font-size: 14px;
+}
+.sin {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 10px currentColor;
+}
+.label {
+  font-weight: 560;
+  font-size: 14px;
+  letter-spacing: 0.015em;
+  color: var(--soft);
+}
+/* Set */
+.scape {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #342e64;
+  box-shadow: 0 12px 35px #0e0a302b;
+}
+.scape:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #eadfff27;
+  pointer-events: none;
+}
+#sea {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+#sea svg {
+  width: 100%;
+  height: 100%;
+}
+.scape .song {
+  padding: 31px 38px 27px;
+  background: linear-gradient(90deg, #241f4deb, #322862ab 34%, transparent 75%);
+  text-shadow: 0 2px 10px #16112c44;
+}
+.song h1 {
+  margin: 10px 0 13px;
+}
+.song p {
+  color: #f1ecff;
+  font-size: 15px;
+}
+.song .label {
+  color: #dfceff;
+}
+.song .glass {
+  margin-top: 18px;
+  color: white;
+  gap: 9px;
+  font-size: 14px;
+  background: #eee5ff16;
+}
+.song .glass b {
+  color: var(--gold);
+}
+.desk {
+  gap: 28px;
+  padding: 29px 5px;
+  align-items: center;
+}
+.entry {
+  display: flex;
+  gap: 13px;
+  align-items: baseline;
+  padding-right: 30px;
+  border-right: 1px solid var(--line);
+}
+.entry strong {
+  font-size: 72px;
+  color: var(--mint);
+  font-weight: 610;
+  line-height: 1;
+  letter-spacing: -3px;
+}
+.entry span {
+  font-size: 18px;
+  color: var(--soft);
+  font-weight: 600;
+}
+#cue {
+  flex: 1;
+}
+#cue h2 {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  margin-bottom: 4px;
+}
+#cue p {
+  font-size: 15px;
+  color: var(--dim);
+}
+.control {
+  gap: 12px;
+}
+.stage {
+  border-radius: 22px;
+  background: linear-gradient(175deg, #3a3665, #302d57);
+  border: 1px solid #9890ca55;
+  box-shadow:
+    inset 0 1px #ffffff17,
+    0 10px 20px #11102c26;
+  padding: 22px 24px 23px;
+}
+#map {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 23px;
+}
+#map div {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 10px 13px;
+  color: var(--dim);
+  font-size: 14px;
+}
+#map div:after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  content: '';
+  border-radius: 6px;
+  background: #b9affd50;
+}
+#map .hit:after {
+  background: var(--mint);
+}
+#map .hit,
+#map .hit small {
+  color: var(--mint);
+}
+#map .change:after {
+  background: repeating-linear-gradient(120deg, #ffdd80 0 4px, #efbe674d 4px 8px);
+}
+#map small {
+  font-size: 13px;
+  color: inherit;
+}
+#beats {
+  background: #211e40;
+  box-shadow:
+    inset 0 2px 5px #120f3088,
+    0 1px #b4a5ff40;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  --x: 0%;
+}
+.measure {
+  min-width: 0;
+  position: relative;
+  height: 120px;
+  padding: 13px 0 0;
+  border-left: 1px solid #c0b2ff30;
+}
+.measure:first-child {
+  border-left: 0;
+}
+.measure strong {
+  font-size: 15px;
+  margin-left: 14px;
+  color: #d5cefa;
+}
+.measure.target {
+  background: linear-gradient(180deg, #99fede20, #6afdd408);
+  box-shadow: inset 2px 0 var(--mint);
+}
+.measure.target strong {
+  color: var(--mint);
+}
+.target b {
+  font-size: 12px;
+  color: var(--mint);
+  margin-left: 9px;
+}
+.pulses {
+  display: flex;
+  margin-top: 7px;
+}
+.pulses i {
+  width: 25%;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: linear-gradient(0deg, transparent 0 49%, #aa9ae133 49% 51%, transparent 51%);
+}
+.pulses i:before {
+  content: '';
+  width: 2px;
+  height: 32px;
+  border-radius: 10px;
+  background: #8983b3;
+  box-shadow: 0 0 0 5px #948cdb0e;
+}
+.pulses i:first-child:before {
+  height: 52px;
+  width: 5px;
+  background: #c6c1e3;
+}
+.pulses i:nth-child(3):before {
+  height: 42px;
+}
+.target .pulses i:before {
+  background: var(--mint);
+  box-shadow: 0 0 13px #83f9d588;
+}
+.target .pulses i:first-child:before {
+  width: 13px;
+  box-shadow:
+    0 0 25px #87edd970,
+    inset 1px 1px 2px white;
+}
+#cursor {
+  position: absolute;
+  left: var(--x);
+  inset-block: 0;
+  width: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 14px #ffdd8077;
+  pointer-events: none;
+}
+#cursor:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -7px;
+  width: 16px;
+  height: 8px;
+  background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.actions {
+  justify-content: space-between;
+  margin-top: 20px;
+  gap: 14px;
+}
+.actions .row {
+  gap: 16px;
+}
+#loop[aria-pressed='true'] {
+  color: var(--mint);
+  border-color: #8af1d596;
+}
+#loop[aria-pressed='true']:after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mint);
+  position: absolute;
+  margin: 29px 0 0;
+}
+#clock {
+  font-size: 19px;
+}
+.lead {
+  min-width: 128px;
+}
+#sceneLabel {
+  font-size: 14px;
+}
+
+/* Sketch */
+.layout {
+  display: grid;
+  grid-template-columns: 27% 1fr;
+  gap: 23px;
+  align-items: start;
+}
+.library {
+  padding: 9px 0;
+}
+.library h2 {
+  font-size: 18px;
+  margin: 6px 0 18px;
+}
+#takes {
+  display: grid;
+  gap: 12px;
+}
+.take {
+  display: block;
+  text-align: left;
+  min-width: 0;
+  width: 100%;
+  padding: 16px 15px 12px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: linear-gradient(145deg, #433e7077, #312d5988);
+  color: var(--soft);
+}
+.take[aria-pressed='true'] {
+  background: linear-gradient(140deg, #456073, #373e63);
+  color: var(--mint);
+  border-color: var(--mint);
+  box-shadow: 0 6px 20px #16103848;
+}
+.take svg {
+  width: 100%;
+  height: 46px;
+  margin: 9px 0;
+  color: inherit;
+}
+.take .mark {
+  margin-left: 6px;
+  font-weight: 800;
+}
+.library .hint {
+  font-size: 14px;
+  color: var(--dim);
+  margin: 20px 6px;
+}
+.tape {
+  background: linear-gradient(110deg, #565480, #343056 32%, #403b69 68%, #343459);
+  border: 1px solid #bbb0f86e;
+  box-shadow:
+    inset 0 1px 3px #f8f0ff45,
+    0 3px #191632,
+    0 6px 10px #1510314d;
+  border-radius: 16px;
+  position: relative;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 19px 31px;
+}
+.tape:before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border-radius: inherit;
+  background: repeating-linear-gradient(0deg, #0000 0 2px, #ddd7ff08 2px 3px);
+  pointer-events: none;
+}
+.screw {
+  position: absolute;
+  inset: 11px auto auto 11px;
+  width: 7px;
+  height: 7px;
+  border-radius: 100%;
+  background: linear-gradient(132deg, #9d98bd 0 41%, #1f1a36 43% 55%, #605983 59%);
+  box-shadow: 0 1px 2px #101027;
+}
+.screw:nth-child(even) {
+  left: auto;
+  right: 11px;
+}
+.screw:nth-child(n + 3) {
+  top: auto;
+  bottom: 11px;
+}
+.deck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 49%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: linear-gradient(#131028, #25233d);
+  box-shadow:
+    0 1px #ffffff61,
+    inset 0 3px 9px #09091a;
+  position: relative;
+  overflow: hidden;
+}
+.deck:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 38%, #ffffff0c 38% 61%, transparent 61%);
+  pointer-events: none;
+}
+.reel {
+  width: 39%;
+  aspect-ratio: 1;
+  max-width: 92px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: repeating-radial-gradient(#3e2941 0 1px, #281d33 1.5px 3px);
+  border: 2px solid #0e0b1b;
+  box-shadow:
+    inset 0 0 0 2px #82688877,
+    0 3px 3px #090516;
+}
+.reel:last-child {
+  background: repeating-radial-gradient(#503044 0 1px, #291f37 1.5px 3px);
+}
+.reel i {
+  width: 74%;
+  height: 74%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    #f4edfc 0deg,
+    #9890b4 30deg,
+    #4e486f 45deg,
+    #c0b7dc 65deg,
+    #faf6ff 90deg
+  );
+  box-shadow:
+    inset 0 0 0 2px #e5e2ff8f,
+    0 2px 5px #000b;
+  display: grid;
+  place-items: center;
+}
+.reel i:before {
+  content: '';
+  width: 85%;
+  height: 85%;
+  background:
+    radial-gradient(circle, #16142a 0 14%, #988fb6 15% 25%, transparent 27% 59%, #b0a9cb 61%),
+    repeating-conic-gradient(#211d37 0 37deg, transparent 38deg 60deg);
+  border-radius: 50%;
+}
+.tapeline {
+  display: block;
+  flex: 1;
+  height: 12px;
+  background: repeating-linear-gradient(90deg, #b5add6 0 1px, transparent 1px 19%);
+  margin: 0 4%;
+}
+.timecode {
+  min-width: 40%;
+}
+.timecode strong {
+  display: block;
+  font-size: clamp(36px, 5vw, 59px);
+  font-weight: 570;
+  line-height: 1.16;
+  letter-spacing: -0.045em;
+}
+.timecode small {
+  font-size: 14px;
+  color: var(--soft);
+}
+.timecode .gold {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.ruler {
+  display: flex;
+  justify-content: space-between;
+  color: var(--dim);
+  font-size: 12px;
+  margin: 23px 0 6px;
+}
+.wave {
+  background: repeating-linear-gradient(90deg, #928ac51c 0 1px, transparent 1px 12.5%), #1d1a37;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 3px 8px #100e27,
+    0 1px #fff2;
+  position: relative;
+  height: 174px;
+}
+.wave svg {
+  width: 100%;
+  height: 100%;
+}
+.handle {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 44px;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: ew-resize;
+  padding: 0;
+}
+.handle:before {
+  position: absolute;
+  content: '';
+  height: 100%;
+  width: 3px;
+  background: var(--mint);
+  box-shadow: 0 0 13px #84f1d448;
+}
+.handle:after {
+  content: '';
+  height: 42px;
+  width: 19px;
+  position: relative;
+  border-radius: 8px;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 6px,
+        #264c51 6px 8px,
+        transparent 8px 11px,
+        #264c51 11px 13px,
+        transparent 13px
+      )
+      no-repeat center / 100% 15px,
+    var(--mint);
+  box-shadow: 0 3px 4px #1114;
+}
+#head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: white;
+  width: 2px;
+  pointer-events: none;
+}
+.trim {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+  gap: 10px;
+  align-items: center;
+}
+.trim button {
+  font-size: 14px;
+  gap: 8px;
+}
+.trim .seg button {
+  padding: 0 14px;
+}
+.trim .seg {
+  background: #23203d;
+}
+#toStudio {
+  padding: 0 23px;
+  min-height: 50px;
+}
+.editor {
+  padding: 20px 23px;
+}
+#recovery {
+  padding: 20px;
+  text-align: center;
+}
+dialog {
+  background: #34305b;
+  color: var(--text);
+  padding: 25px;
+  width: min(440px, 93%);
+  border-radius: 22px;
+  border: 1px solid #c3b7ff45;
+  box-shadow: 0 20px 80px #0e0a2eac;
+}
+dialog::backdrop {
+  background: #0c09239c;
+  backdrop-filter: blur(9px);
+}
+dialog h2 {
+  font-size: 21px;
+}
+dialog h3 {
+  font-size: 17px;
+  margin: 16px 0 5px;
+}
+dialog p {
+  margin: 10px 0;
+  font-size: 15px;
+  color: var(--soft);
+  line-height: 1.65;
+}
+dialog textarea {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  resize: vertical;
+  border: none;
+  border-radius: 12px;
+  background: var(--well);
+  margin-top: 10px;
+}
+dialog .strip {
+  padding: 16px;
+  margin: 12px 0;
+  background: #22203f;
+  border-radius: 13px;
+}
+dialog .strip svg:not(.ico) {
+  width: 100%;
+  height: 64px;
+}
+dialog .bottom {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+dialog form {
+  margin: 0;
+}
+@media (max-width: 930px) {
+  .bar {
+    height: 82px;
+  }
+  .bar .seg button {
+    padding: 0 11px;
+  }
+  .layout {
+    grid-template-columns: 24% 1fr;
+    gap: 16px;
+  }
+  .take {
+    padding: 10px;
+  }
+  .timecode strong {
+    font-size: 40px;
+  }
+  .tape {
+    padding: 19px 22px;
+  }
+  .editor {
+    padding: 17px;
+  }
+  .entry {
+    padding-right: 20px;
+  }
+  .entry strong {
+    font-size: 58px;
+  }
+  .desk {
+    gap: 19px;
+  }
+  #cue h2 {
+    font-size: 21px;
+  }
+  .trim {
+    flex-wrap: wrap;
+  }
+  .actions .row {
+    gap: 10px;
+  }
+  .lead {
+    min-width: 96px;
+  }
+  .seg button {
+    padding: 0 10px;
+  }
+  .stage {
+    padding: 19px;
+  }
+}
+@media (max-width: 760px) {
+  section,
+  footer {
+    width: calc(100% - 32px);
+  }
+  .bar {
+    height: auto;
+    min-height: 68px;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 0;
+  }
+  .brand {
+    font-size: 21px;
+    gap: 7px;
+  }
+  .brand > svg {
+    width: 34px;
+    height: 34px;
+  }
+  .bar .seg {
+    order: 3;
+    width: 100%;
+  }
+  .bar .seg button {
+    flex: 1;
+    min-width: 0;
+    padding: 0 6px;
+  }
+  .bar > .glass {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+  .layout {
+    display: block;
+  }
+  .library {
+    padding: 0;
+  }
+  .library h2 {
+    font-size: 15px;
+    margin: 3px 0 10px;
+  }
+  .library .hint {
+    display: none;
+  }
+  #takes {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-bottom: 13px;
+  }
+  .take {
+    font-size: 14px;
+    padding: 10px;
+    border-radius: 13px;
+  }
+  .take svg {
+    height: 32px;
+    margin: 4px 0;
+  }
+  .take small {
+    font-size: 12px;
+  }
+  .take .long,
+  .long {
+    display: none;
+  }
+  .scape .song {
+    padding: 20px 18px;
+  }
+  .song h1 {
+    font-size: 30px;
+  }
+  .song .glass {
+    font-size: 13px;
+    margin-top: 16px;
+    gap: 6px;
+  }
+  .desk {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 14px;
+    padding: 20px 1px;
+  }
+  .entry {
+    display: block;
+    padding-right: 14px;
+  }
+  .entry strong {
+    font-size: 50px;
+  }
+  .entry span {
+    display: block;
+    font-size: 13px;
+  }
+  #cue h2 {
+    font-size: 18px;
+  }
+  #cue p {
+    font-size: 14px;
+  }
+  .desk .control {
+    display: none;
+  }
+  #map {
+    margin-bottom: 16px;
+  }
+  #map div {
+    padding: 0 0 10px;
+    text-align: center;
+    display: grid;
+    gap: 4px;
+    justify-content: center;
+  }
+  #map small {
+    font-size: 12px;
+  }
+  .stage {
+    padding: 14px;
+  }
+  .measure {
+    height: 99px;
+    padding-top: 9px;
+  }
+  .measure strong {
+    margin-left: 8px;
+  }
+  .target b {
+    font-size: 11px;
+    margin-left: 4px;
+  }
+  #clock {
+    font-size: 16px;
+  }
+  .play {
+    width: 53px;
+    height: 53px;
+  }
+  .actions {
+    gap: 7px;
+    margin-top: 14px;
+  }
+  .actions .row {
+    gap: 8px;
+  }
+  .mobile {
+    display: flex !important;
+    justify-content: space-between;
+    margin-top: 12px;
+  }
+  .trim .seg {
+    width: 100%;
+    order: 3;
+  }
+  .trim .seg button {
+    flex: 1;
+  }
+  .trim > button {
+    padding: 0 11px;
+  }
+  .trim {
+    margin-top: 12px;
+  }
+  .wave {
+    height: 135px;
+  }
+  .timecode strong {
+    font-size: clamp(29px, 7vw, 40px);
+  }
+  .timecode small {
+    font-size: 12px;
+  }
+  .timecode .gold {
+    font-size: 11px;
+  }
+  .tape {
+    padding: 16px 19px;
+  }
+  .deck {
+    padding: 7px;
+    width: 50%;
+  }
+  .reel {
+    width: 42%;
+  }
+  .ruler {
+    margin-top: 15px;
+  }
+  footer {
+    margin-top: 20px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+  }
+  footer a {
+    padding: 0 9px;
+    font-size: 12px;
+    min-height: 44px;
+  }
+  #toStudio {
+    padding: 0 15px;
+    font-size: 14px;
+  }
+}
+.mobile {
+  display: none;
+}
+@media (max-width: 400px) {
+  .brand em {
+    font-size: 19px;
+  }
+  .stage {
+    padding: 12px;
+  }
+  .take {
+    padding: 8px;
+  }
+  .take .mark {
+    margin-left: 0;
+  }
+  .actions .row {
+    gap: 6px;
+  }
+  .round {
+    height: 44px;
+    width: 44px;
+  }
+  .play {
+    width: 48px;
+    height: 48px;
+  }
+  .trim > button {
+    padding: 0 9px;
+  }
+  .trim .ico {
+    display: none;
+  }
+  .tape {
+    gap: 10px;
+    padding-inline: 15px;
+  }
+  #sceneLabel {
+    font-size: 12px;
+  }
+  .lead {
+    min-width: 0;
+  }
+  #clock {
+    font-size: 15px;
+  }
+  .target b {
+    display: block;
+    margin: 0 8px;
+  }
+  .target .pulses {
+    margin-top: -9px;
+  }
+  .scape .glass {
+    padding: 0 8px;
+  }
+  #toStudio {
+    padding: 0 11px;
+  }
+  .bar .seg button {
+    font-size: 14px;
+  }
+  section,
+  footer {
+    width: calc(100% - 24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass,
+  .round,
+  .frost,
+  .seg {
+    background: var(--surface);
+    border-color: var(--dim);
+  }
+  .primary {
+    background: var(--mint);
+  }
+  .scape .song {
+    background: #242042;
+  }
+  dialog::backdrop {
+    background: #17152b;
+  }
+}
+
+#cursor {
+  top: 39px;
+}
+#cursor:before {
+  top: -1px;
+}
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+#roles svg,
+.ico {
+  vertical-align: middle;
+}
+#detail label.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 49px;
+}
+#detail input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--mint);
+}
+#sendRoles button {
+  flex: 1;
+  padding-inline: 5px;
+}
+#detail .seg {
+  margin-top: 12px;
+}
+@media (max-width: 760px) {
+  #sea {
+    right: -68px;
+  }
+  .entry > span {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .entry .long {
+    display: inline;
+  }
+  .desk {
+    gap: 12px;
+  }
+  .entry {
+    padding-right: 11px;
+  }
+  .scape .song {
+    background: linear-gradient(90deg, #211c4fda, #2e2558a6 44%, transparent 84%);
+  }
+  .song .glass {
+    background: #2d255f99;
+  }
+  .measure {
+    height: 101px;
+  }
+  .measure strong {
+    margin-left: 7px;
+  }
+  .target b {
+    display: inline;
+    margin: 0 0 0 5px;
+    font-size: 11px;
+  }
+  .pulses,
+  .target .pulses {
+    margin-top: 6px;
+  }
+  .pulses i:first-child:before {
+    height: 41px;
+  }
+  .pulses i:nth-child(3):before {
+    height: 33px;
+  }
+  .pulses i:before {
+    height: 21px;
+  }
+  #cursor {
+    top: 38px;
+  }
+  footer .row {
+    gap: 2px;
+  }
+  #info {
+    font-size: 13px;
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 369px) {
+  #sea {
+    right: -87px;
+  }
+  #version {
+    font-size: 12px;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .brand em {
+    font-size: 17px;
+  }
+  .bar {
+    gap: 5px;
+  }
+  .brand > svg {
+    width: 30px;
+  }
+  #version .ico {
+    width: 16px;
+  }
+  .entry .long {
+    display: none;
+  }
+  #cue p {
+    font-size: 13px;
+  }
+  .target b {
+    display: none;
+  }
+  .target strong:after {
+    content: ' ✦';
+    font-size: 12px;
+  }
+  footer a {
+    padding-inline: 6px;
+  }
+  footer #info {
+    font-size: 12px;
+    gap: 3px;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .scape .song {
+    background: #232044;
+  }
+  .scape .glass {
+    background: var(--surface);
+  }
+}
+.wave.near .handle {
+  height: 50%;
+}
+.wave.near #out {
+  top: 50%;
+}
+@media (max-width: 760px) {
+  footer #organize {
+    order: 4;
+    margin: 0 auto;
+    font-size: 14px;
+  }
+}
+
+</style>
+    <style>
+/* Handout content can be much longer than the three-role example. */
+#cue,
+.song,
+#detail,
+#roles button,
+#sendRoles button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#cue p,
+#previewPrompt {
+  white-space: pre-wrap;
+}
+#roles,
+#sendRoles,
+#map {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface) transparent;
+}
+#roles,
+#sendRoles {
+  min-width: 0;
+}
+#roles button,
+#sendRoles button {
+  min-width: min(84px, 31%);
+  max-width: 230px;
+}
+#roles button span,
+#sendRoles button span,
+#change b,
+#change span,
+#map span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#change {
+  max-width: 100%;
+}
+#change b {
+  flex-shrink: 2;
+}
+#version,
+.brand {
+  flex-shrink: 0;
+}
+#map div {
+  min-width: 115px;
+  gap: 4px;
+}
+#map small {
+  white-space: nowrap;
+}
+#status:not(:empty) {
+  margin-bottom: 14px;
+}
+#localState {
+  text-align: right;
+}
+#beats.elapsed {
+  height: 120px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 12px;
+  background: linear-gradient(transparent 49%, var(--surface) 49% 51%, transparent 51%), #211e40;
+}
+#beats.elapsed b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 3px solid var(--mint);
+  padding: 12px 6px;
+  color: var(--mint);
+  background: linear-gradient(90deg, #99fede20, transparent);
+  font-size: 14px;
+}
+.entry.elapsed {
+  display: block;
+}
+.entry.elapsed strong {
+  display: block;
+  font-size: clamp(24px, 5vw, 50px);
+  letter-spacing: -0.04em;
+}
+dialog.wide {
+  width: min(580px, 95%);
+}
+#prep label:not(.option) {
+  display: block;
+  min-width: 0;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--soft);
+}
+#prep input:not([type='checkbox']),
+#prep textarea {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 5px;
+  border: none;
+  border-radius: 11px;
+  padding: 10px 12px;
+  background: var(--well);
+  color: var(--text);
+  font-size: 16px;
+}
+#prep .fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(86px, 1fr);
+  gap: 10px;
+}
+#prep .fields.even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#prep h3 {
+  margin: 0;
+}
+#prep .row {
+  gap: 4px;
+}
+#prep .ghost {
+  padding-inline: 8px;
+}
+#prep .strip {
+  font-size: 14px;
+}
+#mixOptions {
+  margin: 0 0 10px;
+}
+#detail .bottom {
+  flex-wrap: wrap;
+}
+#prepError:empty {
+  display: none;
+}
+#previewMap {
+  max-height: 130px;
+  overflow: auto;
+}
+@media (max-width: 760px) {
+  #map div {
+    min-width: min(23%, 86px);
+    padding-inline: 2px;
+  }
+  #map span {
+    max-width: 100%;
+  }
+  #map div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #localState {
+    width: 100%;
+    text-align: center;
+  }
+  footer .row {
+    width: 100%;
+    justify-content: center;
+  }
+  footer #organize {
+    margin: 0;
+  }
+  #beats.elapsed {
+    height: 100px;
+  }
+  #beats.elapsed b {
+    font-size: 12px;
+  }
+  .entry > span {
+    white-space: normal;
+  }
+}
+@media (max-width: 440px) {
+  dialog {
+    padding: 16px;
+  }
+  #detail .bottom button {
+    flex: auto;
+  }
+  #prep .option {
+    font-size: 14px;
+  }
+  #detail input[type='checkbox'] {
+    flex-shrink: 0;
+  }
+  .entry.elapsed strong {
+    max-width: 124px;
+    font-size: 22px;
+  }
+  #map small {
+    font-size: 11px;
+  }
+  #clock {
+    font-size: 14px;
+  }
+}
+#roles button:only-child {
+  max-width: none;
+}
+#fullMap {
+  max-height: 145px;
+  overflow: auto;
+}
+dialog.wide {
+  scroll-padding-block: 12px 92px;
+}
+#prep .bottom {
+  position: sticky;
+  bottom: -25px;
+  margin: 0 -10px -25px;
+  padding: 14px 10px 20px;
+  background: #34305b;
+  border-top: 1px solid var(--line);
+}
+#sendRoles button:focus-visible,
+#roles button:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 440px) {
+  #prep .bottom {
+    bottom: -16px;
+    margin-bottom: -16px;
+    padding-block: 10px 14px;
+  }
+}
+
+#replyItems .strip, #replyContext { overflow-wrap: anywhere; }
+#responses .row, #feedback .row { margin-block: 14px; }
+
+</style>
+
+
+  </head>
+  <body>
+    <main>
+      <section id="set" aria-label="Bunla Set 排练单">
+        <div class="bar">
+          <div class="brand">
+            <span data-logo="set"></span><span>Bunla <em>Set</em></span>
+          </div>
+          <div class="seg" role="group" aria-label="我的声部" id="roles"></div>
+          <button class="glass" id="version">
+            <i data-icon="offline"></i><span></span><i data-icon="down"></i>
+          </button>
+        </div>
+        <div class="scape">
+          <div id="sea" aria-hidden="true"></div>
+          <div class="song">
+            <div class="label"></div>
+            <h1></h1>
+            <p class="row"><i data-icon="metro"></i><span id="tempo"></span></p>
+            <button class="glass" id="change"><b></b><span></span><i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div class="desk">
+          <div class="entry"><strong class="num" id="bar"></strong><span id="units"></span></div>
+          <div id="cue" aria-live="polite">
+            <h2></h2>
+            <p></p>
+          </div>
+          <div class="control">
+            <button class="glass" data-note><i data-icon="note"></i>排练反馈</button>
+          </div>
+        </div>
+        <p id="status" class="gold" role="alert"></p>
+        <div class="stage">
+          <div id="map"></div>
+          <div id="beats"></div>
+          <div class="actions">
+            <div class="row">
+              <button id="go" class="round primary play"></button>
+              <div class="lead"><b id="clock"></b><br /><small id="sceneLabel"></small></div>
+            </div>
+            <div class="row">
+              <button class="round" id="start" aria-label="回到练习起点" title="回到练习起点">
+                <i data-icon="back"></i>
+              </button>
+              <button
+                class="round"
+                id="loop"
+                aria-label="循环这四小节"
+                title="循环这四小节"
+                aria-pressed="false"
+              >
+                <i data-icon="loop"></i>
+              </button>
+              <button class="glass long" data-jump><i data-icon="pin"></i>定位进场</button>
+            </div>
+          </div>
+        </div>
+        <div class="mobile">
+          <button class="ghost" data-note><i data-icon="note"></i>排练反馈</button
+          ><button class="glass" data-jump><i data-icon="pin"></i>定位进场</button>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="row wrap">
+        <button id="openSet" class="glass"><i data-icon="tray"></i>打开排练单</button>
+        <input id="setFile" type="file" accept=".bunlaset,.json,application/json" hidden />
+        <button id="organize" class="ghost">准备排练单</button>
+        <button id="inbox" class="ghost">收集反馈</button>
+      </div>
+      <small id="localState"></small>
+    </footer>
+    <dialog id="sheet" aria-labelledby="title">
+      <div class="row spread">
+        <h2 id="title"></h2>
+        <button aria-label="关闭" class="round" id="close"><i data-icon="close"></i></button>
+      </div>
+      <div id="detail">
+        <div id="history" hidden>
+          <p class="gold">离线，无法核实是否有更新。请与队友核对版号。</p>
+          <p id="savedAt"></p>
+          <p id="fullMap"></p>
+          <div class="strip">
+            <b id="compareRole"></b>
+            <p><span id="previous"></span><strong class="mint" id="current"></strong></p>
+            <p id="changeText"></p>
+          </div>
+          <small>旧版仅供对照。关闭后仍按当前排练单练习。</small>
+          <div class="strip">
+            <b>对照原谱</b>
+            <p>在本机选择同版 PDF。原谱单独保留，排练单不含 PDF。</p>
+            <input type="file" hidden accept=".pdf,application/pdf" id="scoreFile" />
+            <div class="row wrap">
+              <button id="chooseScore" class="glass">选择 PDF</button>
+              <a id="readScore" class="mint" hidden target="_blank" rel="noopener noreferrer">打开原谱 ↗</a>
+            </div>
+            <small id="scoreStatus" role="status"></small>
+          </div>
+        </div>
+        <div id="responses" hidden>
+          <p id="replyContext" class="mint"></p>
+          <small>收集当前排练单的乐手回复。版本、声部和进场位置须一致，重复的回复只保留一次。</small>
+          <input id="responseFiles" type="file" multiple accept=".bunlareply,.json" hidden />
+          <div class="row wrap">
+            <button id="readReplies" class="primary">导入反馈</button>
+            <button id="saveReplies" class="glass">保存汇总</button>
+          </div>
+          <p id="replyMessage" role="status"></p>
+          <div id="replyItems"></div>
+        </div>
+        <div id="feedback" hidden>
+          <p id="noteTag"></p>
+          <label
+            >给编曲者的提示<textarea
+              rows="3"
+              id="memo"
+              maxlength="1000"
+              placeholder="这一处需要什么提示？"
+            ></textarea>
+          </label>
+          <label>署名<input id="replyAuthor" maxlength="40" placeholder="仅随反馈文件保存" /></label>
+          <p role="status" id="replyHint"></p>
+          <div class="row wrap">
+            <button class="glass" id="makeNote">生成文字</button>
+            <button class="primary" id="saveReply">导出反馈文件</button>
+          </div>
+        </div>
+        <div id="reply" hidden>
+          <textarea readonly rows="5" id="feedbackText" aria-label="可复制的反馈"></textarea>
+          <p id="copyState" role="status">可手动复制后交给编曲者。没有自动发送。</p>
+          <div class="bottom"><button id="copyNote" class="primary">复制反馈</button></div>
+        </div>
+        <form id="prep" hidden autocomplete="off">
+          <div class="row spread" id="demoTemplate">
+            <small>已填入示例排练单</small>
+            <button type="button" class="ghost" id="newSet">从空白开始</button>
+          </div>
+          <div class="fields">
+            <label>曲名<input id="songTitle" required maxlength="128" /></label>
+            <label>版号<input id="revision" type="number" min="1" max="9999" required /></label>
+          </div>
+          <label>本版变化<input id="changes" maxlength="256" placeholder="例如，副歌前增加间奏" /></label>
+          <label class="option"><input id="timed" type="checkbox" />使用固定速度与小节位置（4/4 拍）</label>
+          <div id="gridFields">
+            <div class="fields even">
+              <label>速度 BPM<input id="bpm" type="number" min="40" max="220" step="any" required /></label>
+              <label>总小节数<input id="bars" type="number" min="1" max="999" required /></label>
+            </div>
+            <label
+              >段落表 <small>每行写起始小节和段落名</small>
+              <textarea id="sections" rows="4" maxlength="66000" placeholder="1 主歌&#10;9 副歌"></textarea>
+            </label>
+          </div>
+          <p class="gold" id="timeHint" hidden>没有固定拍点。按秒定位进场，不推算小节或播放节拍器。</p>
+          <div class="row spread wrap">
+            <h3>按乐手检查</h3>
+            <div class="row">
+              <button type="button" id="addRole" class="ghost">＋ 添加声部</button>
+              <button type="button" id="removeRole" class="ghost">移除</button>
+            </div>
+          </div>
+          <div id="sendRoles" class="seg" role="group" aria-label="接收人"></div>
+          <div class="fields even">
+            <label>声部<input id="partName" maxlength="128" required /></label>
+            <label
+              >进场动作<input id="partAction" maxlength="128" placeholder="如，强拍进入" required
+            /></label>
+            <label><span id="positionLabel"></span><input id="partPosition" type="number" required /></label>
+            <label
+              ><span id="oldLabel"></span><input id="oldPosition" type="number" placeholder="选填"
+            /></label>
+          </div>
+          <label
+            >给该声部的提示<textarea
+              id="partPrompt"
+              rows="2"
+              maxlength="512"
+              placeholder="进场前听什么？"
+            ></textarea>
+          </label>
+          <p id="cuePreview" aria-live="polite" class="mint"></p>
+          <div class="strip">
+            <b id="shareLabel">段落表与本人进场提示</b>
+            <label class="option"><input type="checkbox" id="mix" />附上经授权的本地参考混音</label>
+            <div id="mixOptions" hidden>
+              <label
+                >从曲首开始的 16 位 PCM WAV，最多 32 MiB
+                <input type="file" id="mixFile" accept=".wav,audio/wav,audio/x-wav" />
+              </label>
+              <small>将分享整段声音。立体声混音无法去掉个人声部。</small>
+            </div>
+            <small
+              >不含工程、原始分轨、其他乐手的提示或反馈。草稿仅保留到关闭或刷新本页。PDF
+              乐谱可另行交给乐手。</small
+            >
+          </div>
+          <p id="prepError" class="gold" role="alert"></p>
+          <div class="bottom">
+            <button type="button" class="glass" id="cancelPrep">取消</button>
+            <button class="primary" id="checkPrep">检查内容</button>
+          </div>
+        </form>
+        <div id="preview" hidden>
+          <p id="forRole"></p>
+          <div class="strip">
+            <b id="previewCue" class="mint"></b>
+            <p id="previewPrompt"></p>
+            <p id="previewChange"></p>
+            <p id="previewMap"></p>
+            <small id="previewAudio"></small>
+          </div>
+          <p>仅下载该乐手的只读副本。请让乐手在 Bunla Set 中打开 .bunlaset 文件。</p>
+          <p id="downloadState" role="status" class="gold"></p>
+          <div class="bottom">
+            <button id="backPrep" class="ghost">返回</button>
+            <button id="seePart" class="glass">查看乐手视角</button>
+            <button id="exportSet" class="primary">下载排练单</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  <script>
+// The host receives one bit of state, never the document, media or commands.
+(() => {
+  'use strict'
+  const active = new Set()
+  const embedded = parent !== window && location.origin !== 'null'
+  function set(key, busy) {
+    if (typeof key !== 'string' || !key || typeof busy !== 'boolean') return
+    const before = active.size > 0
+    if (busy) active.add(key)
+    else active.delete(key)
+    const after = active.size > 0
+    if (after === before) return
+    const handler = window.webkit?.messageHandlers?.suiteBusy
+    if (handler) handler.postMessage(after)
+    else if (embedded) parent.postMessage({ type: 'bunla-suite-busy', busy: after }, location.origin)
+  }
+  Object.defineProperty(window, 'BunlaSuiteActivity', {
+    value: Object.freeze({ set, get busy() { return active.size > 0 } }),
+  })
+  // Resume only makes the UI available again. Never resume capture or playback.
+  if (embedded) addEventListener('message', (event) => {
+    if (event.origin !== location.origin || event.source !== parent) return
+    if (event.data?.type === 'bunla-suite-pause' && !active.size)
+      dispatchEvent(new Event('bunla-suite-pause'))
+  })
+})()
+
+</script>
+<script>
+const SetFeedback = (() => {
+  const FMT = 'bunla-set-reply/1', CAP = 100;
+  const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+  const own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+  const reqStr = (v, max, msg) => {
+    if (typeof v !== 'string' || !v.trim() || v.length > max) throw new Error(msg);
+    return v;
+  };
+  const trimStr = (v, max, msg) => {
+    if (typeof v !== 'string') throw new Error(msg);
+    const s = v.trim();
+    if (!s || s.length > max) throw new Error(msg);
+    return s;
+  };
+  const checkRev = (v, msg) => {
+    if (!Number.isInteger(v) || v < 1 || v > 9999) throw new Error(msg);
+    return v;
+  };
+  const checkPos = (timed, p, msg) => {
+    const ok = timed
+      ? Number.isInteger(p) && p >= 1 && p <= 999
+      : typeof p === 'number' && Number.isFinite(p) && p >= 0 && p <= 86400;
+    if (!ok) throw new Error(msg);
+    return p === 0 ? 0 : p;
+  };
+  const parseSheet = (sheet) => {
+    if (!isObj(sheet)) throw new Error('排练单无效');
+    const title = reqStr(own(sheet, 'title'), 128, '排练单标题无效');
+    const revision = checkRev(own(sheet, 'revision'), '排练单版本无效');
+    const timed = own(sheet, 'timed');
+    if (typeof timed !== 'boolean') throw new Error('排练单计时模式无效');
+    const roleObj = own(sheet, 'role');
+    if (!isObj(roleObj)) throw new Error('声部信息无效');
+    const role = reqStr(own(roleObj, 'name'), 128, '声部名称无效');
+    const position = checkPos(timed, own(roleObj, 'position'), '声部位置无效');
+    return { title, revision, timed, role, position };
+  };
+  const parseReply = (item) => {
+    if (!isObj(item) || own(item, 'format') !== FMT) throw new Error('反馈格式无效');
+    const title = reqStr(own(item, 'title'), 128, '反馈格式无效');
+    const revision = checkRev(own(item, 'revision'), '反馈格式无效');
+    const timed = own(item, 'timed');
+    if (typeof timed !== 'boolean') throw new Error('反馈格式无效');
+    const role = reqStr(own(item, 'role'), 128, '反馈格式无效');
+    const position = checkPos(timed, own(item, 'position'), '反馈格式无效');
+    const author = trimStr(own(item, 'author'), 40, '作者名称无效');
+    const text = trimStr(own(item, 'text'), 500, '反馈内容无效');
+    return { format: FMT, title, revision, timed, role, position, author, text };
+  };
+  const create = (sheet, author, text) => {
+    const s = parseSheet(sheet);
+    const a = trimStr(author, 40, '作者名称无效');
+    const t = trimStr(text, 500, '反馈内容无效');
+    return { format: FMT, title: s.title, revision: s.revision, timed: s.timed, role: s.role, position: s.position, author: a, text: t };
+  };
+  const combine = (sheet, existing, incoming) => {
+    const s = parseSheet(sheet);
+    if (!Array.isArray(existing) || !Array.isArray(incoming)) throw new Error('反馈列表必须是数组');
+    const all = [];
+    for (let i = 0; i < existing.length; i++) {
+      const r = parseReply(existing[i]);
+      if (r.title !== s.title || r.revision !== s.revision || r.timed !== s.timed) throw new Error('排练单版本或声部不匹配');
+      all.push(r);
+    }
+    for (let i = 0; i < incoming.length; i++) {
+      const r = parseReply(incoming[i]);
+      if (r.title !== s.title || r.revision !== s.revision || r.timed !== s.timed || r.role !== s.role || r.position !== s.position) {
+        throw new Error('排练单版本或声部不匹配');
+      }
+      all.push(r);
+    }
+    const seen = new Set(), out = [];
+    for (const r of all) {
+      const k = JSON.stringify([r.format, r.title, r.revision, r.timed, r.role, r.position, r.author, r.text]);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(r);
+      if (out.length > CAP) throw new Error('最多收集 100 条反馈，本次没有添加。');
+    }
+    return out;
+  };
+  return { create, combine };
+})();
+
+</script>
+<script>
+// Set runs from a local folder or from the Studio web host.
+;(() => {
+  'use strict'
+  const $ = (s) => document.querySelector(s),
+    all = (s) => Array.from(document.querySelectorAll(s))
+  const path = {
+    keys: 'M3 5h18v14H3zM7 5v8m5-8v8m5-8v8M9 13v6m6-6v6',
+    guitar: 'M16 6l2-3 3 3-3 2-6 7c1 6-5 8-9 4-3-4-1-8 3-8 1-4 4-4 5-1zm-8 8 2 2',
+    drum: 'M3 11a9 3 0 1 0 18 0 9 3 0 1 0-18 0v7c2 4 16 4 18 0v-7M5 3l9 8m0-4 6-5M7 14v6m10-6v6',
+    metro: 'M3 20h18M5 17 9 4h5l5 13M9 17 20 5M5 17h14',
+    down: 'm6 9 6 6 6-6',
+    right: 'm9 6 6 6-6 6',
+    offline: 'm3 3 18 18M6 17a4 4 0 0 1 0-8m3-3a6 6 0 0 1 10 4 4 4 0 0 1 2 6M6 17h8',
+    note: 'M13 4H6a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h1l-1 3 6-3h6a3 3 0 0 0 3-3v-5M10 14l1-4 8-8 3 3-8 8z',
+    play: 'M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z',
+    pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
+    back: 'M5 5v14m14-14L8 12l11 7z',
+    pin: 'M5 21V3l14 4-14 5',
+    loop: 'm15 2 3 3-3 3M4 12V9q0-4 4-4h10M9 22l-3-3 3-3m11-4v3q0 4-4 4H6',
+    close: 'M6 6l12 12M18 6 6 18',
+    tray: 'M3 14h5l2 3h4l2-3h5M3 14l3-10h12l3 10v6H3z',
+  }
+  function icon(n) {
+    return (
+      '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="' +
+      (['play', 'pause'].includes(n) ? 'currentColor' : 'none') +
+      '"><path d="' +
+      path[n] +
+      '"/></svg>'
+    )
+  }
+  all('[data-icon]').forEach((e) => (e.innerHTML = icon(e.dataset.icon)))
+  all('[data-logo]').forEach((e) => {
+    const id = e.dataset.logo
+    const mark =
+      '<path d="m9 18 15-7 15 7-15 7Z" fill="#e9d9ff"/><path d="m10 25 14 7 14-7" stroke="#a3ffe2"/><path d="m10 32 14 7 14-7" stroke="#61d8c5"/>'
+    e.outerHTML =
+      '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="' +
+      id +
+      'G" x2=".22" y2="1"><stop stop-color="#9274d0"/><stop offset="1" stop-color="#3b306d"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="14" fill="url(#' +
+      id +
+      'G)" stroke="#bca4ff" stroke-opacity=".54"/><g stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
+      mark +
+      '</g></svg>'
+  })
+  function random(seed) {
+    return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  }
+  function harbor() {
+    const rnd = random(775)
+    let art =
+      '<svg viewBox="0 0 1104 238" preserveAspectRatio="xMaxYMid slice"><defs><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#65549e"/><stop offset=".47" stop-color="#d89eca"/><stop offset=".66" stop-color="#ffc9ab"/><stop offset=".67" stop-color="#bb8fb7"/><stop offset="1" stop-color="#423967"/></linearGradient><radialGradient id="haze"><stop stop-color="#ffdcae"/><stop offset="1" stop-color="#ffc59e" stop-opacity="0"/></radialGradient></defs><rect width="1104" height="238" fill="url(#dawn)"/><circle cx="900" cy="96" r="142" fill="url(#haze)"/><circle cx="900" cy="96" r="34" fill="#fff0cd"/>'
+    for (let i = 0; i < 66; i++)
+      art +=
+        '<circle cx="' +
+        rnd() * 1104 +
+        '" cy="' +
+        rnd() * 72 +
+        '" r="' +
+        rnd() +
+        '" fill="#fff" opacity=".68"/>'
+    for (let j = 0; j < 4; j++) {
+      let points = '0,160 '
+      for (let x = 0; x <= 1108; x += 4) {
+        const y =
+          113 +
+          j * 14 +
+          13 * Math.cos(x * 0.015 + j * 0.9) +
+          10 * Math.sin(x * 0.022 + j * 2) -
+          Math.max(0, Math.abs(x - 900) - 56) * 0.22 +
+          Math.sin(x * 0.1) * 2 +
+          rnd() * 3
+        points += x + ',' + Math.round(Math.min(160, y)) + ' '
+      }
+      art +=
+        '<polygon points="' +
+        points +
+        '1108,160" fill="' +
+        ['#9475a8', '#76639d', '#51477f', '#393762'][j] +
+        '"/>'
+    }
+    for (let i = 0; i < 240; i++) {
+      const x = rnd() * 1104,
+        y = 159 + rnd() * 79
+      art +=
+        '<path d="M' + x + ' ' + y + 'h' + rnd() * 54 + '" stroke="#c9bde9" opacity=".23" stroke-width=".8"/>'
+    }
+    for (let i = 0; i < 95; i++) {
+      const y = rnd() * 78
+      art +=
+        '<path d="M' +
+        (898 + (rnd() - 0.5) * (y + 25)) +
+        ' ' +
+        (y + 160) +
+        'h' +
+        rnd() * 21 +
+        '" stroke="#ffe5bc" opacity="' +
+        (0.63 - y * 0.007) +
+        '"/>'
+    }
+    art +=
+      '<path d="M943 177h38l-6 4h-24zM963 173v-47l-16 47zM966 173v-34l13 34z" fill="#312f56"/><path d="M961 184h11m-20 4h17m-6 5h9" stroke="#362856" opacity=".6"/><path d="M822 51q6-2 10 3 4-7 12-6m-45 16q5-2 9 2 3-5 10-5" stroke="#49426f" stroke-width="1.6" fill="none"/>'
+    $('#sea').innerHTML = art + '</svg>'
+  }
+  harbor()
+
+  const demo = {
+    title: '雾港来信',
+    revision: 4,
+    change: '新增 4 小节间奏',
+    bpm: 92,
+    bars: 28,
+    timed: true,
+    sections: [
+      { name: '主歌', bar: 1 },
+      { name: '预副歌', bar: 9 },
+      { name: '间奏', bar: 17 },
+      { name: '副歌', bar: 21 },
+    ],
+    roles: [
+      {
+        name: '吉他',
+        position: 21,
+        old: 17,
+        action: '副歌 · 强拍进入',
+        prompt: '间奏休息 4 小节，等鼓手过门后进。',
+      },
+      {
+        name: '键盘',
+        position: 17,
+        old: 17,
+        action: '间奏 · 开始独奏',
+        prompt: '独奏 4 小节，副歌第 21 小节退回伴奏。',
+      },
+      {
+        name: '鼓手',
+        position: 20,
+        old: 16,
+        action: '间奏 · 一小节过门',
+        prompt: '先留空 3 小节，再用过门带大家进副歌。',
+      },
+    ],
+  }
+  const dialog = $('#sheet')
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)')
+  const setText = (selector, text) => {
+    $(selector).textContent = text
+  }
+  const element = (tag, text = '') => {
+    const node = document.createElement(tag)
+    node.textContent = text
+    return node
+  }
+  const inRange = (n, min, max) => Number.isFinite(n) && n >= min && n <= max
+  const integer = (n, min, max) => Number.isInteger(n) && inRange(n, min, max)
+  const validText = (s, length, optional = false) =>
+    typeof s === 'string' &&
+    s.length <= length &&
+    (optional || !!s.trim()) &&
+    !/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/u.test(s)
+  function clock(n) {
+    const ms = Math.round(n * 1000)
+    const seconds = String(Math.floor(ms / 1000) % 60).padStart(2, '0')
+    const fraction = String(ms % 1000)
+      .padStart(3, '0')
+      .replace(/0+$/, '')
+    return Math.floor(ms / 60000) + ':' + seconds + (fraction ? '.' + fraction : '')
+  }
+  const label = (timed, n) => (timed ? '第 ' + n + ' 小节' : clock(n))
+  const at = (sheet) => (sheet.timed ? ((sheet.role.position - 1) * 240) / sheet.bpm : sheet.role.position)
+  const MAX_MIX = 32 * 1024 * 1024
+  const supportedAudio = (channels, rate, size) =>
+    integer(channels, 1, 2) &&
+    integer(rate, 8000, 96000) &&
+    size > 0 &&
+    size <= MAX_MIX &&
+    size % (channels * 2) === 0
+  const duration = (mix) => mix.samples.byteLength / (2 * mix.channels * mix.rate)
+
+  // Only PCM reaches the handout. Drop filenames, tags, artwork and any ancillary WAV chunks.
+  async function readWav(file) {
+    const fail = () => {
+      throw new Error('请选择单声道或双声道的 16 位 PCM WAV（8–96 kHz）。')
+    }
+    if (!file || file.size < 44) fail()
+    if (file.size > MAX_MIX) throw new Error('参考混音超过 32 MiB。请缩小文件或取消附带混音。')
+    const bytes = new DataView(await file.arrayBuffer())
+    const u16 = (i) => bytes.getUint16(i, true)
+    const u32 = (i) => bytes.getUint32(i, true)
+    const tag = (i) => String.fromCharCode(...new Uint8Array(bytes.buffer, i, 4))
+    if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE' || u32(4) + 8 !== file.size) fail()
+    let channels, rate
+    for (let i = 12, count = 0; i + 8 <= file.size && count < 1024; count++) {
+      const id = tag(i),
+        size = u32(i + 4),
+        start = i + 8
+      if (start + size > file.size) fail()
+      if (id === 'fmt ') {
+        if (size < 16 || u16(start) !== 1 || u16(start + 14) !== 16) fail()
+        channels = u16(start + 2)
+        rate = u32(start + 4)
+        if (u16(start + 12) !== channels * 2 || u32(start + 8) !== rate * channels * 2) fail()
+      }
+      if (id === 'data') {
+        if (!supportedAudio(channels, rate, size)) fail()
+        return { channels, rate, samples: new Uint8Array(bytes.buffer, start, size) }
+      }
+      i = start + size + (size % 2)
+    }
+    fail()
+  }
+  function encodeMix({ rate, channels, samples }) {
+    const chunks = []
+    for (let i = 0; i < samples.length; i += 24576)
+      chunks.push(btoa(String.fromCharCode(...samples.subarray(i, i + 24576))))
+    return { channels, rate, pcm: chunks.join('') }
+  }
+  function decodeMix({ rate, channels, pcm }) {
+    if (typeof pcm !== 'string' || pcm.length % 4 || pcm.length > Math.ceil(MAX_MIX / 3) * 4)
+      throw new Error()
+    const size = (pcm.length / 4) * 3 - (pcm.endsWith('==') ? 2 : pcm.endsWith('=') ? 1 : 0)
+    if (!supportedAudio(channels, rate, size)) throw new Error()
+    const samples = new Uint8Array(size)
+    let k = 0
+    for (let i = 0; i < pcm.length; i += 32768) {
+      const chunk = atob(pcm.slice(i, i + 32768))
+      for (let j = 0; j < chunk.length; j++) samples[k++] = chunk.charCodeAt(j)
+    }
+    if (k !== size) throw new Error()
+    return { channels, rate, samples }
+  }
+
+  // Project the same narrow schema on import and export. Neither operation accepts a project.
+  function checkedSheet({ title, revision, change, timed, bpm, bars, sections, role }) {
+    if (!validText(title, 128) || !integer(revision, 1, 9999) || !validText(change, 256, true))
+      throw new Error('请检查曲名、版号和变化说明。')
+    if (
+      typeof timed !== 'boolean' ||
+      (timed ? !inRange(bpm, 40, 220) || !integer(bars, 1, 999) : bpm !== null || bars !== null)
+    )
+      throw new Error('请检查速度和小节数。')
+    if (!Array.isArray(sections) || sections.length > (timed ? 64 : 0))
+      throw new Error('请检查段落表，最多支持 64 个段落。')
+    const map = sections.map(({ bar, name }, i) => {
+      if (!validText(name, 1024) || !integer(bar, 1, bars) || (i && bar <= sections[i - 1].bar))
+        throw new Error('段落按起始小节递增排列，每行写小节和段落名，如「1 主歌」。')
+      return { bar, name }
+    })
+    const { name, position, old, action, prompt } = role
+    const validPosition = (n, max) =>
+      timed ? integer(n, 1, max) : inRange(n, 0, 86400) && Math.abs(n * 1000 - Math.round(n * 1000)) < 1e-6
+    if (
+      !validText(name, 128) ||
+      !validText(action, 128) ||
+      !validText(prompt, 512, true) ||
+      !validPosition(position, bars) ||
+      (old !== null && !validPosition(old, 999))
+    )
+      throw new Error('请检查所选乐手的声部、提示和进场位置。')
+    return {
+      format: 'bunla-set',
+      version: 1,
+      title,
+      revision,
+      change,
+      timed,
+      bpm,
+      bars,
+      sections: map,
+      role: { name, position, old, action, prompt },
+    }
+  }
+  async function openFile(file) {
+    if (file.size > 44 * 1024 * 1024) throw new Error()
+    const data = JSON.parse(await file.text())
+    if (
+      data.format !== 'bunla-set' ||
+      data.version !== 1 ||
+      typeof data.savedAt !== 'string' ||
+      new Date(data.savedAt).toISOString() !== data.savedAt
+    )
+      throw new Error()
+    const sheet = checkedSheet(data)
+    sheet.savedAt = data.savedAt
+    if ('mix' in data) {
+      sheet.mix = decodeMix(data.mix)
+      if (duration(sheet.mix) <= at(sheet)) throw new Error()
+    }
+    return sheet
+  }
+
+  let view = demo,
+    role = 0,
+    notes = [],
+    audioBuffer
+  const part = () => (view.roles ? view.roles[role] : view.role)
+  const barLabel = (n) => (n <= 0 ? '预备 ' + (1 - n) : n > view.bars ? '尾拍' : String(n))
+  const preroll = () => (view.timed ? 480 / view.bpm : Math.min(5, part().position))
+  const windowLength = () => (view.timed ? 960 / view.bpm : preroll() + 5)
+  const songTime = () => (view.timed ? ((part().position - 1) * 240) / view.bpm : part().position) - preroll()
+  function panel(id, title) {
+    halt()
+    setText('#title', title)
+    all('#detail > *').forEach((node) => (node.hidden = node.id !== id))
+    dialog.classList.toggle('wide', id === 'prep' || id === 'preview')
+    if (!dialog.open) dialog.showModal()
+    dialog.scrollTop = 0
+    $('#close').focus({ preventScroll: true })
+  }
+  $('#close').onclick = () => dialog.close()
+  function roleButtons(id, roles, index, onSelect) {
+    $(id).replaceChildren(
+      ...roles.map(({ name }, i) => {
+        const button = element('button')
+        button.type = 'button'
+        button.dataset.role = i
+        button.title = name
+        button.setAttribute('aria-pressed', i === index)
+        if (id === '#roles') button.innerHTML = icon(view === demo ? ['guitar', 'keys', 'drum'][i] : 'note')
+        button.append(element('span', name || '声部 ' + (i + 1)))
+        button.onclick = () => onSelect(i)
+        return button
+      }),
+    )
+  }
+  // The user picks a separate original. Never follow URLs or PDF bytes from a handout.
+  let scoreRequest = 0
+  function detachScore() {
+    scoreRequest++
+    const link = $('#readScore')
+    if (link.hasAttribute('href')) URL.revokeObjectURL(link.href)
+    link.removeAttribute('href')
+    link.hidden = true
+    setText('#scoreStatus', '')
+  }
+  $('#chooseScore').onclick = () => $('#scoreFile').click()
+  $('#scoreFile').onchange = async (event) => {
+    const file = event.target.files[0]
+    event.target.value = ''
+    if (!file) return
+    const ticket = ++scoreRequest
+    try {
+      if (file.size > 32 * 1024 * 1024 || (await file.slice(0, 5).text()) !== '%PDF-') throw new Error()
+      if (scoreRequest !== ticket) return
+      detachScore()
+      const link = $('#readScore')
+      link.href = URL.createObjectURL(file.slice(0, file.size, 'application/pdf'))
+      link.hidden = false
+      setText('#scoreStatus', file.name)
+    } catch {
+      if (ticket === scoreRequest) setText('#scoreStatus', '未替换原谱。请选择 32 MiB 以内的 PDF。')
+    }
+  }
+  function draw(sheet, index = 0) {
+    halt()
+    audioBuffer = null
+    if (view !== sheet) {
+      detachScore()
+      notes = []
+      loop = false
+      $('#loop').setAttribute('aria-pressed', 'false')
+    }
+    view = sheet
+    role = index
+    offset = 0
+    const r = part()
+    const sample = view === demo
+    const saved = sample
+      ? '示例保存时间　周五 19:40'
+      : view.savedAt
+        ? '保存于 ' + new Date(view.savedAt).toLocaleString('zh-CN')
+        : '乐手预览 · 尚未保存'
+    const revision = '第 ' + view.revision + ' 版'
+    setText('#status', '')
+    setText(
+      '.song .label',
+      sample
+        ? '周六合排　 /　曲目 02　·　示例'
+        : view.savedAt
+          ? '只读排练单　 /　' + r.name
+          : '乐手预览　 /　' + r.name,
+    )
+    setText('h1', view.title)
+    setText(
+      '#tempo',
+      (view.timed ? view.bpm + ' BPM　·　4/4 拍' : '按时间练习　·　无拍点') +
+        (view.mix ? '　·　参考混音' : view.timed ? '' : '　·　静音计时'),
+    )
+    setText('#version span', '离线 · ' + revision)
+    setText('#savedAt', saved)
+    setText('#fullMap', view.sections.map((s) => s.bar + ' ' + s.name).join('　'))
+    $('#fullMap').hidden = !view.sections.length
+    setText('#organize', view.savedAt ? (drafts ? '返回独立草稿' : '准备新排练单') : '准备排练单')
+    setText('#localState', saved + '　·　离线，无法核实是否有更新')
+    setText('#change b', view.change || '查看版号')
+    setText(
+      '#change span',
+      sample
+        ? '副歌 17 → 21'
+        : r.old === null
+          ? ''
+          : label(view.timed, r.old) + ' → ' + label(view.timed, r.position),
+    )
+    roleButtons('#roles', view.roles || [r], role, (i) => {
+      if (i === role) return
+      draw(view, i)
+      all('#roles button')[i].focus()
+    })
+    setText('#bar', view.timed ? r.position : clock(r.position))
+    $('.entry').classList.toggle('elapsed', !view.timed)
+    $('#units').innerHTML = view.timed ? '小节<span class="long"> · 第 1 拍</span>' : '进场时间'
+    setText('#cue h2', r.action)
+    setText('#cue p', r.prompt)
+    $('#map').replaceChildren(
+      ...view.sections.map(({ name, bar }, i) => {
+        const end = (view.sections[i + 1]?.bar ?? view.bars + 1) - 1
+        const hit = r.position >= bar && r.position <= end
+        const segment = element('div')
+        segment.title = name
+        segment.className = hit ? 'hit' : sample && i === 2 ? 'change' : ''
+        segment.append(
+          element('span', name + (hit ? ' ◉' : '')),
+          element('small', String(bar).padStart(2, '0') + '–' + String(end).padStart(2, '0')),
+        )
+        return segment
+      }),
+    )
+    $('#map').hidden = !view.sections.length
+    const active = $('#map .hit')
+    $('#map').scrollLeft = active
+      ? active.offsetLeft - $('#map').offsetLeft - ($('#map').clientWidth - active.clientWidth) / 2
+      : 0
+    const grid = $('#beats')
+    grid.classList.toggle('elapsed', !view.timed)
+    grid.replaceChildren()
+    if (view.timed) {
+      for (let i = -2; i < 2; i++) {
+        const measure = element('div')
+        measure.className = 'measure' + (i === 0 ? ' target' : '')
+        measure.append(element('strong', barLabel(r.position + i)))
+        if (!i) measure.append(element('b', '进场'))
+        const pulses = element('div')
+        pulses.className = 'pulses'
+        pulses.setAttribute('aria-hidden', 'true')
+        pulses.innerHTML = '<i></i><i></i><i></i><i></i>'
+        measure.append(pulses)
+        grid.append(measure)
+      }
+    } else {
+      const entry = element('b', '进场 ' + clock(r.position))
+      entry.style.left = (100 * preroll()) / windowLength() + '%'
+      grid.append(element('small', clock(songTime())), entry, element('small', clock(r.position + 5)))
+    }
+    const cursor = element('div')
+    cursor.id = 'cursor'
+    grid.append(cursor)
+    $('#loop').title = view.timed ? '循环这四小节' : '循环这段时间'
+    $('#loop').setAttribute('aria-label', $('#loop').title)
+    updateButton()
+    cueTime()
+  }
+  $('#version').onclick = $('#change').onclick = () => {
+    const r = part()
+    panel(
+      'history',
+      '第 ' + view.revision + ' 版 · ' + (view === demo ? '示例' : view.savedAt ? '本机副本' : '乐手预览'),
+    )
+    setText('#compareRole', r.name + ' · 进场位置')
+    setText(
+      '#previous',
+      r.old === null ? '' : (view === demo ? '第 3 版' : '旧版') + '　' + label(view.timed, r.old) + '　→　',
+    )
+    setText('#current', '第 ' + view.revision + ' 版　' + label(view.timed, r.position))
+    setText(
+      '#changeText',
+      view === demo && role === 1 ? '小节没变。这里现在是独奏，副歌伴奏推迟到第 21 小节。' : view.change,
+    )
+    $('#history small').hidden = r.old === null
+  }
+  all('[data-note]').forEach(
+    (button) =>
+      (button.onclick = () => {
+        panel('feedback', '排练反馈')
+        setText('#replyHint', '')
+        setText(
+          '#noteTag',
+          [
+            view.title,
+            '第 ' + view.revision + ' 版',
+            part().name,
+            label(view.timed, part().position) + (view.timed ? ' · 第 1 拍' : ''),
+          ].join(' · '),
+        )
+        $('#memo').value = notes[role] || ''
+        $('#memo').focus()
+      }),
+  )
+  $('#memo').oninput = (e) => (notes[role] = e.target.value)
+  // Replies travel independently of the audio, cue sheet and other players.
+  const collected = new Map()
+  const groupID = s => JSON.stringify([s.title, s.revision, s.timed, s.bpm, s.bars, s.change, s.sections])
+  const currentCue = () => checkedSheet({ ...view, role: part() })
+  const cueID = async s => {
+    const data = new TextEncoder().encode(JSON.stringify(checkedSheet(s)))
+    const bytes = await crypto.subtle.digest('SHA-256', data)
+    return Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('')
+  }
+  function exportData(name, value) {
+    const link = element('a')
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(value)], { type: 'application/json' }))
+    link.download = name
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+  }
+  $('#saveReply').onclick = async () => {
+    try {
+      const s = currentCue()
+      const data = SetFeedback.create(s, $('#replyAuthor').value, $('#memo').value)
+      data.cue = await cueID(s)
+      exportData('Set-v' + s.revision + '.bunlareply', data)
+      setText('#replyHint', '请将反馈文件交给编曲者。仅包含署名、留言和定位信息。')
+    } catch (e) {
+      setText('#replyHint', e.message || '无法生成文件。可改用文字反馈。')
+    }
+  }
+  const replies = () => collected.get(groupID(view)) || []
+  function renderInbox() {
+    const rows = replies()
+    setText('#replyContext', [view.title, '第 ' + view.revision + ' 版', part().name, rows.length + ' 条'].join(' · '))
+    $('#saveReplies').disabled = !rows.length
+    $('#replyItems').replaceChildren(...rows.map(r => {
+      const node = element('div')
+      node.className = 'strip'
+      node.append(element('b', r.author + ' · ' + r.role + ' · ' + label(r.timed, r.position)), element('p', r.text))
+      return node
+    }))
+  }
+  $('#inbox').onclick = () => {
+    panel('responses', '收集反馈')
+    setText('#replyMessage', '反馈仅在本页保留。离开前可保存汇总。')
+    renderInbox()
+  }
+  $('#readReplies').onclick = () => $('#responseFiles').click()
+  $('#saveReplies').onclick = () => exportData('Set-notes-v' + view.revision + '.json', {
+    format:'bunla-set-report/1', replies:replies(),
+  })
+  $('#responseFiles').onchange = async e => {
+    const files = Array.from(e.target.files)
+    e.target.value = ''
+    if (!files.length) return
+    const source = view, player = part()
+    $('#readReplies').disabled = true
+    try {
+      if (files.length > 100 || files.some(f => f.size > 8192)) throw Error('一次最多 100 份，每份 8 KB。')
+      const items = await Promise.all(files.map(async f => JSON.parse(await f.text())))
+      const cues = await Promise.all((source.roles || [player]).map(async r => {
+        const s = checkedSheet({...source, role:r})
+        return [await cueID(s), s]
+      }))
+      if (source !== view || player !== part() || !dialog.open || $('#responses').hidden) return
+      const start = replies().length
+      let next = replies()
+      for (const item of items) {
+        const match = cues.find(([id]) => id === item?.cue)
+        if (!match) throw Error('请打开对应版本、声部和进场位置的排练单。')
+        next = SetFeedback.combine(match[1], next, [item])
+      }
+      collected.set(groupID(view), next)
+      renderInbox()
+      setText('#replyMessage', '新增 ' + (next.length - start) + ' 条，跳过重复 ' + (items.length + start - next.length) + ' 条。')
+    } catch (err) {
+      setText('#replyMessage', '未导入任何反馈。' + (err instanceof SyntaxError ? '文件格式无效。' : err.message))
+    } finally {
+      $('#readReplies').disabled = false
+    }
+  }
+
+  $('#makeNote').onclick = () => {
+    panel('reply', '反馈文字')
+    $('#feedbackText').value = $('#noteTag').textContent + '\n' + $('#memo').value
+    setText('#copyState', '可手动复制后交给编曲者。没有自动发送。')
+    $('#feedbackText').focus()
+    $('#feedbackText').select()
+  }
+  $('#copyNote').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('#feedbackText').value)
+      setText('#copyState', '已复制。没有自动发送。')
+    } catch {
+      $('#feedbackText').focus()
+      $('#feedbackText').select()
+      setText('#copyState', '无法访问剪贴板，请手动复制选中文字。')
+    }
+  }
+
+  // Use the same audio clock for the cursor and the loop. A single bounded buffer
+  // contains just the practice window, including silence before the song starts.
+  let context,
+    running = null,
+    offset = 0,
+    loop = false
+  function practiceBuffer() {
+    const { channels = 1, rate = context.sampleRate, samples } = view.mix || {}
+    const length = Math.round(windowLength() * rate)
+    const buffer = context.createBuffer(channels, length, rate)
+    const start = Math.round(songTime() * rate)
+    for (let c = 0; c < channels; c++) {
+      const out = buffer.getChannelData(c)
+      if (samples) {
+        const pcm = new DataView(samples.buffer, samples.byteOffset, samples.byteLength)
+        const end = Math.min(length, pcm.byteLength / 2 / channels - start)
+        for (let i = Math.max(0, -start); i < end; i++)
+          out[i] = pcm.getInt16(((start + i) * channels + c) * 2, true) / 40960
+      }
+      if (view.timed) {
+        const noise = random(9281)
+        for (let j = 0; j < 16; j++) {
+          const beat = Math.round((j * length) / 16)
+          const level = j === 8 ? 0.53 : j % 4 ? 0.18 : 0.32
+          for (let i = 0; i < rate * 0.026; i++) {
+            out[beat + i] += (noise() * 2 - 1) * level * Math.exp((-i * 220) / rate)
+          }
+        }
+      }
+    }
+    return buffer
+  }
+  function updateButton() {
+    const button = $('#go')
+    button.innerHTML = icon(running ? 'pause' : 'play')
+    button.title = running ? '暂停' : view.mix ? '播放参考混音' : view.timed ? '开始节拍练习' : '开始静音计时'
+    button.setAttribute('aria-label', button.title)
+    button.setAttribute('aria-pressed', !!running)
+  }
+  function cueTime() {
+    const timed = view.timed,
+      step = (offset / windowLength()) * 16
+    const beat = Math.min(15, Math.floor(step))
+    const bar = part().position - 2 + Math.floor(beat / 4)
+    const current = timed
+      ? (bar > 0 && bar <= view.bars ? label(true, bar) : barLabel(bar)) + ' · ' + ((beat % 4) + 1) + ' 拍'
+      : clock(Math.floor((songTime() + offset) * 10) / 10)
+    const remaining = preroll() - offset
+    let hint = timed ? '提前两小节起练' : '按时间练习'
+    if (running) {
+      if (running.pending) hint = '正在准备声音…'
+      else if (remaining > 0)
+        hint = '还有 ' + (timed ? 8 - beat + ' 拍' : Math.ceil(remaining) + ' 秒') + '进场'
+      else if (remaining > -(timed ? 60 / view.bpm : 1)) hint = '现在进场'
+      else
+        hint =
+          view.mix && songTime() + offset < duration(view.mix) ? '参考混音' : timed ? '节拍器' : '静音计时'
+    } else if (offset > 0) hint = '从这里继续'
+    if ($('#clock').textContent !== current) setText('#clock', current)
+    if ($('#sceneLabel').textContent !== hint) setText('#sceneLabel', hint)
+    const x = timed
+      ? Math.min(15.5, (reduced.matches ? beat : step) + 0.5) / 16
+      : (reduced.matches ? Math.floor(offset) : offset) / windowLength()
+    $('#beats').style.setProperty('--x', x * 100 + '%')
+  }
+  function halt(position = offset) {
+    if (running) {
+      cancelAnimationFrame(running.frame)
+      if (!running.pending) running.source?.stop()
+      running.source?.disconnect()
+      running = null
+    }
+    offset = position
+    updateButton()
+    cueTime()
+  }
+  async function play() {
+    if (running) return halt()
+    const run = (running = { pending: true })
+    updateButton()
+    cueTime()
+    setText('#status', '')
+    try {
+      let now = () => performance.now() / 1000
+      if (view.timed || view.mix) {
+        if (!context || context.state === 'closed') {
+          context = new AudioContext()
+          context.onstatechange = () => {
+            if (running?.source && context.state !== 'running') halt()
+          }
+        }
+        await context.resume()
+        if (run !== running) return
+        audioBuffer ??= practiceBuffer()
+        run.source = context.createBufferSource()
+        run.source.buffer = audioBuffer
+        run.source.loop = loop
+        run.source.connect(context.destination)
+        run.source.start(0, offset)
+        now = () => context.currentTime
+      }
+      const period = run.source?.buffer.duration ?? windowLength()
+      let start = now() - offset
+      run.pending = false
+      function tick() {
+        if (run !== running) return
+        const elapsed = Math.max(0, now() - start)
+        if (elapsed >= period && !loop) return halt(0)
+        offset = elapsed % period
+        if (elapsed >= period) start += elapsed - offset
+        cueTime()
+        run.frame = requestAnimationFrame(tick)
+      }
+      tick()
+    } catch {
+      if (run !== running) return
+      halt()
+      setText('#status', '无法播放声音。请检查浏览器的音频设置，再点播放。')
+    }
+  }
+  $('#go').onclick = play
+  $('#start').onclick = () => halt(0)
+  all('[data-jump]').forEach((button) => (button.onclick = () => halt(preroll())))
+  $('#loop').onclick = () => {
+    loop = !loop
+    $('#loop').setAttribute('aria-pressed', loop)
+    if (running?.source) running.source.loop = loop
+  }
+  document.addEventListener('keydown', (event) => {
+    if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
+    if (event.code === 'Space' && event.target === document.body) {
+      event.preventDefault()
+      play()
+    } else if (event.key === 'Escape') halt(0)
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) halt()
+  })
+  window.addEventListener('bunla-suite-pause', () => halt())
+  window.addEventListener('pagehide', () => halt())
+
+  // The in-memory leader draft is separate from every read-only recipient copy.
+  const prep = $('#prep')
+  let drafts,
+    selection = 0,
+    preview,
+    request = 0,
+    fromStudio = false
+  const isTimed = () => $('#timed').checked
+  function fillDraft(source) {
+    $('#demoTemplate').hidden = source !== demo
+    $('#songTitle').value = source.title
+    $('#revision').value = source.revision
+    $('#changes').value = source.change
+    $('#timed').checked = source.timed
+    $('#bars').value = source.bars
+    $('#bpm').value = source.bpm
+    $('#sections').value = source.sections.map((s) => s.bar + ' ' + s.name).join('\n')
+    drafts = source.roles.map((r) => ({
+      name: r.name,
+      action: r.action,
+      prompt: r.prompt,
+      bars: source.timed ? [r.position, r.old] : [1, null],
+      seconds: source.timed ? [0, null] : [r.position, r.old],
+    }))
+    selectDraft(0)
+  }
+  function updatePreview() {
+    const pos = $('#partPosition').valueAsNumber
+    const timed = isTimed()
+    if (!$('#partPosition').validity.valid || !Number.isFinite(pos)) return setText('#cuePreview', '')
+    const from = timed
+      ? pos > 2
+        ? '从第 ' + (pos - 2) + ' 小节练'
+        : '提前两小节预备'
+      : '从 ' + clock(Math.max(0, pos - 5)) + ' 练'
+    setText('#cuePreview', $('#partName').value + ' · ' + label(timed, pos) + '进，' + from + '。')
+  }
+  function selectDraft(i) {
+    request++
+    $('#checkPrep').disabled = false
+    selection = i
+    const r = drafts[i]
+    roleButtons('#sendRoles', drafts, i, (n) => {
+      selectDraft(n)
+      all('#sendRoles button')[n].focus()
+    })
+    $('#partName').value = r.name
+    $('#partAction').value = r.action
+    $('#partPrompt').value = r.prompt
+    $('#removeRole').disabled = drafts.length <= 1
+    $('#addRole').disabled = drafts.length >= 24
+    const timed = isTimed()
+    $('#gridFields').hidden = !timed
+    all('#gridFields input, #gridFields textarea').forEach((node) => (node.disabled = !timed))
+    $('#timeHint').hidden = timed
+    setText('#shareLabel', timed ? '段落表与本人进场提示' : '进场时间与本人提示')
+    setText('#positionLabel', timed ? '进场小节' : '进场秒数')
+    setText('#oldLabel', timed ? '旧版进场小节' : '旧版进场秒数')
+    const positions = timed ? r.bars : r.seconds
+    ;[$('#partPosition'), $('#oldPosition')].forEach((node, index) => {
+      node.min = timed ? 1 : 0
+      node.max = timed ? 999 : 86400
+      node.step = timed ? 1 : 0.001
+      node.value = positions[index] ?? ''
+    })
+    setText('#prepError', '')
+    updatePreview()
+  }
+  $('#timed').onchange = () => selectDraft(selection)
+  function blankDraft() {
+    fillDraft({
+      title: '',
+      revision: 1,
+      change: '',
+      timed: true,
+      bars: 16,
+      bpm: 120,
+      sections: [],
+      roles: [{ name: '', position: 1, old: null, action: '进入', prompt: '' }],
+    })
+  }
+  $('#newSet').onclick = () => {
+    blankDraft()
+    $('#songTitle').focus()
+  }
+  $('#addRole').onclick = () => {
+    $('#demoTemplate').hidden = true
+    drafts.push({ name: '新声部', action: '进入', prompt: '', bars: [1, null], seconds: [0, null] })
+    selectDraft(drafts.length - 1)
+    $('#partName').select()
+  }
+  $('#removeRole').onclick = () => {
+    $('#demoTemplate').hidden = true
+    drafts.splice(selection, 1)
+    selectDraft(Math.min(selection, drafts.length - 1))
+  }
+  prep.oninput = () => {
+    $('#demoTemplate').hidden = true
+    request++
+    $('#checkPrep').disabled = false
+    const r = drafts[selection]
+    r.name = $('#partName').value
+    r.prompt = $('#partPrompt').value
+    r.action = $('#partAction').value
+    setText('#sendRoles [aria-pressed="true"] span', r.name || '声部 ' + (selection + 1))
+    updatePreview()
+    setText('#prepError', '')
+  }
+  ;[$('#partPosition'), $('#oldPosition')].forEach((node, index) => {
+    node.oninput = () => (drafts[selection][isTimed() ? 'bars' : 'seconds'][index] = node.value)
+  })
+  $('#mix').onchange = () => {
+    $('#mixOptions').hidden = !$('#mix').checked
+    $('#mixFile').required = $('#mix').checked
+    if (!$('#mix').checked) $('#mixFile').value = ''
+  }
+  function prepare() {
+    request++
+    panel('prep', fromStudio ? 'Studio · 准备排练单' : '准备排练单')
+    preview = null
+    $('#checkPrep').disabled = false
+  }
+  $('#organize').onclick = () => {
+    if (!drafts && view.savedAt) blankDraft()
+    if (!drafts) {
+      fillDraft(demo)
+      selectDraft(role)
+    }
+    prepare()
+  }
+  $('#cancelPrep').onclick = () => dialog.close()
+  dialog.onclose = () => {
+    if (!dialog.open) preview = null
+  }
+  function projectDraft() {
+    const timed = isTimed()
+    const sections = timed
+      ? $('#sections')
+          .value.split('\n')
+          .filter((line) => line.trim())
+          .map((line) => {
+            const [, bar, name] = line.trim().match(/^(\d+)\s+(.+)$/u) || []
+            return { bar: Number(bar), name }
+          })
+      : []
+    return checkedSheet({
+      title: $('#songTitle').value.trim(),
+      revision: $('#revision').valueAsNumber,
+      change: $('#changes').value.trim(),
+      timed,
+      bpm: timed ? $('#bpm').valueAsNumber : null,
+      bars: timed ? $('#bars').valueAsNumber : null,
+      sections,
+      role: {
+        name: $('#partName').value.trim(),
+        position: $('#partPosition').valueAsNumber,
+        old: $('#oldPosition').value ? $('#oldPosition').valueAsNumber : null,
+        action: $('#partAction').value.trim(),
+        prompt: $('#partPrompt').value.trim(),
+      },
+    })
+  }
+  prep.onsubmit = async (event) => {
+    event.preventDefault()
+    const ticket = ++request
+    $('#checkPrep').disabled = true
+    try {
+      const sheet = projectDraft()
+      if ($('#mix').checked) {
+        sheet.mix = await readWav($('#mixFile').files[0])
+        if (duration(sheet.mix) <= at(sheet))
+          throw new Error('混音在进场前已经结束。请调整进场位置、更换混音或取消附带。')
+      }
+      if (ticket !== request || !dialog.open || prep.hidden) return
+      preview = sheet
+      panel('preview', '分享前预览')
+      const { role: r, timed } = sheet
+      setText('#forRole', sheet.title + '　/　第 ' + sheet.revision + ' 版　/　' + r.name)
+      setText('#previewCue', label(timed, r.position) + ' · ' + r.action)
+      setText('#previewPrompt', r.prompt)
+      setText('#previewChange', (r.old === null ? '' : '旧版 ' + label(timed, r.old) + '　') + sheet.change)
+      setText(
+        '#previewMap',
+        timed
+          ? [
+              sheet.bpm + ' BPM · 4/4 · ' + sheet.bars + ' 小节',
+              ...sheet.sections.map((s) => s.bar + ' ' + s.name),
+            ].join('　')
+          : '按时间定位 · 无拍点',
+      )
+      setText(
+        '#previewAudio',
+        sheet.mix
+          ? '含完整参考混音 · ' + clock(Math.ceil(duration(sheet.mix))) + ' · ' + sheet.mix.channels + ' 声道'
+          : '不含音频',
+      )
+      setText('#downloadState', '')
+    } catch (error) {
+      if (ticket === request) setText('#prepError', error.message || '无法读取，请检查排练单内容。')
+    } finally {
+      if (ticket === request) $('#checkPrep').disabled = false
+    }
+  }
+  $('#backPrep').onclick = prepare
+  $('#seePart').onclick = () => {
+    draw(preview)
+    dialog.close()
+    window.scrollTo(0, 0)
+  }
+  $('#exportSet').onclick = () => {
+    try {
+      const sheet = checkedSheet(preview)
+      sheet.savedAt = new Date().toISOString()
+      if (preview.mix) sheet.mix = encodeMix(preview.mix)
+      const link = element('a')
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(sheet)], { type: 'application/json' }))
+      link.download =
+        (sheet.title + '-' + sheet.role.name).replace(/[\\/:*?"<>|]/g, '_').slice(0, 64) +
+        '-v' +
+        sheet.revision +
+        '.bunlaset'
+      document.body.append(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+      setText('#downloadState', '已请求下载，请在本机确认文件。没有自动发送。')
+    } catch {
+      setText('#downloadState', '无法生成文件。草稿仍在，请检查可用空间或移除混音后重试。')
+    }
+  }
+  $('#openSet').onclick = () => {
+    halt()
+    $('#setFile').click()
+  }
+  $('#setFile').onchange = async (event) => {
+    const file = event.target.files[0]
+    if (!file) return
+    event.target.value = ''
+    halt()
+    const ticket = ++request
+    setText('#status', '正在读取排练单…')
+    try {
+      const sheet = await openFile(file)
+      if (ticket === request) draw(sheet)
+    } catch {
+      if (ticket === request)
+        setText(
+          '#status',
+          '无法打开。请选择有效的 .bunlaset 排练单（第 1 版格式，最多 44 MiB）。当前内容已保留。',
+        )
+    }
+  }
+
+  draw(demo)
+  if (location.hash === '#studio' && window.opener && location.origin !== 'null') {
+    function receive(event) {
+      if (
+        event.source !== window.opener ||
+        event.origin !== location.origin ||
+        event.data?.type !== 'bunla-set-source'
+      )
+        return
+      window.removeEventListener('message', receive)
+      if (drafts || view !== demo || dialog.open) return
+      try {
+        const { title, roles, sections, bpm, bars, timed } = event.data
+        if (
+          typeof timed !== 'boolean' ||
+          !validText(title, 128) ||
+          !Array.isArray(roles) ||
+          roles.length > 24 ||
+          !roles.every((name) => validText(name, 128)) ||
+          !Array.isArray(sections) ||
+          sections.length > 64
+        )
+          throw new Error()
+        const parts = (roles.length ? roles : ['乐手']).map((name) => ({
+          name,
+          action: '进入',
+          prompt: '',
+          position: timed ? 1 : 0,
+          old: null,
+        }))
+        const source = checkedSheet({
+          title,
+          revision: 1,
+          change: '',
+          timed,
+          bpm: timed ? bpm : null,
+          bars: timed ? bars : null,
+          sections: timed ? sections : [],
+          role: parts[0],
+        })
+        fillDraft({ ...source, roles: parts, bpm: timed ? bpm : '', bars: timed ? bars : '' })
+        fromStudio = true
+        prepare()
+      } catch {
+        setText('#status', '未能读取 Studio 的排练信息。可在本页手动准备排练单。')
+      }
+    }
+    window.addEventListener('message', receive)
+    window.opener.postMessage({ type: 'bunla-set-ready' }, location.origin)
+  }
+})()
+
+</script>
+</body>
+</html>

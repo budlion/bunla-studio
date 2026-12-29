@@ -1,0 +1,3506 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; form-action 'none'; base-uri 'none'">
+  <meta name="application-name" content="Bunla Sessions">
+  <meta name="apple-mobile-web-app-title" content="Bunla Sessions">
+  <meta name="theme-color" content="#232044">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20aria-hidden%3D%22true%22%20viewBox%3D%220%200%2044%2044%22%3E%0A%20%20%20%20%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22logo%22%20x2%3D%22.24%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23cba5ff%22%2F%3E%3Cstop%20offset%3D%22.56%22%20stop-color%3D%22%237d5dc4%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23432d7d%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2242%22%20height%3D%2242%22%20rx%3D%2213%22%20fill%3D%22url%28%23logo%29%22%20stroke%3D%22%23d8c2ff88%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20transform%3D%22translate%287%208%29%20scale%281.25%29%22%20d%3D%22M3%204H7Q10%204%2012%206Q14%204%2017%204H21V19H17Q14%2019%2012%2021Q10%2019%207%2019H3Z%20M12%206V21%22%20fill%3D%22none%22%20stroke%3D%22%23382754%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20transform%3D%22translate%287%207%29%20scale%281.25%29%22%20d%3D%22M3%204H7Q10%204%2012%206Q14%204%2017%204H21V19H17Q14%2019%2012%2021Q10%2019%207%2019H3Z%20M12%206V21%22%20fill%3D%22none%22%20stroke%3D%22%23aeffe9%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%3C%2Fsvg%3E">
+  <title>Bunla Sessions · 成套练习</title>
+  <style>
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --bg: #232044;
+  --ink: #fcfbff;
+  --mut: #c8c5e3;
+  --soft: #e2dfff;
+  --line: #e3dcff28;
+  --mint: #8af1d5;
+  --gold: #ffdd80;
+  --violet: #dbbaff;
+  --red: #ff9cbb;
+  --well: #191732;
+  --panel: #363361;
+  --raise: #49437a;
+  font:
+    16px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.002em;
+  background: var(--bg);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  --num: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, sans-serif;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: radial-gradient(ellipse 75% 470px at 43% -190px, #695a968c, transparent);
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dt,
+dd,
+figure {
+  margin: 0;
+}
+svg {
+  display: block;
+  max-width: 100%;
+}
+.ic {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+a,
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+button,
+a {
+  border: 0;
+  display: inline-flex;
+  text-decoration: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: none;
+  min-height: 44px;
+  font-weight: 570;
+  cursor: pointer;
+  padding: 0 12px;
+  line-height: 1.2;
+  transition:
+    background-color 0.16s,
+    transform 0.12s,
+    box-shadow 0.16s;
+}
+button:active:not(:disabled),
+a:active {
+  transform: scale(0.977);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}
+h1,
+h2,
+.brand,
+.big,
+.value {
+  font-family: var(--num);
+}
+h1 {
+  font-size: clamp(27px, 3vw, 36px);
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.015em;
+}
+h3 {
+  font-size: 16px;
+}
+small,
+.sub {
+  font-size: 14px;
+  color: var(--mut);
+  font-weight: 460;
+}
+p {
+  color: var(--soft);
+  line-height: 1.58;
+}
+.num {
+  font-family: var(--num);
+  font-weight: 650;
+  letter-spacing: -0.018em;
+}
+.mint {
+  color: var(--mint);
+}
+.gold {
+  color: var(--gold);
+}
+.red {
+  color: var(--red);
+}
+.stack {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.row,
+.bar,
+.tools,
+.cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wrap {
+  flex-wrap: wrap;
+}
+.apart,
+.bar,
+.tools {
+  justify-content: space-between;
+}
+.flex {
+  flex: 1;
+  min-width: 0;
+}
+.round {
+  width: 44px;
+  height: 44px;
+  border-radius: 100%;
+  padding: 0;
+  flex: none;
+}
+.glass,
+.fill,
+.alt {
+  border: 1px solid #eae7ff36;
+  box-shadow:
+    inset 0 1px 1px #fff2,
+    0 3px 8px #100e291f;
+}
+.glass {
+  background: linear-gradient(170deg, #fff2, #c1b8ff12), #48416d66;
+  backdrop-filter: blur(14px);
+}
+.fill {
+  background: linear-gradient(160deg, #a6f9e2, #77dfc7);
+  color: #1c2242;
+  font-weight: 680;
+  border-color: #c4ffec8a;
+}
+.alt {
+  background: #4b4579;
+  color: var(--soft);
+}
+.pill {
+  border-radius: 26px;
+  padding-inline: 18px;
+}
+.ghost {
+  color: var(--mint);
+  border-radius: 24px;
+}
+.lg {
+  min-height: 50px;
+}
+.round.lg {
+  width: 56px;
+  height: 56px;
+}
+.lg .ic {
+  width: 23px;
+  height: 23px;
+}
+.seg {
+  display: flex;
+  padding: 4px;
+  gap: 2px;
+  align-items: center;
+  border: 1px solid #aea7e84d;
+  border-radius: 26px;
+  background: #17163291;
+  min-width: 0;
+}
+.seg button,
+.seg a {
+  flex: 1;
+  white-space: nowrap;
+  border-radius: 24px;
+  min-height: 40px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.seg [aria-pressed='true'],
+.seg [aria-current='page'] {
+  background: linear-gradient(#7b6bab, #594e8d);
+  color: white;
+  box-shadow:
+    inset 0 0 0 1px #ecd5ff55,
+    inset 0 1px 2px #fff3,
+    0 3px 7px #120e284d;
+}
+.seg [aria-pressed='true'] .ic {
+  color: var(--mint);
+}
+@media (hover: hover) {
+  button:hover:not(:disabled),
+  a:hover {
+    background-color: #ffffff12;
+  }
+  .fill:hover,
+  .glass:hover {
+    filter: brightness(1.06);
+  }
+}
+header {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: center;
+  gap: 15px;
+  max-width: 1280px;
+  margin: auto;
+  padding: 22px 40px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  font-size: 25px;
+}
+.brand svg {
+  width: 39px;
+  height: 39px;
+}
+header nav a {
+  padding-inline: 17px;
+}
+header .tools {
+  justify-content: end;
+  gap: 15px;
+}
+header .tools small {
+  white-space: nowrap;
+  font-size: 13px;
+}
+main {
+  max-width: 1140px;
+  margin: 20px auto 0;
+  padding: 0 36px 40px;
+}
+.bar {
+  margin-bottom: 23px;
+  align-items: end;
+}
+.eyebrow {
+  font-weight: 650;
+  color: var(--mint);
+  font-size: 14px;
+  letter-spacing: 0.035em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.eyebrow .ic {
+  width: 18px;
+  height: 18px;
+}
+.surface {
+  background: linear-gradient(145deg, #413b70, #302d56 78%);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 14px 35px #100b2726,
+    inset 0 1px #ffffff0d;
+  border-radius: 23px;
+  min-width: 0;
+}
+.well {
+  background: var(--well);
+  border-radius: 15px;
+  box-shadow:
+    inset 0 2px 6px #0e0d2566,
+    0 1px 1px #fff2;
+}
+.line {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+input[type='range'] {
+  display: block;
+  cursor: pointer;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--mint);
+  height: 38px;
+}
+textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  background: #201d3e;
+  border: 1px solid #a09ad344;
+  border-radius: 14px;
+  padding: 13px 14px;
+  line-height: 1.55;
+}
+textarea::placeholder {
+  color: var(--mut);
+}
+dialog {
+  color: inherit;
+  border: 1px solid #c9b7f952;
+  border-radius: 24px;
+  padding: 24px;
+  width: min(92%, 476px);
+  max-height: 88svh;
+  background: linear-gradient(145deg, #413b6c, #302c55);
+  box-shadow: 0 30px 55px #0c0a2599;
+}
+dialog::backdrop {
+  background: #100e2aaf;
+  backdrop-filter: blur(12px);
+}
+dialog .stack {
+  gap: 16px;
+}
+dialog h2 {
+  font-size: 21px;
+}
+dialog h3 {
+  color: var(--mint);
+}
+dialog p + p {
+  margin-top: 8px;
+}
+#msg {
+  position: fixed;
+  pointer-events: none;
+  z-index: 4;
+  bottom: 22px;
+  max-width: 90vw;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 13px 20px;
+  color: white;
+  border-radius: 19px;
+  box-shadow: 0 6px 32px #14132a80;
+  background: #514b7f;
+}
+@media (max-width: 940px) {
+  header {
+    padding: 16px 22px;
+    gap: 10px;
+    grid-template-columns: auto 1fr auto;
+  }
+  header nav {
+    justify-self: center;
+  }
+  header nav a {
+    padding-inline: 12px;
+  }
+  header .tools small {
+    display: none;
+  }
+  main {
+    padding-inline: 24px;
+    margin-top: 12px;
+  }
+}
+@media (max-width: 760px) {
+  header {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    padding: 12px 18px;
+  }
+  header .tools small {
+    display: block;
+  }
+  header nav {
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: 100%;
+  }
+  .brand {
+    font-size: 21px;
+    gap: 7px;
+  }
+  .brand svg {
+    width: 34px;
+    height: 34px;
+  }
+  main {
+    padding: 0 16px calc(30px + env(safe-area-inset-bottom));
+    margin-top: 6px;
+  }
+  .seg button,
+  .seg a {
+    min-height: 44px;
+    padding: 0 9px;
+  }
+  .bar {
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .bar .eyebrow {
+    margin-bottom: 3px;
+  }
+  .bar h1 {
+    font-size: 26px;
+  }
+  .surface {
+    border-radius: 19px;
+  }
+  .row,
+  .cluster {
+    gap: 9px;
+  }
+  .pill {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 560px) {
+  header nav .ic {
+    display: none;
+  }
+  header nav.seg a {
+    font-size: 14px;
+    padding: 0 4px;
+  }
+  header {
+    padding-inline: 14px;
+  }
+  .seg button {
+    font-size: 14px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  .sub,
+  small {
+    font-size: 13px;
+  }
+  .eyebrow {
+    font-size: 13px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  dialog {
+    padding: 18px;
+  }
+  button {
+    padding-inline: 9px;
+  }
+  .round {
+    padding: 0;
+  }
+}
+@media (max-width: 365px) {
+  main {
+    padding-inline: 11px;
+  }
+  header {
+    padding-inline: 11px;
+  }
+  header nav.seg a {
+    font-size: 13px;
+  }
+  .bar h1 {
+    font-size: 23px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .surface,
+  .glass,
+  .alt {
+    background: #413c6b;
+    border-color: #a3a1c7;
+  }
+  .seg {
+    background: #18162e;
+  }
+  dialog::backdrop {
+    backdrop-filter: none;
+    background: #141029;
+  }
+  small,
+  .sub {
+    color: #eee9ff;
+  }
+}
+
+.piano {
+  display: flex;
+  position: relative;
+  background: linear-gradient(90deg, #141227, #353046);
+  padding: 1px;
+  border-radius: 9px;
+  box-shadow: 0 6px 13px #0e081c9e;
+  gap: 1.3px;
+  min-width: 0;
+  height: 126px;
+}
+.white {
+  flex: 1;
+  min-width: 0;
+  border-radius: 3px 3px 6px 6px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  padding-bottom: 10px;
+  color: #726889;
+  background: linear-gradient(90deg, #cfcddb, #faf9ff 25%, #f9f9fc 84%, #d1cde1 98%);
+  box-shadow:
+    inset 0 5px 12px #281e4844,
+    inset 0 -5px #a9a1bd;
+  font: 600 12px var(--num);
+}
+.white.pressed {
+  background: linear-gradient(#d0fff2, #80f5cd);
+  box-shadow:
+    inset 0 0 0 2px #5ed5b2,
+    inset 0 -4px #5bbfa7,
+    0 0 14px #74f4cf75;
+  color: #242346;
+}
+.pressed b {
+  background: #17514d;
+  color: white;
+  padding: 4px;
+  border-radius: 6px;
+}
+.black {
+  position: absolute;
+  top: 0;
+  height: 60%;
+  width: 8.3%;
+  background: linear-gradient(to right, #0c0a17, #2c293d 20%, #403951 75%, #201c35 93%);
+  transform: translateX(-50%);
+  border-radius: 2px 2px 5px 5px;
+  box-shadow:
+    inset 0 -5px #0b0818,
+    inset 0 -7px #716981,
+    1px 5px 7px #09062266;
+}
+.fret {
+  background:
+    repeating-linear-gradient(182deg, #341f1244 1px, transparent 2px 5px),
+    linear-gradient(#855544, #452f29 42%, #584032 97%);
+  border-radius: 10px;
+  box-shadow:
+    inset 0 3px 10px #130f2bc9,
+    0 6px 12px #150f2b;
+}
+body > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+body > header .brand {
+  white-space: nowrap;
+}
+@media (max-width: 440px) {
+  body > header .tools small {
+    display: none;
+  }
+}
+
+.ses {
+  display: grid;
+  grid-template-columns: minmax(260px, 34%) minmax(0, 1fr);
+  gap: 16px clamp(26px, 4vw, 56px);
+  align-items: start;
+}
+.ses .sesAlbum {
+  position: relative;
+  padding-right: 7%;
+  isolation: isolate;
+}
+.ses .sesAlbum::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 6%;
+  width: 81%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(transparent 0 1px, #171529ba 2px 3px),
+    conic-gradient(from 40deg, #121124, #686182, #101022, #252436, #111020);
+  box-shadow: 0 8px 24px #141032;
+}
+.ses figure {
+  position: relative;
+  background: #221f43;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  box-shadow: 0 16px 30px #100d2855;
+}
+.ses .sesAlbum .cover {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 89%;
+  max-width: none;
+}
+.ses figure::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid #fcf7ff3d;
+  background: linear-gradient(90deg, #14112152, transparent 1%, #f7e7ff28 1.55%, transparent 3%);
+}
+.ses .sesPrint {
+  position: absolute;
+  top: 7%;
+  left: 8%;
+  right: 7%;
+  display: flex;
+  justify-content: space-between;
+  letter-spacing: 0.15em;
+  font: 650 11px/1 var(--num);
+}
+.ses .sesTitle {
+  position: absolute;
+  left: 7%;
+  bottom: 6%;
+  display: grid;
+  gap: 6px;
+}
+.ses .sesTitle h1 {
+  letter-spacing: 0.03em;
+  font-size: clamp(25px, 3vw, 34px);
+}
+.ses .sesTitle small {
+  color: #eee9ff;
+}
+.ses .sesPosition {
+  margin-top: 25px;
+}
+.ses #sesBars {
+  margin-top: 12px;
+}
+.ses #sesBars button {
+  font-family: var(--num);
+  font-size: 18px;
+}
+.ses #sesBars [aria-pressed='true'] {
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px #ffdd809a;
+}
+.ses .sesPace {
+  margin-top: 19px;
+}
+.ses .sesPace small,
+.ses #sesBpm small {
+  display: block;
+}
+.ses #sesBpm {
+  font-size: 24px;
+  text-align: center;
+  min-width: 44px;
+  line-height: 1.15;
+}
+.ses #sesBpm small {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+.ses .sesDesk,
+.ses #sesStage {
+  min-width: 0;
+}
+.ses #sesTools {
+  margin-bottom: 16px;
+}
+.ses .sesDesk article {
+  padding: clamp(17px, 2.6vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.ses .sesTop {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ses .sesTop .eyebrow {
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.ses #sesMissing {
+  padding-inline: 9px;
+  font-size: 14px;
+}
+.ses #sesStage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: clamp(296px, 30vw, 342px);
+  justify-content: center;
+}
+.ses .sesPlay,
+.ses .sesNoApp {
+  padding: 20px 24px 22px;
+  background: radial-gradient(ellipse 50% 125% at 50% 0%, #3e3965, transparent), #1c1a38;
+}
+.ses #sesScore .staff,
+.ses .sesNoApp .staff {
+  width: 100%;
+  display: block;
+  max-height: 155px;
+}
+.sesKeys {
+  width: min(100%, 394px);
+  margin: -3px auto 0;
+}
+.sesKeys .piano {
+  height: 94px;
+  width: 100%;
+  margin: 0;
+  aspect-ratio: auto;
+}
+.ses .sesNoApp p {
+  margin-top: 8px;
+}
+.ses .sesTracks {
+  padding: 10px 18px;
+}
+.ses .sesLane {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: center;
+  color: var(--mint);
+}
+.ses .sesLane + .sesLane {
+  border-top: 1px solid var(--line);
+}
+.ses .sesLane:nth-child(2) {
+  color: var(--violet);
+}
+.ses .sesLane:nth-child(3) {
+  color: var(--gold);
+}
+.ses .sesLane > div {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  height: 66px;
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 25%);
+}
+.ses .sesLane i {
+  position: relative;
+  top: var(--y);
+  height: 9px;
+  border-radius: 3px;
+  margin-inline: 2px;
+  background: currentColor;
+}
+.ses .sesLane:nth-child(2) i {
+  box-shadow: 0 12px currentColor;
+}
+.ses .sesLane:nth-child(3) i {
+  width: 28%;
+}
+.ses .sesMinus .sesLane:first-child {
+  opacity: 0.48;
+  text-decoration: line-through;
+}
+.ses .sesMinus .sesLane:first-child i {
+  display: none;
+}
+.ses .sesPair {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  padding: 22px;
+  gap: 15px;
+}
+.ses .sesPair .num {
+  font-size: 20px;
+}
+.ses .sesPair > div {
+  flex: 1;
+  background:
+    linear-gradient(90deg, transparent 49.8%, var(--line) 49.8% 50.2%, transparent 50.2%),
+    linear-gradient(0deg, transparent 49.5%, var(--line) 49.5% 50.5%, transparent 50.5%);
+  position: relative;
+  height: 125px;
+}
+.ses .sesPair b {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--violet);
+  border-radius: 20px;
+  padding: 7px 15px;
+  color: var(--well);
+  white-space: nowrap;
+}
+.ses .sesPair b + b {
+  top: auto;
+  bottom: 10px;
+  background: var(--mint);
+}
+.ses .sesSpread b:first-child {
+  left: 29%;
+}
+.ses .sesSpread b + b {
+  left: 71%;
+}
+.ses .sesCount {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  padding: 23px 10px;
+}
+.ses .sesCount div + div {
+  border-left: 1px solid var(--line);
+}
+.ses .sesCount strong {
+  font-size: 42px;
+  display: block;
+}
+.ses .sesCount div:last-child,
+.ses .sesCount div:last-child small {
+  color: var(--mint);
+}
+.ses .sesCount span {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+}
+.ses .sesCount i {
+  height: 10px;
+  background: currentColor;
+  width: 5px;
+  border-radius: 4px;
+}
+.ses .sesCount i:first-child {
+  height: 20px;
+}
+@media (max-width: 940px) {
+  .ses #sesTools button {
+    padding: 0 8px;
+  }
+  .ses .sesPace > .row {
+    gap: 5px;
+  }
+  .ses .sesPlay,
+  .ses .sesNoApp {
+    padding: 15px;
+  }
+}
+@media (max-width: 760px) {
+  .ses {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .ses .sesLeft {
+    display: grid;
+    grid-template-columns: 32% minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+  }
+  .ses .sesAlbum {
+    grid-row: span 2;
+  }
+  .ses .sesPosition,
+  .ses .sesPace {
+    margin: 0;
+  }
+  .ses .sesTitle {
+    gap: 3px;
+  }
+  .ses .sesTitle h1 {
+    font-size: 19px;
+  }
+  .ses .sesTitle small {
+    font-size: 12px;
+  }
+  .ses #sesTools {
+    margin: 0 0 12px;
+  }
+  .ses #sesStage {
+    min-height: 238px;
+    gap: 12px;
+  }
+  .ses .sesDesk article {
+    gap: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .ses .sesAlbum {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    padding: 0;
+  }
+  .ses .sesAlbum::before,
+  .ses .sesPrint,
+  .ses #sesTools .ic,
+  .ses .sesPace > div > small {
+    display: none;
+  }
+  .ses .sesAlbum .cover {
+    height: 100%;
+  }
+  .ses .sesTitle {
+    position: static;
+  }
+  .ses .sesTitle h1 {
+    font-size: 23px;
+  }
+  .ses .sesPosition {
+    display: contents;
+  }
+  .ses .sesPosition .row {
+    grid-column: 1;
+    grid-row: 2;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0;
+  }
+  .ses .sesPosition h3 {
+    width: 100%;
+  }
+  .ses #sesBars {
+    grid-column: 1/-1;
+    margin-top: 0;
+  }
+  .ses .sesPace {
+    justify-content: end;
+  }
+  .ses .sesPace h3 {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .ses .sesPlay,
+  .ses .sesNoApp {
+    padding: 13px 10px;
+  }
+  .ses .sesDesk article {
+    padding: 14px;
+    gap: 12px;
+  }
+  .ses .sesPlayTools .row {
+    gap: 7px;
+  }
+  .ses #sesTools button {
+    padding: 0 3px;
+  }
+  .ses .sesBottom {
+    gap: 10px;
+    padding-top: 12px;
+  }
+  .ses .sesBottom small {
+    font-size: 12px;
+  }
+  .ses .sesBottom button {
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .ses .sesTop h2 {
+    font-size: 17px;
+  }
+  .ses .sesTop .eyebrow,
+  .ses #sesMissing {
+    font-size: 13px;
+  }
+  .ses #sesStage {
+    min-height: 0;
+  }
+  .sesKeys .piano {
+    height: 78px;
+  }
+}
+@media (max-width: 380px) {
+  .ses .sesPace h3 {
+    display: none;
+  }
+  .ses .sesPlayTools b {
+    font-size: 13px;
+  }
+  .ses .sesBottom #sesNext .ic {
+    display: none;
+  }
+  .ses .sesBottom button {
+    padding: 0 10px;
+  }
+  .ses #sesMissing {
+    padding: 0;
+  }
+}
+.ses .book {
+  gap: 8px;
+}
+.ses .book button {
+  flex: 1;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ses .beatDots {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+.ses .beatDots i {
+  height: 4px;
+  flex: 1;
+  border-radius: 5px;
+  background: var(--line);
+}
+.ses .beatDots i.lit {
+  background: var(--mint);
+}
+.sesKeys button {
+  touch-action: none;
+  min-width: 0;
+  padding-inline: 0;
+  transition: none;
+}
+.sesKeys button:active {
+  transform: none;
+  background: #82ead7;
+  color: #242346;
+}
+.sesKeys button.black:active {
+  transform: translateX(-50%);
+}
+.sesKeys button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -5px;
+}
+.ses .sesCount i.hit,
+.ses .sesLane i.hit {
+  background: #fff;
+  box-shadow: 0 0 12px var(--mint);
+}
+.ses .sesLane:nth-child(2) i {
+  box-shadow: none;
+  width: 34%;
+}
+.ses #status {
+  min-height: 2.8em;
+  line-height: 1.55;
+}
+.ses .sesBottom {
+  gap: 8px;
+}
+.ses #readout {
+  white-space: nowrap;
+}
+.ses #sesNext {
+  white-space: nowrap;
+}
+@media (max-width: 365px) {
+  .ses .sesBottom > .row {
+    gap: 7px;
+  }
+  .ses #readout,
+  .ses #sesNext {
+    font-size: 13px;
+  }
+  .ses #sesTools button {
+    font-size: 13px;
+  }
+  .ses #sesRun {
+    height: 44px;
+    width: 44px;
+  }
+  .ses #sesTools .ic {
+    display: none;
+  }
+}
+#sesSource {
+  width: min(300px, 100%);
+  margin: auto;
+}
+@media (min-width: 761px) {
+  body > header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  #sesSource {
+    width: 278px;
+  }
+  .ses {
+    grid-template-rows: auto 1fr;
+  }
+  .sesDesk {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+@media (max-width: 760px) {
+  body > header {
+    display: grid;
+  }
+  #sesSource {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+}
+.ses .seg button,
+#sesSource button {
+  min-height: 44px;
+}
+#sesLibrary {
+  position: absolute;
+  right: 10%;
+  bottom: 5%;
+  padding: 0 12px;
+  font-size: 14px;
+  gap: 6px;
+  background-color: #36315b;
+}
+.ses .book button {
+  padding-inline: 8px;
+}
+.ses .sesTitle small {
+  font-size: 13px;
+}
+.sesList {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.sesList button {
+  display: grid;
+  grid-template-columns: 28px 1fr 78px 20px;
+  text-align: left;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: #231e4144;
+}
+.sesList [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--mint);
+  background: var(--raise);
+}
+.sesList .num,
+.sesList .ic {
+  color: var(--mint);
+}
+.sesList small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.sesList svg:not(.ic) {
+  width: 100%;
+  fill: var(--violet);
+}
+.sesList [aria-pressed='true'] svg:not(.ic) {
+  fill: var(--mint);
+}
+.sesExports button {
+  flex: 1;
+  white-space: nowrap;
+}
+#sesLocal {
+  max-width: 940px;
+  margin: auto;
+}
+.stemHead {
+  margin: 0 0 12px;
+}
+#stemIntro {
+  margin: 24px 0 16px;
+  padding: clamp(24px, 6vw, 72px) 20px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  border: 1px dashed #b0a5ec69;
+  text-align: center;
+  background: radial-gradient(ellipse at center top, #49427588, transparent), var(--well);
+}
+#stemDropIcon {
+  display: grid;
+  place-content: center;
+  width: 78px;
+  aspect-ratio: 1;
+  border-radius: 24px;
+  border: 1px solid #a79dd366;
+  box-shadow:
+    inset 0 1px 1px #fff3,
+    0 7px 18px #100e2b55;
+  background: linear-gradient(150deg, #635588, #35305c);
+}
+#stemDropIcon svg {
+  width: 46px;
+  height: 46px;
+  color: var(--mint);
+}
+#sesLocal.dropping {
+  outline: 2px dashed var(--mint);
+  outline-offset: 6px;
+  border-radius: 12px;
+}
+#stemLimits {
+  max-width: 48ch;
+}
+#stemIntro:not([hidden]) + #stemStatus {
+  text-align: center;
+  font-size: 14px;
+}
+#stemStatus {
+  margin: 10px 0 18px;
+}
+#stemMix {
+  font-size: 14px;
+}
+.stemDeck {
+  padding: 16px 22px;
+  position: sticky;
+  top: 8px;
+  z-index: 1;
+  box-shadow: 0 7px 18px #14113480;
+}
+#stemClock {
+  margin-left: auto;
+  font-size: 20px;
+}
+#stemRows {
+  margin-bottom: 14px;
+}
+.stemRow {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(120px, 2fr) minmax(294px, 1.6fr);
+  gap: 20px;
+  padding: 18px 8px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  --track: var(--mint);
+}
+.stemName {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 3px;
+  align-items: baseline;
+}
+.stemName .num {
+  color: var(--track);
+  font-size: 13px;
+}
+.stemName bdi {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-weight: 620;
+}
+.stemName small {
+  grid-column: 2;
+}
+.stemWave {
+  background:
+    linear-gradient(transparent calc(50% - 0.5px), var(--line) 50%, transparent calc(50% + 0.5px)),
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 25%), var(--well);
+  border-radius: 8px;
+  position: relative;
+}
+.stemWave svg {
+  width: 100%;
+  height: 56px;
+  stroke: var(--track);
+  stroke-width: 0.7;
+  fill: none;
+}
+.stemWave::after {
+  content: '';
+  position: absolute;
+  left: var(--playhead);
+  inset-block: -2px;
+  width: 2px;
+  background: var(--gold);
+}
+.stemRow:nth-child(3n + 2) {
+  --track: var(--violet);
+}
+.stemRow:nth-child(3n + 3) {
+  --track: #ffc89e;
+}
+.quiet .stemWave svg {
+  opacity: 0.25;
+}
+.stemStrip {
+  gap: 8px;
+}
+.stemStrip output {
+  width: 42px;
+  text-align: right;
+  font-size: 14px;
+}
+.stemStrip button {
+  padding: 0 12px;
+  font-size: 14px;
+}
+.stemStrip [aria-pressed='true'],
+#stemLoop[aria-pressed='true'] {
+  color: var(--well);
+  background: var(--gold);
+  box-shadow: inset 0 0 0 2px white;
+}
+.stemStrip .mute[aria-pressed='true'] {
+  background: var(--red);
+}
+#stemDesk input {
+  height: 44px;
+  min-width: 0;
+}
+#stemPreview,
+#stemProgress {
+  overflow-wrap: anywhere;
+}
+#stemPreview p {
+  font-size: 14px;
+}
+@media (max-width: 946px) {
+  #sesLibrary .ic,
+  .ses .book .ic {
+    display: none;
+  }
+  #sesLibrary {
+    padding-inline: 9px;
+  }
+  .ses .sesTitle small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .ses .sesPrint {
+    display: none;
+  }
+  #sesLibrary {
+    position: static;
+    margin: 6px 0 0;
+    width: 100%;
+  }
+  .ses .sesTitle {
+    bottom: calc(6% + 50px);
+  }
+  .stemRow {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr);
+    gap: 10px 18px;
+    padding: 15px 0;
+  }
+  .stemWave {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 560px) {
+  .ses .sesLeft {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 4px;
+  }
+  .ses .sesAlbum {
+    grid-row: 1;
+    gap: 10px;
+  }
+  .ses figure {
+    flex: none;
+    width: 58px;
+  }
+  #sesLibrary {
+    width: auto;
+    margin: 0 0 0 auto;
+    padding-inline: 14px;
+  }
+  .ses #sesBars {
+    grid-row: 3;
+  }
+  .ses .sesPace {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .ses .sesPosition h3 {
+    font-size: 14px;
+  }
+  .sesList button {
+    grid-template-columns: 24px 1fr 60px 20px;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .sesList small {
+    font-size: 12px;
+  }
+  .stemRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .stemName {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .stemName small {
+    grid-column: 3;
+  }
+  .stemDeck {
+    padding: 12px 14px;
+    border-radius: 18px;
+  }
+  .stemDeck .row {
+    gap: 7px;
+  }
+  #stemPlay {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  #stemClock {
+    font-size: 15px;
+  }
+  .stemHead h1 {
+    font-size: 21px;
+  }
+  .stemHead .eyebrow {
+    display: none;
+  }
+  .stemWave svg {
+    height: 44px;
+  }
+  .stemStrip button {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 380px) {
+  #sesLibrary {
+    padding-inline: 10px;
+  }
+  .ses .sesTitle h1 {
+    font-size: 20px;
+  }
+  .ses figure {
+    width: 46px;
+  }
+  .sesList button {
+    grid-template-columns: 20px 1fr 20px;
+  }
+  .sesList button svg:not(.ic) {
+    display: none;
+  }
+  #stemClock {
+    font-size: 13px;
+  }
+  .stemDeck {
+    padding: 10px 8px;
+  }
+  .stemDeck .row {
+    gap: 4px;
+  }
+  .stemHead h1 {
+    font-size: 18px;
+  }
+}
+@media (max-height: 420px) {
+  .stemDeck {
+    position: static;
+  }
+}
+
+.stemKeys {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  padding: 18px;
+  margin-top: 14px;
+}
+.stemKeys .sesKeys {
+  margin: 0;
+}
+#stemRows :is(button, input),
+.stemKeys button {
+  scroll-margin-top: 176px;
+}
+#stemProgress,
+#stemPreview {
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .stemKeys {
+    text-align: center;
+    padding: 14px;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 44 44">
+      <defs><linearGradient id="logo" x2=".24" y2="1"><stop stop-color="#cba5ff"/><stop offset=".56" stop-color="#7d5dc4"/><stop offset="1" stop-color="#432d7d"/></linearGradient></defs>
+      <rect x="1" y="1" width="42" height="42" rx="13" fill="url(#logo)" stroke="#d8c2ff88"/>
+      <path transform="translate(7 8) scale(1.25)" d="M3 4H7Q10 4 12 6Q14 4 17 4H21V19H17Q14 19 12 21Q10 19 7 19H3Z M12 6V21" fill="none" stroke="#382754" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path transform="translate(7 7) scale(1.25)" d="M3 4H7Q10 4 12 6Q14 4 17 4H21V19H17Q14 19 12 21Q10 19 7 19H3Z M12 6V21" fill="none" stroke="#aeffe9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>Bunla Sessions</div>
+    <div class="tools"><small>成套练习</small><button class="round glass" id="about" title="操作说明" aria-label="操作说明"></button></div>
+  </header>
+  <main></main>
+  <div id="msg" role="status" hidden></div>
+  <dialog aria-labelledby="heading"></dialog>
+  <script>
+// The host receives one bit of state, never the document, media or commands.
+(() => {
+  'use strict'
+  const active = new Set()
+  const embedded = parent !== window && location.origin !== 'null'
+  function set(key, busy) {
+    if (typeof key !== 'string' || !key || typeof busy !== 'boolean') return
+    const before = active.size > 0
+    if (busy) active.add(key)
+    else active.delete(key)
+    const after = active.size > 0
+    if (after === before) return
+    const handler = window.webkit?.messageHandlers?.suiteBusy
+    if (handler) handler.postMessage(after)
+    else if (embedded) parent.postMessage({ type: 'bunla-suite-busy', busy: after }, location.origin)
+  }
+  Object.defineProperty(window, 'BunlaSuiteActivity', {
+    value: Object.freeze({ set, get busy() { return active.size > 0 } }),
+  })
+  // Resume only makes the UI available again. Never resume capture or playback.
+  if (embedded) addEventListener('message', (event) => {
+    if (event.origin !== location.origin || event.source !== parent) return
+    if (event.data?.type === 'bunla-suite-pause' && !active.size)
+      dispatchEvent(new Event('bunla-suite-pause'))
+  })
+})()
+
+</script>
+  <script>
+  ;(() => {
+    'use strict'
+const $ = (s) => document.querySelector(s),
+  all = (s) => Array.from(document.querySelectorAll(s))
+const $main = $('main'),
+  $dlg = $('dialog'),
+  reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const paths = {
+  reel: 'M3 5Q3 3 5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19Z M3 9H21 M8 3L5 9 M15 3L12 9 M21 4L19 9 M10 13L15 15.5L10 18Z',
+  review: 'M2 10V14M6 5V19M10 8V16M14 3V21M18 6V18M22 10V14',
+  remote: 'M9 2H15Q18 2 18 5V19Q18 22 15 22H9Q6 22 6 19V5Q6 2 9 2 M11 18H13 M10 6H14',
+  sessions: 'M3 4H7Q10 4 12 6Q14 4 17 4H21V19H17Q14 19 12 21Q10 19 7 19H3Z M12 6V21',
+  play: 'M6 4Q6 2 8 3L20 11Q22 12 20 13L8 21Q6 22 6 20Z',
+  pause: 'M6 4h4v16H6ZM14 4h4v16h-4Z',
+  close: 'M6 6l12 12M18 6 6 18',
+  flag: 'M5 21V4Q8 2 13 4T21 4V14Q17 16 13 14T5 14',
+  left: 'M15 6L9 12L15 18',
+  right: 'M9 6L15 12L9 18',
+  arrow: 'M4 12H19 M13 5L20 12L13 19',
+  piano: 'M2 5H22V19H2Z M7 5V19M12 5V19M17 5V19M6 5H8V12H6Z M16 5H18V12H16Z',
+  guitar: 'M2 5H22V19H2Z M2 10H22M2 14H22 M9 5V19M16 5V19M6 8h.1M13 12h.1M19 16h.1',
+  stop: 'M7 5H17Q19 5 19 7V17Q19 19 17 19H7Q5 19 5 17V7Q5 5 7 5Z',
+  note: 'M9 17V5L20 3V15M9 8L20 6M9 17a3 2.5 0 1 1-6 0a3 2.5 0 1 1 6 0M20 15a3 2.5 0 1 1-6 0a3 2.5 0 1 1 6 0',
+  repeat: 'M17 3L21 7L17 11M21 7H8Q4 7 4 11M7 21L3 17L7 13M3 17H16Q20 17 20 13',
+  timer: 'M4 20L10 3H14L20 20ZM10 16L20 6M8 16H16',
+  check: 'M4 12L9 17L20 6',
+  send: 'M12 15V3M7 8L12 3L17 8M5 11H3V21H21V11H19',
+  info: 'M12 11V17M12 7V7.5M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0',
+  wifi: 'M2 8Q12-1 22 8M5 12Q12 5 19 12M8 16Q12 12 16 16M12 20V20.3',
+  undo: 'M8 4L3 9L8 14M3 9H14a6 6 0 1 1 0 12H9',
+  plus: 'M12 5V19M5 12H19',
+  minus: 'M5 12H19',
+  reset: 'M5 10a8 8 0 1 1 2 8M5 4V10H11',
+  pin: 'M6 3H18M8 3V9L5 13V15H19V13L16 9V3M12 15V22',
+  star: 'M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',
+  headset: 'M3 15V12a9 9 0 0 1 18 0V15M3 13H7V20H5Q3 20 3 18ZM21 13H17V20H19Q21 20 21 18Z',
+  end: 'M4 7h16M4 12h12M4 17h8',
+  back: 'M10 6L4 12L10 18M4 12H20',
+  bubble: 'M6 4H18Q21 4 21 7V15Q21 18 18 18H10L5 21V18Q3 18 3 15V7Q3 4 6 4Z M7 9H17 M7 13H13',
+}
+const ic = (n) =>
+  `<svg class="ic" viewBox="0 0 24 24" fill="${['play', 'pause', 'stop'].includes(n) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[n]}"/></svg>`
+const btn = (id, label, icon, cls = 'pill glass') =>
+  `<button id="${id}" class="${cls}" aria-label="${label}" title="${label}">${icon ? ic(icon) : ''}${cls.includes('round') ? '' : label}</button>`
+const chips = (id, items, i = 0) =>
+  `<div class="seg" id="${id}">${items.map((v, n) => `<button data-index="${n}" aria-pressed="${i === n}">${v}</button>`).join('')}</div>`
+const click = (s, f) => ($(s).onclick = f)
+const choose = (s, i) => all(s + ' button').forEach((b, n) => b.setAttribute('aria-pressed', i === n))
+function onChoice(s, fn) {
+  all(s + ' button').forEach(
+    (b, n) =>
+      (b.onclick = () => {
+        choose(s, n)
+        fn(n)
+      }),
+  )
+}
+const pad = (v) => String(Math.floor(v)).padStart(2, '0')
+const time = (v) => pad(v / 60) + ':' + pad(v % 60) + '.' + (Math.floor(v * 10 + 1e-6) % 10)
+const times = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('')
+let timer,
+  page,
+  dispose = () => {},
+  shortcut = () => {},
+  pauseView = () => {}
+function tell(text) {
+  clearTimeout(timer)
+  $('#msg').hidden = false
+  $('#msg').textContent = text
+  timer = setTimeout(() => ($('#msg').hidden = true), 3100)
+}
+function sheet(title, html) {
+  pauseView()
+  $dlg.innerHTML = `<div class="stack"><div class="row apart"><h2 id="heading">${title}</h2>${btn('close', '关闭', 'close', 'round glass')}</div>${html}</div>`
+  click('#close', () => $dlg.close())
+  if (!$dlg.open) $dlg.showModal()
+  $('#close').focus()
+}
+function eye(n, label) {
+  return `<div class="eyebrow">${ic(n)}${label}</div>`
+}
+function seed(x) {
+  return () => (x = (Math.imul(1664525, x) + 1013904223) >>> 0) / 4294967296
+}
+
+const tower =
+  '<g><path d="M312 81L48 0H0v66L312 91Z" fill="#ffe9a6" opacity=".07"/><path d="M312 82L122 0H0v26L312 90Z" fill="#ffefba" opacity=".11"/><path d="M312 84L178 0H46L312 88Z" fill="#fff7d1" opacity=".15"/><circle cx="314" cy="86" r="25" fill="#ffe799" opacity=".09"/><circle cx="314" cy="86" r="14" fill="#fff2bd" opacity=".18"/><path d="M165 235l18-12 22-4 22-15 21-4 19-16 18-6 8-3h44l21 8 23-4 22 9 17-3v50Z" fill="#151d2d"/><path d="M183 223l22-4 11 16h-51ZM227 204l21-4 13 15-22 20h-35ZM267 184l18-6 11 18-23 39h-34ZM337 175l21 8 16 22-16 30h-26Z" fill="#243249"/><path d="M308 178l29-3 13 27-18 33h-39ZM358 183l23-4 15 23-12 33h-26Z" fill="#0d121f"/><path d="M267 184l18-6 8-3 5 5-24 10ZM227 204l21-4 5 5-21 7Z" fill="#3b4d69"/><path d="M285 178l8-3h44l10 5-13 3-43-1Z" fill="#213540"/><path d="M293 175h42l2 4h-46ZM300 96h28l-4 4h-20Z" fill="#2a364b"/><path d="M305 100h18l8 75h-34Z" fill="#f3ede3"/><path d="M303.4 115q10.6 2.5 21.2 0l1.6 15q-12.2 2.6-24.4 0ZM300.2 145q13.8 2.8 27.6 0l1.6 15q-15.4 3-30.8 0ZM305 76C305 68 309 65 314 65s9 3 9 11Z" fill="#a82648"/><path d="M305 100h10v4h-10.4ZM315 100h8l8 75h-15Z" fill="#18112e" opacity=".24"/><path d="M319 100h4l8 75h-6Z" fill="#100b21" opacity=".26"/><path d="M305 100h3l-7 75h-4Z" fill="#fff" opacity=".26"/><g fill="#ffdf7a" opacity=".24"><circle cx="311" cy="108" r="4"/><circle cx="316" cy="123" r="4"/><circle cx="311" cy="138" r="5"/></g><path d="M309 105h4v6h-4ZM314 120h4v6h-4ZM309 135h4v6h-4ZM311 175v-7a3 3 0 0 1 6 0v7ZM316 175h19l2 4h-20ZM315 96h13l-4 4h-8ZM299 93h30v3h-30ZM303 75.5h22V78h-22Z" fill="#1b2334"/><path d="M310 106h2v4h-2ZM315 121h2v4h-2ZM310 136h2v4h-2ZM312 169v-1a2 2 0 0 1 4 0v1ZM306 78h16v15h-16Z" fill="#ffdd73"/><circle cx="312.5" cy="85" r="5" fill="#fff7d1"/><path d="M319 78h3v15h-3Z" fill="#d99a38" opacity=".45"/><path d="M314 65c5 0 9 3 9 10.5h-7c0-5-1-8-2-10.5ZM305 89h18v4h-18Z" fill="#6e1732"/><circle cx="314" cy="64.5" r="1.5" fill="#a82648"/><g fill="none" stroke-linecap="round"><path d="M276 178l14-4m-13 4v3m6-5v3m6-5v3" stroke="#33435c"/><path d="M307.5 74c.5-4 2.5-6.5 5-7" stroke="#df647f"/><path d="M314 60v6M306 78v15m4-15v15m4-15v15m4-15v15m4-15v15m-16-4h16M300 88h28m-28 2.5h28M300 88v5m5-5v5m4-5v5m5-5v5m5-5v5m4-5v5m5-5v5" stroke="#1b2334"/><path d="M300 88h13" stroke="#ffe599" stroke-width=".6" opacity=".7"/><path d="M165 235h255" stroke="#c8d8e8" opacity=".45"/><path d="M168 234.4h50m34 0h58m40 0h60" stroke="#edf4fa" opacity=".55"/></g></g>'
+// Vector cover for the fictional study. Use the same cove in the lesson and the share preview.
+function harbor(id = 'cove') {
+  const rnd = seed(3492)
+  const g = (k, a, b, c) =>
+    `<linearGradient id="${id + k}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".59" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`
+  const hill = times(4, (i) => {
+    const line = times(106, (j) => {
+      let x = j * 4
+      const y =
+        161 +
+        13 * i -
+        15 * Math.cos(j / 8 + i * 2) -
+        Math.max(0, Math.abs(x - 205) - 26) * (0.19 + i * 0.02) -
+        rnd() * (i === 3 ? 6 : 2) +
+        Math.sin(j / 3 + i) * 4
+      return 'L' + x + ' ' + Math.round(y)
+    })
+    return `<path d="M0 218${line}V219H0Z" fill="${['#b18cac', '#8c71a1', '#63568d', '#3d3d72'][i]}"/>`
+  })
+  return `<svg class="cover" viewBox="0 0 420 332" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+ ${g('sky', '#282553', '#976fa1', '#ffbe99') + g('water', '#846993', '#46406d', '#221f43')}
+ <radialGradient id="${id}mist"><stop stop-color="#ffda9a" stop-opacity=".97"/><stop offset="1" stop-color="#efa192" stop-opacity="0"/></radialGradient>
+ <linearGradient id="${id}shade" x2="0" y2="1"><stop stop-color="#221f43" stop-opacity="0"/><stop offset="1" stop-color="#221f43"/></linearGradient>
+ </defs>
+ <path fill="url(#${id}sky)" d="M0 0H420V216H0Z"/><ellipse fill="url(#${id}mist)" cx="166" cy="140" rx="184" ry="114"/>
+ ${times(93, () => `<circle cx="${rnd() * 420}" cy="${rnd() * 120}" r="${rnd() * 0.85 + 0.2}" fill="#fff4ee" opacity=".56"/>`)}
+ <circle fill="#ffe5b8" cx="164" cy="127" r="36"/>
+ <g fill="#fed3b7" opacity=".38">${times(13, (n) => `<ellipse cx="${rnd() * 242}" cy="${93 + n * 5}" rx="${15 + 46 * rnd()}" ry="${rnd() * 1.9}"/>`)}</g>
+ ${hill}<path d="M0 201H420V332H0Z" fill="url(#${id}water)"/>
+ <g fill="#ffdfb7">${times(200, () => `<rect x="${rnd() * 419}" y="${202 + rnd() * 101}" width="${rnd() * 23 + 3}" height=".9" opacity="${rnd() * 0.29}"/>`)}
+ ${times(100, (i) => `<rect x="${154 + (rnd() - 0.5) * (45 + i * 0.55)}" y="${201 + i * 0.98}" rx=".75" width="${rnd() * 28 + 2}" height="${rnd() * 1.6 + 0.55}" opacity="${rnd() * 0.6 + 0.09}"/>`)}</g>
+ <path d="M0 212L51 206L76 217L97 220L109 228H0Z" fill="#2d2e54"/>
+ <g stroke="#453355" stroke-linecap="round" fill="none" stroke-width="1.65"><path d="M80 109q6-1 9 4q1-6 7-7m-24 16q5-1 7 3q1-5 6-6m13-19q4-2 6 1q2-4 5-4"/></g>
+ ${tower}
+ <path d="M0 218H420V332H0Z" fill="url(#${id}shade)"/>
+ </svg>`
+}
+const beat = 60 / 92,
+  duration = beat * 16
+// Simple, silent pitch exercise for positioning the seven white keys.
+const pitches = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4']
+const study = [2, 3, 4, 5, 6, 5, 4, 3, 2, 4, 3, 5, 4, 6, 5, 3, 2, 3, 5, 6, 4, 5, 3, 2]
+function piano(pitch) {
+  return `<div class="piano" aria-label="琴键高亮 ${pitches[pitch]}">${times(7, (i) => `<div class="white ${pitch === i ? 'pressed' : ''}"><b>${pitches[i]}</b></div>`)}${[1, 2, 4, 5, 6].map((i) => `<div class="black" style="left:${(100 * i) / 7}%"></div>`).join('')}</div>`
+}
+function fret(pitch) {
+  const x = [1, 3, 0, 1, 3, 5, 7][pitch],
+    y = pitch < 2 ? 1 : 0
+  return `<div class="fret" aria-label="${y + 1} 弦 ${x} 品 ${pitches[pitch]}"><svg viewBox="0 0 368 136">
+ ${times(8, (i) => `<path d="M${37 + 42 * i} 19v108" stroke="${i ? '#b69878' : '#fff4d4'}" stroke-width="${i ? 2 : 5}"/><text fill="#e3d5b6" font-size="11" x="${16 + i * 42}" y="13" text-anchor="middle">${i}</text>`)}
+ ${[3, 5, 7].map((i) => `<circle cx="${16 + i * 42}" cy="75" r="5" fill="#b9b3a2"/>`).join('')}
+ ${times(6, (i) => `<path d="M4 ${26 + i * 19}H364" stroke="#dfd6ca" stroke-width="${1 + i * 0.38}"/>`)}
+ <rect x="${x * 42}" y="${13 + y * 19}" width="33" height="26" rx="12" fill="#8af1d5"/><text x="${16 + x * 42}" y="${31 + 19 * y}" font-weight="700" text-anchor="middle" font-size="14" fill="#171735">${pitches[pitch]}</text>
+ </svg></div>`
+}
+function staff(from, index, phase, notes = study) {
+  const x = (i) => 78 + i * 38
+  const y = (i) => 108 - notes[from + i] * 9
+  return `<svg class="staff" aria-hidden="true" viewBox="0 0 380 142">
+ <defs><linearGradient id="frost" x1="0" x2=".4" y2="1"><stop stop-color="#fff"/><stop offset=".83" stop-color="#c9bcf3" stop-opacity=".68"/><stop offset="1" stop-color="#f2ddff"/></linearGradient><linearGradient id="halo" x2="0" y2="1"><stop stop-color="#ffce91" stop-opacity="0"/><stop offset=".5" stop-color="#ffce91" stop-opacity=".3"/><stop offset="1" stop-color="#ffce91" stop-opacity="0"/></linearGradient></defs>
+ ${times(5, (i) => `<path d="M4 ${18 + 18 * i}H376" stroke="#ccc8e4" stroke-width="1.05" opacity=".62"/>`)}
+ <path d="M4 18V90 M376 18V90" stroke="#d5ceeb"/>
+ <g transform="translate(16,0) scale(.8,.88)" stroke="#ede8ff" stroke-linecap="round" fill="none">
+ <path d="M26 82C1 82 14 47 36 62C57 78 35 110 10 94C-20 72 42 46 32 12C29-1 14 21 21 53L34 112C37 132 10 133 14 119" stroke-width="4.6"/>
+ <path d="M4 77Q3 64 20 49M14 80Q10 64 26 63" stroke-width="7"/><circle fill="#ede8ff" cx="16" cy="118" r="5"/></g>
+ <g class="sheet-playhead" transform="translate(${x(index + phase)},0)"><rect x="-14" width="28" height="124" fill="url(#halo)"/><path d="M0 12V112" stroke="#ffdd80" stroke-width="1.55"/><path d="M-5 4H5L0 11Z" fill="#ffdd80"/></g>
+ ${times(8, (i) => `<g color="${i === index ? '#ffdf8f' : i < index ? '#99f3da' : '#d4caef'}"><path d="M${x(i) + 8} ${y(i)}V${y(i) - 40}" stroke="currentColor" stroke-width="2.1"/>${i % 2 === 0 ? `<path d="M${x(i) + 7} ${y(i) - 40}l40 ${y(i + 1) - y(i)}" stroke="currentColor" stroke-width="5"/>` : ''}<ellipse cx="${x(i)}" cy="${y(i)}" rx="9" ry="6.1" transform="rotate(-19 ${x(i)} ${y(i)})" fill="${i > index ? 'url(#frost)' : 'currentColor'}" stroke="currentColor" stroke-width="1.1" style="${i === index ? 'filter:drop-shadow(0 0 7px #ffce75)' : ''}"/></g>`)}
+ </svg>`
+}
+
+class SessionClock {
+  static #LOOKAHEAD = 0.04
+  static #FADE_TIME = 0.015
+  static #PAN_BACKING = -0.35
+  static #PAN_MELODY = 0.35
+
+  #ctx
+  #masterGain
+  #noiseBuffer = null
+  #activeSession = null
+  #previewVoices = new Set()
+  #playToken = 0
+  #stopEpoch = 0
+  #disposed = false
+
+  constructor(ctx) {
+    if (!ctx || typeof ctx.createGain !== 'function' || !ctx.destination) {
+      throw new TypeError('SessionClock requires a valid AudioContext.')
+    }
+    this.#ctx = ctx
+    this.#masterGain = ctx.createGain()
+    this.#masterGain.gain.setValueAtTime(0.9, ctx.currentTime)
+    this.#masterGain.connect(ctx.destination)
+  }
+
+  async play(options = {}) {
+    if (this.#disposed || !this.#masterGain) {
+      return
+    }
+
+    const {
+      steps,
+      tempo = 120,
+      countIn = 0,
+      melody = false,
+      backing = false,
+      spread = false,
+      onStep,
+      onCount,
+      onEnd,
+    } = options && typeof options === 'object' ? options : {}
+
+    const token = ++this.#playToken
+    const epoch = this.#stopEpoch
+    this.#stopActiveSession()
+
+    if (!(await this.#ensureRunning())) {
+      throw new Error('Audio output is unavailable')
+    }
+    if (this.#disposed || !this.#masterGain || token !== this.#playToken || epoch !== this.#stopEpoch) {
+      return
+    }
+
+    const bpm = this.#clampTempo(tempo)
+    const beatDur = 60 / bpm
+    const eighthDur = beatDur / 2
+    const countInBars = this.#clampCountIn(countIn)
+    const countBeats = countInBars * 4
+    const stepNotes = this.#normalizeSteps(steps)
+    const useMelody = Boolean(melody)
+    const useBacking = Boolean(backing)
+    const useSpread = Boolean(spread)
+
+    const startTime = this.#ctx.currentTime + SessionClock.#LOOKAHEAD
+    const barStart = startTime + countBeats * beatDur
+    const barEnd = barStart + 8 * eighthDur
+
+    const sessionGain = this.#ctx.createGain()
+    sessionGain.gain.setValueAtTime(1, startTime)
+    sessionGain.connect(this.#masterGain)
+
+    const busNodes = [sessionGain]
+    const melodyDest = this.#createBusOutput(sessionGain, useSpread ? SessionClock.#PAN_MELODY : 0, busNodes)
+    const backingDest = this.#createBusOutput(sessionGain, useSpread ? SessionClock.#PAN_BACKING : 0, busNodes)
+
+    const session = {
+      token,
+      gainNode: sessionGain,
+      busNodes,
+      sources: new Set(),
+      events: [],
+      eventIndex: 0,
+      firstSoundTime: Infinity,
+      rafId: null,
+      timerId: null,
+      ended: false,
+      stopped: false,
+    }
+
+    const countCb = typeof onCount === 'function' ? onCount : null
+    const stepCb = typeof onStep === 'function' ? onStep : null
+    const endCb = typeof onEnd === 'function' ? onEnd : null
+
+    // Schedule preparatory count-in bars (4 beats per bar).
+    for (let b = 0; b < countBeats; b += 1) {
+      const beatTime = startTime + b * beatDur
+      const remaining = countBeats - b
+      this.#scheduleClick(session, backingDest, beatTime, b % 4 === 0)
+      if (countCb) {
+        session.events.push({
+          time: beatTime,
+          kind: 'count',
+          fn: () => countCb(remaining),
+        })
+      }
+    }
+
+    // Schedule one bar of 8 equal eighth notes (4 beats).
+    const melodyDur = Math.max(0.045, eighthDur * 0.82)
+    for (let i = 0; i < 8; i += 1) {
+      const stepTime = barStart + i * eighthDur
+      if (useMelody && stepNotes[i] !== null) {
+        this.#scheduleMelodyVoice(session, melodyDest, stepNotes[i], stepTime, melodyDur, 0.22)
+      }
+      if (useBacking) {
+        if (i % 2 === 0) {
+          this.#scheduleKick(session, backingDest, stepTime, i === 0 ? 0.22 : 0.16)
+        }
+        this.#scheduleHiHat(session, backingDest, stepTime, i % 2 === 0 ? 0.06 : 0.038)
+      }
+      if (stepCb) {
+        const index = i
+        session.events.push({
+          time: stepTime,
+          kind: 'step',
+          fn: () => stepCb(index),
+        })
+      }
+    }
+
+    session.events.push({
+      time: barEnd,
+      kind: 'end',
+      fn: endCb,
+    })
+
+    this.#activeSession = session
+    this.#startClockLoop(session)
+  }
+
+  async note(midi, spread = false) {
+    if (this.#disposed || !this.#masterGain) {
+      return
+    }
+    const clampedMidi = this.#clampMidi(midi)
+    if (clampedMidi === null) {
+      return
+    }
+
+    const epoch = this.#stopEpoch
+    if (!(await this.#ensureRunning())) {
+      throw new Error('Audio output is unavailable')
+    }
+    if (this.#disposed || !this.#masterGain || epoch !== this.#stopEpoch) {
+      return
+    }
+
+    const now = this.#ctx.currentTime
+    const startTime = now + 0.005
+    const duration = 0.22
+    const pan = Boolean(spread) ? SessionClock.#PAN_MELODY : 0
+
+    const osc = this.#ctx.createOscillator()
+    const filter = this.#ctx.createBiquadFilter()
+    const env = this.#ctx.createGain()
+    const panner = this.#createPanner(pan)
+    const nodes = panner ? [osc, filter, env, panner] : [osc, filter, env]
+
+    const freq = this.#midiToFreq(clampedMidi)
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(freq, startTime)
+
+    filter.type = 'lowpass'
+    filter.frequency.setValueAtTime(Math.min(4800, Math.max(1200, freq * 5)), startTime)
+    filter.Q.setValueAtTime(0.7, startTime)
+
+    const endTime = this.#applyNoteEnvelope(env.gain, startTime, duration, 0.22)
+
+    osc.connect(filter)
+    filter.connect(env)
+    if (panner) {
+      env.connect(panner)
+      panner.connect(this.#masterGain)
+    } else {
+      env.connect(this.#masterGain)
+    }
+
+    const voice = {
+      source: osc,
+      gainNode: env,
+      nodes,
+      startTime,
+      endTime,
+      stopped: false,
+      cleanupTimer: null,
+    }
+
+    osc.onended = () => {
+      if (voice.cleanupTimer !== null) {
+        clearTimeout(voice.cleanupTimer)
+        voice.cleanupTimer = null
+      }
+      this.#previewVoices.delete(voice)
+      this.#disconnectNodes(voice.nodes)
+    }
+
+    this.#previewVoices.add(voice)
+    osc.start(startTime)
+    this.#stopSource(osc, endTime + 0.005)
+  }
+
+  stop() {
+    this.#cancelAll()
+  }
+
+  dispose() {
+    if (this.#disposed) {
+      return
+    }
+    this.#disposed = true
+    const hadFade = this.#cancelAll()
+    this.#noiseBuffer = null
+
+    const master = this.#masterGain
+    this.#masterGain = null
+    if (!master) {
+      return
+    }
+    if (hadFade && this.#ctx.state === 'running') {
+      setTimeout(() => this.#disconnectNodes([master]), 40)
+    } else {
+      this.#disconnectNodes([master])
+    }
+  }
+
+  #cancelAll() {
+    this.#playToken += 1
+    this.#stopEpoch += 1
+    const sessionFaded = this.#stopActiveSession()
+    const previewsFaded = this.#stopPreviewVoices()
+    return sessionFaded || previewsFaded
+  }
+
+  async #ensureRunning() {
+    if (this.#disposed || this.#ctx.state === 'closed') {
+      return false
+    }
+    if (this.#ctx.state !== 'running') {
+      try {
+        await this.#ctx.resume()
+      } catch (_) {
+        return false
+      }
+    }
+    return !this.#disposed && this.#ctx.state === 'running'
+  }
+
+  #stopActiveSession() {
+    const session = this.#activeSession
+    if (!session) {
+      return false
+    }
+    this.#activeSession = null
+    session.stopped = true
+    session.ended = true
+    session.events.length = 0
+    this.#clearSessionTimers(session)
+
+    const now = this.#ctx.currentTime
+    const isAudible = this.#ctx.state === 'running' && now >= session.firstSoundTime - 0.005
+
+    if (isAudible) {
+      const fadeEnd = now + SessionClock.#FADE_TIME
+      this.#holdAndRampToZero(session.gainNode.gain, now, SessionClock.#FADE_TIME)
+      for (const source of session.sources) {
+        this.#stopSource(source, fadeEnd + 0.005)
+      }
+      setTimeout(() => this.#disconnectNodes(session.busNodes), 50)
+      return true
+    }
+
+    session.gainNode.gain.cancelScheduledValues(now)
+    session.gainNode.gain.setValueAtTime(0, now)
+    for (const source of session.sources) {
+      this.#stopSource(source, now)
+    }
+    session.sources.clear()
+    this.#disconnectNodes(session.busNodes)
+    return false
+  }
+
+  #stopPreviewVoices() {
+    if (this.#previewVoices.size === 0) {
+      return false
+    }
+    const voices = Array.from(this.#previewVoices)
+    this.#previewVoices.clear()
+    const now = this.#ctx.currentTime
+    const running = this.#ctx.state === 'running'
+    let anyFaded = false
+
+    for (let i = 0; i < voices.length; i += 1) {
+      const voice = voices[i]
+      if (voice.stopped) {
+        continue
+      }
+      voice.stopped = true
+      const isAudible = running && now >= voice.startTime - 0.005 && now < voice.endTime
+
+      if (isAudible) {
+        anyFaded = true
+        const fadeEnd = now + SessionClock.#FADE_TIME
+        this.#holdAndRampToZero(voice.gainNode.gain, now, SessionClock.#FADE_TIME)
+        this.#stopSource(voice.source, fadeEnd + 0.005)
+        voice.cleanupTimer = setTimeout(() => {
+          voice.cleanupTimer = null
+          this.#disconnectNodes(voice.nodes)
+        }, 50)
+      } else {
+        voice.gainNode.gain.cancelScheduledValues(now)
+        voice.gainNode.gain.setValueAtTime(0, now)
+        this.#stopSource(voice.source, now)
+        this.#disconnectNodes(voice.nodes)
+      }
+    }
+    return anyFaded
+  }
+
+  #startClockLoop(session) {
+    const step = () => {
+      this.#clearSessionTimers(session)
+      if (this.#disposed || session.stopped || session.token !== this.#playToken) {
+        return
+      }
+
+      const now = this.#ctx.currentTime
+      while (session.eventIndex < session.events.length) {
+        const ev = session.events[session.eventIndex]
+        if (ev.time > now + 0.004) {
+          break
+        }
+        session.eventIndex += 1
+
+        if (ev.kind === 'end') {
+          session.ended = true
+          if (this.#activeSession === session) {
+            this.#activeSession = null
+          }
+          if (session.sources.size === 0) {
+            this.#disconnectNodes(session.busNodes)
+          }
+          if (ev.fn) {
+            this.#invokeCallback(ev.fn)
+          }
+          return
+        }
+
+        if (ev.fn) {
+          this.#invokeCallback(ev.fn)
+        }
+        if (this.#disposed || session.stopped || session.token !== this.#playToken) {
+          return
+        }
+      }
+
+      if (session.eventIndex < session.events.length) {
+        const next = session.events[session.eventIndex]
+        const delayMs = Math.max(12, Math.ceil((next.time - this.#ctx.currentTime) * 1000) + 8)
+        session.timerId = setTimeout(step, delayMs)
+        if (typeof requestAnimationFrame === 'function') {
+          session.rafId = requestAnimationFrame(step)
+        }
+      }
+    }
+
+    step()
+  }
+
+  #clearSessionTimers(session) {
+    if (session.rafId !== null) {
+      if (typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(session.rafId)
+      }
+      session.rafId = null
+    }
+    if (session.timerId !== null) {
+      clearTimeout(session.timerId)
+      session.timerId = null
+    }
+  }
+
+  #scheduleMelodyVoice(session, destination, midi, startTime, duration, peakGain) {
+    const osc = this.#ctx.createOscillator()
+    const filter = this.#ctx.createBiquadFilter()
+    const env = this.#ctx.createGain()
+    const freq = this.#midiToFreq(midi)
+
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(freq, startTime)
+
+    filter.type = 'lowpass'
+    filter.frequency.setValueAtTime(Math.min(4800, Math.max(1200, freq * 5)), startTime)
+    filter.Q.setValueAtTime(0.7, startTime)
+
+    const endTime = this.#applyNoteEnvelope(env.gain, startTime, duration, peakGain)
+
+    osc.connect(filter)
+    filter.connect(env)
+    env.connect(destination)
+
+    this.#registerSessionSource(session, osc, [osc, filter, env], startTime)
+    osc.start(startTime)
+    this.#stopSource(osc, endTime + 0.005)
+  }
+
+  #scheduleKick(session, destination, startTime, peakGain) {
+    const osc = this.#ctx.createOscillator()
+    const env = this.#ctx.createGain()
+    const dur = 0.15
+    const endTime = startTime + dur
+
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(135, startTime)
+    osc.frequency.exponentialRampToValueAtTime(42, startTime + 0.065)
+
+    env.gain.setValueAtTime(0, startTime)
+    env.gain.linearRampToValueAtTime(peakGain, startTime + 0.003)
+    env.gain.linearRampToValueAtTime(peakGain * 0.25, startTime + 0.055)
+    env.gain.linearRampToValueAtTime(0, endTime)
+
+    osc.connect(env)
+    env.connect(destination)
+
+    this.#registerSessionSource(session, osc, [osc, env], startTime)
+    osc.start(startTime)
+    this.#stopSource(osc, endTime + 0.005)
+  }
+
+  #scheduleHiHat(session, destination, startTime, peakGain) {
+    const src = this.#ctx.createBufferSource()
+    const filter = this.#ctx.createBiquadFilter()
+    const env = this.#ctx.createGain()
+    const dur = 0.042
+    const endTime = startTime + dur
+
+    src.buffer = this.#getNoiseBuffer()
+
+    filter.type = 'highpass'
+    filter.frequency.setValueAtTime(7500, startTime)
+    filter.Q.setValueAtTime(0.8, startTime)
+
+    env.gain.setValueAtTime(0, startTime)
+    env.gain.linearRampToValueAtTime(peakGain, startTime + 0.002)
+    env.gain.linearRampToValueAtTime(0, endTime)
+
+    src.connect(filter)
+    filter.connect(env)
+    env.connect(destination)
+
+    this.#registerSessionSource(session, src, [src, filter, env], startTime)
+    src.start(startTime)
+    this.#stopSource(src, endTime + 0.005)
+  }
+
+  #scheduleClick(session, destination, startTime, accent) {
+    const osc = this.#ctx.createOscillator()
+    const env = this.#ctx.createGain()
+    const dur = 0.036
+    const endTime = startTime + dur
+    const peakGain = accent ? 0.11 : 0.07
+
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(accent ? 980 : 720, startTime)
+
+    env.gain.setValueAtTime(0, startTime)
+    env.gain.linearRampToValueAtTime(peakGain, startTime + 0.003)
+    env.gain.linearRampToValueAtTime(0, endTime)
+
+    osc.connect(env)
+    env.connect(destination)
+
+    this.#registerSessionSource(session, osc, [osc, env], startTime)
+    osc.start(startTime)
+    this.#stopSource(osc, endTime + 0.005)
+  }
+
+  #registerSessionSource(session, source, voiceNodes, startTime) {
+    if (startTime < session.firstSoundTime) {
+      session.firstSoundTime = startTime
+    }
+    session.sources.add(source)
+    source.onended = () => {
+      session.sources.delete(source)
+      this.#disconnectNodes(voiceNodes)
+      if (session.ended && session.sources.size === 0) {
+        this.#disconnectNodes(session.busNodes)
+      }
+    }
+  }
+
+  #applyNoteEnvelope(gainParam, startTime, duration, peakGain) {
+    const totalDur = Math.max(0.04, duration)
+    const attack = Math.min(0.006, totalDur * 0.15)
+    const release = Math.min(0.035, totalDur * 0.35)
+    const holdEnd = Math.max(startTime + attack + 0.002, startTime + totalDur - release)
+    const endTime = startTime + totalDur
+
+    gainParam.setValueAtTime(0, startTime)
+    gainParam.linearRampToValueAtTime(peakGain, startTime + attack)
+    gainParam.linearRampToValueAtTime(peakGain * 0.78, holdEnd)
+    gainParam.linearRampToValueAtTime(0, endTime)
+    return endTime
+  }
+
+  #createBusOutput(sessionGain, pan, busNodes) {
+    const panner = this.#createPanner(pan)
+    if (!panner) {
+      return sessionGain
+    }
+    panner.connect(sessionGain)
+    busNodes.push(panner)
+    return panner
+  }
+
+  #createPanner(pan) {
+    if (pan === 0 || typeof this.#ctx.createStereoPanner !== 'function') {
+      return null
+    }
+    const panner = this.#ctx.createStereoPanner()
+    panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), this.#ctx.currentTime)
+    return panner
+  }
+
+  #getNoiseBuffer() {
+    if (this.#noiseBuffer) {
+      return this.#noiseBuffer
+    }
+    const sampleRate = this.#ctx.sampleRate || 44100
+    const length = Math.max(1, Math.floor(sampleRate * 0.1))
+    const buffer = this.#ctx.createBuffer(1, length, sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < length; i += 1) {
+      data[i] = Math.random() * 2 - 1
+    }
+    this.#noiseBuffer = buffer
+    return buffer
+  }
+
+  #holdAndRampToZero(param, now, fadeSeconds) {
+    if (typeof param.cancelAndHoldAtTime === 'function') {
+      try {
+        param.cancelAndHoldAtTime(now)
+      } catch (_) {
+        param.cancelScheduledValues(now)
+        param.setValueAtTime(param.value, now)
+      }
+    } else {
+      param.cancelScheduledValues(now)
+      param.setValueAtTime(param.value, now)
+    }
+    param.linearRampToValueAtTime(0, now + fadeSeconds)
+  }
+
+  #stopSource(source, when) {
+    try {
+      source.stop(when)
+    } catch (_) {
+      // Ignore sources that have already stopped or cannot be rescheduled.
+    }
+  }
+
+  #disconnectNodes(nodes) {
+    for (let i = 0; i < nodes.length; i += 1) {
+      try {
+        nodes[i].disconnect()
+      } catch (_) {
+        // Ignore already disconnected nodes.
+      }
+    }
+  }
+
+  #invokeCallback(fn) {
+    try {
+      fn()
+    } catch (err) {
+      if (typeof console !== 'undefined' && typeof console.error === 'function') {
+        console.error(err)
+      }
+    }
+  }
+
+  #normalizeSteps(steps) {
+    const out = new Array(8).fill(null)
+    if (!Array.isArray(steps)) {
+      return out
+    }
+    for (let i = 0; i < 8; i += 1) {
+      out[i] = this.#clampMidi(steps[i])
+    }
+    return out
+  }
+
+  #clampMidi(midi) {
+    if (typeof midi !== 'number' || !Number.isFinite(midi)) {
+      return null
+    }
+    return Math.max(0, Math.min(127, Math.round(midi)))
+  }
+
+  #clampTempo(tempo) {
+    if (typeof tempo !== 'number' || !Number.isFinite(tempo)) {
+      return 120
+    }
+    return Math.max(20, Math.min(300, tempo))
+  }
+
+  #clampCountIn(countIn) {
+    if (typeof countIn !== 'number' || !Number.isFinite(countIn)) {
+      return 0
+    }
+    return Math.max(0, Math.min(2, Math.trunc(countIn)))
+  }
+
+  #midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12)
+  }
+}
+
+// Eight even notes per bar. Keep the original study and its repeated fourth bar
+// unchanged so that old progress files point to the same pitches.
+const sessionStudies = [
+  {
+    id: 'fog',
+    title: '雾港来信',
+    section: '副歌',
+    first: 21,
+    bpm: 92,
+    tint: 0,
+    skill: '级进与转向',
+    tip: '从 E4 起步，换方向时也保持每拍两个音。',
+    notes: [...study, ...study.slice(0, 8)],
+  },
+  {
+    id: 'echo',
+    title: '屋檐雨滴',
+    section: '同音',
+    first: 1,
+    bpm: 76,
+    tint: -48,
+    skill: '换指重复音',
+    tip: '每对相同的音换指再弹，第二个音也要清楚。',
+    bars: ['11223322', '33445533', '55442233', '33221111'],
+  },
+  {
+    id: 'stairs',
+    title: '石阶回旋',
+    section: '跳进',
+    first: 1,
+    bpm: 84,
+    tint: 42,
+    skill: '三度往返',
+    tip: '隔一枚白键再落指，每两拍换一个位置。',
+    bars: ['13243546', '57647564', '53645342', '31425331'],
+  },
+  {
+    id: 'anchor',
+    title: '潮汐坐标',
+    section: '支点',
+    first: 1,
+    bpm: 88,
+    tint: -102,
+    skill: '固定低音',
+    tip: '每拍先回到同一低音，后半拍只移动高音。',
+    bars: ['13141514', '24252625', '35363736', '15141312'],
+  },
+  {
+    id: 'glass',
+    title: '玻璃风铃',
+    section: '分解',
+    first: 1,
+    bpm: 96,
+    tint: 94,
+    skill: '分解三和弦',
+    tip: '先找到三个和弦音，再从不同位置开始弹。',
+    bars: ['13531535', '24642646', '75357353', '53135131'],
+  },
+  {
+    id: 'mirror',
+    title: '双桨划水',
+    section: '交替',
+    first: 1,
+    bpm: 104,
+    tint: 156,
+    skill: '两手交接',
+    tip: '左手弹 C4 至 E4，右手弹 F4 至 B4，交替时保持均匀。',
+    bars: ['14253625', '36251426', '27362514', '35261425'],
+  },
+].map((s) => ({
+  ...s,
+  spec: 'bunla.sessions.' + s.id + '.1',
+  notes: s.notes || Array.from(s.bars.join(''), (n) => Number(n) - 1),
+}))
+
+function sessionDownload(name, data) {
+  const midi = data instanceof Uint8Array
+  const a = document.createElement('a')
+  try {
+    const blob = new Blob([midi ? data : JSON.stringify(data)], {
+      type: midi ? 'audio/midi' : 'application/json',
+    })
+    a.href = URL.createObjectURL(blob)
+    a.download = name
+    document.body.append(a)
+    a.click()
+    tell('已请求下载，请在本机确认文件。')
+  } catch {
+    tell('无法下载，请检查浏览器权限或可用空间。练习仍在。')
+  } finally {
+    a.remove()
+    if (a.href) setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+  }
+}
+
+// A single melodic track avoids interpreting the backing kit as playable keys.
+function sessionScore(piece, bpm, white) {
+  return {
+    title: piece.title,
+    bars: 4,
+    bpm,
+    tracks: [
+      {
+        name: piece.skill,
+        voice: 'piano',
+        volume: 0.72,
+        pan: 0,
+        reverb: 0.12,
+        drive: 0,
+        mute: false,
+        solo: false,
+        notes: piece.notes.map((key, i) => ({
+          start: i / 2,
+          duration: 0.5,
+          pitch: white[key],
+          velocity: i % 2 === 0 ? 92 : 78,
+        })),
+      },
+    ],
+  }
+}
+
+function sessionMidi(score) {
+  // SMF 0, 480 ticks/quarter. Each release follows its attack by 240 ticks (VLQ 81 70).
+  const micros = Math.round(60000000 / score.bpm)
+  const title = new TextEncoder().encode(score.title)
+  const track = [
+    0,
+    0xff,
+    3,
+    title.length,
+    ...title,
+    0,
+    0xff,
+    0x51,
+    3,
+    micros >> 16,
+    (micros >> 8) & 255,
+    micros & 255,
+    0,
+    0xff,
+    0x58,
+    4,
+    4,
+    2,
+    24,
+    8,
+    0,
+    0xc0,
+    0,
+  ]
+  for (const { pitch, velocity } of score.tracks[0].notes)
+    track.push(0, 0x90, pitch, velocity, 0x81, 0x70, 0x80, pitch, 0)
+  track.push(0, 0xff, 0x2f, 0)
+  return new Uint8Array([
+    77,
+    84,
+    104,
+    100,
+    0,
+    0,
+    0,
+    6,
+    0,
+    0,
+    0,
+    1,
+    1,
+    224,
+    77,
+    84,
+    114,
+    107,
+    0,
+    0,
+    track.length >> 8,
+    track.length & 255,
+    ...track,
+  ])
+}
+
+function sessionExports(piece, bar, bpm, white) {
+  const score = sessionScore(piece, bpm, white)
+  const name = piece.title + '-' + bpm
+  const offset = (bar - piece.first) * 8
+  const cue = piece.notes
+    .slice(offset, offset + 8)
+    .map((n) => pitches[n])
+    .join(' ')
+  sheet(
+    '导出练习',
+    `
+    <div><h3>${piece.title} · ${bpm} BPM</h3>
+    <p>第 ${piece.first}–${piece.first + 3} 小节的旋律。导入后从第 1 小节起算。</p></div>
+    <div class="row wrap sesExports">${btn('sesJson', 'Studio JSON', 'note')}${btn('sesMidi', 'MIDI', 'piano')}</div>
+    <div class="line"><h3>第 ${bar} 小节进场</h3>
+    <p>${cue}</p><p class="sub">排练单保留练习册的小节号。所有文件仅含内置练习，不含本地音频。</p></div>
+    ${btn('sesHandout', 'Set 排练单', 'flag')}`,
+  )
+  click('#sesJson', () => sessionDownload(name + '.json', score))
+  click('#sesMidi', () => sessionDownload(name + '.mid', sessionMidi(score)))
+  click('#sesHandout', () =>
+    sessionDownload(name + '-' + bar + '.bunlaset', {
+      format: 'bunla-set',
+      version: 1,
+      savedAt: new Date().toISOString(),
+      title: piece.title,
+      revision: 1,
+      change: 'Sessions · ' + piece.skill,
+      timed: true,
+      bpm,
+      bars: piece.first + 3,
+      sections: [{ name: piece.section, bar: piece.first }],
+      role: {
+        name: '键盘',
+        position: bar,
+        old: null,
+        action: piece.skill + ' · 第一拍进入',
+        prompt: piece.tip + ' ' + cue,
+      },
+    }),
+  )
+}
+
+// Read bounded PCM directly, without opening an output or resampling on import.
+// All tracks retain their original time zero, including any leading silence.
+function stemWav(bytes, name) {
+  const view = new DataView(bytes)
+  const word = (n) => view.getUint16(n, true)
+  const size = (n) => view.getUint32(n, true)
+  const tag = (n) => view.getUint32(n, false)
+  if (tag(0) !== 0x52494646 || tag(8) !== 0x57415645 || size(4) + 8 !== bytes.byteLength) throw Error()
+  let fmt, start, length
+  for (let p = 12; p < bytes.byteLength; ) {
+    const n = size(p + 4)
+    if (p + 8 + n > bytes.byteLength) throw Error()
+    if (tag(p) === 0x666d7420) {
+      if (fmt || n < 16) throw Error()
+      fmt = p + 8
+    }
+    if (tag(p) === 0x64617461) {
+      if (start) throw Error()
+      start = p + 8
+      length = n
+    }
+    p += 8 + n + (n % 2)
+  }
+  if (!fmt || !start || !length) throw Error()
+  const encoding = word(fmt),
+    channels = word(fmt + 2),
+    rate = size(fmt + 4),
+    bits = word(fmt + 14)
+  const frameBytes = (channels * bits) / 8
+  if (
+    ![1, 2].includes(channels) ||
+    rate < 8000 ||
+    rate > 96000 ||
+    !((encoding === 1 && [16, 24, 32].includes(bits)) || (encoding === 3 && bits === 32)) ||
+    word(fmt + 12) !== frameBytes ||
+    size(fmt + 8) !== rate * frameBytes ||
+    length % frameBytes
+  )
+    throw Error()
+  const frames = length / frameBytes
+  if (frames / rate < 0.1 || frames / rate > 180) throw Error()
+  const buffer = new AudioBuffer({ length: frames, sampleRate: rate, numberOfChannels: channels })
+  for (let c = 0; c < channels; c++) {
+    const out = buffer.getChannelData(c)
+    let p = start + (c * bits) / 8
+    for (let i = 0; i < frames; i++, p += frameBytes) {
+      let value
+      if (encoding === 3) value = view.getFloat32(p, true)
+      else if (bits === 16) value = view.getInt16(p, true) / 32768
+      else if (bits === 24) value = (view.getInt16(p + 1, true) * 256 + view.getUint8(p)) / 8388608
+      else value = view.getInt32(p, true) / 2147483648
+      if (!Number.isFinite(value) || Math.abs(value) > 1) throw Error()
+      out[i] = value
+    }
+  }
+  return { name, buffer, mute: false, solo: false, level: 80 }
+}
+
+function stemShape(buffer, length) {
+  const frames = Math.floor(buffer.sampleRate * length)
+  const peaks = new Float32Array(320)
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c)
+    for (let i = 0; i < frames; i++) {
+      const bucket = Math.floor((i * peaks.length) / frames)
+      peaks[bucket] = Math.max(peaks[bucket], Math.abs(data[i]))
+    }
+  }
+  return times(peaks.length, (i) => {
+    const h = Math.sqrt(peaks[i]) * 23
+    return h ? 'M' + i + ' ' + (24 - h).toFixed(2) + 'V' + (24 + h).toFixed(2) : ''
+  })
+}
+
+function sessionStems(context, keyboard) {
+  let tracks = [],
+    length = 0,
+    offset = 0,
+    looping = false
+  let active = null,
+    starting = false,
+    frame,
+    generation = 0
+  const root = $('#sesLocal')
+  root.innerHTML = `<div class="row apart wrap stemHead">
+    <div><div class="eyebrow">本地分轨</div><h1 id="stemTitle">和自己的乐队合练</h1></div>
+    ${btn('stemOpen', '选择分轨', 'plus', 'pill fill')}
+    <input type="file" id="stemFiles" accept=".wav,audio/wav" multiple hidden>
+  </div>
+  <div id="stemIntro" class="well">
+    <div id="stemDropIcon" aria-hidden="true">${ic('review')}</div>
+    <h2>拖入 2–8 份起点对齐的 WAV</h2>
+    <p id="stemLimits" class="sub">单声道或立体声，每份 0.1–180 秒，共 96 MiB 以内。支持 16/24/32 位 PCM 和峰值不超过 1 的 32 位浮点，8–96 kHz。</p>
+  </div>
+  <p role="status" id="stemStatus">音频只在本页使用。按最短一轨的长度一起播放，刷新后请重新选择。</p>
+  <div id="stemDesk" hidden>
+    <div class="surface stemDeck">
+      <div class="row">
+        ${btn('stemPlay', '播放分轨', 'play', 'round fill lg')}${btn('stemStop', '停止并回到起点', 'stop', 'round glass')}
+        ${btn('stemLoop', '循环共同片段', 'repeat', 'round glass')}
+        <span class="num" id="stemClock"></span>
+      </div>
+      <input type="range" min="0" value="0" step="0.01" id="stemSeek" aria-label="分轨播放位置">
+      <div class="row apart wrap"><span class="sub" id="stemState"></span><b id="stemMix" class="mint"></b></div>
+    </div>
+    <div id="stemRows"></div>
+    <div class="row wrap apart"><small>静音优先于独奏。推子只调整本页音量。</small>
+      ${btn('stemReset', '还原混音', 'reset')}</div>
+    <div class="stemKeys well"><div><h3>跟着伴奏弹</h3><small>按白键或 A S D F G H J</small></div>${keyboard}</div>
+  </div>`
+  const status = (text) => ($('#stemStatus').textContent = text)
+  const pressed = (el, flag) => el.setAttribute('aria-pressed', String(flag))
+  function position() {
+    if (!active) return offset
+    const at = offset + Math.max(0, active.ctx.currentTime - active.when)
+    return looping ? at % length : Math.min(length, at)
+  }
+  function draw() {
+    const at = position()
+    $('#stemClock').textContent = time(at) + ' / ' + time(length)
+    $('#stemSeek').value = at
+    $('#stemSeek').setAttribute('aria-valuetext', time(at))
+    root.style.setProperty('--playhead', (length ? (100 * at) / length : 0) + '%')
+  }
+  function buttons() {
+    const running = active || starting
+    const play = $('#stemPlay')
+    play.innerHTML = ic(running ? 'pause' : 'play')
+    play.title = play.ariaLabel = running ? '暂停分轨' : '播放分轨'
+    pressed($('#stemLoop'), looping)
+    $('#stemState').textContent =
+      (starting ? '准备播放' : active ? '播放中' : offset ? '已暂停' : '起点') +
+      (looping ? ' · 循环' : ' · 单次')
+    draw()
+  }
+  function mix() {
+    const solos = tracks.some((t) => t.solo)
+    let open = 0
+    tracks.forEach((t, i) => {
+      const row = $('#stemRow' + i)
+      const enabled = !t.mute && (!solos || t.solo) && t.level > 0
+      if (enabled) open++
+      row.classList.toggle('quiet', !enabled)
+      row.querySelector('small').textContent = t.mute
+        ? '已静音'
+        : !t.level
+          ? '零音量'
+          : !enabled
+            ? '未独奏'
+            : t.solo
+              ? '独奏'
+              : '合奏'
+      pressed(row.querySelector('.mute'), t.mute)
+      pressed(row.querySelector('.solo'), t.solo)
+      row.querySelector('input').value = t.level
+      row.querySelector('input').setAttribute('aria-valuetext', t.level + '%')
+      row.querySelector('output').textContent = t.level + '%'
+      if (active) {
+        const gain = active.channels[i].gain.gain
+        gain.setTargetAtTime(enabled ? t.level / 100 : 0, active.ctx.currentTime, 0.006)
+      }
+    })
+    $('#stemMix').textContent = open ? '启用 ' + open + ' / ' + tracks.length + ' 轨' : '全部静音'
+  }
+  function renderRows() {
+    $('#stemRows').innerHTML = tracks
+      .map(
+        (t, i) => `
+      <div class="stemRow" id="stemRow${i}">
+        <div class="stemName"><span class="num">${pad(i + 1)}</span><bdi></bdi><small></small></div>
+        <div class="stemWave" aria-hidden="true"><svg viewBox="0 0 320 48" preserveAspectRatio="none"><path d="${stemShape(t.buffer, length)}"/></svg></div>
+        <div class="row stemStrip">
+          <button class="pill glass mute">静音</button>
+          <button class="pill glass solo">独奏</button>
+          <input class="flex" type="range" value="80" min="0" max="100" id="level${i}">
+          <output for="level${i}"></output>
+        </div>
+      </div>`,
+      )
+      .join('')
+    tracks.forEach((t, i) => {
+      const row = $('#stemRow' + i)
+      const label = '第 ' + (i + 1) + ' 轨 ' + t.name
+      row.querySelector('bdi').textContent = t.name
+      row.querySelector('bdi').title = t.name
+      for (const type of ['mute', 'solo']) {
+        const b = row.querySelector('.' + type)
+        b.ariaLabel = b.textContent + label
+        b.onclick = () => {
+          t[type] = !t[type]
+          mix()
+        }
+      }
+      const level = row.querySelector('input')
+      level.ariaLabel = label + ' 音量'
+      level.oninput = () => {
+        t.level = level.valueAsNumber
+        mix()
+      }
+    })
+    $('#stemSeek').max = length
+    $('#stemDesk').hidden = false
+    $('#stemIntro').hidden = true
+    $('#stemTitle').textContent = tracks.length + ' 轨 · ' + time(length)
+    status('从共同起点播放到最短轨结束。音频和混音只留在本页。')
+    mix()
+    buttons()
+  }
+  function pause() {
+    generation++
+    starting = false
+    cancelAnimationFrame(frame)
+    const run = active
+    if (run) {
+      offset = position()
+      active = null
+      const now = run.ctx.currentTime
+      const fade = now >= run.when && run.ctx.state === 'running' ? 0.012 : 0
+      const current = run.bus.gain.value
+      run.bus.gain.cancelScheduledValues(now)
+      run.bus.gain.setValueAtTime(fade ? current : 0, now)
+      run.bus.gain.linearRampToValueAtTime(0, now + fade)
+      for (const { src } of run.channels) {
+        try {
+          src.stop(now + fade)
+        } catch {}
+      }
+      setTimeout(() => run.bus.disconnect(), 35)
+    }
+    buttons()
+  }
+  function stop() {
+    pause()
+    offset = 0
+    buttons()
+  }
+  function tick() {
+    if (!active) return
+    if (!looping && position() >= length) return stop()
+    draw()
+    frame = requestAnimationFrame(tick)
+  }
+  async function start() {
+    if (!length || active || starting || root.hidden || document.hidden) return
+    const token = ++generation
+    starting = true
+    if (offset >= length) offset = 0
+    buttons()
+    try {
+      const ctx = context()
+      if (ctx.state !== 'running') await ctx.resume()
+      if (token !== generation) return
+      if (ctx.state !== 'running') throw Error()
+      const bus = ctx.createGain()
+      const channels = tracks.map((t) => {
+        const src = ctx.createBufferSource(),
+          gain = ctx.createGain()
+        src.buffer = t.buffer
+        src.loop = looping
+        src.loopEnd = length
+        src.connect(gain)
+        gain.connect(bus)
+        gain.gain.value = 0
+        return { src, gain }
+      })
+      const when = ctx.currentTime + 0.035
+      active = { ctx, bus, channels, when }
+      starting = false
+      mix()
+      // Fixed headroom means solo, mute and fader changes never boost the other tracks.
+      bus.gain.setValueAtTime(0, when)
+      const gain = 0.85 / tracks.length
+      const ramp = Math.min(0.01, (length - offset) / 2)
+      bus.gain.linearRampToValueAtTime(gain, when + ramp)
+      if (!looping) {
+        const end = when + length - offset
+        bus.gain.setValueAtTime(gain, end - ramp)
+        bus.gain.linearRampToValueAtTime(0, end)
+      }
+      for (const { src } of channels) {
+        if (looping) src.start(when, offset)
+        else src.start(when, offset, length - offset)
+      }
+      bus.connect(ctx.destination)
+      buttons()
+      tick()
+    } catch {
+      if (token !== generation) return
+      pause()
+      status('无法播放。请检查音频输出或浏览器权限，分轨已保留。')
+    }
+  }
+  click('#stemPlay', () => (active || starting ? pause() : start()))
+  click('#stemStop', stop)
+  click('#stemLoop', () => {
+    const replay = active || starting
+    pause()
+    looping = !looping
+    buttons()
+    if (replay) start()
+  })
+  $('#stemSeek').oninput = (e) => {
+    const value = e.target.valueAsNumber
+    const replay = active || starting
+    pause()
+    offset = Math.min(length, value)
+    buttons()
+    if (replay && offset < length) start()
+  }
+  click('#stemReset', () => {
+    for (const t of tracks) Object.assign(t, { level: 80, mute: false, solo: false })
+    mix()
+  })
+  click('#stemOpen', () => {
+    pause()
+    $('#stemFiles').click()
+  })
+  root.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && e.target.matches('input[type=range]')) stop()
+  })
+  root.addEventListener('dragover', (e) => {
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
+    root.classList.add('dropping')
+  })
+  root.addEventListener('dragleave', (e) => {
+    if (!root.contains(e.relatedTarget)) root.classList.remove('dropping')
+  })
+  root.addEventListener('drop', (e) => {
+    e.preventDefault()
+    root.classList.remove('dropping')
+    selectFiles(Array.from(e.dataTransfer.files))
+  })
+  $('#stemFiles').onchange = (e) => {
+    const files = Array.from(e.target.files)
+    e.target.value = ''
+    selectFiles(files)
+  }
+  async function selectFiles(files) {
+    if (!files.length || $dlg.open || root.hidden) return
+    pause()
+    if (files.length < 2 || files.length > 8 || files.reduce((n, f) => n + f.size, 0) > 96 * 1024 * 1024) {
+      $('#stemIntro').hidden = false
+      status('请选择 2–8 份 WAV，合计不超过 96 MiB。原分轨已保留。')
+      return
+    }
+    sheet(
+      '核对分轨',
+      `<p role="status" id="stemProgress"></p><div id="stemPreview"></div>
+      <p class="sub">请确认所有音频起点对齐。关闭可取消，原有分轨和混音不会改变。</p>
+      ${btn('stemConfirm', tracks.length ? '替换分轨' : '载入分轨', 'review', 'pill fill')}`,
+    )
+    const progress = $('#stemProgress'),
+      confirm = $('#stemConfirm')
+    confirm.disabled = true
+    const pending = []
+    // The dialog's DOM is reused by the host. Release pending buffers on every close.
+    $dlg.addEventListener(
+      'close',
+      () => {
+        confirm.onclick = null
+      },
+      { once: true },
+    )
+    for (const f of files) {
+      try {
+        progress.textContent = '正在读取 ' + (pending.length + 1) + ' / ' + files.length
+        const bytes = await f.arrayBuffer()
+        if (!$dlg.open || !progress.isConnected) return
+        const track = stemWav(bytes, f.name)
+        pending.push(track)
+        const el = document.createElement('p')
+        el.textContent = pad(pending.length) + '　' + time(track.buffer.duration) + '　' + f.name
+        $('#stemPreview').append(el)
+      } catch {
+        if (!$dlg.open || !progress.isConnected) return
+        $('#stemIntro').hidden = false
+        progress.textContent = '无法读取「' + f.name + '」。请检查 WAV 格式、时长和采样率。原分轨已保留。'
+        confirm.hidden = true
+        return
+      }
+    }
+    const span = Math.min(...pending.map((t) => t.buffer.duration))
+    progress.textContent = files.length + ' 轨 · 共同播放 ' + time(span) + '，以最短一轨为准。'
+    confirm.disabled = false
+    confirm.onclick = () => {
+      stop()
+      looping = false
+      tracks = pending
+      length = span
+      renderRows()
+      $dlg.close()
+      $('#stemPlay').focus({ preventScroll: true })
+    }
+  }
+  return {
+    pause,
+    interrupt() {
+      if (!active && !starting) return
+      pause()
+      status('播放已中断。检查声音输出后再点播放。')
+    },
+  }
+}
+
+// One study owns its own exercise, audio graph and portable practice settings.
+function sessions() {
+  const modes = ['跟弹', '分轨', '声像', '进场']
+  const icons = ['piano', 'review', 'headset', 'flag']
+  const lessons = ['跟着亮键练一遍', '给自己留出旋律', '对照立体声位置', '提前两小节准备']
+  const white = [60, 62, 64, 65, 67, 69, 71],
+    letters = 'ASDFGHJ'
+  const bookmarks = new Map()
+  let piece = sessionStudies[0],
+    local = false
+  let bar = 21,
+    tempo = 76,
+    mode = 0,
+    step = 0,
+    minus = false,
+    spread = true
+  let ctx,
+    clock,
+    playing = false,
+    epoch = 0,
+    correct = 0,
+    practice = false
+  const from = () => (bar - piece.first) * 8
+  const phrase = () => piece.notes.slice(from(), from() + 8)
+  const note = () => piece.notes[from() + step]
+  const status = (text) => {
+    $('#status').textContent = text
+  }
+
+  $('.brand').insertAdjacentHTML('afterend', chips('sesSource', ['练习册', '本地分轨']))
+  $main.innerHTML = `<section class="ses" aria-label="成套练习">
+  <div class="sesLeft">
+    <div class="sesAlbum"><figure>${harbor('lesson')}<div class="sesPrint"><span>BUNLA SESSIONS</span><span><b id="sesVol"></b></span></div></figure>
+    <div class="sesTitle"><h1></h1><small></small></div>
+    ${btn('sesLibrary', '换练习', 'sessions')}</div>
+    <div class="sesPosition"><div class="row apart"><h3 id="sesSection"></h3><small id="sesRange"></small></div>
+      ${chips('sesBars', ['21', '22', '23', '24'])}</div>
+    <div class="sesPace row apart"><div><h3>练习速度</h3><small>每次调整 4 BPM</small></div>
+      <div class="row">${btn('sesSlower', '慢 4 BPM', 'minus', 'round glass')}<output class="num mint" id="sesBpm" aria-live="polite"></output>${btn('sesFaster', '快 4 BPM', 'plus', 'round glass')}</div>
+    </div>
+
+  </div>
+  <div class="sesDesk">
+   ${chips(
+     'sesTools',
+     modes.map((t, i) => ic(icons[i]) + t),
+   )}
+   <article class="surface">
+    <div class="row apart sesTop">
+     <div><div class="eyebrow" id="sesHere"></div><h2 id="sesLesson"></h2></div>
+     ${btn('restart', '从头练习', 'repeat', 'round glass')}
+    </div>
+    <div id="sesStage"></div>
+    <div class="line row apart sesBottom">
+      <div class="row">${btn('sesRun', '播放本小节', 'play', 'round fill lg')}<div><b id="readout"></b><div class="beatDots" aria-hidden="true">${times(8, () => '<i></i>')}</div></div></div>
+      ${btn('sesNext', '下一步', 'arrow', 'pill glass')}
+    </div>
+    <p class="sub" id="status" role="status"></p>
+   </article>
+  </div>
+     <div class="row wrap book">${btn('openStudy', '打开进度', null, 'pill glass')}${btn('saveStudy', '保存进度')}${btn('sesExport', '导出', 'send')}
+    <input type="file" accept=".bunlasession,.json" id="studyFile" hidden></div>
+ </section>
+ <section id="sesLocal" aria-label="本地分轨" hidden></section>`
+  $('#sesSource').setAttribute('aria-label', '练习来源')
+  $('#sesBars').setAttribute('aria-label', '选择小节')
+  const mixer = sessionStems(() => {
+    audio()
+    return ctx
+  }, keyboard('stemKeyboard'))
+  bindKeyboard('#stemKeyboard')
+  onChoice('#sesSource', (i) => {
+    if (!!i === local) return
+    pauseView()
+    $('#msg').hidden = true
+    local = !!i
+    $('#sesLocal').hidden = !local
+    $('.ses').hidden = local
+  })
+  $('#sesTools').setAttribute('aria-label', '练习方式')
+  function audio() {
+    if (!clock) {
+      const Context = window.AudioContext || window.webkitAudioContext
+      if (!Context) throw new Error('audio unavailable')
+      ctx = new Context()
+      clock = new SessionClock(ctx)
+      ctx.onstatechange = () => {
+        if (ctx.state !== 'running' && local) mixer.interrupt()
+        else if (ctx.state !== 'running' && playing) {
+          stop()
+          status('播放已中断。检查声音输出后再点播放。')
+        }
+      }
+    }
+    return clock
+  }
+  function failed(err, token) {
+    if (token !== epoch) return
+    stop()
+    if (local) tell('无法演奏。请检查浏览器音频权限。')
+    else status('无法播放。请检查浏览器音频权限，也可以照谱练习。')
+  }
+  function indicator() {
+    const transport = $('#sesRun')
+    transport.innerHTML = ic(playing ? 'stop' : 'play')
+    transport.title = transport.ariaLabel = playing ? '停止' : '播放本小节'
+  }
+  function paint() {
+    $('#readout').textContent = `第 ${Math.floor(step / 2) + 1} 拍 · ${pitches[note()]}`
+    all('.beatDots i').forEach((el, i) => el.classList.toggle('lit', i === step))
+    if (mode === 0) {
+      $('#sesScore').innerHTML = staff(from(), step, 0, piece.notes)
+      const svg = $('#sesScore svg')
+      phrase().forEach((n, i) => {
+        if (n === 0)
+          svg.insertAdjacentHTML('afterbegin', `<path d="M${65 + 38 * i} 108h26" stroke="#e2dfff"/>`)
+      })
+      all('#sesKeyboard button').forEach((el) =>
+        el.classList.toggle('pressed', +el.dataset.midi === white[note()]),
+      )
+      $('#sesPitch').textContent = practice ? `跟弹 · ${correct} / 8` : '逐音练习'
+    } else if (mode === 1) {
+      all('.sesLane i').forEach((el, i) => el.classList.toggle('hit', playing && i % 8 === step))
+    } else if (mode === 3) {
+      all('.sesCount i').forEach((el, i) =>
+        el.classList.toggle('hit', playing && i === 8 + Math.floor(step / 2)),
+      )
+    }
+  }
+  function stop() {
+    if (playing) status('播放已停止。')
+    epoch++
+    playing = false
+    clock?.stop()
+    indicator()
+    all('.hit').forEach((b) => b.classList.remove('hit'))
+  }
+  function resetStep() {
+    practice = false
+    correct = 0
+    step = 0
+  }
+  function run() {
+    if (playing) {
+      stop()
+      paint()
+      status('播放已停止。')
+      return
+    }
+    stop()
+    resetStep()
+    playing = true
+    indicator()
+    const token = epoch
+    status(
+      mode === 3
+        ? '准备进场…'
+        : mode === 1 && minus
+          ? '鼓点伴奏 · 试着自己弹出旋律。'
+          : '播放中 · 再点一次即可停止。',
+    )
+    try {
+      audio()
+        .play({
+          steps: phrase().map((n) => white[n]),
+          tempo,
+          countIn: mode === 3 ? 2 : 0,
+          melody: mode !== 1 || !minus,
+          backing: mode !== 0,
+          spread: mode === 2 && spread,
+          onCount: (left) => {
+            if (token !== epoch) return
+            $('#readout').textContent = '还有 ' + left + ' 拍'
+            all('.sesCount i').forEach((el, i) => el.classList.toggle('hit', i === 8 - left))
+          },
+          onStep: (i) => {
+            if (token === epoch) {
+              step = i
+              paint()
+              if (mode === 3 && i === 0) status('进场 · 第 ' + bar + ' 小节。')
+            }
+          },
+          onEnd: () => {
+            if (token !== epoch) return
+            playing = false
+            indicator()
+            paint()
+            status('这一小节已结束。可重播、换小节或换个练法。')
+          },
+        })
+        .catch((err) => failed(err, token))
+    } catch (err) {
+      failed(err, token)
+    }
+  }
+  function key(midi, grade) {
+    if (playing && mode === 0) {
+      stop()
+      resetStep()
+    }
+    const token = epoch
+    try {
+      audio()
+        .note(midi, !local && mode === 2 && spread)
+        .catch((e) => failed(e, token))
+    } catch (err) {
+      failed(err, token)
+      return
+    }
+    if (!grade) return
+    if (!practice || correct === 8) {
+      resetStep()
+      practice = true
+    }
+    if (midi === white[note()]) {
+      correct++
+      if (correct < 8) {
+        step++
+        status('弹对了，接下来是 ' + pitches[note()] + '。')
+      } else status('8 个音全部弹对。可以加快速度再试一遍。')
+    } else status('再试一次，目标是 ' + pitches[note()] + '。')
+    paint()
+  }
+  function keyboard(id = 'sesKeyboard') {
+    return `<div class="sesKeys" id="${id}"><div class="piano" aria-label="演奏键盘">
+     ${white.map((m, i) => `<button data-midi="${m}" class="white" aria-label="${pitches[i]}，按 ${letters[i]}"><b>${pitches[i]}</b></button>`).join('')}
+     ${[1, 2, 4, 5, 6].map((i) => `<button data-midi="${white[i] - 1}" aria-label="升${pitches[i - 1]}" class="black" style="left:${(100 * i) / 7}%"></button>`).join('')}
+    </div></div>`
+  }
+  function playPage() {
+    $('#sesStage').innerHTML = `<div class="sesPlay well"><div id="sesScore"></div>${keyboard()}</div>
+     <div class="row apart sesPlayTools"><b id="sesPitch"></b>
+      <div class="row">${btn('prevNote', '前一个音', 'left', 'round glass')}${btn('nextNote', '后一个音', 'right', 'round glass')}</div>
+     </div>`
+    for (const [selector, delta] of [
+      ['#prevNote', -1],
+      ['#nextNote', 1],
+    ])
+      click(selector, () => {
+        stop()
+        practice = false
+        correct = 0
+        step = (step + 8 + delta) % 8
+        paint()
+        status('单音试听 · 跟弹从第一音开始。')
+        key(white[note()], false)
+      })
+    status(piece.tip + ' 电脑键盘用 A S D F G H J。')
+  }
+  function tracks() {
+    $('#sesStage').innerHTML = `<div class="sesTracks well">
+    ${['旋律', '鼓点']
+      .map(
+        (name, i) => `<div class="sesLane"><span>${name}</span><div>
+    ${times(8, (k) => `<i style="--y:${i === 0 ? 66 - piece.notes[from() + k] * 8 : k % 2 ? 54 : 26}%"></i>`)}
+    </div></div>`,
+      )
+      .join('')}</div>
+    <div class="row apart wrap"><p id="sesBand"></p><button id="sesMute" class="pill glass"></button></div>
+    ${keyboard()}`
+    $('.sesTracks').classList.toggle('sesMinus', minus)
+    $('#sesMute').textContent = minus ? '恢复旋律' : '静音旋律'
+    $('#sesMute').setAttribute('aria-pressed', String(minus))
+    $('#sesBand').textContent = minus ? '自己填上主旋律' : '先听旋律与鼓点'
+    click('#sesMute', () => {
+      const replay = playing
+      minus = !minus
+      update()
+      $('#sesMute').focus({ preventScroll: true })
+      if (replay) run()
+    })
+    status('可以在伴奏上弹奏。切换旋律后从小节开头重放。')
+  }
+  function stereo() {
+    $('#sesStage').innerHTML =
+      `<div class="sesPair well"><span class="num">L</span><div><b>鼓点</b><b>琴声</b></div><span class="num">R</span></div>
+    ${chips('sesMix', ['都在中央', '稍微分开'], +spread)}<p id="sesAudioTip"></p>`
+    function adjust() {
+      $('.sesPair').classList.toggle('sesSpread', spread)
+      $('#sesAudioTip').textContent = spread ? '鼓点稍靠左，旋律稍靠右。' : '鼓点和旋律都在正中央。'
+    }
+    onChoice('#sesMix', (n) => {
+      const replay = playing
+      spread = !!n
+      adjust()
+      if (replay) {
+        stop()
+        run()
+      }
+    })
+    adjust()
+    status('建议戴耳机对比。只改变本次练习的左右位置。')
+  }
+  function entrance() {
+    const countBar = (n) => (n > 0 ? n : '–')
+    $('#sesStage').innerHTML = `<div class="sesCount well">
+   ${times(3, (i) => `<div><small>${i === 2 ? '进场' : '预备'}</small><strong class="num">${countBar(bar - 2 + i)}</strong><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>`)}
+   </div><p>${bar > 2 ? '从第 ' + (bar - 2) + ' 小节数两小节' : '先数两小节'}，第 ${bar} 小节第一拍进场。</p>`
+    status('点播放听 8 拍预备，然后旋律和鼓点一起进入。')
+  }
+  function update() {
+    stop()
+    $('#sesVol').textContent = 'VOL. ' + pad(sessionStudies.indexOf(piece) + 1)
+    $('.sesAlbum .cover').style.filter = 'hue-rotate(' + piece.tint + 'deg)'
+    $('.sesTitle h1').textContent = piece.title
+    $('.sesTitle small').textContent = '原速 ' + piece.bpm + ' BPM  ·  4/4 拍'
+    $('#sesSection').textContent = piece.skill
+    $('#sesRange').textContent = '第 ' + piece.first + '–' + (piece.first + 3) + ' 小节'
+    all('#sesBars button').forEach((el, i) => (el.textContent = piece.first + i))
+    $('#sesBpm').innerHTML = tempo + '<small>BPM</small>'
+    $('#sesSlower').disabled = tempo === 48
+    $('#sesFaster').disabled = tempo === 120
+    $('#sesHere').textContent = `第 ${bar} 小节 · ${tempo} BPM`
+    $('#sesLesson').textContent = lessons[mode]
+    $('#sesNext').title = $('#sesNext').ariaLabel = mode === 3 ? '回到跟弹' : modes[mode + 1]
+    $('#sesNext').innerHTML =
+      (mode === 3 ? '回到跟弹' : modes[mode + 1]) + ic(mode === 3 ? 'repeat' : 'arrow')
+    choose('#sesBars', bar - piece.first)
+    choose('#sesTools', mode)
+    ;[playPage, tracks, stereo, entrance][mode]()
+    bindKeyboard('#sesKeyboard')
+    paint()
+  }
+  function bindKeyboard(selector) {
+    all(selector + ' button').forEach((el) => {
+      const fire = () => key(+el.dataset.midi, !local && mode === 0)
+      el.onpointerdown = (e) => {
+        if (e.button === 0) fire()
+      }
+      el.onclick = (e) => {
+        if (e.detail === 0) fire()
+      }
+    })
+  }
+  onChoice('#sesBars', (i) => {
+    bar = piece.first + i
+    resetStep()
+    update()
+  })
+  onChoice('#sesTools', (i) => {
+    mode = i
+    resetStep()
+    update()
+  })
+  click('#sesRun', run)
+  click('#sesNext', () => {
+    mode = (mode + 1) % 4
+    resetStep()
+    update()
+  })
+  click('#sesFaster', () => {
+    tempo += 4
+    update()
+  })
+  click('#sesSlower', () => {
+    tempo -= 4
+    update()
+  })
+  click('#restart', () => {
+    resetStep()
+    update()
+  })
+  const snapshot = () => ({ spec: piece.spec, bar, mode, tempo, minus, spread, step, correct, practice })
+  function selectStudy(next, data) {
+    if (piece !== next) bookmarks.set(piece.spec, snapshot())
+    piece = next
+    ;({ bar, mode, tempo, minus, spread, step, correct, practice } = data ||
+      bookmarks.get(piece.spec) || {
+        bar: piece.first,
+        mode: 0,
+        tempo: piece.bpm - 16,
+        minus: false,
+        spread: true,
+        step: 0,
+        correct: 0,
+        practice: false,
+      })
+    $dlg.close()
+    update()
+  }
+  click('#sesLibrary', () => {
+    sheet(
+      '选择练习',
+      `<div class="sesList">${sessionStudies
+        .map(
+          (item, i) => `
+      <button aria-pressed="${item === piece}" data-study="${item.id}">
+      <span class="num">${pad(i + 1)}</span>
+      <span><b>${item.title}</b><small>${item.skill} · ${item.bpm} BPM</small></span>
+      <svg viewBox="0 0 78 36" aria-hidden="true">${times(8, (k) => `<rect x="${k * 10}" y="${27 - item.notes[k] * 4}" width="7" height="5" rx="2"/>`)}</svg>
+      ${item === piece ? ic('check') : ''}</button>`,
+        )
+        .join('')}</div>
+      <small>切换时保留各自的进度。关页前请分别保存。</small>`,
+    )
+    all('[data-study]').forEach(
+      (el, i) =>
+        (el.onclick = () => {
+          if (piece === sessionStudies[i]) $dlg.close()
+          else selectStudy(sessionStudies[i])
+        }),
+    )
+  })
+  click('#sesExport', () => sessionExports(piece, bar, tempo, white))
+  click('#saveStudy', () =>
+    sessionDownload(piece.title + '-' + bar + '-' + tempo + '.bunlasession', snapshot()),
+  )
+  click('#openStudy', () => {
+    stop()
+    $('#studyFile').click()
+  })
+  $('#studyFile').onchange = async (e) => {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    const id = ++epoch
+    try {
+      if (file.size > 4096) throw Error()
+      const data = JSON.parse(await file.text())
+      const next = sessionStudies.find((s) => s.spec === data.spec)
+      const int = (k, a, b) => Number.isInteger(data[k]) && data[k] >= a && data[k] <= b
+      if (
+        !next ||
+        !int('bar', next.first, next.first + 3) ||
+        !int('tempo', 48, 120) ||
+        data.tempo % 4 ||
+        !int('mode', 0, 3) ||
+        !int('step', 0, 7) ||
+        !int('correct', 0, 8) ||
+        ['minus', 'spread', 'practice'].some((k) => typeof data[k] !== 'boolean') ||
+        (data.practice ? data.mode !== 0 || data.step !== Math.min(7, data.correct) : data.correct !== 0)
+      )
+        throw Error()
+      if (id !== epoch) return
+      sheet(
+        '打开练习进度',
+        `<p>${next.title} · 第 ${data.bar} 小节 · ${data.tempo} BPM · ${modes[data.mode]}</p>
+       <p class="sub">将替换这首练习的进度。关闭窗口可保留当前练习。</p>${btn('restoreStudy', '从这里继续', 'play', 'pill fill')}`,
+      )
+      click('#restoreStudy', () => {
+        selectStudy(next, data)
+        status('进度已恢复。点播放可从本小节开头试听。')
+      })
+    } catch {
+      tell('无法打开这份进度，原练习已保留。')
+    }
+  }
+  pauseView = () => {
+    stop()
+    paint()
+    mixer.pause()
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseView()
+  })
+  addEventListener('bunla-suite-pause', pauseView)
+  addEventListener('pagehide', pauseView)
+  shortcut = (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault()
+      if (local) $('#stemPlay').click()
+      else run()
+    }
+    if (e.code === 'Escape') {
+      if (local) $('#stemStop').click()
+      else pauseView()
+    }
+    const i = letters.indexOf(e.code.slice(3))
+    if (e.code.startsWith('Key') && i >= 0 && (local ? !$('#stemDesk').hidden : mode < 2)) {
+      e.preventDefault()
+      key(white[i], !local && mode === 0)
+    }
+  }
+  update()
+}
+
+    $('#about').innerHTML = ic('info')
+    click('#about', () => sheet('Bunla Sessions', '<p>选择小节和练习速度，在键盘上弹奏或跟随示范。分轨、声像与进场练习都在本应用内完成。</p>'))
+    addEventListener('keydown', e => {
+      if (e.repeat || $dlg.open || e.altKey || e.metaKey || e.ctrlKey ||
+          e.target.closest('input,textarea,select,[contenteditable]') ||
+          (e.code === 'Space' && e.target.closest('button,a'))) return
+      shortcut(e)
+    })
+    sessions()
+  })()
+  </script>
+</body>
+</html>

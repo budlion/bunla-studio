@@ -15,7 +15,12 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - Sources
+      - {path: Products/StudioReel.html, buildPhase: resources}
       - {path: Products/StudioRemote.html, buildPhase: resources}
+      - {path: Products/StudioReview.html, buildPhase: resources}
+      - {path: Products/StudioSessions.html, buildPhase: resources}
+      - {path: Products/StudioSet.html, buildPhase: resources}
+      - {path: Products/StudioSketch.html, buildPhase: resources}
       - Art
       - Icons.xcassets
       - {path: website/studio/live-score.css, buildPhase: resources}
@@ -37,6 +42,12 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - Sources
+      - {path: Products/StudioReel.html, buildPhase: resources}
+      - {path: Products/StudioRemote.html, buildPhase: resources}
+      - {path: Products/StudioReview.html, buildPhase: resources}
+      - {path: Products/StudioSessions.html, buildPhase: resources}
+      - {path: Products/StudioSet.html, buildPhase: resources}
+      - {path: Products/StudioSketch.html, buildPhase: resources}
       - Art
       - Icons.xcassets
       - {path: website/studio/live-score.css, buildPhase: resources}

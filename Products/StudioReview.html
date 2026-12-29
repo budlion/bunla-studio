@@ -1,0 +1,2149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; form-action 'none'; base-uri 'none'">
+  <meta name="application-name" content="Bunla Review">
+  <meta name="apple-mobile-web-app-title" content="Bunla Review">
+  <meta name="theme-color" content="#232044">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20aria-hidden%3D%22true%22%20viewBox%3D%220%200%2044%2044%22%3E%0A%20%20%20%20%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22logo%22%20x2%3D%22.24%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23cba5ff%22%2F%3E%3Cstop%20offset%3D%22.56%22%20stop-color%3D%22%237d5dc4%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23432d7d%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2242%22%20height%3D%2242%22%20rx%3D%2213%22%20fill%3D%22url%28%23logo%29%22%20stroke%3D%22%23d8c2ff88%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20transform%3D%22translate%287%208%29%20scale%281.25%29%22%20d%3D%22M2%2010V14M6%205V19M10%208V16M14%203V21M18%206V18M22%2010V14%22%20fill%3D%22none%22%20stroke%3D%22%23382754%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%3Cpath%20transform%3D%22translate%287%207%29%20scale%281.25%29%22%20d%3D%22M2%2010V14M6%205V19M10%208V16M14%203V21M18%206V18M22%2010V14%22%20fill%3D%22none%22%20stroke%3D%22%23aeffe9%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%20%20%3C%2Fsvg%3E">
+  <title>Bunla Review · 版本试听</title>
+  <style>
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --bg: #232044;
+  --ink: #fcfbff;
+  --mut: #c8c5e3;
+  --soft: #e2dfff;
+  --line: #e3dcff28;
+  --mint: #8af1d5;
+  --gold: #ffdd80;
+  --violet: #dbbaff;
+  --red: #ff9cbb;
+  --well: #191732;
+  --panel: #363361;
+  --raise: #49437a;
+  font:
+    16px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.002em;
+  background: var(--bg);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  --num: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, sans-serif;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: radial-gradient(ellipse 75% 470px at 43% -190px, #695a968c, transparent);
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dt,
+dd,
+figure {
+  margin: 0;
+}
+svg {
+  display: block;
+  max-width: 100%;
+}
+.ic {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+a,
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+button,
+a {
+  border: 0;
+  display: inline-flex;
+  text-decoration: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: none;
+  min-height: 44px;
+  font-weight: 570;
+  cursor: pointer;
+  padding: 0 12px;
+  line-height: 1.2;
+  transition:
+    background-color 0.16s,
+    transform 0.12s,
+    box-shadow 0.16s;
+}
+button:active:not(:disabled),
+a:active {
+  transform: scale(0.977);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}
+h1,
+h2,
+.brand,
+.big,
+.value {
+  font-family: var(--num);
+}
+h1 {
+  font-size: clamp(27px, 3vw, 36px);
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.015em;
+}
+h3 {
+  font-size: 16px;
+}
+small,
+.sub {
+  font-size: 14px;
+  color: var(--mut);
+  font-weight: 460;
+}
+p {
+  color: var(--soft);
+  line-height: 1.58;
+}
+.num {
+  font-family: var(--num);
+  font-weight: 650;
+  letter-spacing: -0.018em;
+}
+.mint {
+  color: var(--mint);
+}
+.gold {
+  color: var(--gold);
+}
+.red {
+  color: var(--red);
+}
+.stack {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.row,
+.bar,
+.tools,
+.cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wrap {
+  flex-wrap: wrap;
+}
+.apart,
+.bar,
+.tools {
+  justify-content: space-between;
+}
+.flex {
+  flex: 1;
+  min-width: 0;
+}
+.round {
+  width: 44px;
+  height: 44px;
+  border-radius: 100%;
+  padding: 0;
+  flex: none;
+}
+.glass,
+.fill,
+.alt {
+  border: 1px solid #eae7ff36;
+  box-shadow:
+    inset 0 1px 1px #fff2,
+    0 3px 8px #100e291f;
+}
+.glass {
+  background: linear-gradient(170deg, #fff2, #c1b8ff12), #48416d66;
+  backdrop-filter: blur(14px);
+}
+.fill {
+  background: linear-gradient(160deg, #a6f9e2, #77dfc7);
+  color: #1c2242;
+  font-weight: 680;
+  border-color: #c4ffec8a;
+}
+.alt {
+  background: #4b4579;
+  color: var(--soft);
+}
+.pill {
+  border-radius: 26px;
+  padding-inline: 18px;
+}
+.ghost {
+  color: var(--mint);
+  border-radius: 24px;
+}
+.lg {
+  min-height: 50px;
+}
+.round.lg {
+  width: 56px;
+  height: 56px;
+}
+.lg .ic {
+  width: 23px;
+  height: 23px;
+}
+.seg {
+  display: flex;
+  padding: 4px;
+  gap: 2px;
+  align-items: center;
+  border: 1px solid #aea7e84d;
+  border-radius: 26px;
+  background: #17163291;
+  min-width: 0;
+}
+.seg button,
+.seg a {
+  flex: 1;
+  white-space: nowrap;
+  border-radius: 24px;
+  min-height: 40px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.seg [aria-pressed='true'],
+.seg [aria-current='page'] {
+  background: linear-gradient(#7b6bab, #594e8d);
+  color: white;
+  box-shadow:
+    inset 0 0 0 1px #ecd5ff55,
+    inset 0 1px 2px #fff3,
+    0 3px 7px #120e284d;
+}
+.seg [aria-pressed='true'] .ic {
+  color: var(--mint);
+}
+@media (hover: hover) {
+  button:hover:not(:disabled),
+  a:hover {
+    background-color: #ffffff12;
+  }
+  .fill:hover,
+  .glass:hover {
+    filter: brightness(1.06);
+  }
+}
+header {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: center;
+  gap: 15px;
+  max-width: 1280px;
+  margin: auto;
+  padding: 22px 40px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  font-size: 25px;
+}
+.brand svg {
+  width: 39px;
+  height: 39px;
+}
+header nav a {
+  padding-inline: 17px;
+}
+header .tools {
+  justify-content: end;
+  gap: 15px;
+}
+header .tools small {
+  white-space: nowrap;
+  font-size: 13px;
+}
+main {
+  max-width: 1140px;
+  margin: 20px auto 0;
+  padding: 0 36px 40px;
+}
+.bar {
+  margin-bottom: 23px;
+  align-items: end;
+}
+.eyebrow {
+  font-weight: 650;
+  color: var(--mint);
+  font-size: 14px;
+  letter-spacing: 0.035em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.eyebrow .ic {
+  width: 18px;
+  height: 18px;
+}
+.surface {
+  background: linear-gradient(145deg, #413b70, #302d56 78%);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 14px 35px #100b2726,
+    inset 0 1px #ffffff0d;
+  border-radius: 23px;
+  min-width: 0;
+}
+.well {
+  background: var(--well);
+  border-radius: 15px;
+  box-shadow:
+    inset 0 2px 6px #0e0d2566,
+    0 1px 1px #fff2;
+}
+.line {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+input[type='range'] {
+  display: block;
+  cursor: pointer;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--mint);
+  height: 38px;
+}
+textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  background: #201d3e;
+  border: 1px solid #a09ad344;
+  border-radius: 14px;
+  padding: 13px 14px;
+  line-height: 1.55;
+}
+textarea::placeholder {
+  color: var(--mut);
+}
+dialog {
+  color: inherit;
+  border: 1px solid #c9b7f952;
+  border-radius: 24px;
+  padding: 24px;
+  width: min(92%, 476px);
+  max-height: 88svh;
+  background: linear-gradient(145deg, #413b6c, #302c55);
+  box-shadow: 0 30px 55px #0c0a2599;
+}
+dialog::backdrop {
+  background: #100e2aaf;
+  backdrop-filter: blur(12px);
+}
+dialog .stack {
+  gap: 16px;
+}
+dialog h2 {
+  font-size: 21px;
+}
+dialog h3 {
+  color: var(--mint);
+}
+dialog p + p {
+  margin-top: 8px;
+}
+#msg {
+  position: fixed;
+  pointer-events: none;
+  z-index: 4;
+  bottom: 22px;
+  max-width: 90vw;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 13px 20px;
+  color: white;
+  border-radius: 19px;
+  box-shadow: 0 6px 32px #14132a80;
+  background: #514b7f;
+}
+@media (max-width: 940px) {
+  header {
+    padding: 16px 22px;
+    gap: 10px;
+    grid-template-columns: auto 1fr auto;
+  }
+  header nav {
+    justify-self: center;
+  }
+  header nav a {
+    padding-inline: 12px;
+  }
+  header .tools small {
+    display: none;
+  }
+  main {
+    padding-inline: 24px;
+    margin-top: 12px;
+  }
+}
+@media (max-width: 760px) {
+  header {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    padding: 12px 18px;
+  }
+  header .tools small {
+    display: block;
+  }
+  header nav {
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: 100%;
+  }
+  .brand {
+    font-size: 21px;
+    gap: 7px;
+  }
+  .brand svg {
+    width: 34px;
+    height: 34px;
+  }
+  main {
+    padding: 0 16px calc(30px + env(safe-area-inset-bottom));
+    margin-top: 6px;
+  }
+  .seg button,
+  .seg a {
+    min-height: 44px;
+    padding: 0 9px;
+  }
+  .bar {
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .bar .eyebrow {
+    margin-bottom: 3px;
+  }
+  .bar h1 {
+    font-size: 26px;
+  }
+  .surface {
+    border-radius: 19px;
+  }
+  .row,
+  .cluster {
+    gap: 9px;
+  }
+  .pill {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 560px) {
+  header nav .ic {
+    display: none;
+  }
+  header nav.seg a {
+    font-size: 14px;
+    padding: 0 4px;
+  }
+  header {
+    padding-inline: 14px;
+  }
+  .seg button {
+    font-size: 14px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  .sub,
+  small {
+    font-size: 13px;
+  }
+  .eyebrow {
+    font-size: 13px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  dialog {
+    padding: 18px;
+  }
+  button {
+    padding-inline: 9px;
+  }
+  .round {
+    padding: 0;
+  }
+}
+@media (max-width: 365px) {
+  main {
+    padding-inline: 11px;
+  }
+  header {
+    padding-inline: 11px;
+  }
+  header nav.seg a {
+    font-size: 13px;
+  }
+  .bar h1 {
+    font-size: 23px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .surface,
+  .glass,
+  .alt {
+    background: #413c6b;
+    border-color: #a3a1c7;
+  }
+  .seg {
+    background: #18162e;
+  }
+  dialog::backdrop {
+    backdrop-filter: none;
+    background: #141029;
+  }
+  small,
+  .sub {
+    color: #eee9ff;
+  }
+}
+
+.piano {
+  display: flex;
+  position: relative;
+  background: linear-gradient(90deg, #141227, #353046);
+  padding: 1px;
+  border-radius: 9px;
+  box-shadow: 0 6px 13px #0e081c9e;
+  gap: 1.3px;
+  min-width: 0;
+  height: 126px;
+}
+.white {
+  flex: 1;
+  min-width: 0;
+  border-radius: 3px 3px 6px 6px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  padding-bottom: 10px;
+  color: #726889;
+  background: linear-gradient(90deg, #cfcddb, #faf9ff 25%, #f9f9fc 84%, #d1cde1 98%);
+  box-shadow:
+    inset 0 5px 12px #281e4844,
+    inset 0 -5px #a9a1bd;
+  font: 600 12px var(--num);
+}
+.white.pressed {
+  background: linear-gradient(#d0fff2, #80f5cd);
+  box-shadow:
+    inset 0 0 0 2px #5ed5b2,
+    inset 0 -4px #5bbfa7,
+    0 0 14px #74f4cf75;
+  color: #242346;
+}
+.pressed b {
+  background: #17514d;
+  color: white;
+  padding: 4px;
+  border-radius: 6px;
+}
+.black {
+  position: absolute;
+  top: 0;
+  height: 60%;
+  width: 8.3%;
+  background: linear-gradient(to right, #0c0a17, #2c293d 20%, #403951 75%, #201c35 93%);
+  transform: translateX(-50%);
+  border-radius: 2px 2px 5px 5px;
+  box-shadow:
+    inset 0 -5px #0b0818,
+    inset 0 -7px #716981,
+    1px 5px 7px #09062266;
+}
+.fret {
+  background:
+    repeating-linear-gradient(182deg, #341f1244 1px, transparent 2px 5px),
+    linear-gradient(#855544, #452f29 42%, #584032 97%);
+  border-radius: 10px;
+  box-shadow:
+    inset 0 3px 10px #130f2bc9,
+    0 6px 12px #150f2b;
+}
+body > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+body > header .brand {
+  white-space: nowrap;
+}
+@media (max-width: 440px) {
+  body > header .tools small {
+    display: none;
+  }
+}
+
+.rev {
+  max-width: 1000px;
+  margin: auto;
+}
+.rev h1 span {
+  color: var(--mut);
+  font-weight: 500;
+}
+#match[aria-pressed='true'] {
+  color: var(--mint);
+}
+#match i {
+  width: 34px;
+  height: 20px;
+  position: relative;
+  display: inline-block;
+  border-radius: 12px;
+  background: #777097;
+}
+#match i:after {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: white;
+}
+#match[aria-pressed='true'] i {
+  background: var(--mint);
+}
+#match[aria-pressed='true'] i:after {
+  left: auto;
+  right: 2px;
+  background: #222043;
+}
+.comparison {
+  padding: 24px 26px;
+}
+.compGrid {
+  --height: 116px;
+  display: grid;
+  grid-template-columns: 174px 1fr;
+  gap: 16px;
+  margin-block: 15px 20px;
+}
+.revLabels,
+.timeline {
+  display: grid;
+  grid-template-rows: 26px repeat(2, var(--height));
+  gap: 10px;
+  position: relative;
+}
+.revLabels:before {
+  content: '';
+}
+.revChoice {
+  justify-content: start;
+  text-align: left;
+  background: #1c1b3980;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  gap: 13px;
+}
+.revChoice b,
+.noteBadge {
+  display: grid;
+  place-items: center;
+  background: #8af1d519;
+  border: 1px solid #8af1d555;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  font-size: 20px;
+  color: var(--mint);
+  flex: none;
+}
+.revChoice[data-side='1'] b,
+.noteBadge {
+  background: #d2abff1c;
+  border-color: #c19aef88;
+  color: var(--violet);
+}
+.revChoice small,
+.noteView small {
+  display: block;
+  margin-top: 7px;
+  font-size: 13px;
+}
+.revChoice[aria-pressed='true'] {
+  border-color: var(--mint);
+  background: #8af1d51a;
+}
+.revChoice[data-side='1'][aria-pressed='true'] {
+  border-color: var(--violet);
+  background: #cda5fd29;
+}
+.timeline {
+  min-width: 0;
+  cursor: crosshair;
+}
+.mixLane {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  overflow: hidden;
+  opacity: 0.62;
+  color: var(--mint);
+}
+.mixLane > svg {
+  width: 100%;
+  height: 100%;
+}
+.mixLane:nth-child(3) {
+  color: var(--violet);
+}
+.mixLane.focus {
+  border-color: currentColor;
+  opacity: 1;
+}
+.mixLane {
+  background: #1a0f33;
+}
+.ticks,
+.pins,
+#vLine,
+#seek {
+  position: absolute;
+  inset: 0;
+}
+.ticks {
+  background-image:
+    repeating-linear-gradient(to right, #eeeaff16 0 1px, transparent 1px 6.25%),
+    repeating-linear-gradient(90deg, #eeeaff26 0 1px, transparent 1px 25%);
+  top: 24px;
+}
+.pins i {
+  position: absolute;
+  top: 13px;
+  width: 12px;
+  height: 14px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+  background: var(--gold);
+}
+.ruler {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  font: 550 14px var(--num);
+  color: var(--mut);
+}
+#vLine {
+  width: 2px;
+  background: var(--gold);
+  top: 19px;
+  box-shadow: 0 0 10px #ffdd806b;
+}
+#vLine:before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: -11px;
+  width: 16px;
+  height: 15px;
+  border-radius: 4px;
+  background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, 100% 54%, 50% 100%, 0 54%);
+}
+#seek {
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.timeline:has(#seek:focus-visible) {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
+.revActions {
+  border-top: 1px solid var(--line);
+  padding-top: 21px;
+}
+.revActions > div:first-child {
+  width: 242px;
+}
+#abSwitch button {
+  min-width: 74px;
+  font-family: var(--num);
+  font-size: 18px;
+}
+.noteRow {
+  margin-block: 20px 8px;
+}
+.noteRow h2 {
+  font-size: 18px;
+}
+.noteView {
+  padding: 16px;
+  gap: 15px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.noteView b {
+  font-weight: 520;
+}
+.revFoot {
+  display: block;
+  padding-block: 15px;
+}
+.quote {
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .comparison {
+    padding: 17px;
+  }
+  .compGrid {
+    grid-template-columns: 74px 1fr;
+    gap: 8px;
+    --height: 100px;
+  }
+  .revChoice {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 0;
+  }
+  .revChoice b {
+    width: 29px;
+    height: 29px;
+    font-size: 16px;
+  }
+  .revChoice strong {
+    font-size: 13px;
+  }
+  .revChoice small {
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  .revActions {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .revActions > div:first-child {
+    width: 100%;
+    justify-content: center;
+  }
+  .revActions .round {
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+  }
+  #abSwitch button {
+    min-width: 45px;
+  }
+  .revLegend {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .revLegend small {
+    font-size: 12px;
+  }
+  .noteView {
+    padding: 13px 4px;
+    gap: 9px;
+  }
+  .noteView b {
+    font-size: 15px;
+  }
+  .noteView .noteBadge {
+    width: 33px;
+    height: 33px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 366px) {
+  .comparison {
+    padding: 12px;
+  }
+  .revChoice small {
+    font-size: 10px;
+  }
+  #write {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .rev .bar > .row {
+    gap: 6px;
+  }
+  .rev .bar button {
+    font-size: 14px;
+  }
+}
+
+.noteView[aria-current='true']:not(:only-child) {
+  background: #8af1d511;
+  box-shadow: inset 3px 0 var(--mint);
+}
+@media (min-width: 940px) and (max-height: 880px) {
+  .compGrid {
+    --height: 96px;
+    margin-block: 12px;
+  }
+  .comparison {
+    padding-block: 16px;
+  }
+  .revFoot {
+    margin-top: 8px;
+  }
+  .rev .bar {
+    margin-bottom: 15px;
+  }
+}
+
+.revField {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.revField input {
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--well);
+  min-width: 0;
+  width: 100%;
+}
+.revStatus {
+  margin-top: 12px;
+}
+.revStatus small {
+  overflow-wrap: anywhere;
+}
+.revChoice {
+  min-width: 0;
+  max-width: 100%;
+}
+.revChoice > span {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.revChoice strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mixLane {
+  position: relative;
+}
+.mixLane:has(.pickLane:not([hidden])) {
+  opacity: 1;
+  border: 1px dashed currentColor;
+}
+.pickLane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  min-width: 0;
+  color: inherit;
+  z-index: 1;
+}
+.rev .ruler span {
+  font-size: clamp(10px, 2vw, 13px);
+  font-variant-numeric: tabular-nums;
+}
+.rev #vLine {
+  top: 27px;
+}
+.rev .pins i {
+  transform: translateX(-50%);
+}
+.rev .noteView {
+  white-space: pre-wrap;
+}
+.rev .noteView b {
+  word-break: break-word;
+}
+.rev .noteView small {
+  white-space: normal;
+}
+.rev .bar,
+.revLegend {
+  flex-wrap: wrap;
+}
+.rev .noteRow button {
+  font-size: 14px;
+}
+#gridOpen {
+  padding: 0 4px;
+}
+@media (max-width: 720px) {
+  .rev .noteRow > .row {
+    gap: 8px;
+  }
+  .rev .noteRow .pill {
+    padding: 0 12px;
+  }
+  .rev .ruler span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) {
+  .rev .noteRow > .row {
+    gap: 3px;
+  }
+  .rev .ruler span {
+    font-size: 10px;
+  }
+}
+
+.revPeople {gap:12px; padding:.65rem 0; border-top:1px solid #ffffff18}
+.revPeople small {min-width:120px; overflow-wrap:anywhere}
+.revPeople label {font-size:.86rem; color:var(--mut)}
+.revPeople input:not([hidden]) {max-width:10em; padding:.42rem .8rem; border:1px solid #ffffff33; background:#100d293d; border-radius:1rem; color:inherit}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 44 44">
+      <defs><linearGradient id="logo" x2=".24" y2="1"><stop stop-color="#cba5ff"/><stop offset=".56" stop-color="#7d5dc4"/><stop offset="1" stop-color="#432d7d"/></linearGradient></defs>
+      <rect x="1" y="1" width="42" height="42" rx="13" fill="url(#logo)" stroke="#d8c2ff88"/>
+      <path transform="translate(7 8) scale(1.25)" d="M2 10V14M6 5V19M10 8V16M14 3V21M18 6V18M22 10V14" fill="none" stroke="#382754" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path transform="translate(7 7) scale(1.25)" d="M2 10V14M6 5V19M10 8V16M14 3V21M18 6V18M22 10V14" fill="none" stroke="#aeffe9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>Bunla Review</div>
+    <div class="tools"><small>版本试听</small><button class="round glass" id="about" title="操作说明" aria-label="操作说明"></button></div>
+  </header>
+  <main></main>
+  <div id="msg" role="status" hidden></div>
+  <dialog aria-labelledby="heading"></dialog>
+  <script>
+// The host receives one bit of state, never the document, media or commands.
+(() => {
+  'use strict'
+  const active = new Set()
+  const embedded = parent !== window && location.origin !== 'null'
+  function set(key, busy) {
+    if (typeof key !== 'string' || !key || typeof busy !== 'boolean') return
+    const before = active.size > 0
+    if (busy) active.add(key)
+    else active.delete(key)
+    const after = active.size > 0
+    if (after === before) return
+    const handler = window.webkit?.messageHandlers?.suiteBusy
+    if (handler) handler.postMessage(after)
+    else if (embedded) parent.postMessage({ type: 'bunla-suite-busy', busy: after }, location.origin)
+  }
+  Object.defineProperty(window, 'BunlaSuiteActivity', {
+    value: Object.freeze({ set, get busy() { return active.size > 0 } }),
+  })
+  // Resume only makes the UI available again. Never resume capture or playback.
+  if (embedded) addEventListener('message', (event) => {
+    if (event.origin !== location.origin || event.source !== parent) return
+    if (event.data?.type === 'bunla-suite-pause' && !active.size)
+      dispatchEvent(new Event('bunla-suite-pause'))
+  })
+})()
+
+</script>
+  <script>
+  ;(() => {
+    'use strict'
+var SuiteScore=(()=>{var fe=Object.defineProperty;var He=Object.getOwnPropertyDescriptor;var Je=Object.getOwnPropertyNames;var Ve=Object.prototype.hasOwnProperty;var Qe=(e,t)=>{for(var n in t)fe(e,n,{get:t[n],enumerable:!0})},Ye=(e,t,n,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let i of Je(t))!Ve.call(e,i)&&i!==n&&fe(e,i,{get:()=>t[i],enumerable:!(r=He(t,i))||r.enumerable});return e};var Ke=e=>Ye(fe({},"__esModule",{value:!0}),e);var Dt={};Qe(Dt,{beatAtFrame:()=>Le,beatAtSeconds:()=>_e,clockFor:()=>Me,describe:()=>ze,frameAtBeat:()=>qe,fromJSON:()=>je,fromMidi:()=>Fe,reviewID:()=>Ge,secondsAtBeat:()=>Xe,toMidi:()=>Ue,validate:()=>Y,webDocument:()=>oe});var V=Object.freeze({piano:[0,21,108,0,"Piano","\u94A2\u7434","keys","piano"],epiano:[0,21,108,4,"Electric piano","\u7535\u94A2\u7434","keys","epiano"],guzheng:[7,38,86,107,"Guzheng","\u53E4\u7B5D","chinese","guzheng"],guitar:[1,40,88,27,"Guitar","\u5409\u4ED6","guitars","guitar"],bass:[2,28,67,33,"Bass","\u8D1D\u65AF","guitars","bass"],strings:[32,36,96,48,"Strings","\u5F26\u4E50","strings","strings"],drums:[3,0,10,0,"Drums","\u9F13\u7EC4","percussion","drums"],organ:[5,24,108,19,"Pipe organ","\u7BA1\u98CE\u7434","keys","organ"],harp:[6,24,103,46,"Harp","\u7AD6\u7434","strings","harp"],erhu:[8,62,93,110,"Erhu","\u4E8C\u80E1","chinese","erhu"],violin:[9,55,103,40,"Violin","\u5C0F\u63D0\u7434","strings","strings"],viola:[10,48,93,41,"Viola","\u4E2D\u63D0\u7434","strings","strings"],cello:[11,36,84,42,"Cello","\u5927\u63D0\u7434","strings","strings"],contrabass:[12,28,67,43,"Double bass","\u4F4E\u97F3\u63D0\u7434","strings","strings"],flute:[13,60,96,73,"Flute","\u957F\u7B1B","woodwinds","flute"],oboe:[14,58,91,68,"Oboe","\u53CC\u7C27\u7BA1","woodwinds","reed"],clarinet:[15,50,94,71,"Clarinet","\u5355\u7C27\u7BA1","woodwinds","reed"],bassoon:[16,34,76,70,"Bassoon","\u5DF4\u677E","woodwinds","reed"],horn:[17,35,77,60,"French horn","\u5706\u53F7","brass","horn"],trumpet:[18,52,82,56,"Trumpet","\u5C0F\u53F7","brass","trumpet"],trombone:[19,40,72,57,"Trombone","\u957F\u53F7","brass","trumpet"],tuba:[20,28,58,58,"Tuba","\u5927\u53F7","brass","horn"],timpani:[21,38,57,47,"Timpani","\u5B9A\u97F3\u9F13","percussion","drums"],accordion:[22,41,93,21,"Accordion","\u624B\u98CE\u7434","keys","accordion"],harmonica:[23,55,91,22,"Harmonica","\u53E3\u7434","woodwinds","harmonica"],harpsichord:[26,29,89,6,"Harpsichord","\u7FBD\u7BA1\u952E\u7434","keys","piano"],celesta:[28,48,96,8,"Celesta","\u94A2\u7247\u7434","keys","epiano"],nylon:[37,40,88,24,"Nylon guitar","\u53E4\u5178\u5409\u4ED6","guitars","guitar"],overdrive:[40,40,88,29,"Overdrive guitar","\u8FC7\u8F7D\u5409\u4ED6","guitars","guitar"],distortion:[41,40,88,30,"Distorted guitar","\u5931\u771F\u5409\u4ED6","guitars","guitar"],sax:[51,49,80,65,"Alto sax","\u4E2D\u97F3\u8428\u514B\u65AF","woodwinds","sax"],vibraphone:[63,53,89,11,"Vibraphone","\u98A4\u97F3\u7434","percussion","mallet"],marimba:[64,36,96,12,"Marimba","\u9A6C\u6797\u5DF4","percussion","mallet"],kalimba:[76,48,86,108,"Kalimba","\u62C7\u6307\u7434","percussion","mallet"],guqin:[79,36,79,25,"Guqin","\u53E4\u7434","chinese","guzheng"],pipa:[80,45,93,107,"Pipa","\u7435\u7436","chinese","pipa"],yangqin:[85,40,96,15,"Yangqin","\u626C\u7434","chinese","mallet"],xiao:[95,50,84,77,"Xiao","\u6D1E\u7BAB","chinese","flute"],sheng:[98,48,88,20,"Sheng","\u7B19","chinese","organ"],suona:[99,55,92,111,"Suona","\u5522\u5450","chinese","reed"]}),te=Object.freeze(Object.keys(V));var $e=Object.freeze({gate:["Gate","\u566A\u58F0\u95E8","Thresh Hold Release","\u9608\u503C \u4FDD\u6301 \u91CA\u653E",[.35,.15,.38],"#9ec7eb"],compressor:["Compressor","\u538B\u7F29","Comp Attack Gain","\u538B\u7F29 \u8D77\u97F3 \u8865\u507F",[.46,.23,.36],"#86dbff"],wah:["Auto Wah","\u81EA\u52A8\u54C7\u97F3","Rate Depth Q","\u901F\u7387 \u626B\u5E45 \u5171\u9E23",[.3,.8,.42],"#ffc97e"],overdrive:["Overdrive","\u8FC7\u8F7D","Drive Tone Level","\u9A71\u52A8 \u97F3\u8272 \u7535\u5E73",[.42,.56,.52],"#ffda7b"],distortion:["Distortion","\u5931\u771F","Gain Tone Level","\u589E\u76CA \u97F3\u8272 \u7535\u5E73",[.58,.53,.46],"#ffad80"],fuzz:["Fuzz","\u6CD5\u5179","Fuzz Bias Level","\u7ED2\u5EA6 \u504F\u7F6E \u7535\u5E73",[.54,.58,.43],"#ff99a1"],amp:["Amp","\u97F3\u7BB1","Gain Cab Master","\u524D\u7EA7 \u7BB1\u4F53 \u4E3B\u97F3\u91CF",[.36,.55,.55],"#ff9ebd"],eq:["EQ","\u5747\u8861","Bass Mid High","\u4F4E\u9891 \u4E2D\u9891 \u9AD8\u9891",[.5,.5,.5],"#86e8cb"],chorus:["Chorus","\u5408\u5531","Rate Depth Mix","\u901F\u7387 \u6DF1\u5EA6 \u6DF7\u5408",[.23,.53,.32],"#82def3"],flanger:["Flanger","\u9576\u8FB9","Rate Regen Mix","\u901F\u7387 \u53CD\u9988 \u6DF7\u5408",[.1,.42,.42],"#c1a5ff"],tremolo:["Tremolo","\u98A4\u97F3","Rate Depth Shape","\u901F\u7387 \u6DF1\u5EA6 \u6CE2\u5F62",[.32,.54,.2],"#ffc99c"],delay:["Delay","\u5EF6\u8FDF","Time Repeat Mix","\u65F6\u95F4 \u53CD\u9988 \u6DF7\u5408",[.32,.34,.21],"#abc5ff"],reverb:["Reverb","\u6DF7\u54CD","Decay Tone Mix","\u65F6\u957F \u660E\u6697 \u6DF7\u5408",[.52,.6,.25],"#83ebdc"]}),We=Object.freeze(Object.keys($e)),Ze=Object.freeze(["electric","muted","steel","nylon"]),et=12,tt=91,se=1e5;function q(e){if(!e)throw new TypeError("Invalid pedal graph")}function ne(e){return q(e!==null&&typeof e=="object"&&!Array.isArray(e)),e}function re(e,t=0,n=1){return q(Number.isFinite(e)&&e>=t&&e<=n),e}function de(e){return q(typeof e=="boolean"),e}function we(e){return q(typeof e=="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(e)),e.toUpperCase()}function nt(e){let{id:t,kind:n,on:r,values:i}=ne(e);return q(We.includes(n)&&Array.isArray(i)&&i.length===3),{id:we(t),kind:n,on:de(r),values:Array.from(i,s=>re(s))}}var pe=(e,t,n=0,r=!1)=>({from:e,to:t,gainDB:n,mute:r});function rt(e){if(e.links!=null)return e.links.map(n=>pe(n.from,n.to,n.gainDB,n.mute));let t=["in",...e.pedals.map(n=>n.id),"out"];return t.slice(1).map((n,r)=>pe(t[r],n))}function it(e){let t=e.pedals.map(i=>i.id),n=["in"],r=rt(e);for(;t.length;){let i=t.findIndex(s=>!r.some(c=>c.to===s&&!n.includes(c.from)));q(i!==-1),n.push(...t.splice(i,1))}return[...n,"out"]}function ke(e){let{source:t,bypass:n,output:r,pedals:i,positions:s,links:c}=ne(e);q(Array.isArray(i)&&i.length<=et&&Ze.includes(t));let u={source:t,bypass:de(n),output:re(r),pedals:Array.from(i,nt),positions:{}},m=new Set(["in","out",...u.pedals.map(p=>p.id)]);q(m.size===i.length+2);function g(p){let k=p==="in"||p==="out"?p:we(p);return q(m.has(k)),k}let d=Object.entries(ne(s??{}));q(d.length<=m.size);for(let[p,k]of d){let o=g(p),{x:b,y:x}=ne(k);q(!Object.hasOwn(u.positions,o)),u.positions[o]={x:re(b,-se,se),y:re(x,-se,se)}}if(c!=null){q(Array.isArray(c)&&c.length<=tt);let p=new Set;u.links=Array.from(c,k=>{let o=ne(k),b=g(o.from),x=g(o.to),f=b+">"+x;return q(b!=="out"&&x!=="in"&&b!==x&&!p.has(f)),p.add(f),pe(b,x,re(o.gainDB??0,-60,12),de(o.mute??!1))}),it(u)}return u}var Ot=Object.freeze({crunch:["British Crunch","\u82F1\u5F0F\u6447\u6EDA"],heavy:["Heavy Rhythm","\u91CD\u578B\u8282\u594F"],blues:["Blues Lead","\u5E03\u9C81\u65AF\u4E3B\u97F3"],fuzz:["Garage Fuzz","\u8F66\u5E93\u6CD5\u5179"],clean:["Clean Chorus","\u6E05\u97F3\u5408\u5531"],muted:["Muted Funk","\u95F7\u97F3\u5F8B\u52A8"],acoustic:["Acoustic","\u539F\u58F0\u94A2\u5F26"],nylon:["Recital","\u53E4\u5178\u7434\u623F"],direct:["Direct","\u76F4\u901A\u6E05\u97F3"],parallel:["Parallel","\u5E76\u8054\u793A\u4F8B"]});(()=>{"use strict";let e={gate:["Gate","\u566A\u58F0\u95E8","Thresh Hold Release","\u9608\u503C \u4FDD\u6301 \u91CA\u653E",[.35,.15,.38]],compressor:["Comp","\u538B\u7F29","Threshold Ratio Attack Release","\u9608\u503C \u6BD4\u7387 \u8D77\u97F3 \u91CA\u653E",[-18,3,8,120]],wah:["Auto Wah","\u81EA\u52A8\u54C7\u97F3","Rate Depth Q","\u9891\u7387 \u626B\u5E45 \u5171\u9E23",[.3,.8,.42]],overdrive:["Drive","\u8FC7\u8F7D","Drive Tone Level","\u9A71\u52A8 \u97F3\u8272 \u7535\u5E73",[.42,.56,.52]],distortion:["Distortion","\u5931\u771F","Gain Tone Level","\u589E\u76CA \u97F3\u8272 \u7535\u5E73",[.58,.53,.46]],fuzz:["Fuzz","\u6CD5\u5179","Fuzz Bias Level","\u7ED2\u5EA6 \u504F\u7F6E \u7535\u5E73",[.54,.58,.43]],amp:["Amp","\u97F3\u7BB1","Gain Cab Master","\u524D\u7EA7 \u7BB1\u4F53 \u4E3B\u97F3\u91CF",[.36,.55,.55]],eq:["EQ","\u5747\u8861","Bass Mid High","\u4F4E\u9891 \u4E2D\u9891 \u9AD8\u9891",[0,0,0]],chorus:["Chorus","\u5408\u5531","Rate Depth Mix","\u901F\u7387 \u6DF1\u5EA6 \u6DF7\u5408",[.23,.53,.32]],flanger:["Flanger","\u9576\u8FB9","Rate Regen Mix","\u901F\u7387 \u53CD\u9988 \u6DF7\u5408",[.1,.42,.42]],tremolo:["Tremolo","\u98A4\u97F3","Rate Depth Shape","\u901F\u7387 \u6DF1\u5EA6 \u6CE2\u5F62",[.32,.54,.2]],delay:["Delay","\u5EF6\u8FDF","Time Repeat Mix","\u65F6\u95F4 \u53CD\u9988 \u6DF7\u5408",[.32,.34,.21]],reverb:["Reverb","\u6DF7\u54CD","Decay Tone Mix","\u8870\u51CF \u660E\u6697 \u6DF7\u5408",[.52,.6,.25]],blend:["Blend","\u6DF7\u5408","A\u2194B","\u6DF7\u5408\u6BD4\u4F8B",[0]]},t=(f,y)=>f==="eq"?[-12,12]:f==="compressor"?[[-60,0],[1,12],[1,100],[20,800]][y]:[0,1],n=16,r=65536,i=f=>new TextEncoder().encode(f).length;function s(f,y="invalid"){if(!f)throw new Error(y)}let c=(f,[y,v])=>Number.isFinite(f)&&f>=y&&f<=v;function u(f,y=!1){let{nodes:v,output:l}=f;s(Array.isArray(v)&&v.length<=n,"limit");let h=new Map,w=new Set,C=new Set,P=[];for(let A of v){let{id:D,kind:S,a:_,b:N,x:H,y:M,bypassed:U,values:X}=A;s(Number.isInteger(D)&&D>0&&D<=2147483647&&!h.has(D)),s(typeof S=="string"&&Object.hasOwn(e,S)&&typeof U=="boolean"),s(S==="blend"?_!==N||y&&_===-1:N===-1,"duplicate"),s(c(H,[0,6e3])&&c(M,[0,6e3])),s(Array.isArray(X)&&X.length===e[S][4].length&&X.every((I,T)=>c(I,t(S,T)))),h.set(D,{id:D,kind:S,a:_,b:N,values:[...X],bypassed:U,x:H,y:M})}function B(A){if(A===0||C.has(A)||y&&A===-1)return;s(h.has(A),"incomplete"),s(!w.has(A),"cycle"),w.add(A);let D=h.get(A);B(D.a),D.kind==="blend"&&B(D.b),P.push(D),w.delete(A),C.add(A)}if(B(l),y)for(let A of h.keys())B(A);return s(C.size===v.length,"orphan"),{ordered:P,graph:{nodes:[...h.values()],output:l}}}function m(f){let{name:y,graph:v,version:l,bypass:h}=f;return s(l===1,"version"),s(typeof y=="string"&&y.trim()&&i(y)<=256&&!/[\x00-\x1f\x7f-\x9f]|[\ud800-\udfff]/u.test(y),"name"),s(typeof h=="boolean"),{version:l,name:y,graph:u(v).graph,bypass:h}}function g(f){return s(typeof f=="string"&&i(f)<=r,"size"),m(JSON.parse(f))}function d(f){return{version:1,name:f,bypass:!1,graph:{nodes:[],output:0}}}function p(f,y){return y?f.nodes.find(v=>v.id===y):f}function k(f,y,v=0,l=v?"a":"output"){let h=structuredClone(f),w=p(h,v),C=(B,A,D=-1)=>{s(h.nodes.length<n,"limit");let S=1;for(;p(h,S);)S++;return h.nodes.push({id:S,kind:B,a:A,b:D,bypassed:!1,x:0,y:0,values:[...e[B][4]]}),S};s(w&&(v?l==="a"||l==="b"&&w.kind==="blend":l==="output"));let P=w[l];return w[l]=C(y,P,y==="blend"?C("eq",P):-1),u(h,!0),h}function o(f,y){let v=structuredClone(f),l=p(v,y);s(y&&l),v.nodes=v.nodes.filter(h=>h.id!==y);for(let h of v.nodes)h.a===y&&(h.a=l.a),h.b===y&&(h.b=l.a),h.kind==="blend"&&h.a===h.b&&(h.b=-1);return v.output===y&&(v.output=l.a),u(v,!0),v}function b(f,y,v=0,l=v?"a":"output"){let h=structuredClone(f),w=p(h,v);return s(w&&(v?l==="a"||l==="b"&&w.kind==="blend":l==="output")),w[l]=y,u(h,!0),h}function x(f,y){let C=new Map(f.map(M=>[M.id,M])),P=new Map([[0,0]]),B=M=>{if(M===-1)return 0;if(P.has(M))return P.get(M);let U=C.get(M),X=1+Math.max(B(U.a),U.b<0?0:B(U.b));return P.set(M,X),X},A=[],D=new Set([0,-1]),S=M=>{if(D.has(M))return;D.add(M);let U=C.get(M);(A[B(M)]||=[]).push(M),S(U.a),U.b>=0&&S(U.b)};S(y),f.forEach(M=>S(M.id));let N=48+(Math.max(0,...A.filter(Boolean).map(M=>M.length))-1)*340/2,H=new Map;return A.forEach((M,U)=>M.forEach((X,I)=>H.set(X,{x:220+(U-1)*340,y:Math.round(N+(I-(M.length-1)/2)*340)}))),f.map(M=>({...M,...H.get(M.id)}))}globalThis.BunlaBoard=Object.freeze({catalog:e,ranges:t,validate:m,decode:g,blank:d,limit:n,maxBytes:r,inspect:u,insert:k,remove:o,wire:b,layout:x})})();var ie=8*1024*1024,ve=24,xe=16384,ot=512;var st=Object.freeze([36,38,42,47,49,46,50,41,51,37,44]),Oe=new Map(Object.entries({format:["Open a Bunla project or a web score.","\u8BF7\u9009\u62E9 Bunla \u5DE5\u7A0B\u6216\u7F51\u9875\u7248\u4E50\u8C31\u3002"],size:["Choose a file up to 8 MiB.","\u8BF7\u9009\u62E9\u4E0D\u8D85\u8FC7 8 MiB \u7684\u6587\u4EF6\u3002"],title:["Use 1 to 128 characters for titles and track names.","\u66F2\u540D\u4E0E\u97F3\u8F68\u540D\u9650 1 \u5230 128 \u4E2A\u5B57\u7B26\u3002"],tempo:["Set the tempo between 40 and 220 BPM.","\u8BF7\u628A\u901F\u5EA6\u8BBE\u5728 40 \u5230 220 BPM \u4E4B\u95F4\u3002"],bars:["Use 1 to 64 four-beat bars.","\u8BF7\u4F7F\u7528 1 \u5230 64 \u4E2A\u56DB\u62CD\u5C0F\u8282\u3002"],tracks:["Use 1 to 24 tracks.","\u8BF7\u4F7F\u7528 1 \u5230 24 \u6761\u97F3\u8F68\u3002"],notes:["Use at most 16,384 notes in a score.","\u6BCF\u9996\u4E50\u8C31\u6700\u591A\u5BB9\u7EB3 16,384 \u4E2A\u97F3\u7B26\u3002"],voice:["Choose an instrument from this studio.","\u8BF7\u9009\u62E9\u7F51\u9875\u7248\u652F\u6301\u7684\u4E50\u5668\u3002"],automation:["Check automation point order, range and curve shape.","\u8BF7\u68C0\u67E5\u81EA\u52A8\u5316\u70B9\u7684\u987A\u5E8F\u3001\u6570\u503C\u548C\u66F2\u7EBF\u7C7B\u578B\u3002"],rig:["Check the effect settings, cables and routing for a cycle.","\u8BF7\u68C0\u67E5\u6548\u679C\u5668\u53C2\u6570\u3001\u63A5\u7EBF\u548C\u56DE\u8DEF\u3002"],board:["Check the pedalboard version, settings and connections.","\u8BF7\u68C0\u67E5\u6548\u679C\u5668\u677F\u7248\u672C\u3001\u53C2\u6570\u548C\u63A5\u7EBF\u3002"],audioBoard:["Open this project in native Studio to keep its audio track and pedalboard.","\u8BF7\u5728\u539F\u751F\u7248 Studio \u4E2D\u6253\u5F00\u5DE5\u7A0B\uFF0C\u4EE5\u4FDD\u7559\u97F3\u9891\u8F68\u548C\u5B83\u7684\u6548\u679C\u5668\u677F\u3002"],mixer:["Check the track levels and pan.","\u8BF7\u68C0\u67E5\u5404\u8F68\u7684\u97F3\u91CF\u3001\u6548\u679C\u548C\u58F0\u50CF\u3002"],note:["Check the pitch, velocity and timing. Keep each note inside the song.","\u8BF7\u68C0\u67E5\u97F3\u9AD8\u3001\u529B\u5EA6\u548C\u65F6\u503C\uFF0C\u97F3\u7B26\u4E0D\u80FD\u8D85\u51FA\u4E50\u66F2\u8303\u56F4\u3002"],register:["The native instruments play keys 21 to 108. Save as MIDI or a web score to retain this range.","\u539F\u751F\u4E50\u5668\u652F\u6301 21 \u81F3 108 \u53F7\u97F3\u9AD8\u3002\u8BF7\u53E6\u5B58\u4E3A MIDI \u6216\u7F51\u9875\u7248\u4E50\u8C31\u4EE5\u4FDD\u7559\u5F53\u524D\u97F3\u57DF\u3002"],substitute:["Some sounds use the closest available instrument.","\u90E8\u5206\u97F3\u8272\u5DF2\u6539\u7528\u6700\u76F8\u8FD1\u7684\u4E50\u5668\u3002"],percussion:["Some percussion keys use the closest available drum.","\u90E8\u5206\u6253\u51FB\u4E50\u97F3\u9AD8\u5DF2\u6539\u7528\u76F8\u8FD1\u7684\u9F13\u58F0\u3002"],effects:["The mix uses simplified effects, articulation and automation.","\u6DF7\u97F3\u91C7\u7528\u7B80\u5316\u7684\u6548\u679C\u3001\u594F\u6CD5\u548C\u81EA\u52A8\u5316\u3002"],audio:["Recordings, custom samples and plug-ins stay in the source file.","\u5F55\u97F3\u3001\u81EA\u5B9A\u4E49\u91C7\u6837\u548C\u63D2\u4EF6\u4FDD\u7559\u5728\u539F\u6587\u4EF6\u4E2D\u3002"],timing:["Some timing changes were adjusted to fit 4/4 at 40\u2013220 BPM.","\u90E8\u5206\u8282\u62CD\u6216\u901F\u5EA6\u53D8\u5316\u5DF2\u8C03\u6574\u4E3A 4/4 \u62CD\u548C 40 \u81F3 220 BPM\u3002"],midi:["Choose a valid type 0 or 1 MIDI file with beat-based timing.","\u8BF7\u9009\u62E9\u6709\u6548\u7684 0 \u6216 1 \u578B MIDI \u6587\u4EF6\uFF0C\u4F7F\u7528\u6309\u62CD\u8BA1\u65F6\u3002"],midiControls:["Program changes and performance controls are simplified.","\u97F3\u8272\u5207\u6362\u548C\u6F14\u594F\u63A7\u5236\u5DF2\u7B80\u5316\u3002"],release:["Notes without a release end at the track boundary.","\u7F3A\u5C11\u677E\u952E\u4FE1\u606F\u7684\u97F3\u7B26\u5728\u97F3\u8F68\u7ED3\u5C3E\u505C\u6B62\u3002"],noNotes:["No playable notes found.","\u672A\u627E\u5230\u53EF\u4EE5\u6F14\u594F\u7684\u97F3\u7B26\u3002"],pattern:["Check the Strudel syntax.","\u8BF7\u68C0\u67E5 Strudel \u8BED\u6CD5\u3002"],stack:["Use a single instrument for this track or import the whole pattern.","\u5355\u8F68\u8BF7\u53EA\u7528\u4E00\u79CD\u4E50\u5668\uFF0C\u4E5F\u53EF\u5BFC\u5165\u5B8C\u6574\u4E50\u6BB5\u3002"],percussionExport:["This drum key has no Strudel equivalent. Save as MIDI or a web score.","\u6B64\u6253\u51FB\u4E50\u97F3\u9AD8\u65E0\u6CD5\u7528 Strudel \u8868\u793A\u3002\u8BF7\u53E6\u5B58\u4E3A MIDI \u6216\u7F51\u9875\u7248\u4E50\u8C31\u3002"],patternTiming:["This timing needs MIDI or a web score.","\u8BF7\u53E6\u5B58\u4E3A MIDI \u6216\u7F51\u9875\u7248\u4E50\u8C31\u4EE5\u4FDD\u7559\u5F53\u524D\u65F6\u503C\u3002"],patternExport:["Use 1 to 2,048 notes across nonempty tracks, or save a web score.","\u8BF7\u5728\u975E\u7A7A\u97F3\u8F68\u4E2D\u4F7F\u7528 1 \u5230 2,048 \u4E2A\u97F3\u7B26\uFF0C\u6216\u53E6\u5B58\u4E3A\u7F51\u9875\u7248\u4E50\u8C31\u3002"]})),he=class extends Error{constructor(t,n=""){super(Oe.get(t)[0]+(n?" "+n:"")),this.code=t,this.detail=n}};function ze(e,t="en"){let n=typeof e=="string"?e:e?.code,r=Oe.get(n);if(!r)return e?.message||String(e);let i=t===!0||/^zh/i.test(t),s=e?.detail||"",c=/^Strudel (\d+):(\d+) /.exec(s);return i?r[1]+(c?" \u7B2C "+c[1]+" \u884C\u7B2C "+c[2]+" \u5217\u3002":""):r[0]+(s?" "+s:"")}var a=e=>{throw new he(e)},O=(e,t,n)=>Number.isFinite(e)&&e>=t&&e<=n,L=(e,t,n)=>Number.isInteger(e)&&e>=t&&e<=n,ae=(e,t,n)=>Math.max(t,Math.min(n,e)),at=(e,t)=>e.start-t.start||e.pitch-t.pitch,ue=new TextEncoder,F=e=>!!e&&typeof e=="object"&&!Array.isArray(e);function Be(e){return(typeof e!="string"||!e.trim()||e.length>128||/[\x00-\x1f\x7f\ud800-\udfff]/u.test(e))&&a("title"),e.trim()}function ct(e="piano"){return te.includes(e)||a("voice"),{name:V[e][4],voice:e,volume:.72,pan:0,reverb:e==="bass"?.04:.16,drive:0,mute:!1,solo:!1,notes:[]}}var ut=()=>[{damping:.51,decay:.24,enabled:!0,legacy:!1,mix:.36,predelay:.135},{damping:.64,decay:.66,enabled:!0,legacy:!1,mix:.43,predelay:.39}],lt=()=>({gainDB:0,threshold:-12,ceiling:-2,highDB:0,lowDB:0,midDB:0,ratio:1.6}),De=["lowDB","midDB","highDB"];function Ce(e,t){F(e)||a("mixer");let n={};for(let[r,[i,s]]of Object.entries(t))O(e[r],i,s)||a("mixer"),n[r]=e[r];return n}function Te(e){let t=Ce(e,{damping:[0,1],decay:[0,1],mix:[0,1],predelay:[0,1]});return(typeof e.enabled!="boolean"||typeof e.legacy!="boolean")&&a("mixer"),{...t,enabled:e.enabled,legacy:e.legacy}}function Ae(e){try{return ke(e)}catch{a("rig")}}function me(e){let t={};return e.master!==void 0&&(t.master=Ce(e.master,{gainDB:[-60,24],threshold:[-80,0],ceiling:[-30,0],highDB:[-24,24],lowDB:[-24,24],midDB:[-24,24],ratio:[1,40]})),e.halls!==void 0&&((!Array.isArray(e.halls)||e.halls.length!==2)&&a("mixer"),t.halls=Array.from(e.halls,Te)),t}var Se=Object.freeze({volume:[0,1.5],pan:[-1,1],sendA:[0,1],sendB:[0,1],expression:[0,1],pitch:[-24,24],sustain:[0,1]});function ft(e,t,n){if(e===void 0)return{};F(e)||a("automation");let r={};for(let[i,s]of Object.entries(e)){if((!Object.hasOwn(Se,i)||!Array.isArray(s)||s.length>8192)&&a("automation"),n.count+=s.length,n.count>25e4&&a("automation"),!s.length)continue;let c=-1;r[i]=Array.from(s,u=>((!F(u)||!O(u.beat,0,t)||u.beat<=c||!O(u.value,...Se[i])||!["linear","smooth","hold"].includes(u.shape))&&a("automation"),c=u.beat,{beat:u.beat,value:u.value,shape:u.shape}))}return Object.keys(r).length?{curves:r}:{}}function dt(e,t){(!Number.isFinite(e)||e<0||e>=t)&&a("automation")}function Ie(e,t,n,r,i){if(e===void 0)return{};if((!Array.isArray(e)||e.length>ot)&&a("automation"),!e.length)return{};let s=-1,c=Array.from(e,u=>(F(u)||a("automation"),dt(u.beat,t),u.beat<=s&&a("automation"),s=u.beat,{beat:u.beat,[n]:r(u[n])}));return i.sceneBytes+=JSON.stringify(c).length,i.sceneBytes>ie&&a("size"),{[n==="rig"?"rigCues":"rooms"]:c}}function pt(e,t,n){let r={};if(e.nativeInstrument!==void 0){let i=Z.get(e.nativeInstrument);i||a("voice"),e.voice===i[0]&&(r.nativeInstrument=e.nativeInstrument)}for(let i of[...De,"sendB","ducking"]){if(e[i]===void 0)continue;let s=De.includes(i)?[-18,18]:[0,1];O(e[i],...s)||a("mixer"),e[i]!==0&&(r[i]=e[i])}if(e.sidechain!=null&&((!L(e.sidechain,0,n-1)||t===e.sidechain)&&a("mixer"),r.sidechain=e.sidechain),e.rig!==void 0&&(r.rig=Ae(e.rig)),e.board!==void 0)try{r.board=globalThis.BunlaBoard.validate(e.board)}catch{a("board")}return r}function oe(e){return e.tracks.some(t=>t.board)?{version:4,webScore:e}:e}function Y(e){if(F(e)&&"webScore"in e){e.version!==4&&a("board");let t=ge(e.webScore);return t.tracks.some(n=>n.board)||a("board"),t}return ge(e)}function ht({bars:e,bpm:t,tempoMap:n,tempoEnds:r}){let i={};for(let[s,c]of Object.entries({tempoMap:n,tempoEnds:r}))c!==void 0&&((!Array.isArray(c)||c.length!==e)&&a("tempo"),i[s]=Array.from(c,u=>(O(u,40,220)||a("tempo"),u)));return(i.tempoMap&&i.tempoMap[0]!==t||i.tempoEnds&&!i.tempoMap)&&a("tempo"),i}function mt(e,t){if(e===void 0)return{};if((!Array.isArray(e)||e.length>t)&&a("format"),!e.length)return{};let n=-1;return{barMarks:Array.from(e,i=>{(!F(i)||!L(i.bar,n+1,t-1)||typeof i.label!="string"||ue.encode(i.label).length>1024)&&a("format"),n=i.bar;let s={bar:i.bar,label:i.label};if(i.keySignature!==void 0){let c=i.keySignature;(!F(c)||!L(c.fifths,-7,7)||!["major","minor"].includes(c.mode))&&a("format"),s.keySignature={fifths:c.fifths,mode:c.mode}}return s})}}var gt=["normal","legato","staccato","pizzicato","tremolo","roll","slide","vibrato","bend"];function bt({style:e="normal",bend:t=0,lag:n=0}){(!gt.includes(e)||!O(t,-24,24)||!O(n,0,.3))&&a("note");let r={};return e!=="normal"&&(r.style=e),t&&(r.bend=t),n&&(r.lag=n),r}function ge(e,t){F(e)||a("format");let{title:n,bars:r,bpm:i,tracks:s}=e;L(r,1,64)||a("bars"),O(i,40,220)||a("tempo");let c=ht(e);(!Array.isArray(s)||!L(s.length,1,ve))&&a("tracks");let u=0,m={count:0,sceneBytes:0},g=t??r*4,d=Array.from(s,(b,x)=>{(!F(b)||!Array.isArray(b.notes))&&a("format"),(u+=b.notes.length)>xe&&a("notes");let{name:f,voice:y,volume:v,pan:l,reverb:h,drive:w,mute:C,solo:P}=b;te.includes(y)||a("voice"),(!O(v,0,1.5)||![h,w].every(A=>O(A,0,1))||!O(l,-1,1)||typeof C!="boolean"||typeof P!="boolean")&&a("mixer");let B=Array.from(b.notes,A=>{F(A)||a("note");let{pitch:D,start:S,duration:_,velocity:N}=A;return(!L(D,0,127)||!L(N,1,127)||!O(S,0,r*4)||!O(_,1/3840,r*4+1e-6)||S+_>r*4+1e-6)&&a("note"),{pitch:D,start:S,duration:_,velocity:N,...bt(A)}}).sort(at);return{name:Be(f),voice:y,volume:v,pan:l,reverb:h,drive:w,mute:C,solo:P,notes:B,...pt(b,x,s.length),...ft(b.curves,r*4,m),...Ie(b.rigCues,g,"rig",Ae,m)}}),p={title:Be(n),bpm:i,bars:r,...c,...mt(e.barMarks,r),tracks:d,...me(e),...Ie(e.rooms,g,"hall",Te,m)};d.reduce((b,x)=>b+(x.board?.graph.nodes.filter(f=>["delay","chorus","flanger","reverb"].includes(f.kind)).length??0),0)>64&&a("board");let o=oe(p);return(o!==p||m.count>3e4||m.sceneBytes)&&ue.encode(JSON.stringify(o)).length>ie&&a("size"),p}var Z=new Map([[33,["strings",36,96,49,"Slow Strings"]],[44,["bass",28,62,34,"Pick Bass"]],[93,["flute",55,90,73,"Qudi"]],[105,["vibraphone",36,86,14,"Bianzhong"]]]);function yt(e,t){if(e===0)return t==="harpsichord"?"harpsichord":t==="tines"||t==="fm"?"epiano":"piano";let n=te.find(r=>V[r][0]===e);return n||(Z.has(e)?Z.get(e)[0]:[1,37,38,39,40,41,42].includes(e)?"guitar":[2,12,20,43,44,45,46].includes(e)?"bass":[6,7,34,47,73,74,75,76].includes(e)||O(e,79,86)?"guzheng":O(e,8,19)||O(e,32,36)||O(e,87,102)?"strings":"piano")}function be(e,t){return typeof e!="string"?t:e.replace(/[\x00-\x1f\x7f]/g," ").trim().slice(0,128).replace(/[\ud800-\udbff]$/,"")||t}function Re(e,t){let n=e[0];return t.some((i,s)=>i!==e[s])?{bpm:n,tempoMap:e,tempoEnds:t}:e.some(i=>i!==n)?{bpm:n,tempoMap:e}:{bpm:n}}function vt(e,t){let n=0,r=[],i=[],s=[];for(let c of e){(!F(c)||!L(c.n,1,32)||![1,2,4,8,16].includes(c.d)||!O(c.bpm,20,320)||!O(c.endBPM,20,320))&&a("format");let u=ae(c.bpm,40,220),m=ae(c.endBPM,40,220),g=c.n*4/c.d;(c.n!==4||c.d!==4||u!==c.bpm||m!==c.endBPM)&&t.add("timing");let d=n%4===0;for(d&&(c.label||c.keySignature)&&s.push({bar:n/4,label:c.label??"",keySignature:c.keySignature}),n+=g,n>256&&a("bars");r.length*4<n;)r.push(u),i.push(d&&g===4?m:u)}return{length:n,bars:r.length,barMarks:s,...Re(r,i)}}function xt(e){let t=new Set,{bars:n,parts:r}=e;(!Array.isArray(n)||!L(n.length,1,512)||!Array.isArray(r))&&a("format"),L(r.length,1,ve)||a("tracks"),e.version===4!==r.some(o=>o?.board!=null)&&a("board");let{length:i,...s}=vt(n,t);e.impulses!==void 0&&!Array.isArray(e.impulses)&&a("format"),e.impulses?.some(Boolean)&&t.add("effects");let c=0,u=r.filter(o=>o?.instrument!==4),m=new Map;for(let[o,b]of u.entries())if(typeof b?.id=="string"){let x=b.id.toUpperCase();m.has(x)&&a("mixer"),m.set(x,o)}let g=[];for(let o of r){if((!F(o)||!L(o.instrument,0,106)||!Array.isArray(o.notes))&&a("format"),(c+=o.notes.length)>xe&&a("notes"),(o.clips?.length||o.zones?.length||o.sample||o.au||o.auInstrument||o.instrument===4)&&t.add("audio"),o.instrument===4){o.board!=null&&a("audioBoard");continue}let b=yt(o.instrument,o.piano);(V[b][0]!==o.instrument||o.instrument===0&&!["concert","tines"].includes(o.piano))&&t.add("substitute"),(!O(o.volume,0,1.5)||!O(o.sendA,0,1)||!O(o.sendB,0,1))&&a("mixer");let x=o.rig?.pedals??[];(!Array.isArray(x)||x.length>12)&&a("format");let f={board:o.board??void 0,curves:o.curves,rigCues:o.rigCues,lowDB:o.lowDB,midDB:o.midDB,highDB:o.highDB,sendB:o.sendB,ducking:o.ducking};if(Z.has(o.instrument)&&(f.nativeInstrument=o.instrument),o.sidechain!=null){typeof o.sidechain!="string"&&a("mixer");let l=m.get(o.sidechain.toUpperCase());l===void 0?(delete f.ducking,t.add("effects")):f.sidechain=l}let y=o.webDrive??0;if(o.rig!==void 0){let l=Ae(o.rig),h=!l.links&&!l.bypass&&l.output===.5&&l.source==="electric"&&!Object.keys(l.positions).length,w=l.pedals[0];o.webQuickDrive===!0&&h&&x.length===1&&w.kind==="overdrive"&&w.on&&w.values[1]===.52&&w.values[2]===.5?y=w.values[0]:(!h||x.length||o.webRig===!0)&&(f.rig=l)}let v=o.notes.map(l=>((!F(l)||b==="drums"&&!L(l.pitch,0,10))&&a("note"),(l.style&&l.style!=="normal"||l.bend||l.lag)&&t.add("effects"),{pitch:b==="drums"?st[l.pitch]:l.pitch,start:l.start,duration:l.duration,velocity:l.velocity,style:l.style,bend:l.bend,lag:l.lag}));g.push({name:be(o.name,V[b][4]),voice:b,volume:o.volume,pan:o.pan,reverb:o.sendA,drive:y,mute:o.mute,solo:o.solo,notes:v,...f})}(!g.length||!c&&t.has("audio"))&&a("noNotes");let d=me(e),p=me({master:lt(),halls:ut()});for(let o of["master","halls"])e.webDefaults?.[o]===!0&&JSON.stringify(d[o])===JSON.stringify(p[o])&&delete d[o];return{score:ge({title:be(e.title,"Untitled"),...s,tracks:g,...d,rooms:e.rooms},i),warnings:[...t]}}function je(e){typeof e!="string"&&a("format"),(e.length>ie||ue.encode(e).length>ie)&&a("size");let t;try{t=JSON.parse(e.replace(/^\uFEFF/,""))}catch{a("format")}return F(t)||a("format"),(t.version===3||t.version===4)&&Array.isArray(t.bars)?xt(t):{score:Y(t),warnings:[]}}var $=3840,W=e=>[e>>8&255,e&255],Ee=e=>[...W(e>>>16),...W(e)],At=(e,t)=>{if(e===107&&t.toLowerCase()==="pipa")return"pipa";let n=te.find(r=>V[r][3]===e);return n||(e>=24&&e<=31?"guitar":e>=32&&e<=39?"bass":e>=40&&e<=55?"strings":e===4||e===5?"epiano":"piano")};function le(e,t){let n=t&127,r=[];for(t>>>=7;t;t>>>=7)r.push(t&127|128);e.push(...r.reverse(),n)}function ye(e,t,n=3){let r=ue.encode(t);e.push(0,255,n),le(e,r.length),e.push(...r)}function Ne(e,t){return le(e,t),e.push(255,47,0),e.unshift(77,84,114,107,...Ee(e.length)),Uint8Array.from(e)}var ee=32,Q=e=>Math.round(6e7/e),Mt=(e,t)=>(e-.5)*t/ee;function wt({title:e,bars:t,bpm:n,tempoMap:r,tempoEnds:i}){let s=[];ye(s,e);let c=4*$,u=0,m=0;function g(d,p){le(s,d-u),s.push(255,81,3,p>>>16,...W(p)),m=p,u=d}for(let d=0;d<t;d++){let p=ce(Q(r?.[d]??n)),k=i?ce(Q(i[d])):p;if(Q(p)!==m&&g(d*c,Q(p)),d||s.push(0,255,88,4,4,2,24,8),p!==k)for(let o=1;o<=ee;o++)g(d*c+Mt(o,c),Q(p+(k-p)*o/ee))}return Ne(s,t*c-u)}function ce(e){let t=6e7/e;for(let n of[1,10,100,1e3]){let r=Math.round(t*n)/n;if(Q(r)===e)return r}return t}function kt(e,t,n,r,i){let s=Math.floor(t/r),c=t%r,u=e[s]??={samples:[],lastOffset:-1};c>=u.lastOffset&&(u.lastOffset=c,u.last=n);let m=c?c*ee/r+.5:0;if(!Number.isInteger(m)){u.other=!0;return}let g=u.samples[m];g!==void 0&&g!==n&&i.add("timing"),u.samples[m]=n}function Bt(e,t,n){let r=[],i=[],s=5e5;for(let c=0;c<t;c++){let u=e[c],m=ce(u?.samples[0]??s),g=m;if(u&&(s=u.last,u.lastOffset>0)){let d=ce(s),p=!u.other;for(let k=1;p&&k<=ee;k++){let o=u.samples[k],b=Q(m+(d-m)*k/ee);p=o===b}p?g=d:n.add("timing")}(!O(m,40,220)||!O(g,40,220))&&n.add("timing"),r.push(ae(m,40,220)),i.push(ae(g,40,220))}return Re(r,i)}function Ue(e){let t=Y(e),{bars:n,tracks:r}=t,i=n*4*$,s=[Uint8Array.of(77,84,104,100,...Ee(6),...W(1),...W(r.length+1),...W($)),wt(t)],c=0,u=0;for(let d of r){let p=d.voice==="drums",k=p?u++:Math.floor(c/15),o=p?9:c++%15,b=p||o<9?o:o+1,x=[];ye(x,d.name);let f=Z.get(d.nativeInstrument)??V[d.voice];ye(x,f[4],4),k&&x.push(0,255,33,1,k),x.push(0,192|b,f[3],0,176|b,7,Math.round(Math.min(1,d.volume)*127),0,176|b,10,Math.round(64+d.pan*(d.pan<0?64:63)),0,176|b,91,Math.round(d.reverb*127));let y=[];for(let l of d.notes){let h=Math.round(l.start*$),w=Math.min(i,Math.max(h+1,Math.round((l.start+l.duration)*$)));y.push([h,144|b,l.pitch,l.velocity],[w,128|b,l.pitch,0])}y.sort((l,h)=>l[0]-h[0]||l[1]-h[1]);let v=0;for(let[l,h,w,C]of y)le(x,l-v),x.push(h,w,C),v=l;s.push(Ne(x,i-v))}let m=new Uint8Array(s.reduce((d,p)=>d+p.length,0)),g=0;for(let d of s)m.set(d,g),g+=d.length;return m}function Fe(e){e instanceof Uint8Array||a("midi"),e.length>ie&&a("size");let t=new DataView(e.buffer,e.byteOffset,e.byteLength),n=new TextDecoder,r=0,i=e.length;function s(B){r+B>i&&a("midi");let A=r;return r+=B,A}let c=()=>e[s(1)],u=()=>t.getUint16(s(2)),m=()=>t.getUint32(s(4));function g(){let B=c();return B>127&&a("midi"),B}function d(){let B=0;for(let A=0;A<4;A++){let D=c();if(B=B*128+(D&127),D<128)return B}a("midi")}m()!==1297377380&&a("midi");let p=m();p<6&&a("midi");let k=u(),o=u(),b=u();(k>1||!b||b>=32768||!L(o,1,128)||!k&&o!==1)&&a("midi"),s(p-6);let x=[],f=new Set,y=[],v="",l=0,h=0,w=0;for(let B=0;B<o;B++){let U=function(I){return D.has(I)||D.set(I,{program:null,notes:[],held:new Map}),D.get(I)},X=function(I){I.duration=Math.max(1/$,S/b-I.start),I.start+I.duration>256+1e-6&&a("bars"),l=Math.max(l,I.start+I.duration)};m()!==1297379947&&a("midi");let A=m();r+A>e.length&&a("midi"),i=r+A;let D=new Map,S=0,_=0,N="",H="",M=!1;for(;r<i;){++h>5e5&&a("midi"),S+=d(),S>256*b&&a("bars");let I=e[r]>=128?c():_;if(I<128&&a("midi"),_=I<240?I:0,I===255){let z=g(),E=d(),G=s(E);if(z===47)(E||r!==i)&&a("midi"),M=!0;else if(z===3&&!N)N=be(n.decode(e.subarray(G,G+Math.min(E,512))),""),B||(v=N);else if(z===4&&!H)H=n.decode(e.subarray(G,G+Math.min(E,128)));else if(z===81){E!==3&&a("midi");let K=e[G]*65536+e[G+1]*256+e[G+2];K||a("midi"),kt(y,S,K,4*b,f)}else z===88&&(E!==4&&a("midi"),(e[G]!==4||e[G+1]!==2)&&f.add("timing"));continue}if(I===240||I===247){s(d()),f.add("midiControls");continue}I>=240&&a("midi");let T=I>>4,j=U(I&15),R=g(),J=T===12||T===13?0:g();if(T===9&&J){++w>xe&&a("notes");let z={pitch:R,start:S/b,velocity:J};j.notes.push(z),j.held.has(R)||j.held.set(R,{queue:[],next:0}),j.held.get(R).queue.push(z)}else if(T===8||T===9){let z=j.held.get(R);z&&(X(z.queue[z.next++]),z.next===z.queue.length&&j.held.delete(R))}else T===12&&!j.notes.length?j.program=R:T===11&&!j.notes.length&&[7,10,91].includes(R)?(R===7&&(j.volume=J/127),R===10&&(j.pan=(J-64)/(J<64?64:63)),R===91&&(j.reverb=J/127)):f.add("midiControls")}M||a("midi"),i=e.length,l=Math.max(l,S/b);for(let[I,T]of D){if(!T.notes.length&&T.program===null)continue;x.length>=ve&&a("tracks");for(let{queue:E,next:G}of T.held.values()){f.add("release");for(let K=G;K<E.length;K++)X(E[K])}let j=T.program??0,R=I!==9&&[...Z].find(([,E])=>E[3]===j&&E[4]===H),J=I===9?"drums":R?R[1][0]:At(j,H);!R&&V[J][3]!==j&&f.add("substitute");let z=ct(J);R&&(z.nativeInstrument=R[0]),N&&(z.name=N);for(let E of["volume","pan","reverb"])T[E]!==void 0&&(z[E]=T[E]);z.notes=T.notes,x.push(z)}}r!==e.length&&a("midi"),x.length||a("noNotes");let C=Math.max(1,Math.ceil((l-1e-6)/4));return{score:Y({title:v||"MIDI",bars:C,...Bt(y,C,f),tracks:x}),warnings:[...f]}}function Me({bars:e,bpm:t,tempoMap:n,tempoEnds:r},i){let s=g=>Number.isFinite(g)&&g>=40&&g<=220;if(!Number.isInteger(e)||e<1||e>64||!s(t))throw RangeError("Invalid score timing");let c=60*i/t;if(n===void 0&&r===void 0)return{period:c,tempo:null};if(!Array.isArray(n)||n.length!==e||n[0]!==t||r!==void 0&&(!Array.isArray(r)||r.length!==e))throw RangeError("Expected one tempo per bar");let u=new Float64Array(3*e+1),m=!1;for(let g=0;g<e;g++){let d=n[g],p=r===void 0?d:r[g];if(!s(d)||!s(p))throw RangeError("Invalid bar tempo");(d!==t||p!==t)&&(m=!0);let k=d/(60*i),o=Math.abs(p-d)<1e-8?0:(p-d)/(240*i);u[3*g+1]=k,u[3*g+2]=o,u[3*g+3]=u[3*g]+Pe(k,o,4)}return{period:c,tempo:m?u:null}}function Pe(e,t,n){return t?Math.log1p(n*t/e)/t:n/e}function qe({period:e,tempo:t},n){if(!t)return n*e;if(n<=0)return 0;let r=Math.floor(n/4),i=3*r;return i>=t.length-1?t.at(-1):t[i]+Pe(t[i+1],t[i+2],n-4*r)}function Le({period:e,tempo:t},n){if(!t)return n/e;if(n<=0)return 0;let r=0,i=(t.length-1)/3;if(n>=t[3*i])return i*4;for(;i-r>1;){let m=i+r>>1;t[3*m]<=n?r=m:i=m}let s=n-t[3*r],c=t[3*r+1],u=t[3*r+2];return 4*r+c*(u?Math.expm1(s*u)/u:s)}function Xe(e,t){return qe(Me(e,1),Math.max(0,Math.min(t,e.bars*4)))}function _e(e,t){return Math.max(0,Math.min(Le(Me(e,1),t),e.bars*4))}async function Ge(e){let t=new TextEncoder().encode(JSON.stringify(Y(oe(e)))),n=await crypto.subtle.digest("SHA-256",t);return Array.from(new Uint8Array(n),r=>r.toString(16).padStart(2,"0")).join("")}return Ke(Dt);})();
+
+const $ = (s) => document.querySelector(s),
+  all = (s) => Array.from(document.querySelectorAll(s))
+const $main = $('main'),
+  $dlg = $('dialog'),
+  reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const paths = {
+  reel: 'M3 5Q3 3 5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19Z M3 9H21 M8 3L5 9 M15 3L12 9 M21 4L19 9 M10 13L15 15.5L10 18Z',
+  review: 'M2 10V14M6 5V19M10 8V16M14 3V21M18 6V18M22 10V14',
+  remote: 'M9 2H15Q18 2 18 5V19Q18 22 15 22H9Q6 22 6 19V5Q6 2 9 2 M11 18H13 M10 6H14',
+  sessions: 'M3 4H7Q10 4 12 6Q14 4 17 4H21V19H17Q14 19 12 21Q10 19 7 19H3Z M12 6V21',
+  play: 'M6 4Q6 2 8 3L20 11Q22 12 20 13L8 21Q6 22 6 20Z',
+  pause: 'M6 4h4v16H6ZM14 4h4v16h-4Z',
+  close: 'M6 6l12 12M18 6 6 18',
+  flag: 'M5 21V4Q8 2 13 4T21 4V14Q17 16 13 14T5 14',
+  left: 'M15 6L9 12L15 18',
+  right: 'M9 6L15 12L9 18',
+  arrow: 'M4 12H19 M13 5L20 12L13 19',
+  piano: 'M2 5H22V19H2Z M7 5V19M12 5V19M17 5V19M6 5H8V12H6Z M16 5H18V12H16Z',
+  guitar: 'M2 5H22V19H2Z M2 10H22M2 14H22 M9 5V19M16 5V19M6 8h.1M13 12h.1M19 16h.1',
+  stop: 'M7 5H17Q19 5 19 7V17Q19 19 17 19H7Q5 19 5 17V7Q5 5 7 5Z',
+  note: 'M9 17V5L20 3V15M9 8L20 6M9 17a3 2.5 0 1 1-6 0a3 2.5 0 1 1 6 0M20 15a3 2.5 0 1 1-6 0a3 2.5 0 1 1 6 0',
+  repeat: 'M17 3L21 7L17 11M21 7H8Q4 7 4 11M7 21L3 17L7 13M3 17H16Q20 17 20 13',
+  timer: 'M4 20L10 3H14L20 20ZM10 16L20 6M8 16H16',
+  check: 'M4 12L9 17L20 6',
+  send: 'M12 15V3M7 8L12 3L17 8M5 11H3V21H21V11H19',
+  info: 'M12 11V17M12 7V7.5M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0',
+  wifi: 'M2 8Q12-1 22 8M5 12Q12 5 19 12M8 16Q12 12 16 16M12 20V20.3',
+  undo: 'M8 4L3 9L8 14M3 9H14a6 6 0 1 1 0 12H9',
+  plus: 'M12 5V19M5 12H19',
+  minus: 'M5 12H19',
+  reset: 'M5 10a8 8 0 1 1 2 8M5 4V10H11',
+  pin: 'M6 3H18M8 3V9L5 13V15H19V13L16 9V3M12 15V22',
+  star: 'M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',
+  headset: 'M3 15V12a9 9 0 0 1 18 0V15M3 13H7V20H5Q3 20 3 18ZM21 13H17V20H19Q21 20 21 18Z',
+  end: 'M4 7h16M4 12h12M4 17h8',
+  back: 'M10 6L4 12L10 18M4 12H20',
+  bubble: 'M6 4H18Q21 4 21 7V15Q21 18 18 18H10L5 21V18Q3 18 3 15V7Q3 4 6 4Z M7 9H17 M7 13H13',
+}
+const ic = (n) =>
+  `<svg class="ic" viewBox="0 0 24 24" fill="${['play', 'pause', 'stop'].includes(n) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[n]}"/></svg>`
+const btn = (id, label, icon, cls = 'pill glass') =>
+  `<button id="${id}" class="${cls}" aria-label="${label}" title="${label}">${icon ? ic(icon) : ''}${cls.includes('round') ? '' : label}</button>`
+const chips = (id, items, i = 0) =>
+  `<div class="seg" id="${id}">${items.map((v, n) => `<button data-index="${n}" aria-pressed="${i === n}">${v}</button>`).join('')}</div>`
+const click = (s, f) => ($(s).onclick = f)
+const choose = (s, i) => all(s + ' button').forEach((b, n) => b.setAttribute('aria-pressed', i === n))
+function onChoice(s, fn) {
+  all(s + ' button').forEach(
+    (b, n) =>
+      (b.onclick = () => {
+        choose(s, n)
+        fn(n)
+      }),
+  )
+}
+const pad = (v) => String(Math.floor(v)).padStart(2, '0')
+const time = (v) => pad(v / 60) + ':' + pad(v % 60) + '.' + (Math.floor(v * 10 + 1e-6) % 10)
+const times = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('')
+let timer,
+  page,
+  dispose = () => {},
+  shortcut = () => {},
+  pauseView = () => {}
+function tell(text) {
+  clearTimeout(timer)
+  $('#msg').hidden = false
+  $('#msg').textContent = text
+  timer = setTimeout(() => ($('#msg').hidden = true), 3100)
+}
+function sheet(title, html) {
+  pauseView()
+  $dlg.innerHTML = `<div class="stack"><div class="row apart"><h2 id="heading">${title}</h2>${btn('close', '关闭', 'close', 'round glass')}</div>${html}</div>`
+  click('#close', () => $dlg.close())
+  if (!$dlg.open) $dlg.showModal()
+  $('#close').focus()
+}
+function eye(n, label) {
+  return `<div class="eyebrow">${ic(n)}${label}</div>`
+}
+function seed(x) {
+  return () => (x = (Math.imul(1664525, x) + 1013904223) >>> 0) / 4294967296
+}
+
+// CompareTransport: sample-synchronous, looping A/B playback of two AudioBuffers.
+// Both buffers always play together; select() crossfades between them.
+class CompareTransport {
+  static #RAMP = 0.005 // gain smoothing time constant (s)
+  static #TAIL = 0.05 // fade-out time before sources stop (10 time constants)
+  static #MAX_TRIM_DB = 18 // largest attenuation applied by level matching
+  static #SILENCE = 1e-5 // RMS below this (-100 dBFS) counts as silence
+
+  #ctx
+  #out // owned output node, connected to ctx.destination
+  #buffers = null // [bufferA, bufferB]
+  #duration = 0
+  #offset = 0 // position (s) when the current session started, or when paused
+  #selected = 0 // 0 = A, 1 = B
+  #match = true
+  #trim = [0, 0]
+  #session = null // currently audible session, null when paused
+  #live = new Set() // all sessions that still own nodes (incl. fading out)
+  #token = 0 // invalidates play() calls still awaiting ctx.resume()
+  #disposed = false
+
+  constructor(ctx) {
+    if (!ctx || typeof ctx.createGain !== 'function') {
+      throw new TypeError('CompareTransport expects an AudioContext')
+    }
+    this.#ctx = ctx
+    this.#out = ctx.createGain()
+    this.#out.connect(ctx.destination)
+  }
+
+  // Loads a buffer pair. Stops playback, cancels a pending play() and rewinds to 0.
+  // The RMS scan is synchronous and covers only the shared (looped) region.
+  load(bufferA, bufferB) {
+    if (this.#disposed) throw new Error('CompareTransport is disposed')
+    for (const b of [bufferA, bufferB]) {
+      if (!b || typeof b.getChannelData !== 'function') {
+        throw new TypeError('load() expects two AudioBuffers')
+      }
+    }
+    if (bufferA.sampleRate !== bufferB.sampleRate) {
+      throw new RangeError('Buffers must share the same sample rate')
+    }
+    const frames = Math.min(bufferA.length, bufferB.length)
+    const trim = CompareTransport.#computeTrim(
+      CompareTransport.#rms(bufferA, frames),
+      CompareTransport.#rms(bufferB, frames),
+    )
+    // Commit only after validation and analysis succeeded.
+    this.#token++
+    this.#stop()
+    this.#buffers = [bufferA, bufferB]
+    this.#duration = frames / bufferA.sampleRate
+    this.#offset = 0
+    this.#trim = trim
+  }
+
+  get duration() {
+    return this.#duration
+  }
+
+  get position() {
+    if (!this.#session) return this.#offset
+    const elapsed = Math.max(0, this.#ctx.currentTime - this.#session.t0)
+    return (this.#offset + elapsed) % this.#duration
+  }
+
+  // True once sources are actually running (not while resume() is pending).
+  get playing() {
+    return this.#session !== null
+  }
+
+  // [trimA, trimB] in dB (<= 0). The louder buffer is attenuated to the RMS of
+  // the quieter one, capped at -18 dB; never a boost. [0, 0] if either is silent.
+  get trimDB() {
+    return [this.#trim[0], this.#trim[1]]
+  }
+
+  async play() {
+    if (this.#disposed || !this.#buffers) return
+    const token = ++this.#token
+    if (this.#ctx.state !== 'running') await this.#ctx.resume()
+    // Skip if pause(), load(), dispose() or a newer play() happened meanwhile.
+    if (token === this.#token) this.#start()
+  }
+
+  pause() {
+    this.#token++
+    this.#stop()
+  }
+
+  // Clamps to [0, duration); seeking to the end wraps to the loop start.
+  seek(seconds) {
+    if (!Number.isFinite(seconds)) throw new TypeError('seek() expects a finite number')
+    if (this.#disposed || !this.#buffers) return
+    const wasPlaying = this.playing
+    this.#stop()
+    this.#offset = seconds >= this.#duration ? 0 : Math.max(0, seconds)
+    if (wasPlaying) this.#start()
+  }
+
+  select(index) {
+    if (index !== 0 && index !== 1) throw new RangeError('select() expects 0 (A) or 1 (B)')
+    this.#selected = index
+    this.#applyGains()
+  }
+
+  match(enabled) {
+    this.#match = Boolean(enabled)
+    this.#applyGains()
+  }
+
+  // Stops playback and disconnects every owned node. The context stays open.
+  dispose() {
+    if (this.#disposed) return
+    this.#disposed = true
+    this.#token++
+    this.#session = null
+    for (const session of [...this.#live]) this.#free(session)
+    this.#out.disconnect()
+    this.#buffers = null
+    this.#duration = 0
+    this.#offset = 0
+  }
+
+  // Target linear gain for buffer i given the current selection and matching.
+  #gainFor(i) {
+    if (i !== this.#selected) return 0
+    return this.#match ? Math.pow(10, this.#trim[i] / 20) : 1
+  }
+
+  #applyGains() {
+    if (!this.#session) return
+    const now = this.#ctx.currentTime
+    this.#session.voices.forEach((voice, i) => {
+      // setTargetAtTime always continues from the current value: no clicks.
+      voice.gain.gain.setTargetAtTime(this.#gainFor(i), now, CompareTransport.#RAMP)
+    })
+  }
+
+  // Each start builds a fresh session (2 sources + 2 gains + 1 fade gain), so
+  // rapid stop/start cycles overlap as short crossfades instead of clicking.
+  #start() {
+    if (this.#session || this.#disposed || !this.#buffers) return
+    const ctx = this.#ctx
+    const t0 = ctx.currentTime
+
+    const fade = ctx.createGain()
+    fade.gain.value = 0
+    fade.gain.setTargetAtTime(1, t0, CompareTransport.#RAMP)
+    fade.connect(this.#out)
+
+    const voices = this.#buffers.map((buffer, i) => {
+      const src = ctx.createBufferSource()
+      const gain = ctx.createGain()
+      src.buffer = buffer
+      src.loop = true
+      src.loopStart = 0
+      src.loopEnd = this.#duration
+      gain.gain.value = this.#gainFor(i)
+      src.connect(gain)
+      gain.connect(fade)
+      return { src, gain }
+    })
+
+    const session = { t0, fade, voices }
+    this.#live.add(session)
+    voices[0].src.onended = () => this.#free(session)
+    // Same start time and offset keeps A and B sample-aligned.
+    for (const voice of voices) voice.src.start(t0, this.#offset)
+    this.#session = session
+  }
+
+  // Fades the current session out; its nodes are freed when the sources end.
+  #stop() {
+    const session = this.#session
+    if (!session) return
+    this.#offset = this.position
+    this.#session = null
+    const now = this.#ctx.currentTime
+    session.fade.gain.setTargetAtTime(0, now, CompareTransport.#RAMP)
+    for (const voice of session.voices) voice.src.stop(now + CompareTransport.#TAIL)
+  }
+
+  // Immediately stops and disconnects a session's nodes (idempotent).
+  #free(session) {
+    if (!this.#live.delete(session)) return
+    for (const voice of session.voices) {
+      voice.src.onended = null
+      try {
+        voice.src.stop()
+      } catch (e) {
+        /* already stopped */
+      }
+      voice.src.disconnect()
+      voice.gain.disconnect()
+    }
+    session.fade.disconnect()
+  }
+
+  // RMS over all channels of the first `frames` sample frames.
+  static #rms(buffer, frames) {
+    let sum = 0
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      const data = buffer.getChannelData(c)
+      for (let i = 0; i < frames; i++) sum += data[i] * data[i]
+    }
+    return Math.sqrt(sum / (frames * buffer.numberOfChannels))
+  }
+
+  static #computeTrim(rmsA, rmsB) {
+    const trim = [0, 0]
+    const floor = CompareTransport.#SILENCE
+    // Silent (or non-finite) material cannot be matched: leave both untouched.
+    if (!(rmsA > floor && rmsB > floor)) return trim
+    const diff = 20 * Math.log10(rmsA / rmsB) // > 0 means A is louder
+    const cap = -CompareTransport.#MAX_TRIM_DB
+    if (diff > 0) trim[0] = Math.max(cap, -diff)
+    else if (diff < 0) trim[1] = Math.max(cap, diff)
+    return trim
+  }
+}
+
+// Bunla Review: validate and merge review-note documents (pure logic, no DOM).
+// `author` is a self-entered display label only; it is never verified and proves no identity.
+// `offset` is kept only when the source note has it, so "absent" and 0 stay distinct when deduping.
+const ReviewMerge = (() => {
+  'use strict';
+  const V1 = 'bunla-review/1', V2 = 'bunla-review/2', MAX_NOTES = 400;
+  const HEX = /^[0-9a-f]{64}$/;
+  const CTRL = /[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
+  const fail = msg => { throw new Error(msg); };
+  const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const isHex = v => typeof v === 'string' && HEX.test(v);
+  const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  const isPair = p => Array.isArray(p) && p.length === 2 && isHex(p[0]) && isHex(p[1]);
+  const samePair = (a, b) => Array.isArray(a) && Array.isArray(b) &&
+    a.length === 2 && b.length === 2 && a[0] === b[0] && a[1] === b[1];
+  const mk = (side, seconds, text, offset, author) => {
+    const n = { side, seconds, text };
+    if (offset !== undefined) n.offset = offset;
+    n.author = author;
+    return n;
+  };
+  const copy = n => mk(n.side, n.seconds, n.text, n.offset, n.author || '');
+  const key = n => JSON.stringify([n.side, n.seconds, n.text, n.offset ?? null, n.author || '']);
+
+  const readNote = (raw, i, doc, v2, duration) => {
+    const at = `第${i + 1}条批注`;
+    if (!isObj(raw)) fail(at + '无效');
+    if (raw.side !== 0 && raw.side !== 1) fail(at + '的侧别无效');
+    const s = raw.seconds;
+    if (typeof s !== 'number' || !Number.isFinite(s) || s < 0 || s >= duration) fail(at + '的时间超出范围');
+    if (typeof raw.text !== 'string' || !raw.text.trim() || raw.text.length > 240) fail(at + '的内容为空或过长');
+    const off = raw.offset ?? undefined;
+    if (off !== undefined &&
+        !(isInt(off, -9999, 9999) && doc.base + Math.floor(s * doc.bpm / 240) + off >= 1)) {
+      fail(at + '的小节偏移无效');
+    }
+    let author = '';
+    if (v2 && raw.author !== undefined) {
+      if (typeof raw.author !== 'string' || CTRL.test(raw.author)) fail(at + '的署名无效');
+      author = raw.author.trim();
+      if (author.length > 40) fail(at + '的署名过长');
+    }
+    // "+ 0" normalizes -0 to 0 so equal notes always dedupe.
+    return mk(raw.side, s + 0, raw.text, off === undefined ? undefined : off + 0, author);
+  };
+
+  const read = (doc, expectedPair, duration, project) => {
+    if (!Number.isFinite(duration) || duration <= 0) fail('时长无效');
+    if (!isObj(doc)) fail('批注文件无效');
+    const v2 = doc.format === V2;
+    if (!v2 && doc.format !== V1) fail('不支持的批注格式');
+    if (!isPair(doc.pair)) fail('文件配对无效');
+    if (!samePair(doc.pair, expectedPair)) fail('批注不属于当前这对文件');
+    if (!isInt(doc.bpm, 20, 300)) fail('速度无效');
+    if (!isInt(doc.base, 1, 9999)) fail('基准小节无效');
+    const proj = v2 ? doc.project : null; // legacy v1 is implicitly project-less
+    if (proj !== null && !isHex(proj)) fail('项目标识无效');
+    if (proj !== (project ?? null)) fail('批注不属于当前项目');
+    if (!Array.isArray(doc.notes) || !doc.notes.length || doc.notes.length > MAX_NOTES) fail('批注列表无效');
+    const notes = [];
+    for (let i = 0; i < doc.notes.length; i++) notes.push(readNote(doc.notes[i], i, doc, v2, duration));
+    return { format: doc.format, pair: [doc.pair[0], doc.pair[1]], bpm: doc.bpm, base: doc.base, project: proj, notes };
+  };
+
+  const merge = (current, incoming) => {
+    const ok = d => isObj(d) && Array.isArray(d.notes);
+    if (!ok(current) || !ok(incoming)) fail('批注数据无效');
+    if (!samePair(current.pair, incoming.pair)) fail('文件配对不一致');
+    if ((current.project ?? null) !== (incoming.project ?? null)) fail('项目不一致');
+    if (current.bpm !== incoming.bpm || current.base !== incoming.base) fail('速度或基准小节不一致');
+    const out = current.notes.map(copy); // existing notes keep their order and are never dropped
+    const seen = new Set(out.map(key));
+    for (const n of incoming.notes) {
+      const k = key(n);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(copy(n));
+    }
+    if (out.length > MAX_NOTES) fail('批注总数超过400条');
+    return out;
+  };
+
+  return { read, merge };
+})();
+
+// Offline A/B inspection. Keep source buffers, playback and edits in the page.
+function review() {
+  const tracks = [null, null]
+  const maxNotes = 400,
+    maxBytes = 24 * 1024 * 1024,
+    maxSeconds = 180
+  let ctx,
+    engine,
+    frame,
+    pending,
+    resuming = false,
+    playAttempt = 0
+  let side = 0,
+    match = true,
+    blind = false,
+    bpm = 92,
+    base = 1
+  let notes = [],
+    selected = 0,
+    draft = null,
+    dirty = false
+  const letter = (i) => (i ? 'B' : 'A')
+  const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  const integer = (n, start, end) => Number.isInteger(n) && n >= start && n <= end
+  const point = (s, offset = 0) => {
+    const beat = Math.floor((s * bpm) / 60)
+    if (projectScore) {
+      const start = SuiteScore.secondsAtBeat(projectScore, (base - 1) * 4)
+      if (start + s >= SuiteScore.secondsAtBeat(projectScore, projectScore.bars * 4)) return '超出工程'
+      const p = Math.floor(SuiteScore.beatAtSeconds(projectScore, start + s))
+      return (Math.floor(p / 4) + 1 + offset) + ' 小节 · 第 ' + (p % 4 + 1) + ' 拍'
+    }
+    return `${base + offset + Math.floor(beat / 4)} 小节 · 第 ${(beat % 4) + 1} 拍`
+  }
+  const stamps = (s) => {
+    const ms = Math.round(s * 1000)
+    return pad(ms / 60000) + ':' + pad((ms / 1000) % 60) + '.' + String(ms % 1000).padStart(3, '0')
+  }
+  const dirtyPage = () => dirty || Boolean(draft?.text.trim())
+  const replaceOK = () =>
+    !dirtyPage() || window.confirm('当前批注或草稿还没有导出。继续将丢弃这些更改，确定替换吗？')
+  $main.innerHTML = `<section class="rev">
+  <div class="bar"><div>${eye('review', '双轨试听 · 4/4 拍')}<h1>版本对比</h1></div>
+  <div class="row wrap">${btn('blind', '隐藏版本名', null, 'pill glass')}<button class="pill glass" id="match">等响 <i></i></button></div></div>
+  <div class="surface comparison">
+  <div class="row apart revLegend">
+   <div class="row wrap">
+    ${times(
+      2,
+      (i) => `<button class="pill glass revLoad" id="load${i}">${ic('plus')}导入 ${letter(i)}</button>
+    <input type="file" accept="audio/*,.wav,.m4a,.mp3,.flac" id="file${i}" hidden>`,
+    )}
+   </div>
+   <button class="ghost" id="gridOpen" title="设置小节和速度"></button>
+  </div>
+  <div class="row apart wrap revStatus"><small role="status" id="revStatus"></small><button id="cancelLoad" class="ghost" hidden>取消</button></div>
+  <div class="compGrid">
+  <div class="revLabels">${times(2, (i) => `<button class="revChoice" data-side="${i}"><b class="num">${letter(i)}</b><span><strong></strong><small></small></span></button>`)}</div>
+  <div class="timeline" id="timeline">
+    <div class="ruler"></div>
+    ${times(
+      2,
+      (i) => `<div class="mixLane">
+    <svg viewBox="0 0 960 116" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <button class="pickLane" data-pick="${i}">${ic('review')} 选择音频 ${letter(i)}</button></div>`,
+    )}
+    <div class="ticks"></div><div class="pins"></div><div id="vLine"></div>
+    <input type="range" id="seek" aria-label="两版共同位置" min="0" step="0.001" max="1" value="0">
+  </div></div>
+  <div class="revActions tools">
+   <div class="row">${btn('compare', '播放', 'play', 'round fill lg')}<div><b id="revPosition"></b><div><small id="revTime"></small></div></div></div>
+   ${chips('abSwitch', ['A', 'B'], 0)}
+   ${btn('write', '写批注', 'bubble', 'pill glass')}
+  </div></div>
+  <div class="row apart wrap noteRow"><h2>定位批注 <small id="noteCount"></small></h2>
+    <div class="row wrap">
+    <button id="moved" class="ghost"></button>
+    ${btn('collectNotes', '合并批注', null, 'pill glass')}
+    <input type="file" id="collectFile" multiple accept=".json,.bunlareview" hidden>
+    ${btn('openNotes', '打开批注', null, 'pill glass')}
+    <input type="file" id="noteFile" accept=".json,.bunlareview" hidden>
+    ${btn('downloadNotes', '导出批注', 'send', 'pill glass')}
+    </div>
+  </div>
+  <div class="row wrap revPeople">
+   <button id="chooseProject" class="ghost">关联 Studio 工程</button>
+   <input id="projectFile" type="file" accept=".json" hidden>
+   <small class="flex" id="projectName">可选 · 使用 Studio 导出的 JSON</small>
+   <label>署名 <input id="reviewAuthor" maxlength="40" placeholder="匿名"></label>
+  </div>
+  <div id="notes"></div>
+  <small class="revFoot" id="levelHint"></small>
+  </section>`
+
+  function status(message, warning = false) {
+    $('#revStatus').textContent = message
+    $('#revStatus').classList.toggle('gold', warning)
+  }
+  function summary() {
+    if (!engine) return '选择两份起点对齐的混音 · 每份最多 24 MB、3 分钟。音频仅在本机处理。'
+    return (
+      (tracks[0].digest === tracks[1].digest ? '两版内容一致。' : '') +
+      '共同试听区间　00:00 – ' +
+      time(engine.duration) +
+      (Math.abs(tracks[0].buffer.duration - tracks[1].buffer.duration) > 0.001
+        ? '　·　已按较短版本循环'
+        : '　·　循环播放')
+    )
+  }
+  function syncControls() {
+    const ready = Boolean(engine && !pending)
+    for (const el of all('#compare,#blind,#match,#write,#seek,#openNotes,#collectNotes,#abSwitch button'))
+      el.disabled = !ready
+    $('#seek').hidden = $('#vLine').hidden = !engine
+    $('#gridOpen').disabled = Boolean(pending)
+    $('#cancelLoad').hidden = !pending
+    $('#downloadNotes').disabled = !ready || !notes.length
+    $('#moved').hidden = !notes.length
+    $('#moved').disabled = !ready
+    for (const el of all('.revLoad,.pickLane,.revChoice,.noteView')) el.disabled = Boolean(pending)
+  }
+  function updateSelection() {
+    choose('#abSwitch', side)
+    all('.revChoice').forEach((el, i) => {
+      const track = tracks[i],
+        active = Boolean(engine) && side === i
+      const gain = match && engine ? engine.trimDB[i] : 0
+      el.setAttribute('aria-pressed', String(active))
+      const label = blind ? '版本 ' + letter(i) : track?.name || '待导入'
+      el.querySelector('strong').textContent = label
+      el.title = label
+      el.querySelector('small').textContent = !track
+        ? '选择文件'
+        : blind
+          ? active
+            ? '当前版本'
+            : '切到此版'
+          : engine
+            ? gain.toFixed(1) + ' dB'
+            : time(track.buffer.duration)
+      const lane = all('.mixLane')[i]
+      lane.classList.toggle('focus', active)
+      lane.querySelector('svg').style.transform = 'scaleY(' + Math.pow(10, gain / 20) + ')'
+    })
+    $('#levelHint').textContent = match
+      ? '等响按两版的平均能量（RMS）估算，仅衰减试听电平，最多 18 dB。原文件保持不变。'
+      : '已按原始电平试听。切换前请留意两版的音量差。'
+    $('#blind').setAttribute('aria-pressed', String(blind))
+    $('#blind').textContent = blind ? '显示版本名' : '隐藏版本名'
+    $('#match').setAttribute('aria-pressed', String(match))
+    update()
+  }
+  function update() {
+    const pos = engine?.position || 0,
+      d = engine?.duration || 0
+    $('#revTime').textContent = engine ? letter(side) + '　' + time(pos) + ' / ' + time(d) : '00:00.0 / --:--'
+    $('#revPosition').textContent = engine ? point(pos) : '准备试听'
+    $('#seek').setAttribute('aria-valuetext', point(pos))
+    $('#seek').value = pos
+    $('#vLine').style.left = (d ? (pos / d) * 100 : 0) + '%'
+  }
+  function select(i) {
+    if (!engine) return
+    side = i
+    engine.select(i)
+    updateSelection()
+  }
+  function playIcon(on) {
+    const el = $('#compare')
+    el.innerHTML = ic(on ? 'pause' : 'play')
+    el.title = on ? '暂停' : '播放'
+    el.setAttribute('aria-label', el.title)
+  }
+  function stop() {
+    playAttempt++
+    resuming = false
+    cancelAnimationFrame(frame)
+    engine?.pause()
+    playIcon(false)
+    update()
+  }
+  async function play() {
+    if (!engine || pending) return
+    if (engine.playing || resuming) return stop()
+    resuming = true
+    const t = engine,
+      k = ++playAttempt
+    try {
+      await t.play()
+      if (k !== playAttempt) return
+      resuming = false
+      playIcon(true)
+      let last = -100
+      function tick(now) {
+        if (k !== playAttempt || !t.playing) return
+        if (!reduced.matches || now - last >= 150) {
+          update()
+          last = now
+        }
+        frame = requestAnimationFrame(tick)
+      }
+      frame = requestAnimationFrame(tick)
+    } catch {
+      if (t === engine && k === playAttempt) {
+        stop()
+        status('当前浏览器无法播放，请重新点击播放。', true)
+      }
+    }
+  }
+  function waveform(buffer, duration) {
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i))
+    const middle = 58 / channels.length,
+      size = Math.min(buffer.length, Math.round(duration * buffer.sampleRate))
+    return channels
+      .map((ch, lane) => {
+        const y = middle * (2 * lane + 1)
+        let path = ''
+        for (let i = 0; i < 480; i++) {
+          const start = Math.floor((i * size) / 480),
+            end = Math.floor(((i + 1) * size) / 480)
+          let peak = 0
+          for (let j = start; j < end; j++) peak = Math.max(peak, Math.abs(ch[j]))
+          const h = Math.max(0.5, Math.min(1, peak) * (middle - 2))
+          path += `M${2 * i + 1} ${(y - h).toFixed(2)}v${(h * 2).toFixed(2)}`
+        }
+        return `<path d="${path}" stroke="currentColor" stroke-width="1.5"/>`
+      })
+      .join('')
+  }
+  function draw() {
+    $('#write').textContent = draft ? '继续批注' : '写批注'
+    const d = engine?.duration || tracks.find(Boolean)?.buffer.duration || 0
+    $('#seek').max = d || 1
+    $('.ruler').innerHTML = d
+      ? times(
+          4,
+          (i) => `<span>${d < 4 ? ((d * i) / 4).toFixed(2) + 's' : time((d * i) / 4).slice(0, 5)}</span>`,
+        )
+      : ''
+    tracks.forEach((track, i) => {
+      const lane = all('.mixLane')[i]
+      lane.querySelector('svg').innerHTML = track ? waveform(track.buffer, d) : ''
+      lane.querySelector('button').hidden = Boolean(track)
+      $('#load' + i).innerHTML = ic(track ? 'repeat' : 'plus') + (track ? '更换 ' : '导入 ') + letter(i)
+    })
+    $('#gridOpen').innerHTML = ic('timer') + bpm + ' BPM　·　第 ' + base + ' 小节起'
+    updateSelection()
+    list()
+  }
+  // Probe before allocating decoded audio. Unrecognized or indefinite files are never decoded.
+  async function metadata(file, signal) {
+    const media = document.createElement('audio'),
+      url = URL.createObjectURL(file)
+    try {
+      return await new Promise((resolve, reject) => {
+        const fail = () => reject(new Error('无法读取时长，请使用本地 WAV、MP3 或其他受支持的音频。'))
+        const timeout = setTimeout(fail, 12000)
+        media.onloadedmetadata = () => {
+          clearTimeout(timeout)
+          resolve(media.duration)
+        }
+        media.onerror = () => {
+          clearTimeout(timeout)
+          fail()
+        }
+        signal.addEventListener(
+          'abort',
+          () => {
+            clearTimeout(timeout)
+            fail()
+          },
+          { once: true },
+        )
+        media.preload = 'metadata'
+        media.src = url
+      })
+    } finally {
+      media.onerror = media.onloadedmetadata = null
+      media.removeAttribute('src')
+      URL.revokeObjectURL(url)
+    }
+  }
+  async function decode(file, signal) {
+    if (!file.size || file.size > maxBytes) throw Error('文件为空或超过 24 MB。')
+    if (!globalThis.crypto?.subtle) throw Error('请在支持本地文件校验的浏览器中打开 Review。')
+    const seconds = await metadata(file, signal)
+    if (!(seconds >= 0.1 && seconds <= maxSeconds)) throw Error('请选择 0.1 秒至 3 分钟的音频。')
+    if (signal.aborted) return
+    ctx ??= new AudioContext()
+    const data = await file.arrayBuffer()
+    const hash = await crypto.subtle.digest('SHA-256', data)
+    if (signal.aborted) return
+    const digest = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
+    const buffer = await ctx.decodeAudioData(data).catch(() => {
+      throw Error('无法解码音频，请使用可播放的本地文件。')
+    })
+    if (buffer.numberOfChannels > 2 || buffer.duration < 0.1 || buffer.duration > maxSeconds)
+      throw Error('仅支持 0.1 秒至 3 分钟的单声道或立体声音频。')
+    for (let i = 0; i < buffer.numberOfChannels; i++) {
+      if (buffer.getChannelData(i).some((x) => !Number.isFinite(x) || Math.abs(x) > 4))
+        throw Error('音频含无效电平，无法试听。')
+    }
+    return { name: file.name, buffer, digest }
+  }
+  async function load(file, i) {
+    if (!file || pending) return
+    stop()
+    pending = new AbortController()
+    const signal = pending.signal
+    syncControls()
+    status('正在校验版本 ' + letter(i) + ' …')
+    try {
+      const track = await decode(file, signal)
+      if (signal.aborted) return
+      const next = tracks.slice()
+      next[i] = track
+      const changed = tracks[i]?.digest !== track.digest
+      if (changed && !replaceOK()) {
+        status(summary())
+        return
+      }
+      if (next.every(Boolean)) {
+        const candidate = new CompareTransport(ctx)
+        try {
+          candidate.load(next[0].buffer, next[1].buffer)
+          candidate.select(side)
+          candidate.match(match)
+        } catch (error) {
+          candidate.dispose()
+          throw error
+        }
+        engine?.dispose()
+        engine = candidate
+      }
+      if (changed) {
+        notes = []
+        selected = 0
+        draft = null
+        dirty = false
+      }
+      tracks[i] = track
+      draw()
+      status(summary())
+    } catch (error) {
+      if (!signal.aborted) status(error.message || '导入失败，原版本已保留。', true)
+    } finally {
+      pending = null
+      syncControls()
+    }
+  }
+  click('#cancelLoad', () => {
+    pending?.abort()
+    $('#cancelLoad').hidden = true
+    status('已取消，原有音频和批注保留。')
+  })
+  tracks.forEach((_, i) => {
+    const file = $('#file' + i)
+    function pick() {
+      stop()
+      file.click()
+    }
+    click('#load' + i, pick)
+    click('[data-pick="' + i + '"]', pick)
+    click('[data-side="' + i + '"]', () => (engine ? select(i) : pick()))
+    file.onchange = () => {
+      const data = file.files[0]
+      file.value = ''
+      load(data, i)
+    }
+  })
+
+  function highlight() {
+    all('.noteView').forEach((el, i) => el.setAttribute('aria-current', String(i === selected)))
+    $('#moved').textContent = notes[selected]?.offset != null ? '查看新位置' : '对照改编版'
+  }
+  function list() {
+    $('#noteCount').textContent = notes.length
+    $('.pins').innerHTML = notes
+      .map((n) => `<i style="left:${(100 * n.seconds) / engine.duration}%"></i>`)
+      .join('')
+    $('#notes').innerHTML =
+      notes
+        .map(
+          (n, i) => `<button class="noteView" data-id="${i}"><span class="noteBadge">${letter(n.side)}</span>
+      <span class="flex"><b>${esc(n.text)}</b><small>${n.author ? esc(n.author) + " · " : ""}${point(n.seconds)}　·　${stamps(n.seconds)}${n.offset != null ? '　·　改编版 ' + point(n.seconds, n.offset) : ''}</small></span>${ic('right')}</button>`,
+        )
+        .join('') || '<small>切换 A、B 找到差异，点「写批注」记录当前版本与拍点。</small>'
+    all('.noteView').forEach(
+      (el, i) =>
+        (el.onclick = () => {
+          stop()
+          selected = i
+          highlight()
+          const n = notes[i]
+          engine.seek(n.seconds)
+          select(n.side)
+          tell('已定位至 ' + letter(n.side) + ' · ' + point(n.seconds))
+        }),
+    )
+    highlight()
+    syncControls()
+  }
+  function reviewChanges() {
+    const n = notes[selected]
+    if (!n) return
+    sheet(
+      '核对改编版的同一处',
+      `<div class="well quote"><small>原版 ${letter(n.side)} · ${point(n.seconds)}</small><p>${esc(n.text)}</p></div>
+      <label class="revField">此前增加的小节数（删减填负数）<input id="offset" type="number" min="-9999" max="9999" step="1" value="${n.offset ?? 4}"></label>
+      <h2 class="gold" id="suggested"></h2>
+      <small>按 4/4 拍手动对照，原版批注和跳转位置始终保留。若旋律不符，请取消。</small>
+      <div class="row wrap apart">${btn('keep', '取消', null, 'pill glass')}${btn('adopt', '确认新位置', 'check', 'pill fill')}</div>`,
+    )
+    const el = $('#offset')
+    el.oninput = () => {
+      const delta = el.valueAsNumber
+      const valid = integer(delta, -9999, 9999) && base + Math.floor((n.seconds * bpm) / 240) + delta >= 1
+      $('#adopt').disabled = !valid
+      $('#suggested').textContent = valid ? '改编版 · ' + point(n.seconds, delta) : '请输入有效的整数小节差'
+    }
+    el.oninput()
+    click('#keep', () => $dlg.close())
+    click('#adopt', () => {
+      n.offset = el.valueAsNumber
+      dirty = true
+      $dlg.close()
+      list()
+      tell('已保留原版位置。请导出批注以保存。')
+    })
+  }
+  function write() {
+    stop()
+    if (notes.length >= maxNotes) return tell('当前批注已达 400 条，请导出保存。')
+    draft ??= { side, seconds: engine.position, text: '' }
+    const target = draft
+    sheet(
+      '给这一拍写批注',
+      `<p class="mint">${letter(target.side)} · ${point(target.seconds)} · ${stamps(target.seconds)}</p>
+      <textarea id="thought" maxlength="240" rows="4" placeholder="这一拍想保留什么？" aria-label="批注"></textarea>
+      <small>关闭会保留本页草稿。保存后请导出文件，便于下次打开。</small>
+      <div class="row apart wrap">${btn('discard', '放弃草稿', null, 'pill glass')}${btn('saveNote', '保存批注', 'pin', 'pill fill')}</div>`,
+    )
+    $dlg.onclose = () => {
+      if (draft === target && !draft.text.trim()) draft = null
+      $('#write').textContent = draft ? '继续批注' : '写批注'
+      $dlg.onclose = null
+    }
+    const field = $('#thought')
+    field.value = target.text
+    field.oninput = () => {
+      target.text = field.value
+      $('#saveNote').disabled = !target.text.trim()
+    }
+    field.oninput()
+    field.focus()
+    click('#discard', () => {
+      draft = null
+      $dlg.close()
+    })
+    click('#saveNote', () => {
+      const author = $('#reviewAuthor').value.trim()
+      if (/[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(author)) return tell('请检查署名。')
+      notes.unshift({ ...target, author, text: target.text.trim() })
+      selected = 0
+      dirty = true
+      draft = null
+      $dlg.close()
+      list()
+      tell('批注已留在本页 · ' + letter(target.side) + ' 版')
+    })
+  }
+  function grid() {
+    sheet(
+      '节拍与起点',
+      `<label class="revField">每分钟拍数<input type="number" min="20" max="300" id="bpm" value="${bpm}"></label>
+      <label class="revField">第一拍所在小节<input type="number" min="1" max="9999" id="base" value="${base}"></label>
+      <p>按固定速度和 4/4 拍定位。调整后会按原时间重新计算拍点并清除改编版的对照位置，音频速度不变。</p>
+      <small>速度 20–300 BPM，起始小节 1–9999，均为整数。</small>
+      ${btn('applyGrid', '应用', 'check', 'pill fill')}`,
+    )
+    const tempo = $('#bpm'),
+      bar = $('#base')
+    tempo.oninput = bar.oninput = () => {
+      $('#applyGrid').disabled = !integer(tempo.valueAsNumber, 20, 300) || !integer(bar.valueAsNumber, 1, projectScore?.bars ?? 9999)
+    }
+    if (projectScore) tempo.disabled = true
+    click('#applyGrid', () => {
+      if (bpm !== tempo.valueAsNumber || base !== bar.valueAsNumber) {
+        bpm = tempo.valueAsNumber
+        base = bar.valueAsNumber
+        if (notes.length) {
+          dirty = true
+          for (const n of notes) delete n.offset
+        }
+      }
+      $dlg.close()
+      draw()
+    })
+  }
+  function download() {
+    stop()
+    const doc = commentDoc()
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(doc)], { type: 'application/json' }))
+    link.download = 'Bunla-Review.json'
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    dirty = false
+    tell('已请求下载保存的批注。请核对文件，音频和未保存草稿未包含。')
+  }
+  let project = null, projectScore = null, loading = false
+  const pair = () => tracks.map(t => t.digest)
+  const commentDoc = () => ({format:'bunla-review/2', pair:pair(), bpm, base, project, notes})
+  click('#chooseProject', () => $('#projectFile').click())
+  $('#projectFile').onchange = async e => {
+    const f = e.target.files[0]
+    e.target.value = ''
+    if (!f || loading || pending) return
+    loading = true
+    stop()
+    try {
+      if (!f.size || f.size > 8388608) throw Error()
+      const {score} = SuiteScore.fromJSON(await f.text())
+      const id = await SuiteScore.reviewID(score)
+      if (id === project) return
+      if (notes.length || draft) {
+        status('已有批注，请先导出。在新窗口关联工程后再写批注。', true)
+        return
+      }
+      project = id
+      projectScore = score
+      bpm = Math.round(score.bpm)
+      base = 1
+      $('#projectName').textContent = score.title + ' · ' + id.slice(0, 8)
+      draw()
+      status('已关联 Studio 工程。请使用同一版工程、同一起始小节的混音。')
+    } catch {
+      status('关联失败。请选择 Studio 导出的工程 JSON，限 8 MiB。原批注未变。', true)
+    } finally { loading = false }
+  }
+  click('#collectNotes', () => $('#collectFile').click())
+  $('#collectFile').onchange = e => {
+    const files = Array.from(e.target.files)
+    e.target.value = ''
+    if (files.length) openNotes(files, true)
+  }
+  async function openNotes(files, merge = false) {
+    if (!files[0] || pending || !engine || loading) return
+    stop()
+    const source = engine
+    loading = true
+    try {
+      if (files.length > 20 || files.some(file => file.size > 1024 * 1024)) throw Error()
+      const raw = await Promise.all(files.map(async file => JSON.parse(await file.text())))
+      if (source !== engine || pending) return
+      const docs = raw.map(doc => ReviewMerge.read(doc, pair(), engine.duration, project))
+      const context = merge && notes.length ? commentDoc() : docs[0]
+      if (projectScore && context.base > projectScore.bars) throw Error()
+      let next = merge ? notes : []
+      for (const doc of docs) next = ReviewMerge.merge({...context, notes:next}, doc)
+      if (!merge && !replaceOK()) return
+      const added = next.length - notes.length
+      if (merge && notes.length && !added) return status('已核对，批注全部重复。')
+      stop()
+      notes = merge ? next : docs[0].notes
+      selected = 0
+      dirty = merge
+      if (!merge) draft = null
+      bpm = context.bpm
+      base = context.base
+      draw()
+      status(merge ? '新增 ' + added + ' 条批注，已去重。离开前请导出。' : '已核对音频并打开 ' + notes.length + ' 条批注。')
+    } catch (err) {
+      const conflict = /文件配对|这对文件|项目|基准小节/.test(err.message)
+      status((conflict ? '工程、起始位置、速度或 A/B 音频不匹配。' : '批注文件无效或条数超限。') + '原批注和音频未变。', true)
+    } finally { loading = false }
+  }
+
+  $('#noteFile').onchange = (e) => {
+    const f = e.target.files[0]
+    e.target.value = ''
+    openNotes([f])
+  }
+  click('#openNotes', () => {
+    stop()
+    $('#noteFile').click()
+  })
+  click('#downloadNotes', download)
+  click('#gridOpen', grid)
+  click('#compare', play)
+  click('#write', write)
+  click('#moved', reviewChanges)
+  click('#match', () => {
+    match = !match
+    engine.match(match)
+    updateSelection()
+  })
+  click('#blind', () => {
+    blind = !blind
+    updateSelection()
+  })
+  $('#seek').oninput = (e) => {
+    const time = e.target.valueAsNumber
+    stop()
+    engine.seek(Math.min(engine.duration - 0.0001, time))
+    update()
+  }
+  onChoice('#abSwitch', select)
+  pauseView = stop
+  dispose = () => {
+    stop()
+    engine?.dispose()
+    ctx?.close()
+  }
+  shortcut = (e) => {
+    if (!engine || pending) return
+    if (e.code === 'Space') {
+      e.preventDefault()
+      play()
+    }
+    if (e.code === 'KeyA' || e.code === 'KeyB') select(+(e.code === 'KeyB'))
+  }
+  // Never let a hidden preview continue indefinitely or restart after a suspended context.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop()
+  })
+  addEventListener('bunla-suite-pause', stop)
+  addEventListener('pagehide', stop)
+  addEventListener('beforeunload', (e) => {
+    if (dirtyPage()) {
+      e.preventDefault()
+      e.returnValue = true
+    }
+  })
+  draw()
+  status(summary())
+}
+
+    $('#about').innerHTML = ic('info')
+    click('#about', () => sheet('Bunla Review', '<p>选择两份起点相同的本地混音。按 A、B 原位切换，波形上的竖线是共同位置。批注和音频请分别保存。</p>'))
+    addEventListener('keydown', e => {
+      if (e.repeat || $dlg.open || e.altKey || e.metaKey || e.ctrlKey ||
+          e.target.closest('input,textarea,select,[contenteditable]') ||
+          (e.code === 'Space' && e.target.closest('button,a'))) return
+      shortcut(e)
+    })
+    review()
+  })()
+  </script>
+</body>
+</html>

@@ -382,10 +382,16 @@ struct CapturePanel3: View {
   @State private var changed = false
   @State private var problem = ""
   @State private var leave = false
-  init(desk: Desk3) {
+  init(desk: Desk3, openRemote: Bool = false) {
     self.init(score: desk.score, selected: desk.focus, at: desk.at, output: desk.device, commit: { desk.install($0, action: .recording) })
     self.desk = desk
     _selection = State(initialValue: PhraseSelection3(desk))
+    #if os(macOS)
+      if openRemote {
+        _page = State(initialValue: 1)
+        _remoteOpen = State(initialValue: true)
+      }
+    #endif
   }
   init(score: Opus, selected: UUID, at: Double, output: String = "", commit: @escaping (Opus) -> Void) {
     self.output = output

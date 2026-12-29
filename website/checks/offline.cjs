@@ -466,6 +466,11 @@ async function integration() {
   try {
     context = await launch(false);
     const initial = watchRequests(context,addr);
+    for (const document of ["../play/","set.html","sketch.html","sessions.html","remote.html","review.html","reel.html"]) {
+      const response = await context.request.get(new URL(document,addr).href);
+      assert.equal(response.status(),200,document);
+      assert.match(response.headers()["content-type"],/^text\/html/);
+    }
     const wasm = await context.request.head(addr+"engine/engine.wasm");
     assert.equal(wasm.headers()["content-type"],"application/wasm");
     const manifest = await context.request.get(addr+"manifest.webmanifest");

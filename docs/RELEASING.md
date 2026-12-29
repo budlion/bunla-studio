@@ -16,6 +16,10 @@ Run the website checks from `website/` with the locked Node dependencies install
 
 Publishing website assets does not update the Worker. Check the deployed microphone policy on the Sketch and Remote documents. Deploy an approved Worker change separately using the site configuration if the existing policy prevents explicit capture. Test with a denied permission and a temporary fixture, never a musician's microphone. Leave all downloads pinned to verified releases until the native release gate passes.
 
+## Studio companion resources
+
+After rebuilding the six standalone pages in an empty folder, copy each page to `Products/Studio<Name>.html`. Both native targets carry all six pages. The Python website tests compare the resources with a clean build. In the packaged web version, Studio can delegate microphone permission to its same-origin Sketch and Remote frames. Verify that the other tools still deny capture. On Apple platforms, launch the bundled tools without a network connection and check that the permission dialog only follows an explicit recording action.
+
 ## Shared score assets
 
 Keep the [Live Score](Live-Score.md) scripts, styles and PDF.js license in both products. Rebuild the Studio worker with `python3 website/scripts/offline.py build` and the Play HTML with `python3 Play/package.py`. Check that `live-score-follow.js` and `live-score-repertoire.js` load before `live-score.js` in each offline document and the Studio WebKit shell. Compare the packaged score assets against those inputs and verify a PDF and MXL pair offline. Audiveris is an optional local application. Keep its distribution separate. Validate manual linking on sandboxed hosts. A simulated CLI pass covers the handoff only.

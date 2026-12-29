@@ -66,6 +66,7 @@ jobs:
           node checks/stage-winds.cjs
           node checks/stage-drums.cjs
           node checks/studio.cjs
+          node checks/suite-hub.cjs
   publish:
     needs: check
     if: github.ref == 'refs/heads/main' && github.repository == 'budlion/bunla-studio' && github.event_name != 'pull_request'

@@ -1,6 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 ;(() => {
   'use strict'
+  let workspacePaused = false
+  if (window.parent !== window && location.origin !== 'null') {
+    addEventListener('message', (event) => {
+      if (event.source !== window.parent || event.origin !== location.origin) return
+      if (event.data?.type === 'bunla-suite-pause') {
+        workspacePaused = true
+        stopNotes()
+        dispatchEvent(new Event('bunla-suite-pause'))
+      } else if (event.data?.type === 'bunla-suite-resume') workspacePaused = false
+    })
+  }
   const $ = (id) => document.getElementById(id)
   const layout = (id) => window.PlayVoices[id].layout
   document.documentElement.dataset.host = window.bunlaPlatform || 'web'
@@ -625,7 +636,7 @@
           localStorage.setItem('bunla.play.port', chosen)
         } catch {}
         next.onmidimessage = (e) => {
-          if (port === next && next.state !== 'disconnected') midiData(e)
+          if (!workspacePaused && port === next && next.state !== 'disconnected') midiData(e)
         }
         $('signal').classList.add('lit')
       }

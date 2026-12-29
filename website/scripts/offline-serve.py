@@ -33,7 +33,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/studio/" + ("?" + address.query if address.query else ""))
             self.end_headers()
             return
-        if key == "studio/":
+        if key in ("studio/", "play/"):
             key += "index.html"
         if key not in self.server.allowed:
             self.send_error(404)

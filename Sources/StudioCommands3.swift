@@ -11,10 +11,14 @@ extension StudioView3 {
   func header(_ small: Bool, showBrand: Bool, compact: Bool, centered: Bool, toolbarWidth: CGFloat?) -> some View {
     VStack(spacing: 6) {
       HStack(spacing: 8) {
-        if !compact && (!small || skin.isCandy || skin.isLight) {
-          let size: CGFloat = 37
-          ThemeMark(skin: skin).frame(width: size, height: size)
-        }
+        #if os(iOS)
+          SuiteSwitchButton3()
+        #else
+          if !compact && (!small || skin.isCandy || skin.isLight) {
+            let size: CGFloat = 37
+            ThemeMark(skin: skin).frame(width: size, height: size)
+          }
+        #endif
         if showBrand {
           VStack(alignment: .leading, spacing: 1) {
             if skin.isCandy {

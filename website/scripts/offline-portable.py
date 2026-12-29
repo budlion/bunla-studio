@@ -41,7 +41,7 @@ def portable(command):
         source = source.replace(tag, inline)
     page = bundle(command, "app.js").decode("utf-8")
     css = (STUDIO / "style.css").read_text(encoding="utf-8")
-    for name in ("mixer.css", "fx-graph.css", "automation.css"):
+    for name in ("mixer.css", "fx-graph.css", "automation.css", "suite-hub.css"):
         link = f'<link rel="stylesheet" href="./{name}">'
         if source.count(link) != 1:
             raise ValueError("Missing local stylesheet " + name)

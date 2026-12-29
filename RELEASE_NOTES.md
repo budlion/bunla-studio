@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+- Use the title bar grid in Studio on Mac, iPad or the web. Switch between nine workspaces and return to the same arrangement. Studio keeps open companion drafts during this session. Finish active recordings and exports before switching. System routing requires a Mac.
+
 - Launch Sketch, Set, Sessions, Reel, Remote and Review from their individual website pages. Work in one browser tab per tool. Save a local copy of each take, export or handout before closing it.
 
 - Open Bunla Set from Web Studio or Web Play. Prepare a Chinese rehearsal handout for one part with a revision, personal cue and optional reference mix. Practice from two bars before entry or use elapsed time.

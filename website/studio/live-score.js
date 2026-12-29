@@ -2287,6 +2287,9 @@
       },
       eventOptions,
     )
+    window.addEventListener('bunla-suite-pause', () => {
+      if (!usesTransport()) pause()
+    }, eventOptions)
     document.addEventListener(
       'visibilitychange',
       () => {

@@ -132,6 +132,7 @@ final class Studio: ObservableObject {
   }
 
   @Published var producing=true
+  @Published var suite = SuiteNavigation3()
   weak var desk:Desk3?
   @Published var agentEnabled = false
   @Published var showBoard = true
@@ -787,6 +788,7 @@ final class Studio: ObservableObject {
     }
   }
   private var voiceRequest: UUID?
+  var awaitingVoicePermission: Bool { voiceRequest != nil }
   /// A permission prompt can outlive its recording, track or workspace.
   func voicePermissionHandler() -> (Bool) -> Void {
     let request = UUID(), revision = stageRevision

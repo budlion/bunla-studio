@@ -5,6 +5,8 @@ description: 通过Bunla Studio 3 原生应用进行摇滚、古典及中西混�
 
 # Bunla Studio 3
 
+在 Studio 的九宫格切到伴随工具或 Audio 后，实时控制不允许修改后台工程。已授权的本机连接可以用 `"$BR" live '{"action":"status"}'` 查询。收到返回 Studio 的提示时等用户切回编曲，重新读状态再操作。不要自动重放失败的请求。
+
 带乐器效果板的工程使用 v4。保留声部的 `board`、原效果链和场景。单独的效果板 JSON 仅供界面载入，不能直接作为 `studio --from` 的工程。见[制作台协议](references/production.md)。
 
 新导出的 Strudel 文件采用 `// Bunla cycles 8`。导入时兼容旧标记，周期范围为 1 到 64。可先执行 `"$BR" studio --from Examples/Canon.strudel --only strudel-source --out preview`。遇到超范围周期或未知函数时，修正输入后再试。

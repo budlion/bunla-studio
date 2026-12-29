@@ -2,10 +2,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 #if os(macOS)
-  /// AppKit owns the window title, traffic lights and drag area. Only replace its visible ink.
+  /// AppKit owns the window title, traffic lights and drag area.
   final class StudioTitle3: NSTitlebarAccessoryViewController {
     private final class Strip: NSView {
-      override func hitTest(_ point: NSPoint) -> NSView? { nil }
+      override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) as? SuiteTitleButton3
+      }
     }
     // A Window scene owns the default title and may restore it after an AppKit update.
     static var defaultItem: ToolbarDefaultItemKind? {
@@ -13,6 +15,7 @@ import UniformTypeIdentifiers
       return nil
     }
     let label = NSTextField(labelWithString: "Bunla Studio")
+    let switcher = SuiteTitleButton3(title: "", target: nil, action: nil)
     override func loadView() {
       label.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
       label.sizeToFit()
@@ -21,10 +24,12 @@ import UniformTypeIdentifiers
       label.setFrameOrigin(NSPoint(x: 8, y: floor((strip.bounds.height - label.frame.height) / 2)))
       label.autoresizingMask = [.minYMargin, .maxYMargin]
       strip.addSubview(label)
+      switcher.isHidden = true
+      strip.addSubview(switcher)
       view = strip
     }
 
-    static func apply(_ skin: StudioSkin, name: String, to window: NSWindow) {
+    static func apply(_ skin: StudioSkin, name: String, suite: SuiteActions3?, to window: NSWindow) {
       guard window.styleMask.contains(.titled), !window.isSheet else { return }
       // Both desks can be attached during a transition. Share a single accessory per window.
       let title: StudioTitle3
@@ -38,8 +43,15 @@ import UniformTypeIdentifiers
       if title.label.stringValue != name {
         title.label.stringValue = name
         title.label.sizeToFit()
-        title.view.setFrameSize(NSSize(width: title.label.frame.width + 16, height: 24))
         title.label.setFrameOrigin(NSPoint(x: 8, y: floor((24 - title.label.frame.height) / 2)))
+      }
+      let button = title.switcher
+      button.configure(suite, skin: skin)
+      let width = button.isHidden ? 0 : max(30, button.intrinsicContentSize.width + 12)
+      let size = NSSize(width: title.label.frame.width + 16 + width, height: 24)
+      if title.view.frame.size != size {
+        title.view.setFrameSize(size)
+        button.frame = NSRect(x: title.label.frame.maxX + 4, y: 0, width: width, height: 24)
       }
       let ink = NSColor(skin.titleInk)
       if title.label.textColor != ink { title.label.textColor = ink }
@@ -61,6 +73,7 @@ import UniformTypeIdentifiers
     final class Host: NSView {
       var brandTitle = "Bunla Studio"
       var skin = StudioSkin.initial
+      var suite: SuiteActions3?
       private static var appliedIcon: StudioSkin?
       override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -79,12 +92,13 @@ import UniformTypeIdentifiers
         if window.titlebarSeparatorStyle != .none { window.titlebarSeparatorStyle = .none }
         let name: NSAppearance.Name = skin.isLight ? .aqua : .darkAqua
         if window.appearance?.name != name { window.appearance = NSAppearance(named: name) }
-        StudioTitle3.apply(skin, name: brandTitle, to: window)
+        StudioTitle3.apply(skin, name: brandTitle, suite: suite, to: window)
       }
     }
     func makeNSView(context: Context) -> Host { Host() }
     func updateNSView(_ view: Host, context: Context) {
       view.brandTitle = brandTitle
+      view.suite = context.environment.suiteActions3
       view.skin = skin
       view.syncPalette()
     }
@@ -104,6 +118,13 @@ struct Root3: View {
   @ObservedObject var s: Studio
   @StateObject private var d = Desk3()
   @State private var entry: StudioEntry3?
+  @State private var hostingRecording = false
+  @State private var switchIssue: String?
+  @AppStorage(StudioSkin.key) private var skin: StudioSkin = .initial
+  #if os(macOS)
+    @State private var audio: LoopSession3?
+    @Environment(\.audioTermination3) private var termination
+  #endif
   private var stageMenu: StudioMenuTarget3? {
     guard let policy = s.stageRouting(d) else { return nil }
     return StudioMenuTarget3(policy: policy, directory: { enter(.directory) }, open: { enter(.tool($0)) })
@@ -121,7 +142,101 @@ struct Root3: View {
     return entry
   }
   @Environment(\.scenePhase) private var phase
-  var body: some View {
+  private var actions: SuiteActions3 {
+    var result = SuiteActions3(current: s.activeWorkspace, choose: choose)
+    #if os(macOS)
+      if s.activeWorkspace == .remote {
+        result.openStudioHost = {
+          guard s.activeWorkspace == .remote, s.suite.busy.isEmpty, !d.modal, !hostingRecording else {
+            return tr("请先完成当前录音。", "Finish the current recording first.")
+          }
+          hostingRecording = true
+          return nil
+        }
+      }
+    #endif
+    return result
+  }
+  private func choose(_ workspace: SuiteWorkspace3) -> String? {
+    guard !hostingRecording else { return tr("请先完成制作台录音。", "Finish the Studio recording first.") }
+    #if os(macOS)
+      let protected = audio?.protectsTake == true
+    #else
+      let protected = false
+    #endif
+    if let reason = s.switchWorkspace(workspace, desk: d, audioProtected: protected) { return reason }
+    #if os(macOS)
+      if workspace == .audio && audio == nil { audio = LoopSession3() }
+    #endif
+    return nil
+  }
+
+  @ViewBuilder private var systemAudio: some View {
+    #if os(macOS)
+      if let audio {
+        let back = { _ = choose(.studio) }
+        // The embedded audio desk needs room for its patch and transport.
+        // A narrow Studio window must still reach every control.
+        GeometryReader { geometry in
+          ScrollView([.horizontal, .vertical]) {
+            LoopWorkspace3(session: audio, desk: d, done: back, accepted: back)
+              .frame(width: max(720, geometry.size.width), height: max(428, geometry.size.height))
+          }
+        }
+        .onAppear { termination?.attach(audio, embedded: true) }
+      }
+    #else
+      ContentUnavailableView {
+        Label(tr("音频路由仅限 Mac", "Audio routing requires a Mac"), systemImage: "slider.horizontal.3")
+      } description: {
+        Text(tr("在 Mac 上使用 Bunla Audio 路由应用声音。要在此设备上录音，请返回制作台并选择「录音」。",
+          "Use Bunla Audio on Mac to route sound between apps. To record here, return to Studio and choose Record."))
+      } actions: {
+        Button(tr("返回制作台", "Back to Studio")) { _ = choose(.studio) }
+          .buttonStyle(.borderedProminent)
+      }
+    #endif
+  }
+
+  private var auxiliary: some View {
+    VStack(spacing: 0) {
+      #if os(iOS)
+        HStack(spacing: 6) {
+          SuiteSwitchButton3()
+          if let current = s.suite.overlay {
+            Text("Bunla " + current.name).font(.headline).foregroundStyle(skin.titleInk)
+          }
+          Spacer()
+          Button { switchIssue = choose(.studio) } label: {
+            Label(tr("制作台", "Studio"), systemImage: "chevron.backward").frame(minHeight: 44)
+          }.padding(.trailing, 12)
+        }
+      #endif
+      ZStack {
+        ForEach(s.suite.opened) { tool in
+          let active = s.suite.overlay == tool && !hostingRecording
+          SuiteWebTool3(slug: tool.rawValue, isActive: active) { busy in
+            s.suite.setBusy(busy, for: tool)
+          }.suiteVisible3(active)
+        }
+        if s.suite.overlay == .audio { systemAudio }
+      }.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    #if os(macOS)
+      .sheet(isPresented: $hostingRecording) {
+        // The standalone web tool never receives Studio's recording bridge.
+        CapturePanel3(desk: d, openRemote: true).preferredColorScheme(skin.scheme)
+      }
+    #else
+      .alert(tr("暂时无法切换", "Cannot switch yet"), isPresented: Binding(
+        get: { switchIssue != nil }, set: { if !$0 { switchIssue = nil } })
+      ) { Button(tr("好", "OK")) { switchIssue = nil } } message: { Text(switchIssue ?? "") }
+    #endif
+    .environment(\.studioSkin, skin).environment(\.colorScheme, skin.scheme)
+    .tint(skin.accent).background(skin.base.ignoresSafeArea())
+  }
+
+  private var nativeDesks: some View {
     StudioLayers3(key: s.producing, kind: .navigation) {
       if s.producing {
         StudioView3(s: s, d: d, consumeEntry: consumeEntry).workspaceTransition3()
@@ -130,6 +245,15 @@ struct Root3: View {
           .focusedSceneValue(\.studioMenu3, stageMenu).workspaceTransition3()
       }
     }
+  }
+  var body: some View {
+    ZStack {
+      nativeDesks.suiteVisible3(s.suite.overlay == nil)
+      if !s.suite.opened.isEmpty || s.suite.overlay != nil {
+        auxiliary.suiteVisible3(s.suite.overlay != nil)
+      }
+    }
+      .environment(\.suiteActions3, actions)
       #if os(macOS)
         // The SwiftUI scene reapplies its own title bar material after NSView updates.
         // Keep it transparent so the palette reaches the entire native bar on both desks.
@@ -221,7 +345,7 @@ struct StudioView3: View {
   var canNavigate: Bool { navigationReady && d.sheet == nil }
   var scoreCommands: EditTarget3 { .score(d, active: { canNavigate }) }
   var navigationReady: Bool {
-    s.producing && !d.importing && !d.saving && d.error.isEmpty && rename == 0 && !pendingDelete
+    s.activeWorkspace == .studio && !d.importing && !d.saving && d.error.isEmpty && rename == 0 && !pendingDelete
   }
   func selectEditor(_ index: Int) {
     d.tab = index
@@ -508,6 +632,9 @@ struct StudioView3: View {
     let roomy = width >= 735
     return VStack(spacing: 5) {
       HStack(spacing: 5) {
+        #if os(iOS)
+          SuiteSwitchButton3()
+        #endif
         transport(compact: true).frame(maxWidth: 199)
         Spacer(minLength: 0)
         pad(s.l("音轨", "Tracks"), "music.note.list", !editing, 33) { editing = false }
