@@ -2,6 +2,8 @@
 
 [使用说明](使用说明.md) · [Product decisions and scope in #70](https://github.com/budlion/bunla-studio/issues/70)
 
+The six independent browser apps use `/studio/{sketch,set,sessions,review,remote,reel}.html` under the website origin. Their introductions use the same names under `/products/`. The Sketch UI follows the language selection. The other five tools currently have Chinese controls.
+
 Each product builds into its own local HTML application with its own title, icon, state, inputs and output. There is no required launcher, shared runtime, account, package installation or access to another Bunla app. These local builds also work with optional Web Studio, Play, Mac Studio and iOS Sketch development targets. They are separate from release feeds.
 
 | Product | What it does | Local output | Preview |

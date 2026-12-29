@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+- Launch Sketch, Set, Sessions, Reel, Remote and Review from their individual website pages. Work in one browser tab per tool. Save a local copy of each take, export or handout before closing it.
+
 - Open Bunla Set from Web Studio or Web Play. Prepare a Chinese rehearsal handout for one part with a revision, personal cue and optional reference mix. Practice from two bars before entry or use elapsed time.
 - In Bunla Sketch, compare up to three local recordings and export only the selected frames as PCM WAV. The matching Mac and iOS Studio builds preview named Sketch files under **Import audio** and insert one new track with one-step undo.
 
