@@ -1,0 +1,544 @@
+.ses {
+  display: grid;
+  grid-template-columns: minmax(260px, 34%) minmax(0, 1fr);
+  gap: clamp(26px, 4vw, 56px);
+  align-items: start;
+}
+.ses .sesAlbum {
+  position: relative;
+  padding-right: 7%;
+  isolation: isolate;
+}
+.ses .sesAlbum::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 6%;
+  width: 81%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(transparent 0 1px, #171529ba 2px 3px),
+    conic-gradient(from 40deg, #121124, #686182, #101022, #252436, #111020);
+  box-shadow: 0 8px 24px #141032;
+}
+.ses figure {
+  position: relative;
+  background: #221f43;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  box-shadow: 0 16px 30px #100d2855;
+}
+.ses .sesAlbum .cover {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 89%;
+  max-width: none;
+}
+.ses figure::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid #fcf7ff3d;
+  background: linear-gradient(90deg, #14112152, transparent 1%, #f7e7ff28 1.55%, transparent 3%);
+}
+.ses .sesPrint {
+  position: absolute;
+  top: 7%;
+  left: 8%;
+  right: 7%;
+  display: flex;
+  justify-content: space-between;
+  letter-spacing: 0.15em;
+  font: 650 11px/1 var(--num);
+}
+.ses .sesTitle {
+  position: absolute;
+  left: 7%;
+  bottom: 6%;
+  display: grid;
+  gap: 6px;
+}
+.ses .sesTitle h1 {
+  letter-spacing: 0.03em;
+  font-size: clamp(25px, 3vw, 34px);
+}
+.ses .sesTitle small {
+  color: #eee9ff;
+}
+.ses .sesPosition {
+  margin-top: 25px;
+}
+.ses #sesBars {
+  margin-top: 12px;
+}
+.ses #sesBars button {
+  font-family: var(--num);
+  font-size: 18px;
+}
+.ses #sesBars [aria-pressed='true'] {
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px #ffdd809a;
+}
+.ses .sesPace {
+  margin-top: 19px;
+}
+.ses .sesPace small,
+.ses #sesBpm small {
+  display: block;
+}
+.ses #sesBpm {
+  font-size: 24px;
+  text-align: center;
+  min-width: 44px;
+  line-height: 1.15;
+}
+.ses #sesBpm small {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+.ses .sesDesk,
+.ses #sesStage {
+  min-width: 0;
+}
+.ses #sesTools {
+  margin-bottom: 16px;
+}
+.ses .sesDesk article {
+  padding: clamp(17px, 2.6vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.ses .sesTop {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ses .sesTop .eyebrow {
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.ses #sesMissing {
+  padding-inline: 9px;
+  font-size: 14px;
+}
+.ses #sesStage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: clamp(296px, 30vw, 342px);
+  justify-content: center;
+}
+.ses .sesPlay,
+.ses .sesNoApp {
+  padding: 20px 24px 22px;
+  background: radial-gradient(ellipse 50% 125% at 50% 0%, #3e3965, transparent), #1c1a38;
+}
+.ses #sesScore .staff,
+.ses .sesNoApp .staff {
+  width: 100%;
+  display: block;
+  max-height: 155px;
+}
+.ses #sesKeyboard {
+  width: min(100%, 394px);
+  margin: -3px auto 0;
+}
+.ses #sesKeyboard .piano {
+  height: 94px;
+  width: 100%;
+  margin: 0;
+  aspect-ratio: auto;
+}
+.ses .sesNoApp p {
+  margin-top: 8px;
+}
+.ses .sesTracks {
+  padding: 10px 18px;
+}
+.ses .sesLane {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: center;
+  color: var(--mint);
+}
+.ses .sesLane + .sesLane {
+  border-top: 1px solid var(--line);
+}
+.ses .sesLane:nth-child(2) {
+  color: var(--violet);
+}
+.ses .sesLane:nth-child(3) {
+  color: var(--gold);
+}
+.ses .sesLane > div {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  height: 66px;
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 25%);
+}
+.ses .sesLane i {
+  position: relative;
+  top: var(--y);
+  height: 9px;
+  border-radius: 3px;
+  margin-inline: 2px;
+  background: currentColor;
+}
+.ses .sesLane:nth-child(2) i {
+  box-shadow: 0 12px currentColor;
+}
+.ses .sesLane:nth-child(3) i {
+  width: 28%;
+}
+.ses .sesMinus .sesLane:first-child {
+  opacity: 0.48;
+  text-decoration: line-through;
+}
+.ses .sesMinus .sesLane:first-child i {
+  display: none;
+}
+.ses .sesPair {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  padding: 22px;
+  gap: 15px;
+}
+.ses .sesPair .num {
+  font-size: 20px;
+}
+.ses .sesPair > div {
+  flex: 1;
+  background:
+    linear-gradient(90deg, transparent 49.8%, var(--line) 49.8% 50.2%, transparent 50.2%),
+    linear-gradient(0deg, transparent 49.5%, var(--line) 49.5% 50.5%, transparent 50.5%);
+  position: relative;
+  height: 125px;
+}
+.ses .sesPair b {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--violet);
+  border-radius: 20px;
+  padding: 7px 15px;
+  color: var(--well);
+  white-space: nowrap;
+}
+.ses .sesPair b + b {
+  top: auto;
+  bottom: 10px;
+  background: var(--mint);
+}
+.ses .sesSpread b:first-child {
+  left: 29%;
+}
+.ses .sesSpread b + b {
+  left: 71%;
+}
+.ses .sesCount {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  padding: 23px 10px;
+}
+.ses .sesCount div + div {
+  border-left: 1px solid var(--line);
+}
+.ses .sesCount strong {
+  font-size: 42px;
+  display: block;
+}
+.ses .sesCount div:last-child,
+.ses .sesCount div:last-child small {
+  color: var(--mint);
+}
+.ses .sesCount span {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+}
+.ses .sesCount i {
+  height: 10px;
+  background: currentColor;
+  width: 5px;
+  border-radius: 4px;
+}
+.ses .sesCount i:first-child {
+  height: 20px;
+}
+@media (max-width: 940px) {
+  .ses #sesTools button {
+    padding: 0 8px;
+  }
+  .ses .sesPace > .row {
+    gap: 5px;
+  }
+  .ses .sesPlay,
+  .ses .sesNoApp {
+    padding: 15px;
+  }
+}
+@media (max-width: 760px) {
+  .ses {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .ses .sesLeft {
+    display: grid;
+    grid-template-columns: 32% 1fr;
+    align-items: center;
+    gap: 14px;
+  }
+  .ses .sesAlbum {
+    grid-row: span 2;
+  }
+  .ses .sesPrint {
+    font-size: 8px;
+  }
+  .ses .sesPosition,
+  .ses .sesPace {
+    margin: 0;
+  }
+  .ses .sesTitle {
+    gap: 3px;
+  }
+  .ses .sesTitle h1 {
+    font-size: 19px;
+  }
+  .ses .sesTitle small {
+    font-size: 12px;
+  }
+  .ses #sesTools {
+    margin: 0 0 12px;
+  }
+  .ses #sesStage {
+    min-height: 238px;
+    gap: 12px;
+  }
+  .ses .sesDesk article {
+    gap: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .ses .sesLeft {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 4px;
+  }
+  .ses .sesAlbum {
+    grid-row: auto;
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 0;
+  }
+  .ses .sesAlbum::before,
+  .ses .sesPrint,
+  .ses #sesTools .ic,
+  .ses .sesPace > div > small {
+    display: none;
+  }
+  .ses figure {
+    width: 68px;
+    flex: none;
+  }
+  .ses .sesAlbum .cover {
+    height: 100%;
+  }
+  .ses .sesTitle {
+    position: static;
+  }
+  .ses .sesTitle h1 {
+    font-size: 23px;
+  }
+  .ses .sesTitle small {
+    font-size: 13px;
+  }
+  .ses .sesPosition {
+    display: contents;
+  }
+  .ses .sesPosition .row {
+    grid-column: 1;
+    grid-row: 2;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0;
+  }
+  .ses .sesPosition h3 {
+    width: 100%;
+  }
+  .ses .sesPosition small {
+    font-size: 0;
+  }
+  .ses .sesPosition small:after {
+    content: '第 21–24 小节';
+    font-size: 13px;
+  }
+  .ses #sesBars {
+    grid-column: 1/-1;
+    margin-top: 0;
+  }
+  .ses .sesPace {
+    justify-content: end;
+  }
+  .ses .sesPace h3 {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .ses .sesPlay,
+  .ses .sesNoApp {
+    padding: 13px 10px;
+  }
+  .ses .sesDesk article {
+    padding: 14px;
+    gap: 12px;
+  }
+  .ses .sesPlayTools .row {
+    gap: 7px;
+  }
+  .ses #sesTools button {
+    padding: 0 3px;
+  }
+  .ses .sesBottom {
+    gap: 10px;
+    padding-top: 12px;
+  }
+  .ses .sesBottom small {
+    font-size: 12px;
+  }
+  .ses .sesBottom button {
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .ses .sesTop h2 {
+    font-size: 17px;
+  }
+  .ses .sesTop .eyebrow,
+  .ses #sesMissing {
+    font-size: 13px;
+  }
+  .ses #sesStage {
+    min-height: 0;
+  }
+  .ses #sesKeyboard .piano {
+    height: 78px;
+  }
+}
+@media (max-width: 380px) {
+  .ses .sesPace h3 {
+    display: none;
+  }
+  .ses .sesPlayTools b {
+    font-size: 13px;
+  }
+  .ses .sesBottom .ic {
+    display: none;
+  }
+  .ses .sesBottom button {
+    padding: 0 10px;
+  }
+  .ses #sesMissing {
+    padding: 0;
+  }
+}
+.ses .book {
+  margin-top: 16px;
+  gap: 8px;
+}
+.ses .book button {
+  flex: 1;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ses .beatDots {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+.ses .beatDots i {
+  height: 4px;
+  flex: 1;
+  border-radius: 5px;
+  background: var(--line);
+}
+.ses .beatDots i.lit {
+  background: var(--mint);
+}
+.ses #sesKeyboard button {
+  touch-action: none;
+  min-width: 0;
+  padding-inline: 0;
+  transition: none;
+}
+.ses #sesKeyboard button:active {
+  transform: none;
+  background: #82ead7;
+  color: #242346;
+}
+.ses #sesKeyboard button.black:active {
+  transform: translateX(-50%);
+}
+.ses #sesKeyboard button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -5px;
+}
+.ses .sesCount i.hit,
+.ses .sesLane i.hit {
+  background: #fff;
+  box-shadow: 0 0 12px var(--mint);
+}
+.ses .sesLane:nth-child(2) i {
+  box-shadow: none;
+  width: 34%;
+}
+.ses #status {
+  min-height: 2.8em;
+  line-height: 1.55;
+}
+.ses .sesBottom {
+  gap: 8px;
+}
+.ses #readout {
+  white-space: nowrap;
+}
+.ses #sesNext {
+  white-space: nowrap;
+}
+@media (max-width: 780px) {
+  .ses .sesLeft .book {
+    grid-column: 1/-1;
+    display: flex;
+  }
+  .ses .sesLeft .book button {
+    max-width: 160px;
+  }
+}
+@media (max-width: 365px) {
+  .ses .sesBottom > .row {
+    gap: 7px;
+  }
+  .ses #readout,
+  .ses #sesNext {
+    font-size: 13px;
+  }
+  .ses #sesTools button {
+    font-size: 13px;
+  }
+  .ses #sesRun {
+    height: 44px;
+    width: 44px;
+  }
+  .ses #sesTools .ic {
+    display: none;
+  }
+}
