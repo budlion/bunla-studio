@@ -606,13 +606,15 @@ The original code, documentation and artwork are licensed under the [Apache Lice
 
 ## Live Score (in development)
 
-Choose **Score** in Play to open a PDF, MIDI or MusicXML file. In Web Studio, choose **Live score** on the transport bar. On Mac, iPad or iPhone, find it in All Tools under performance and practice. Studio follows the open arrangement when it has notes. Opening another score keeps the arrangement intact. Only Web Studio offers a separate confirmation to add an imported part as a new track.
+Open PDF, MIDI or MusicXML in Play’s **Score** or Studio’s **Live score** (web transport or All Tools). Studio follows your arrangement. Opening a file leaves it intact. Only Web Studio can add an imported file part after confirmation.
 
-Choose **Repertoire** on the empty page or in Options. Search 200 offline melodies by title or composer in English or Chinese. Piano and Guitar each have five levels. Pick a piece to start **Wait for me**. Back returns to your previous score.
+Search **Repertoire** for 200 offline melodies, graded for piano and guitar. **Continue** recalls each piece’s bar, instrument, speed and loop, paused. × clears just that piece.
+
+In Play, choose **Options → Open in Studio**. Follow the link or paste the code into Studio’s Repertoire search. Add the study or loop to a new track. Pick a start bar (default 1) and confirm. Undo removes it.
 
 ### Playback and practice
 
-In **Listen**, tap the bottom-right guide to alternate between **Steady line** and **Three trails** without restarting. Options lets you select either guide directly and choose Candy Purple or Mist Blue. The selections stay on this device. Tap a part at the left to highlight it. Use the part list at the bottom left to reach parts beyond the first three.
+In **Listen**, tap the bottom-right guide to switch between **Steady line** and **Three trails** during playback. Options saves the guide and Candy Purple or Mist Blue locally. Tap a part at left to highlight it. The list below reaches later parts.
 
 **Score** keeps a simple position line. In **Practice**, choose a part and tap **Piano** or **Guitar** to switch surfaces. Mint marks the current note, violet the next. Tap the layers button or press **N** to change note names. Guitar positions are suggestions unless the file supplies matching string and fret numbers.
 

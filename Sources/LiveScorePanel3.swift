@@ -6,12 +6,245 @@ import WebKit
   import UniformTypeIdentifiers
 #endif
 
-/// A read-only view of one arrangement revision. The desk remains the only
-/// transport for that arrangement. Imports and practice are local to the panel.
+/// Only compact, local practice settings cross the lifetime of the private web view.
+/// Re-encode the allowlisted fields so a page cannot persist project or PDF contents.
+struct StudyResume3: Codable {
+  let v: Int
+  let id: String
+  let inst: String
+  let bar: Int
+  let loop: Int
+  let speed: Double
+
+  static func validID(_ id: String) -> Bool {
+    (1...64).contains(id.utf8.count) && id.utf8.allSatisfy {
+      (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 || $0 == 95
+    }
+  }
+
+  private struct History: Codable {
+    let v: Int
+    let items: [StudyResume3]
+  }
+
+  private var valid: Bool {
+    v == 1 && Self.validID(id) && ["piano", "guitar"].contains(inst) &&
+      (0..<512).contains(bar) && (0...2).contains(loop) &&
+      [0.5, 0.75, 1, 1.25, 1.5].contains(speed)
+  }
+
+  static func sanitized(_ string: String?) -> String? {
+    guard let string, string.utf8.count <= 48 * 1024 else { return nil }
+    let data = Data(string.utf8)
+    let decoder = JSONDecoder()
+    if data.count <= 512, let single = try? decoder.decode(Self.self, from: data), single.valid {
+      return try? String(decoding: JSONEncoder().encode(single), as: UTF8.self)
+    }
+    guard let history = try? decoder.decode(History.self, from: data), history.v == 2,
+      (2...200).contains(history.items.count), history.items.allSatisfy(\.valid),
+      Set(history.items.map(\.id)).count == history.items.count else { return nil }
+    return try? String(decoding: JSONEncoder().encode(history), as: UTF8.self)
+  }
+}
+
+/// Practice passages are measured in quarter-note beats from the selection's
+/// start. Keep the arrangement's meter and tempo, including any existing ramps.
+@MainActor struct StudyDraft3 {
+  private struct Passage: Decodable {
+    struct Note: Decodable {
+      let pitch: Int
+      let start, duration: Double
+      let velocity: Int
+    }
+    let id, title, voice: String
+    let startBar, endBar: Int
+    let notes: [Note]
+  }
+
+  private let revision: UUID
+  private let control: UUID
+  private let clock: BeatClock3
+  private let tail: Bar3
+  private let passageEnd: Double
+  private let track: Part3
+  let summary: String
+  var targets: ClosedRange<Int> { 1...min(512, clock.bars.count + 1) }
+
+  struct Placement {
+    let bar: Int
+    let beat: Double
+    let extra: Int
+
+    var feedback: String {
+      let extensionText = extra == 0 ? tr("工程长度不变", "No extension")
+        : tr("延长 \(extra) 小节", extra == 1 ? "Adds 1 bar" : "Adds \(extra) bars")
+      return tr("第 \(bar) 小节起 · \(extensionText)", "Starts at bar \(bar) · \(extensionText)")
+    }
+  }
+
+  private static func requireAvailable(_ desk: Desk3, revision: UUID, stageReady: Bool) throws {
+    guard desk.sheet == .liveScore, desk.revision == revision,
+      stageReady, !desk.playing, !desk.rendering, !desk.saving, !desk.importing, !desk.isGrouping,
+      desk.error.isEmpty else {
+      throw OpusError(tr("工程已更改或正在使用。请结束当前操作并重新打开乐谱。",
+        "The project changed or is busy. Finish the current action and reopen Live Score."))
+    }
+  }
+
+  init(_ message: String, desk: Desk3, revision: UUID, stageReady: Bool) throws {
+    try Self.requireAvailable(desk, revision: revision, stageReady: stageReady)
+    let invalid = OpusError(tr("无法读取此乐段，请重新选择曲目。", "Choose a valid passage from the repertoire."))
+    guard message.utf8.count <= 65536,
+      let passage = try? JSONDecoder().decode(Passage.self, from: Data(message.utf8)),
+      StudyResume3.validID(passage.id), ["piano", "guitar"].contains(passage.voice),
+      (1...512).contains(passage.startBar), (passage.startBar...512).contains(passage.endBar),
+      !passage.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+      passage.title.utf8.count <= 256, passage.title.rangeOfCharacter(from: .controlCharacters) == nil,
+      (1...512).contains(passage.notes.count) else { throw invalid }
+
+    let next = desk.score
+    guard next.parts.count < Opus.trackLimit, next.noteCount + passage.notes.count <= 100000 else {
+      throw OpusError(tr("工程已达轨道或音符上限。", "Track or note limit reached."))
+    }
+    let instrument = passage.voice == "guitar" ? 1 : 0
+    let range = passage.startBar == passage.endBar
+      ? String(passage.startBar) : "\(passage.startBar)–\(passage.endBar)"
+    var part = Part3(name: "\(passage.title) · \(range)", instrument: instrument)
+    var end = 0.0
+    for note in passage.notes {
+      guard (low[instrument]...high[instrument]).contains(note.pitch), (1...127).contains(note.velocity),
+        note.start >= 0, note.start + 1e-6 >= end, note.duration >= 1.0 / 3840,
+        note.start + note.duration <= 4096 else { throw invalid }
+      end = note.start + note.duration
+      part.notes.append(Tone3(pitch: note.pitch, start: note.start,
+        duration: note.duration, velocity: note.velocity))
+    }
+    guard let last = next.bars.last, last.validMeter else { throw invalid }
+    clock = next.clock
+    tail = Bar3(n: last.n, d: last.d, bpm: last.endBPM, endBPM: last.endBPM)
+    passageEnd = end
+    track = part
+    self.revision = revision
+    control = desk.controlRevision
+    let count = part.notes.count
+    let instrumentName = tr(cn[instrument], en[instrument])
+    summary = tr("《\(passage.title)》第 \(range) 小节 · \(instrumentName) · \(count) 个音符",
+      "\(passage.title) · Bars \(range) · \(instrumentName) · \(count) notes")
+    _ = try placement(atBar: 1)
+  }
+
+  /// A one-based target may be the first bar after the project. Never let
+  /// BeatClock3's clamping silently move an invalid request to another bar.
+  func placement(atBar bar: Int) throws -> Placement {
+    guard targets.contains(bar) else {
+      throw OpusError(tr("请输入 1–\(targets.upperBound) 的小节号。",
+        "Enter a bar from 1 to \(targets.upperBound)."))
+    }
+    let beat = clock.start(of: bar - 1)
+    let extra = max(0, Int(ceil((beat + passageEnd - clock.length - 1e-6) / tail.beats)))
+    guard clock.bars.count + extra <= 512 else {
+      throw OpusError(tr("加入后将超过 512 小节。", "The resulting project would exceed 512 bars."))
+    }
+    guard clock.duration + Double(extra) * tail.beats * 60 / tail.bpm <= 900 else {
+      throw OpusError(tr("加入后将超过 15 分钟。", "The resulting project would exceed 15 minutes."))
+    }
+    return Placement(bar: bar, beat: beat, extra: extra)
+  }
+
+  func apply(to desk: Desk3, stageReady: Bool, atBar bar: Int = 1) throws {
+    try Self.requireAvailable(desk, revision: revision, stageReady: stageReady)
+    let stale = OpusError(tr("选段已更改，请重试。", "The selection changed. Please try again."))
+    guard desk.controlRevision == control else { throw stale }
+    let target = try placement(atBar: bar)
+    var candidate = desk.score
+    var part = track
+    for index in part.notes.indices { part.notes[index].start += target.beat }
+    candidate.bars.append(contentsOf: repeatElement(tail, count: target.extra))
+    candidate.parts.append(part)
+    guard try desk.commit(.score(candidate, .addTrack), persistFirst: true) else {
+      throw stale
+    }
+    desk.focus = track.id
+    desk.at = target.beat
+    desk.tab = 0
+    desk.hint = tr("已从第 \(bar) 小节添加练习音轨，可一步撤销。",
+      "Practice track added at bar \(bar). Undo removes it.")
+  }
+}
+
+private struct StudyPrompt3: Identifiable {
+  let id: UUID
+  let draft: StudyDraft3
+  let answer: @MainActor (Int?) -> Void
+}
+
+private struct StudyConfirmation3: View {
+  let prompt: StudyPrompt3
+  @State private var text = "1"
+
+  var body: some View {
+    #if os(macOS)
+      form.frame(width: 380).interactiveDismissDisabled()
+    #else
+      ScrollView { form }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .interactiveDismissDisabled()
+        .presentationDetents([.height(300), .large])
+    #endif
+  }
+
+  private var form: some View {
+    let draft = prompt.draft
+    let range = draft.targets
+    let label = tr("起始小节", "Start bar")
+    let bar = text.utf8.count <= 3 && text.first?.isNumber == true ? Int(text) ?? 0 : 0
+    let position = Result { try draft.placement(atBar: bar) }
+    return VStack(alignment: .leading, spacing: 12) {
+      Text(tr("加入编曲？", "Add to arrangement?")).font(.headline)
+      Text(draft.summary).lineLimit(2)
+      HStack {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(label)
+          Text("1–\(range.upperBound)").font(.caption).foregroundStyle(.secondary)
+        }
+        Spacer(minLength: 4)
+        TextField("1–\(range.upperBound)", text: $text)
+          .textFieldStyle(.roundedBorder).multilineTextAlignment(.center)
+          .frame(width: 72).accessibilityLabel(label)
+          #if os(iOS)
+            .keyboardType(.numberPad)
+          #endif
+        Stepper(label, value: Binding(get: { clip(bar, 1, range.upperBound) },
+          set: { text = String($0) }), in: range).labelsHidden()
+      }
+      switch position {
+      case .success(let target):
+        Text(target.feedback).font(.subheadline.weight(.medium))
+      case .failure(let error):
+        Text(error.localizedDescription).font(.subheadline).foregroundStyle(.red)
+      }
+      Text(tr("按工程速度添加新轨，可一步撤销。", "Uses the project tempo. Undo removes the new track."))
+        .font(.caption).foregroundStyle(.secondary)
+      HStack {
+        Spacer()
+        Button(tr("取消", "Cancel"), role: .cancel) { prompt.answer(nil) }.keyboardShortcut(.cancelAction)
+        Button(tr("添加音轨", "Add track")) { prompt.answer(bar) }
+          .keyboardShortcut(.defaultAction).disabled((try? position.get()) == nil)
+      }
+    }
+    .padding(20)
+  }
+}
+
+/// The desk owns the arrangement transport. Practice only edits the arrangement
+/// when the musician confirms a new track in the native host.
 struct LiveScorePanel3: View {
   @ObservedObject var desk: Desk3
   let english: Bool
   let light: Bool
+  let stageReady: () -> Bool
+  @State private var studyPrompt: StudyPrompt3?
   @Environment(\.scenePhase) private var phase
   @State private var failure: String?
 
@@ -28,7 +261,8 @@ struct LiveScorePanel3: View {
       }
     } else {
       LiveScorePage3(desk: desk, english: english, light: light, active: phase != .background,
-        failure: $failure)
+        stageReady: stageReady, studyPrompt: $studyPrompt, failure: $failure)
+        .sheet(item: $studyPrompt) { prompt in StudyConfirmation3(prompt: prompt) }
         .overlay {
           if desk.rendering {
             HStack {
@@ -53,6 +287,8 @@ struct LiveScorePanel3: View {
   let english: Bool
   let light: Bool
   let active: Bool
+  let stageReady: () -> Bool
+  @Binding var studyPrompt: StudyPrompt3?
   @Binding var failure: String?
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -67,7 +303,7 @@ struct LiveScorePanel3: View {
     static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) { coordinator.finish() }
   #endif
 
-  @MainActor final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
+  @MainActor final class Coordinator: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     private let panel: LiveScorePage3
     private var desk: Desk3 { panel.desk }
     private let revision: UUID
@@ -82,6 +318,8 @@ struct LiveScorePanel3: View {
     private var requestedPlayback = false
     private var practicing = false
     private let preview = LiveScorePreview3()
+    private var studyReply: (@MainActor (Any?, String?) -> Void)?
+    private static let resumeKey = "bunla.liveScore.study.1"
     private static let preferenceKey = "bunla.liveScore.appearance.1"
 
     init(_ panel: LiveScorePage3) {
@@ -126,6 +364,7 @@ struct LiveScorePanel3: View {
       config.websiteDataStore = .nonPersistent()
       config.preferences.javaScriptCanOpenWindowsAutomatically = false
       config.userContentController.add(self, name: "liveScore")
+      config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "addStudy")
       let view = WKWebView(frame: .zero, configuration: config)
       web = view
       #if os(macOS)
@@ -205,6 +444,9 @@ struct LiveScorePanel3: View {
       let preference = UserDefaults.standard.dictionary(forKey: Self.preferenceKey)
         ?? ["theme": panel.light ? "light" : "ink", "motion": "line"]
       var options: [String: Any] = ["lang": panel.english ? "en" : "zh", "product": "Studio", "preference": preference]
+      if let resume = StudyResume3.sanitized(UserDefaults.standard.string(forKey: Self.resumeKey)) {
+        options["studyResume"] = resume
+      }
       let parts = desk.score.parts.filter { $0.instrument != 4 && !$0.notes.isEmpty }
       if let first = clock.bars.first, !parts.isEmpty {
         guard parts.count <= 64, parts.reduce(0, { $0 + $1.notes.count }) <= 16_384,
@@ -237,6 +479,16 @@ struct LiveScorePanel3: View {
           seek: beat => send('seek', {beat})
         };
         options.onPreference = ({theme,motion}) => send('preference', {theme,motion});
+        options.studyResume ??= null;
+        options.onStudyResume = value => send('studyResume', {value});
+        const repertoire = window.BunlaRepertoire;
+        options.addStudy = async ({id, title, voice, startBar, endBar, notes}) => {
+          const score = repertoire.score(id, options.lang === 'zh');
+          if (score.title !== title || startBar < 1 || endBar >= score.barStarts.length || endBar < startBar)
+            throw Error(options.lang === 'zh' ? '请重新选择曲目。' : 'Choose a valid repertoire passage.');
+          return window.webkit.messageHandlers.addStudy.postMessage(
+            JSON.stringify({id, title, voice, startBar, endBar, notes}));
+        };
         options.onPractice = enabled => send('practice', {enabled});
         options.sound = (pitch,down,velocity) => send('sound', {pitch,down,velocity:velocity ?? 96});
         options.silence = () => send('silence');
@@ -276,6 +528,12 @@ struct LiveScorePanel3: View {
       case "close":
         finish()
         desk.sheet = nil
+      case "studyResume":
+        if body["value"] is NSNull {
+          UserDefaults.standard.removeObject(forKey: Self.resumeKey)
+        } else if let value = StudyResume3.sanitized(body["value"] as? String) {
+          UserDefaults.standard.set(value, forKey: Self.resumeKey)
+        }
       case "preference":
         if let theme = body["theme"] as? String, ["light", "ink"].contains(theme),
           let motion = body["motion"] as? String, ["line", "jump"].contains(motion) {
@@ -310,6 +568,35 @@ struct LiveScorePanel3: View {
       }
     }
 
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
+      replyHandler: @escaping @MainActor (Any?, String?) -> Void) {
+      guard message.name == "addStudy", let view = web, message.webView === view, message.frameInfo.isMainFrame,
+        view.url?.absoluteString == "about:blank", active, ready, studyReply == nil,
+        let body = message.body as? String else {
+        replyHandler(nil, tr("暂时无法加入编曲。", "Cannot add a track right now."))
+        return
+      }
+      do {
+        let draft = try StudyDraft3(body, desk: desk, revision: revision, stageReady: panel.stageReady())
+        studyReply = replyHandler
+        preview.silence()
+        let request = UUID()
+        panel.studyPrompt = StudyPrompt3(id: request, draft: draft) { [weak self] bar in
+          guard let self, self.panel.studyPrompt?.id == request, let reply = self.studyReply else { return }
+          self.studyReply = nil
+          self.panel.studyPrompt = nil
+          guard let bar, self.ready, self.active, self.web === view,
+            view.url?.absoluteString == "about:blank" else { reply(false, nil); return }
+          do {
+            try draft.apply(to: self.desk, stageReady: self.panel.stageReady(), atBar: bar)
+            reply(true, nil)
+            self.finish()
+            self.desk.sheet = nil
+          } catch { reply(nil, error.localizedDescription) }
+        }
+      } catch { replyHandler(nil, error.localizedDescription) }
+    }
+
     private func updateInput() {
       preview.keyboard(practicing && active, output: desk.device) { [weak self] pitch, down in
         guard let self, self.ready, !down || (self.practicing && self.active) else { return }
@@ -322,6 +609,9 @@ struct LiveScorePanel3: View {
       guard let view = web else { return }
       web = nil
       ready = false
+      studyReply?(false, nil)
+      studyReply = nil
+      view.configuration.userContentController.removeScriptMessageHandler(forName: "addStudy", contentWorld: .page)
       #if os(macOS)
         recognition?.finish()
         recognition = nil

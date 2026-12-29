@@ -630,7 +630,41 @@
       tracks: [{ name: author + ' · ' + scope, notes }],
     }
   }
-  globalThis.BunlaRepertoire = Object.freeze({ entries, score })
+  // Start from the local edition, never from notes or names supplied by a link.
+  // Written bar boundaries include pickups and partial final measures.
+  function studyTake(id, voice, zh, section = null) {
+    if (voice !== 'guitar' && voice !== 'piano') throw new RangeError('Unknown instrument')
+    const { title, barStarts, tracks } = score(id, zh)
+    const snap = beat => barStarts.findIndex(b => Number.isFinite(beat) && Math.abs(b - beat) < 1e-6)
+    const from = section ? snap(section.start) : 0
+    const to = section ? snap(section.end) : barStarts.length - 1
+    if (from < 0 || to <= from || (section && to - from > 2)) throw new RangeError('Invalid passage')
+    const start = barStarts[from], end = barStarts[to]
+    const notes = []
+    for (const n of tracks[0].notes) {
+      const onset = Math.max(n.start, start)
+      const duration = Math.min(n.start + n.duration, end) - onset
+      if (duration > 1e-6) notes.push({ pitch: n.pitch, velocity: n.velocity, start: onset - start, duration })
+    }
+    if (!notes.length) throw new RangeError('Empty passage')
+    return { id, title, voice, startBar: from + 1, endBar: to, notes }
+  }
+
+  // Stable IDs keep a practice code valid when the picker is sorted or translated.
+  // No project content, path, private score or account identifier travels with it.
+  function practiceCode({ id, inst, bar, loop, speed }) {
+    return ['BP1', id, (inst === 'guitar' ? 'G' : 'P') + (bar + 1), loop, speed * 100].join('.')
+  }
+  function fromCode(value) {
+    if (typeof value !== 'string' || value.length > 80) return null
+    const m = /^BP1\.([a-z0-9_-]{1,48})\.([GP])([1-9]\d{0,2})\.([012])\.(50|75|100|125|150)$/i.exec(value.trim())
+    if (!m) return null
+    const id = m[1].toLowerCase(), bar = Number(m[3]) - 1, loop = Number(m[4])
+    const row = byID.get(id)
+    if (!row || bar + Math.max(1, loop) >= row[3].length) return null
+    return { v: 1, id, inst: m[2].toUpperCase() === 'G' ? 'guitar' : 'piano', bar, loop, speed: Number(m[5]) / 100 }
+  }
+  globalThis.BunlaRepertoire = Object.freeze({ entries, score, studyTake, practiceCode, fromCode })
 })()
 
 ;/* BunlaScorePicker: searchable bilingual repertoire dialog. No dependencies. */
@@ -642,6 +676,8 @@
       title: 'Repertoire', search: 'Search title, composer or alias', clear: 'Clear search',
       close: 'Close', grading: 'Grading instrument', piano: 'Piano', guitar: 'Guitar',
       stage: 'Stage', all: 'All', whole: 'Full melody', excerpt: 'Excerpt',
+      resume: 'Continue', again: 'Continue', forget: 'Clear progress', restart: 'Start from the beginning',
+      position: (bar, loop) => loop ? 'Loop ' + (loop === 2 ? bar + '–' + (bar + 1) : bar) : 'Bar ' + bar,
       none: 'No matching works. Try another stage or search.',
       count: (n, total) => (n === total ? `${total} works` : `${n} of ${total}`),
     },
@@ -649,6 +685,8 @@
       title: '曲库', search: '搜索曲名、作曲家或别名', clear: '清除搜索',
       close: '关闭', grading: '分级乐器', piano: '钢琴', guitar: '吉他',
       stage: '阶段', all: '全部', whole: '完整旋律', excerpt: '选段',
+      resume: '继续上次', again: '继续', forget: '清除练习记录', restart: '从头开始',
+      position: (bar, loop) => (loop ? '循环 ' : '第 ') + bar + (loop === 2 ? '–' + (bar + 1) : '') + ' 小节',
       none: '没有匹配的曲目，请更换阶段或关键词。',
       count: (n, total) => (n === total ? `共 ${total} 首` : `${n} / ${total} 首`),
     },
@@ -659,7 +697,7 @@
 
   let active = null; // cleanup of the picker that is currently open, if any
 
-  function open({ panel, zh = false, instrument, onChoose, onClose } = {}) {
+  function open({ panel, zh = false, instrument, resume, history, onForget, onChoose, onClose, readCode } = {}) {
     if (active) active();
     const doc = panel.ownerDocument;
     const t = zh ? STR.zh : STR.en;
@@ -674,7 +712,8 @@
     const rows = (globalThis.BunlaRepertoire?.entries ?? []).map((e) => ({
       e, key: fold([e.zh, e.en, e.composer, e.composerZh, ...(e.aliases || [])].join(' ')),
     }));
-    const state = { inst: instrument === 'guitar' ? 'guitar' : 'piano', stage: 0, q: '' };
+    const state = { inst: resume?.inst ?? (instrument === 'guitar' ? 'guitar' : 'piano'), stage: 0, q: '' };
+    const records = new Map((history ?? (resume ? [resume] : [])).map(item => [item.id, item]));
 
     const dlg = el('dialog', 'repertoire', null, { 'aria-label': t.title, lang: zh ? 'zh' : 'en', tabindex: '-1' });
     const count = el('p', 'rp-count', '', { role: 'status' });
@@ -682,8 +721,10 @@
     const head = el('div', 'rp-head');
     head.append(el('h2', 'rp-title', t.title), count, closeBtn);
     const input = el('input', 'rp-input', null, {
-      type: 'text', role: 'searchbox', inputmode: 'search', enterkeyhint: 'search', placeholder: t.search,
-      'aria-label': t.search, autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
+      type: 'text', role: 'searchbox', inputmode: 'search', enterkeyhint: 'search',
+      placeholder: readCode ? (zh ? '搜索曲名、作曲家或粘贴练习码' : 'Search works, composers or paste a practice code') : t.search,
+      'aria-label': readCode ? (zh ? '搜索曲库或输入练习码' : 'Search repertoire or enter a practice code') : t.search,
+      autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
     });
     const clear = btn('rp-icon rp-clear', '×', { 'aria-label': t.clear });
     const search = el('div', 'rp-search');
@@ -700,17 +741,49 @@
     const list = el('ul', 'rp-list', null, { role: 'list' });
     const empty = el('p', 'rp-empty', t.none);
     const body = el('div', 'rp-body');
-    body.append(list, empty);
+    const bookmark = el('div', 'rp-bookmark');
+    function progressActions(item, name, featured) {
+      const position = t.position(item.bar + 1, item.loop);
+      const label = [t[item.inst], position];
+      const choose = btn(featured ? 'rp-resume' : 'rp-again', null, { 'data-resume': item.id });
+      if (featured) {
+        label.push(Math.round(globalThis.BunlaRepertoire.score(item.id).bpm * item.speed) + ' BPM');
+        const text = el('span', 'rp-text');
+        text.append(el('span', 'rp-name', name), el('span', 'rp-sub', label.join(' · ')));
+        choose.append(el('span', 'rp-continue', t.resume), text);
+      } else {
+        choose.append(el('span', 'rp-continue', t.again), el('span', 'rp-position', position));
+      }
+      choose.setAttribute('aria-label', [featured ? t.resume : t.again, name, ...label].join(', '));
+      const forget = btn(featured ? 'rp-icon rp-forget' : 'rp-icon', '×', {
+        'aria-label': t.forget + ', ' + name, title: t.forget, 'data-forget': item.id,
+      });
+      return [choose, forget];
+    }
+    body.append(bookmark, list, empty);
     dlg.append(head, tools, body);
 
+    let invitation = null;
     const render = () => {
+      invitation = readCode?.(state.q);
+      seg.hidden = stages.hidden = !!invitation;
+      empty.textContent = readCode && /^bp1\./i.test(state.q.trim()) ?
+        (zh ? '练习码无效，请重新从 Play 复制。' : 'Invalid practice code. Copy it from Play again.') : t.none;
       const terms = fold(state.q).split(/\s+/).filter(Boolean);
+      // Filters keep each action with its matching row. A pasted code takes
+      // precedence even if its work already has local practice progress.
+      const recent = !invitation && !terms.length && !state.stage &&
+        [...records.values()].find(item => item.inst === state.inst);
+      bookmark.hidden = !recent;
+      bookmark.replaceChildren();
       const hits = rows
-        .filter(({ e, key }) => (!state.stage || e[state.inst] === state.stage) && terms.every((w) => key.includes(w)))
+        .filter(({ e, key }) => invitation ? e.id === invitation.id :
+          (!state.stage || e[state.inst] === state.stage) && terms.every((w) => key.includes(w)))
         .sort((a, b) => a.e[state.inst] - b.e[state.inst]); // stable: repertoire order within a stage
       const frag = doc.createDocumentFragment();
       for (const { e } of hits) {
-        const grade = e[state.inst];
+        const inst = invitation?.inst ?? state.inst;
+        const grade = e[inst];
         const kind = (e.excerpt ? t.excerpt : t.whole) + (e.octave ? ' · ' + (e.octave > 0 ? '↑' : '↓') + Math.abs(12 * e.octave) : '');
         const title = zh ? e.zh : e.en;
         const alt = zh ? e.en : e.zh;
@@ -719,16 +792,35 @@
           'data-work': e.id, 'aria-label': `${title}, ${by}, ${t.stage} ${grade}, ${kind}`,
         });
         const sub = el('span', 'rp-sub');
-        sub.append(el('span', null, by));
-        if (alt && alt !== title) sub.append(el('span', 'rp-alt', alt, { lang: zh ? 'en' : 'zh' }));
+        if (invitation) {
+          const detail = [t[inst], t.position(invitation.bar + 1, invitation.loop), invitation.speed + '×'].join(' · ');
+          sub.append(el('span', null, detail));
+          row.setAttribute('aria-label', title + ', ' + detail);
+        } else {
+          sub.append(el('span', null, by));
+          if (alt && alt !== title) sub.append(el('span', 'rp-alt', alt, { lang: zh ? 'en' : 'zh' }));
+        }
         const text = el('span', 'rp-text');
         text.append(el('span', 'rp-name', title), sub);
         row.append(
-          el('span', 'rp-grade', grade, { title: `${t[state.inst]} · ${t.stage} ${grade}` }),
+          el('span', 'rp-grade', grade, { title: `${t[inst]} · ${t.stage} ${grade}` }),
           text,
           el('span', 'rp-kind', kind, { 'data-kind': e.excerpt ? 'excerpt' : 'whole' }),
         );
-        frag.appendChild(el('li')).appendChild(row);
+        const li = frag.appendChild(el('li'));
+        li.append(row);
+        const item = records.get(e.id);
+        if (!invitation && item?.inst === inst) {
+          row.title = t.restart;
+          row.setAttribute('aria-label', row.getAttribute('aria-label') + ', ' + t.restart);
+          if (item === recent) bookmark.append(...progressActions(item, title, true));
+          else {
+            li.className = 'rp-saved';
+            const actions = el('div', 'rp-actions');
+            actions.append(...progressActions(item, title, false));
+            li.append(actions);
+          }
+        }
       }
       list.replaceChildren(frag);
       empty.hidden = hits.length > 0;
@@ -743,14 +835,14 @@
 
     // Single exit path: Escape, backdrop, close button, choosing a work, or the caller's cleanup.
     let done = false;
-    const finish = (id) => {
+    const finish = (id, saved) => {
       if (done) return;
       done = true;
       if (active === cleanup) active = null;
       if (dlg.open) dlg.close();
       dlg.remove(); // every listener lives on the dialog subtree, so nothing else is left behind
       try {
-        if (id != null && typeof onChoose === 'function') onChoose(id, state.inst);
+        if (id != null && typeof onChoose === 'function') onChoose(id, saved?.inst ?? state.inst, saved);
       } finally {
         if (typeof onClose === 'function') onClose();
       }
@@ -778,15 +870,29 @@
 
     // A touch scroll cancels the native click. Do not time-gate taps: focusing
     // an item or moving the soft keyboard can scroll this list by a few pixels.
-    list.addEventListener('click', (ev) => {
-      const row = ev.target.closest('[data-work]');
-      if (row) finish(row.dataset.work);
+    body.addEventListener('click', (ev) => {
+      const button = ev.target.closest('button');
+      if (!button) return;
+      const { work, resume: id, forget } = button.dataset;
+      if (work) finish(work, invitation);
+      else if (id) finish(id, records.get(id));
+      else if (forget && records.delete(forget)) {
+        const top = body.scrollTop;
+        const featured = bookmark.contains(button);
+        onForget?.(forget);
+        render();
+        body.scrollTop = top;
+        const next = featured ? bookmark.querySelector('.rp-resume')
+          : list.querySelector(`[data-work="${forget}"]`);
+        (next ?? closeBtn).focus();
+      }
     });
 
     dlg.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
       if (ev.isComposing || ev.altKey || ev.ctrlKey || ev.metaKey) return;
-      const items = [...list.querySelectorAll('[data-work]')];
+      const items = [...list.querySelectorAll('[data-work], [data-resume]')];
+      if (bookmark.isConnected && !bookmark.hidden) items.unshift(bookmark.querySelector('.rp-resume'));
       const i = items.indexOf(ev.target);
       const inSearch = ev.target === input;
       let next;
