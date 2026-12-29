@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
+const checkStandalone = require('./standalone.cjs');
 const APPS = ['Sketch', 'Play', 'Studio', 'Sessions', 'Set', 'Audio', 'Remote', 'Review', 'Reel'].map(s => s.toLowerCase());
-const TRIAL = ['studio', 'audio', 'play']; // the other six must show [data-preview] and carry no [data-trial]
 const LANG = { zh: /^zh/i, en: /^en/i };
 // Home runs in all four viewport/lang combos; app pages get one pass per viewport (en at 390, zh at 1440).
 const RUNS = [[390, 844, 'en'], [1440, 900, 'zh']];
@@ -53,6 +53,16 @@ module.exports = async function checkJourney(browser, base) {
       const page = await context.newPage();
       page.setDefaultTimeout(15000);
       page.on('pageerror', e => errors.push(`${page.url()}: ${e.message}`));
+      await page.addInitScript(() => {
+        if (!location.pathname.startsWith('/studio/')) return;
+        window.policyViolations = [];
+        document.addEventListener('securitypolicyviolation', e => window.policyViolations.push(e.violatedDirective));
+        window.micRequests = 0;
+        Object.defineProperty(navigator, 'mediaDevices', {value: {getUserMedia: async () => {
+          window.micRequests++;
+          throw new DOMException('Denied for test', 'NotAllowedError');
+        }}});
+      });
       for (const lang of ['zh', 'en']) {
         const tag = `[${width}x${height} ${lang}]`, home = await page.goto(new URL(`/?lang=${lang}`, base).href);
         assert.ok(home && home.ok(), `${tag} home HTTP ${home && home.status()}`);
@@ -122,9 +132,8 @@ module.exports = async function checkJourney(browser, base) {
             await page.click('#lang');
             assert.match((await inspect(page)).lang, LANG[lang], at);
           }
-          if (TRIAL.includes(app)) continue;
-          assert.ok(await page.locator('[data-preview]').first().isVisible(), `${at} [data-preview] visible`);
-          assert.equal(await page.locator('[data-trial]').count(), 0, `${at} has no [data-trial]`);
+          assert.equal(await page.locator('[data-preview]').count(), 0, at);
+          if (!['play','audio','studio'].includes(app)) await checkStandalone(page, app, lang);
         }
       }
       assert.deepEqual(errors, [], `page errors at ${width}px`);

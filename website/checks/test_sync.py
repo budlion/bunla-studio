@@ -231,6 +231,8 @@ class SiteSync(unittest.TestCase):
             return bodies['/index.html' if path == '/' else path]
         for failed_path,status,expected in [(None,200,True),('/audio.html','stale',False),
                                             ('/play.html','stale',False),('/products/sketch.html','stale',False),('/assets/play-board.webp',404,False),
+                                            ('/studio/review.html',404,False),('/studio/reel.js','stale',False),
+                                            ('/studio/suite-child.js',404,False),('/studio/set.css','stale',False),
                                             ('/audio.html',404,False),('/assets/audio-overview.png',404,False)]:
             with self.subTest(path=failed_path,status=status), patch('sync.request',side_effect=fetch) as request, \
                  patch('builtins.print'):

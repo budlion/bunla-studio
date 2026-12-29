@@ -10,7 +10,7 @@ From the repository root, use XcodeGen and Xcode. This example keeps generated p
 work=$(mktemp -d)
 mkdir -p "$work/Products/sketch" "$work/website/studio"
 cp Products/sketch/Sketch.swift Products/sketch/project.yml "$work/Products/sketch/"
-cp website/studio/sketch.html website/studio/sketch.css website/studio/sketch.js \
+cp website/studio/suite-child.js website/studio/sketch.html website/studio/sketch.css website/studio/sketch.js \
   website/studio/sketch-pcm.js website/studio/suite.css "$work/website/studio/"
 xcodegen generate --spec "$work/Products/sketch/project.yml"
 xcodebuild -project "$work/Products/sketch/BunlaSketch.xcodeproj" \

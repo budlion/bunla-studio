@@ -320,6 +320,7 @@
   function endCapture(job, message, take) {
     if (capture !== job) return
     capture = null
+    window.BunlaSuiteActivity?.set('capture', false)
     clearInterval(job.clock)
     clearTimeout(job.timeout)
     releaseStream(job.stream)
@@ -495,6 +496,7 @@
     status('')
     const job = { id: ++captureID, phase: 'requesting' }
     capture = job
+    window.BunlaSuiteActivity?.set('capture', true)
     $('#captureState').textContent = t('等待麦克风权限…', 'Waiting for microphone…')
     $('#captureTime').textContent = clock(0)
     $('#stopRecording').disabled = true
@@ -842,6 +844,7 @@
     interrupt()
     if (capture) stopCapture('interrupted')
   }
+  addEventListener('bunla-suite-pause', pause)
   addEventListener('pagehide', background)
   addEventListener('blur', interrupt)
   document.addEventListener('visibilitychange', () => {

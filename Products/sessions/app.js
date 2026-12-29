@@ -453,6 +453,7 @@ function sessions() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pauseView()
   })
+  addEventListener('bunla-suite-pause', pauseView)
   addEventListener('pagehide', pauseView)
   shortcut = (e) => {
     if (e.code === 'Space') {

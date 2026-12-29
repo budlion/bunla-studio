@@ -22,19 +22,16 @@ def product_pages(out):
         stem = "assets/night/" + name.lower()
         picture = "assets/family-studio.webp" if studio else stem + ".png"
         icon = "assets/rabbit.png" if studio else stem + ".webp"
-        if studio:
-            action = ('<a class="try" data-trial data-product href="/studio.html?lang=zh">'
-                      '<span data-en="Open Web Studio">打开网页编曲</span> ↗</a>')
-        else:
-            action = ('<p data-preview><span data-en="In development · Interface preview only">'
-                      '开发中 · 仅供预览</span></p>')
+        target = "studio.html" if studio else f"studio/{name.lower()}.html"
+        label = ("打开网页编曲", "Open Web Studio") if studio else (f"打开网页版 {name}", f"Open {name} on the web")
         together = []
         for other in item["next"]:
             partner = CATALOGUE[other]
             together.append(f'<a data-product href="/{partner["path"]}?lang=zh">'
                             f'<strong>{other}</strong>{localized(partner["role"])} ↗</a>')
         text = template.substitute(
-            name=name, path=item["path"], icon=icon, picture=picture, action=action,
+            name=name, path=item["path"], icon=icon, picture=picture, target=target,
+            action=localized(label), limits=localized(item["limits"]),
             title=localized(item["title"]), purpose=localized(item["why"]),
             role=localized(item["role"]), bridge=localized(item["bridge"]),
             links="".join(together), zh=escape(item["role"][0]), en=escape(item["role"][1]),

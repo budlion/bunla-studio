@@ -1,12 +1,15 @@
 # Bunla website
 
-Edit the bilingual product pages in `public/`. The homepage follows Night Crossing through nine products. Both the opening links and the nine connected nodes at `#journey` lead to the same product pages under /products/. Keep /audio.html and /play.html as aliases for old bookmarks. Edit `products.json` and `product.html` for the seven pages rendered by `suite.py` during sync. The six previews explain the workflow with screenshots and do not offer downloads. Existing listening links with `?side=B` or `?take=full` still open at the player. A new track selection uses `#listen` so shared links return to the player.
+Edit the bilingual product pages in `public/`. The homepage follows Night Crossing through nine products. Both the opening links and the nine connected nodes at `#journey` lead to the same product pages under /products/. Keep /audio.html and /play.html as aliases for old bookmarks. Edit `products.json` and `product.html` for the seven pages rendered by `suite.py` during sync. Existing listening links with `?side=B` or `?take=full` still open at the player. A new track selection uses `#listen` so shared links return to the player.
 
 - `/products/studio.html` introduces Studio and opens the arranger at `/studio.html`.
+- Sketch, Set, Sessions, Remote, Review and Reel open directly at `/studio/<name>.html` with lowercase names. Their introduction pages keep the selected language. Sketch also has an English interface. The other five tools currently use Chinese.
 - `/products/audio.html` shows the Mac mixer, routing, overview and effects supported by the verified release.
 - `/products/play.html` introduces the instruments, Live Score and pedalboard. Keep `/play/` for direct entry into the instrument. The home and Play pages share a lazy-loaded Live Score view. The silent animation runs only while visible. Playback follows the existing player clock.
 
 Use `?lang=zh` or `?lang=en` on any of these pages. The build copies the canonical PDF guides, score JSON and audio excerpts from the app repository. Only `out/` becomes public. Never add ZIPs, private credentials or personal recordings.
+
+Sketch and Set live in `studio/`. During sync, `../Products/build.py --web out/studio` adds the other four applications with external scripts and styles. Use [the standalone build](../Products/README.md) for six self-contained local files. Recording requires microphone access on the host. Remote needs a direct WebRTC connection for device pairing. Reel needs a supported video encoder. Save local work before closing a tab.
 
 ## Preview and test
 

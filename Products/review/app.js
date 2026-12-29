@@ -626,6 +626,7 @@ function review() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop()
   })
+  addEventListener('bunla-suite-pause', stop)
   addEventListener('pagehide', stop)
   addEventListener('beforeunload', (e) => {
     if (dirtyPage()) {
