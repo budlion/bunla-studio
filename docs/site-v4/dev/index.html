@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Bunla · 音乐创作套件</title>
+<meta name="description" content="用 Bunla Studio 编曲、Audio 混音、Play 演奏。体验灵动乐谱，看看正在开发的六款新产品。">
+<link rel="icon" href="../images/iStudio.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="go" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="ext" viewBox="0 0 24 24"><path d="M5 19 18.5 5.5M6 5.5h12.5V18"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4" ry="9.4"/><path d="M3 12h18"/></symbol>
+<symbol id="hamburger" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4.7q0-2.1 1.9-1.1l12 7.1q2 1.3 0 2.6l-12 7.1Q6 21.4 6 19.3Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4.5"/></symbol>
+<symbol id="sound" viewBox="0 0 28 24"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-13v16m5-11v6" stroke-width="2.3"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="loop" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 .5 6M4 4v6h6"/></symbol>
+<!-- tool-glyphs -->
+</svg>
+<a class="skip" href="#hero" data-en="Skip to content">跳至内容</a>
+<header>
+ <div class="wrap toolbar">
+  <a class="brand" href="#top" aria-label="Bunla"><img src="../images/iStudio.png" width="40" height="40" alt="">Bunla</a>
+  <nav id="nav" aria-label="页面导航" data-label="Navigation">
+   <a href="#products" data-en="Products">产品</a>
+   <a href="#score" data-en="Live Score">灵动乐谱</a>
+   <a href="#future" data-en="In the works">新品预览</a>
+   <a data-url="/Bunla-Studio-Guide-zh-CN.pdf" class="guide"><span data-en="Studio guide">使用手册</span><svg class="icon"><use href="#ext"/></svg></a>
+  </nav>
+  <div class="actions">
+   <button id="lang" aria-label="Switch to English"><svg class="icon"><use href="#globe"/></svg><span>EN</span></button>
+   <a id="get" data-url="/#download" class="action solid"><svg class="icon"><use href="#down"/></svg><span data-en="Download">下载</span></a>
+   <button id="menu" aria-label="切换菜单" data-label="Toggle menu" aria-controls="nav" aria-expanded="false"><svg class="icon"><use href="#hamburger"/></svg></button>
+  </div>
+ </div>
+</header>
+<main>
+ <section id="hero" aria-labelledby="title">
+  <div class="wrap intro">
+   <div class="hero-copy">
+    <div class="eyebrow"><svg class="icon"><use href="#sound"/></svg><span data-en="Bunla Music Suite">Bunla 音乐创作套件</span></div>
+    <h1 id="title"><span data-en="Your music,">把灵感，</span><span class="gradient" data-en="from scratch.">写成音乐。</span></h1>
+    <p class="pitch" data-en="Play a melody, add drums and bass, and bring every part into the mix.">弹一段旋律，添上鼓点和贝斯，再把每个声部的音量调到刚好。</p>
+    <div class="hero-buttons">
+     <a class="action primary" data-url="/studio.html"><span data-en="Open Studio">在线创作</span><svg class="icon"><use href="#ext"/></svg></a>
+     <a class="action try" href="#score"><svg class="icon"><use href="#play"/></svg><span data-en="Try Live Score">体验灵动乐谱</span></a>
+    </div>
+   </div>
+   <div class="art" aria-hidden="true"><img src="../images/art.png" alt="" width="1536" height="1024" fetchpriority="high"></div>
+  </div>
+ </section>
+ <section class="wrap" id="products" aria-label="已发布产品" data-label="Available products">
+  <div class="tabs" role="tablist" aria-label="选择产品" data-label="Choose a product">
+   <button type="button" role="tab" id="pStudio" aria-selected="true" aria-controls="featured" data-app="Studio"><img src="../images/iStudio.png" alt=""><span>Bunla Studio<small data-en="Arrange and record">多轨编曲与录音</small></span></button>
+   <button type="button" role="tab" id="pAudio" aria-selected="false" aria-controls="featured" data-app="Audio" tabindex="-1"><img src="../images/iAudio.png" alt=""><span>Bunla Audio<small data-en="Route and mix on Mac">Mac 音频路由与混音</small></span></button>
+   <button type="button" role="tab" id="pPlay" aria-selected="false" aria-controls="featured" data-app="Play" tabindex="-1"><img src="../images/iPlay.png" alt=""><span>Bunla Play<small data-en="Play and practice">乐器演奏与跟练</small></span></button>
+  </div>
+  <article role="tabpanel" id="featured" aria-labelledby="pStudio" tabindex="0">
+   <div class="story">
+    <div class="tag" id="platform"></div>
+    <h2 id="product-title"></h2><p id="product-text"></p>
+    <div id="product-actions"></div>
+   </div>
+   <button id="zoom" class="screen" aria-label="放大产品截图" data-label="Enlarge product screenshot"><img data-screen src="../images/Studio.webp" alt=""><span class="magnify"><svg class="icon"><use href="#expand"/></svg></span></button>
+  </article>
+ </section>
+ <section id="score" aria-labelledby="score-title">
+  <div class="wrap">
+   <div class="scoretop">
+    <div><div class="tag">Bunla Play &amp; Studio</div>
+    <h2 id="score-title" data-en="Live Score">灵动乐谱</h2>
+    <p data-en="Trace three voices in motion or follow the beat with a steady playhead.">跟着三道光点看各声部如何交织，或切换到竖线，逐拍读谱。</p></div>
+    <div class="switch" role="group" aria-label="跟谱方式" data-label="Score motion">
+     <button data-mode="arc" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24"><path d="M2 17Q7 0 12 17Q17 0 22 17"/></svg><span data-en="Trails">跳跃轨迹</span></button>
+     <button data-mode="line" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24"><path d="M12 4v16M3 9h5m8 0h5M3 15h5m8 0h5"/></svg><span data-en="Playhead">匀速竖线</span></button>
+    </div>
+   </div>
+   <div class="score-frame">
+    <canvas id="canvas" role="img" aria-label="三行五线谱，紫色、琥珀色和薄荷绿音符跟随同一拍点。" data-label="Three staves with violet, amber and mint notes sharing the same beat."></canvas>
+    <div class="transport">
+     <button id="motion" class="circle" aria-label="播放动画"><svg class="icon"><use href="#play"/></svg></button>
+     <button id="restart" class="circle" aria-label="从头开始" data-label="Restart"><svg class="icon"><use href="#loop"/></svg></button>
+     <input type="range" id="seek" aria-label="演示进度" data-label="Animation position" min="0" max="16000" step="10" value="0">
+     <span id="time">0:00 / 0:16</span><span class="silent" data-en="Silent preview">无声演示</span>
+    </div>
+   </div>
+   <a class="more" data-url="/play/"><span data-en="Play an instrument">打开 Play 试弹</span><svg class="icon"><use href="#ext"/></svg></a>
+  </div>
+ </section>
+ <section id="future" class="wrap" aria-labelledby="f-title">
+  <div class="eyebrow"><svg class="icon"><use href="#sound"/></svg><span data-en="Product previews">新品预览</span></div>
+  <h2 id="f-title" data-en="What’s next at Bunla">音乐创作的更多场景</h2>
+  <p class="introline" data-en="We’re building each to work on its own and inside Studio. Select a tool to preview it.">从手机快录到排练、试听和分享。六款新品都计划独立推出，也会接入 Studio。</p>
+  <div class="workbench">
+   <div id="toolbox" role="group" aria-label="选择开发中的产品" data-label="Preview upcoming tools"></div>
+   <article id="future-view">
+    <div class="future-heading" aria-live="polite"><h3 id="future-title">Bunla Sketch</h3><span data-en="In development">开发中</span></div>
+    <p id="future-text"></p>
+    <div class="previews">
+     <button id="edit-shot" aria-label="放大 Sketch 选段界面" data-label="Enlarge Sketch editor"><img src="../images/sketch-edit.png" alt="Sketch" /></button>
+     <button id="enlarge" aria-label="放大开发版截图" data-label="Enlarge development screenshot"><img id="preview" alt=""><span class="magnify"><svg class="icon"><use href="#expand"/></svg></span></button>
+    </div>
+   </article>
+  </div>
+ </section>
+</main>
+<footer><div class="wrap">
+ <a class="brand" href="#top"><img src="../images/iStudio.png" alt="">Bunla</a>
+ <a data-url="/studio.html">Studio</a><a data-url="/audio.html">Audio</a><a data-url="/play.html">Play</a><a href="https://github.com/budlion/bunla-studio">GitHub <svg class="icon"><use href="#ext"/></svg></a>
+ <a href="#top" data-en="Back to top ↑">返回顶部 ↑</a>
+</div></footer>
+<dialog id="viewer" aria-labelledby="shot-title">
+ <div class="viewer-top"><strong id="shot-title"></strong>
+ <button id="size" aria-controls="pan" aria-pressed="false">原尺寸</button>
+ <button class="circle" id="dismiss" autofocus aria-label="关闭" data-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
+ <div id="pan" tabindex="0" role="region" aria-label="截图详情" data-label="Screenshot detail"><img alt="" id="full" draggable="false"></div>
+</dialog>
+<script src="ui.js"></script>
+<script src="staff.js"></script>
+</body>
+</html>
