@@ -215,7 +215,7 @@ class SiteSync(unittest.TestCase):
             self.assertEqual('data-boards hidden' in html,tag in ('audio-v3.3.0','audio-v3.4.0-beta.1'))
 
     def test_live_pages_require_current_audio(self):
-        bodies = {path:path.encode() for path in ('/index.html','/audio.html','/play.html',*('/'+item['path'] for item in sync.GUIDES.values()),*sync.FAMILY_FILES,'/bunla-audio.css',
+        bodies = {path:path.encode() for path in ('/index.html','/audio.html','/play.html',*('/'+item['path'] for item in sync.CATALOGUE.values()),*sync.FAMILY_FILES,'/bunla-audio.css',
                   '/bunla-audio.js','/assets/BunlaAudio.svg','/room.js','/navigation.js','/music.js',
                   '/assets/audio-console.png','/assets/audio-overview.png')}
         plan = {'files':{path:dict(sha256=sha256(data).hexdigest()) for path,data in bodies.items()}}
@@ -230,7 +230,7 @@ class SiteSync(unittest.TestCase):
                     return b'old Audio beta'
             return bodies['/index.html' if path == '/' else path]
         for failed_path,status,expected in [(None,200,True),('/audio.html','stale',False),
-                                            ('/play.html','stale',False),('/sketch.html','stale',False),('/assets/play-board.webp',404,False),
+                                            ('/play.html','stale',False),('/products/sketch.html','stale',False),('/assets/play-board.webp',404,False),
                                             ('/audio.html',404,False),('/assets/audio-overview.png',404,False)]:
             with self.subTest(path=failed_path,status=status), patch('sync.request',side_effect=fetch) as request, \
                  patch('builtins.print'):
@@ -240,6 +240,8 @@ class SiteSync(unittest.TestCase):
                         request.assert_any_call(sync.SITE+'/?lang='+lang)
                         request.assert_any_call(sync.SITE+'/audio.html?lang='+lang)
                         request.assert_any_call(sync.SITE+'/play.html?lang='+lang)
+                        for product in sync.CATALOGUE:
+                            request.assert_any_call(sync.SITE+'/products/'+product.lower()+'.html?lang='+lang)
         del plan['files']['/audio.html']
         failed_path = None
         with patch('sync.request',side_effect=fetch), patch('builtins.print'):

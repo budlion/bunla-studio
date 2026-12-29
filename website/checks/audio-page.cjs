@@ -60,7 +60,7 @@ module.exports = async function audioPage(browser, base, output) {
         assert.equal(await page.locator("[data-audio-page]").count(),1);
         await click("#products [data-audio-page]");
         await state("idle");
-        assert.ok(page.url().endsWith("audio.html?lang="+lang));
+        assert.ok(page.url().endsWith("/products/audio.html?lang="+lang));
       }
       if (output) await page.screenshot({path:path.join(output,"Audio-"+lang+".png"),animations:"disabled"});
       const version = await page.locator('[data-product-id="audio"] strong span').textContent();
@@ -107,14 +107,14 @@ module.exports = async function audioPage(browser, base, output) {
   await page.tap('#main-nav a[href="#journey"]');
   await page.tap('#journey [data-app="Audio"]');
   await state("idle");
-  assert.ok(page.url().endsWith("audio.html?lang=en"));
+  assert.ok(page.url().endsWith("/products/audio.html?lang=en"));
   await page.tap("#nav-toggle");
   await page.tap('#main-nav a[href="#routing"]');
   assert.equal(await page.locator("#nav-toggle").getAttribute("aria-expanded"),"false");
   assert.ok(page.url().endsWith("#routing"));
   await click("#lang");
   assert.equal(await page.locator("html").getAttribute("lang"),"zh-CN");
-  assert.equal(await page.locator("header [data-home]").first().getAttribute("href"),"./?lang=zh");
+  assert.equal(await page.locator("header [data-home]").first().getAttribute("href"),"/?lang=zh");
   assert.equal(await page.evaluate(()=>window.tracks.length),0);
   await mixer.scrollIntoViewIfNeeded();
   const guitar = page.locator("#guitar");

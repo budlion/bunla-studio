@@ -27,7 +27,7 @@ function translate() {
   description.content = t(zhDescription,"Adjust the volume of each Mac app, listen to a backing track and record separate WAV files with Bunla Audio.");
   for (const [el,zh,en] of copy) el.textContent = t(zh,en);
   for (const [el,zh,en] of imageLabels) el.alt = t(zh,en);
-  for (const link of document.querySelectorAll("[data-home]")) link.href = "./?lang=" + lang;
+  for (const link of document.querySelectorAll("[data-home]")) link.href = "/?lang=" + lang;
   one("#lang span").textContent = t("EN","中文");
   one("#lang").setAttribute("aria-label",t("Switch to English","切换到中文"));
   one(".overview-zoom img").alt = t("总览中的吉他录音和耳机回放连线","Guitar recording and headphone playback paths in Overview");

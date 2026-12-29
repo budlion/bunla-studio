@@ -16,6 +16,36 @@ const inspect = page => page.evaluate(() => {
     lang: el && root.lang, fit: root.scrollWidth <= root.clientWidth,
     back: all('a[data-suite]').map(a => new URL(a.href, location.href)).map(u => [u.pathname, u.hash]) };
 });
+
+async function checkMap(page, assert) {
+  const original = page.viewportSize();
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const { apps, edges, overflow } = await page.evaluate(async () => {
+      const links = [...document.querySelectorAll('#journey .leg a[data-app]')];
+      for (const img of links.flatMap((a) => [...a.querySelectorAll('img')])) {
+        img.scrollIntoView({ block: 'center' }); // wake lazy-loaded images
+        await Promise.race([img.decode().catch(() => {}), new Promise((done) => setTimeout(done, 3000))]);
+      }
+      const apps = links.map((a) => ({ name: a.dataset.app.trim(), ...a.getBoundingClientRect().toJSON(),
+        imgs: [...a.querySelectorAll('img')].map((img) => img.complete && img.naturalWidth > 0) }));
+      const edges = [...document.querySelectorAll('.leg svg path[data-edge]')]
+        .map((p) => ({ name: p.dataset.edge.trim(), length: p.getTotalLength() }));
+      return { apps, edges, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+    assert.equal(apps.length, 9, `expected 9 app links at ${width}px`);
+    assert.equal(new Set(apps.map((a) => a.name).filter(Boolean)).size, 9, `app names not unique/nonempty at ${width}px`);
+    for (const a of apps) assert.ok(a.imgs.length === 1 && a.imgs[0] && a.width * a.height > 0, `${a.name}: needs exactly one loaded, visible img at ${width}px`);
+    apps.forEach((a, i) => apps.slice(i + 1).forEach((b) => assert.ok(a.right <= b.left + 0.5 || b.right <= a.left + 0.5
+      || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5, `${a.name} overlaps ${b.name} at ${width}px`)));
+    assert.equal(edges.length, 8, `expected 8 connectors at ${width}px`);
+    assert.equal(new Set(edges.map((e) => e.name).filter(Boolean)).size, 8, `connector names not unique/nonempty at ${width}px`);
+    for (const e of edges) assert.ok(e.length > 0, `connector ${e.name} has empty geometry at ${width}px`);
+    if (width === 320) assert.ok(overflow <= 1, `mobile page scrolls sideways by ${overflow}px`);
+  }
+  if (original) await page.setViewportSize(original);
+}
+
 module.exports = async function checkJourney(browser, base) {
   for (const [width, height, deep] of RUNS) {
     const context = await browser.newContext({ viewport: { width, height } }), errors = [];
@@ -30,12 +60,21 @@ module.exports = async function checkJourney(browser, base) {
         assert.deepEqual(prod.map(p => p.app), APPS, `${tag} #products order`);
         assert.equal(new Set(prod.map(p => p.href)).size, APPS.length, `${tag} product hrefs unique`);
         for (const p of prod) {
+          const route = new URL('/products/' + p.app + '.html', base);
+          assert.equal(new URL(p.href).origin, route.origin, tag);
+          assert.equal(new URL(p.href).pathname, route.pathname, tag);
           assert.ok(p.seen, `${tag} ${p.app} link visible inside the viewport`);
           assert.equal(new URL(p.href).searchParams.get('lang'), lang, `${tag} ${p.app} href keeps lang`);
         }
         assert.deepEqual([...new Set(legs.map(l => l.app))].sort(), [...APPS].sort(), `${tag} #journey app set`);
         for (const l of legs) assert.equal(l.href, prod.find(p => p.app === l.app).href, `${tag} #journey ${l.app} href`);
         assert.ok((await inspect(page)).fit, `${tag} home fits ${width}px`);
+        if (width === 390) await checkMap(page, assert);
+        for (const [mode, count] of Object.entries({write: 3, band: 3, record: 3, share: 3, all: 9})) {
+          await page.click('[data-path="' + mode + '"]');
+          assert.equal(await page.locator('#journey a:not(.dim)').count(), count);
+          assert.ok(await page.locator('[data-explain="' + mode + '"]').isVisible());
+        }
         const song = await page.locator('#night-song').elementHandle();
         assert.equal(await song.evaluate(a => a.paused), true, `${tag} #night-song paused by default`);
         await song.evaluate(a => { a.muted = true; });
@@ -60,6 +99,14 @@ module.exports = async function checkJourney(browser, base) {
           const d = await inspect(page);
           assert.ok(d.canon.length === 1 && d.canon[0] && !canon.has(d.canon[0]), `${at} unique canonical, got ${d.canon}`);
           assert.ok(d.h1.length === 1 && d.h1[0] && !heads.has(d.h1[0]), `${at} unique h1, got ${d.h1}`);
+          assert.equal(d.canon[0], 'https://bunla-studio.app/products/' + app + '.html', at);
+          const nested = await page.$$eval('[href], [src]', els => els.flatMap(el => {
+            const raw = el.getAttribute('src') || el.getAttribute('href');
+            if (!raw || raw.startsWith('#')) return [];
+            const path = new URL(raw, document.URL).pathname;
+            return path.startsWith('/products/') && !path.endsWith('.html') ? [path] : [];
+          }));
+          assert.deepEqual(nested, [], at + ' has unexpected nested assets');
           canon.add(d.canon[0]); heads.add(d.h1[0]);
           assert.ok(d.fit, `${at} fits ${width}px`);
           assert.match(String(d.lang), LANG[lang], `${at} #lang`);

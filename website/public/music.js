@@ -26,7 +26,7 @@ export const firstBar = [0, 4, null, 7];
 
 const sprites = new Map();
 async function fetchSprite(context, tone) {
-  const response = await fetch("audio/" + tone + ".mp3");
+  const response = await fetch(new URL("./audio/" + tone + ".mp3", import.meta.url));
   if (!response.ok) throw new Error("Unavailable instrument");
   return context.decodeAudioData(await response.arrayBuffer());
 }

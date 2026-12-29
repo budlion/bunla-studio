@@ -1,7 +1,7 @@
 # Night Crossing · 夜航
 
-The story is a fictional example. Sound generated the original instrumental excerpt. ImageGen generated the night scene and cover art.
-《夜航》是虚构的创作示例。试听片段由 Sound 生成，夜景与唱片封面由 ImageGen 生成。
+The story is a fictional example. Sound generated the original instrumental excerpt. ImageGen generated the night scene, cover art and new website icons.
+《夜航》是虚构的创作示例。试听片段由 Sound 生成，夜景、唱片封面和新版网站图标由 ImageGen 生成。
 
 # Third-party notices
 

@@ -71,3 +71,79 @@ export function mountNight(stopOthers) {
   window.addEventListener('pagehide', () => song.pause());
   return {pause: () => song.pause(), render};
 }
+
+// Solid links describe a musician's next step. Monitoring and remote control
+// accompany the session rather than passing a project or recording to Studio.
+function mountJourney() {
+  const section = document.querySelector('#journey');
+  const board = section.querySelector('.leg');
+  const rails = board.querySelector('.wires');
+  const buttons = section.querySelector('.paths');
+  const nodes = new Map([...board.querySelectorAll('a[data-app]')].map(a => [a.dataset.app, a]));
+  const edges = [
+    ['Sketch','Studio','write'], ['Play','Studio','write'],
+    ['Audio','Studio','record'], ['Remote','Studio','record'],
+    ['Studio','Sessions','band'], ['Sessions','Set','band'],
+    ['Studio','Review','share'], ['Studio','Reel','share']
+  ].map(([from,to,scene]) => {
+    const path = document.createElementNS(rails.namespaceURI, 'path');
+    path.dataset.edge = from+'-'+to;
+    path.dataset.scene = scene;
+    rails.append(path);
+    return {from,to,scene,path};
+  });
+  function draw() {
+    const vertical = matchMedia('(max-width:700px)').matches;
+    const base = board.getBoundingClientRect();
+    const ports = new Map();
+    for (const [name, node] of nodes) {
+      const r = node.getBoundingClientRect();
+      const y = node.offsetTop + node.querySelector('img').offsetHeight/2 - node.offsetHeight/2;
+      const x = node.offsetLeft;
+      const pad = name === 'Studio' ? 15 : 9;
+      ports.set(name, {x,y, top: r.top-base.top-pad, bottom:r.bottom-base.top+8,
+        left:x-node.querySelector('img').offsetWidth/2-pad, right:x+node.querySelector('img').offsetWidth/2+pad});
+    }
+    for (const {from,to,scene,path} of edges) {
+      const a = ports.get(from), b = ports.get(to);
+      let d;
+      if (scene === 'record') {
+        d = vertical
+          ? (a.x < b.x ? 'M'+a.right+' '+a.y+' L'+b.left+' '+b.y : 'M'+a.left+' '+a.y+' L'+b.right+' '+b.y)
+          : (a.y < b.y ? 'M'+a.x+' '+a.bottom+' V'+b.top : 'M'+a.x+' '+a.top+' V'+b.bottom);
+      } else if (vertical) {
+        // Keep the Reel branch in the open space between rehearsal and review.
+        const start = to === 'Reel' ? ports.get('Review').bottom + 8 : a.bottom;
+        const mid = (start+b.top)/2;
+        const x = a.x + (to === 'Sessions' ? -12 : to === 'Review' ? 12 : 0);
+        const end = b.x + (from === 'Sketch' ? -12 : from === 'Play' ? 12 : 0);
+        d = `M${x} ${a.bottom} V${start} C${x} ${mid} ${end} ${mid} ${end} ${b.top}`;
+      } else {
+        const mid = (a.right+b.left)/2;
+        const y1 = a.y + (to === 'Sessions' ? -18 : to === 'Reel' ? 18 : 0);
+        const y2 = b.y + (to==='Studio' ? Math.sign(a.y-b.y)*12 : 0);
+        d = `M${a.right} ${y1} C${mid} ${y1} ${mid} ${y2} ${b.left} ${y2}`;
+      }
+      path.setAttribute('d', d);
+    }
+  }
+  function choose(mode) {
+    const lit = new Set();
+    for (const {from,to,scene,path} of edges) {
+      const active = mode === 'all' || mode === scene;
+      if (active) { lit.add(from); lit.add(to); }
+      path.classList.toggle('dim', !active);
+      path.classList.toggle('traced', active && mode !== 'all');
+    }
+    for (const [name,node] of nodes) node.classList.toggle('dim', !lit.has(name));
+    for (const label of section.querySelectorAll('[data-explain]')) label.hidden = label.dataset.explain !== mode;
+    for (const button of buttons.children) button.setAttribute('aria-pressed',String(button.dataset.path===mode));
+  }
+  for (const button of buttons.children) button.onclick = () => choose(button.dataset.path);
+  buttons.hidden = false;
+  const resize = new ResizeObserver(draw);
+  resize.observe(board);
+  for (const node of nodes.values()) resize.observe(node);
+  draw();
+}
+mountJourney();

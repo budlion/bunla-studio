@@ -672,7 +672,7 @@ function translate() {
   }
   refreshMenu();
   night.render();
-  for (const link of all("[data-audio-page]")) link.href = "audio.html?lang=" + t("zh", "en");
+  for (const link of all("[data-audio-page]")) link.href = "/products/audio.html?lang=" + t("zh", "en");
   label(lookup, t("查找功能", "Find features"));
   lookup.placeholder = t("查找功能，例如「混响」", "Search features, e.g. reverb");
   deckLabel();

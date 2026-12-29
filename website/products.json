@@ -20,14 +20,14 @@
       "Studio",
       "Play"
     ],
-    "path": "sketch.html"
+    "path": "products/sketch.html"
   },
   "Play": {
     "role": [
       "乐器演奏",
       "Instruments"
     ],
-    "path": "play.html"
+    "path": "products/play.html"
   },
   "Studio": {
     "title": [
@@ -51,7 +51,7 @@
       "Review",
       "Reel"
     ],
-    "path": "studio-guide.html"
+    "path": "products/studio.html"
   },
   "Sessions": {
     "title": [
@@ -74,7 +74,7 @@
       "Play",
       "Set"
     ],
-    "path": "sessions.html"
+    "path": "products/sessions.html"
   },
   "Set": {
     "title": [
@@ -97,14 +97,14 @@
       "Sessions",
       "Remote"
     ],
-    "path": "set.html"
+    "path": "products/set.html"
   },
   "Audio": {
     "role": [
       "应用混音",
       "Mix Mac apps"
     ],
-    "path": "audio.html"
+    "path": "products/audio.html"
   },
   "Remote": {
     "title": [
@@ -127,7 +127,7 @@
       "Studio",
       "Audio"
     ],
-    "path": "remote.html"
+    "path": "products/remote.html"
   },
   "Review": {
     "title": [
@@ -150,7 +150,7 @@
       "Studio",
       "Audio"
     ],
-    "path": "review.html"
+    "path": "products/review.html"
   },
   "Reel": {
     "title": [
@@ -173,6 +173,6 @@
       "Studio",
       "Sessions"
     ],
-    "path": "reel.html"
+    "path": "products/reel.html"
   }
 }

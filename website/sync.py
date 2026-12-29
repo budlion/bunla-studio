@@ -12,7 +12,7 @@ import time
 import urllib.error
 import urllib.request
 
-from suite import GUIDES, product_pages
+from suite import CATALOGUE, GUIDES, product_pages
 
 ROOT = Path(__file__).resolve().parent
 REPO = 'budlion/bunla-studio'
@@ -26,6 +26,8 @@ AUDIO_TEMPLATE = 'audio-v3.2.4-beta.1'
 AUDIO_FILES = ('/audio.html','/bunla-audio.js','/bunla-audio.css','/navigation.js',
                '/assets/BunlaAudio.svg','/assets/audio-console.png','/assets/audio-overview.png')
 FAMILY_FILES = ('/night.css','/night.js','/product.css','/product.js','/assets/night/room.webp',
+                '/assets/night/cover.webp', '/assets/night/night.mp3', '/music.js',
+                *('/assets/night/'+name.lower()+'.webp' for name in GUIDES if name!='Studio'),
                 '/site.css','/site.js','/downloads.js','/score-view.js','/assets/audio.png','/assets/rabbit.png','/play/icon.png',
                 '/family.css','/bunla-play.js','/assets/family-studio.webp','/assets/family-audio.webp',
                 '/assets/family-play.webp','/assets/play-library.webp','/assets/play-score.webp',
@@ -223,7 +225,7 @@ def validate_audio_pages(home: str, page: str, audio: str) -> None:
     base = f'https://github.com/{REPO}/releases'
     h, p = Doc(home), Doc(page)
     entries = [d['href'] for t,d in h.links if t=='a' and 'data-audio-page' in d]
-    check(entries == ['audio.html?lang=zh'] and 'audio.html?lang=zh#mixer' in h.hrefs('family-primary'),
+    check(entries == ['/products/audio.html?lang=zh'] and '/products/audio.html?lang=zh#mixer' in h.hrefs('family-primary'),
           'Missing home Audio navigation or mixer link')
     for doc, cls in ((h,'audio-release'),(p,'audio-release')):
         check(doc.hrefs(cls) == [f'{base}/tag/{audio}'], 'Wrong Audio release on '+cls)
@@ -279,7 +281,7 @@ def download_row(product, tag, icon, archive='', installer='', sums='', trust=''
     if archive:
         buttons += f'<a class="archive {key}-zip" href="{archive}">ZIP</a>'
     return f'''<section class="download-row" data-product-id="{key}" aria-label="Bunla {product}">
-      <img width="46" height="46" src="{icon}" alt="">
+      <img width="46" height="46" src="/{icon}" alt="">
       <div><strong>Bunla {product}<span>{version}</span></strong>{links}{trust}</div>
       {buttons}
     </section>'''
@@ -302,7 +304,7 @@ def render_audio(html, audio, installers=()):
         sums = base+'SHA256SUMS'
         if audio in installers:
             installer = base+installer_name(audio)
-            sums = 'Audio-SHA256SUMS.txt'
+            sums = '/Audio-SHA256SUMS.txt'
         html = html.replace('data-stable hidden','data-stable')
         if tuple(map(int,match.groups()[:3])) >= (3,3,0):
             html = html.replace('data-overview hidden','data-overview')
@@ -328,7 +330,7 @@ def render(html, release, audio=None, play=None, installers=()):
     pkg = f'{RELEASES}/download/{tag}/{installer_name(tag)}' if tag in installers else ''
     trust = ('<p class="trust" data-en="Notarized by Apple">已通过 Apple 公证</p>' if release.get('signed') else
              '<p class="trust" data-en="This build is unsigned and unnotarized. macOS may block it.">未签名、未公证，macOS 可能阻止打开。</p>')
-    studio = download_row('Studio',tag,'assets/rabbit.png','/download'+path,pkg,'SHA256SUMS.txt',trust)
+    studio = download_row('Studio',tag,'assets/rabbit.png','/download'+path,pkg,'/SHA256SUMS.txt',trust)
     title = '下载 Mac 预览版' if '-' in tag else '下载 Mac 版'
     header = f'''<section class="downloads" id="download" aria-labelledby="download-title">
     <button type="button" hidden autofocus>×</button>
@@ -468,6 +470,9 @@ def build(channels,blobs,audio=None,play=None,installers=()):
     product_pages(out)
     for entry in (home, page, out/'play.html', *(out/item['path'] for item in GUIDES.values())):
         entry.write_text(render(entry.read_text(),release,audio,play,installers))
+    # Old bookmarks and the existing publisher still use the two legacy paths.
+    for product in ("Play", "Audio"):
+        shutil.copyfile(out/(product.lower()+".html"), out/CATALOGUE[product]["path"])
     validate_audio_pages(home.read_text(),page.read_text(),audio)
     write_checksums(out,'SHA256SUMS.txt',release,installers)
     if audio in installers:
@@ -544,7 +549,7 @@ def live_pages_match(plan):
     """Check product entry points and their assets while KV propagates."""
     files = plan['files']
     paths = [('/index.html','/?lang='+lang) for lang in ('en','zh')]
-    for page in ('/audio.html','/play.html', *('/'+item['path'] for item in GUIDES.values())):
+    for page in ('/audio.html','/play.html', *('/'+item['path'] for item in CATALOGUE.values())):
         paths.extend((page,page+'?lang='+lang) for lang in ('en','zh'))
     paths.extend((path,path) for path in FAMILY_FILES)
     paths.extend((path,path) for path in AUDIO_FILES if path!='/audio.html')

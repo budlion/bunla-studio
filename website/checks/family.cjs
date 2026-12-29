@@ -16,7 +16,7 @@ module.exports = async function checkFamily(browser, base, output) {
   try {
     let manifest;
     for (const lang of ['zh','en']) {
-      for (const route of ['/','/play.html','/audio.html']) {
+      for (const route of ['/','/products/play.html','/products/audio.html']) {
         await page.goto(new URL(route+'?lang='+lang,base).href);
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await page.locator('a[href="#download"]').count(),1);
@@ -28,7 +28,7 @@ module.exports = async function checkFamily(browser, base, output) {
         assert.equal(new Set(files).size,files.length);
         await page.keyboard.press('Escape');
         assert.ok(await page.locator('.get-small').evaluate(a=>a===document.activeElement));
-        if (route!=='/audio.html') {
+        if (route!=='/products/audio.html') {
           const score = page.locator('#live-score');
           await score.scrollIntoViewIfNeeded();
           await page.waitForSelector('#live-score[aria-label]');
@@ -40,8 +40,8 @@ module.exports = async function checkFamily(browser, base, output) {
           await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
         }
         const links = await internalLinks();
-        const expected = route === '/' ? ['/audio.html','/play.html','/studio.html','/play/']
-          : route === '/play.html' ? ['/audio.html','/','/play/'] : ['/','/play.html'];
+        const expected = route === '/' ? ['/products/audio.html','/products/play.html','/studio.html','/play/']
+          : route === '/products/play.html' ? ['/products/audio.html','/','/play/'] : ['/','/products/play.html'];
         for (const target of expected) assert.ok(hasLangLink(links,target,lang), route+' -> '+target+' '+lang);
         assert.equal(await page.locator('h1').count(),1);
         for (const width of [320,390,768,930,931,1024,1280,1440]) {
@@ -71,7 +71,7 @@ module.exports = async function checkFamily(browser, base, output) {
             await page.screenshot({path:path.join(output,name+'-'+lang+'-'+width+'.png'),animations:'disabled'});
           }
         }
-        if (route==='/play.html') {
+        if (route==='/products/play.html') {
           await page.click('#lang');
           assert.ok(hasLangLink(await internalLinks(),'/play/',lang==='zh'?'en':'zh'));
           assert.equal(await page.locator('script[src*="/play/"]').count(),0);
