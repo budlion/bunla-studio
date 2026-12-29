@@ -424,7 +424,7 @@ struct SketchImportPanel3: View {
           Text(tr("新增音轨", "New track") + " · " + draft.clip.name)
           HStack {
             Text(label)
-            TextField(label, text: $position).textFieldStyle(.roundedBorder)
+            TextField(label, text: $position).studioTextField()
               .frame(width: 70).monospacedDigit().accessibilityIdentifier("sketch.bar")
               #if os(iOS)
                 .keyboardType(.numberPad)
