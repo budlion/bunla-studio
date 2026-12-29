@@ -14,6 +14,7 @@ import SwiftUI
     return StrudelGuide3.guide(pieces.joined(), NSRange(location: pieces[0].utf16.count, length: 0))
   }
   static func studyTracks() throws {
+    try importedTracks()
     var baseline = Opus()
     baseline.bars = [Bar3(n: 3, d: 8, bpm: 90, endBPM: 105, label: "Original")]
     baseline.parts[0].notes = [Tone3(pitch: 62, start: 0, duration: 1)]
@@ -157,6 +158,127 @@ import SwiftUI
     try check((try? duration.placement(atBar: 225))?.extra == 0 &&
       (try? duration.placement(atBar: 226)) == nil && !timed.canUndo,
       "Reject a 15-minute overflow before confirming")
+  }
+
+  private static func importedTracks() throws {
+    var original = Opus()
+    original.bars = [
+      Bar3(n: 3, d: 8, bpm: 90, endBPM: 105),
+      Bar3(n: 5, d: 8, bpm: 105, endBPM: 113, label: "Ramp"),
+    ]
+    original.parts[0].solo = true
+    original.parts[0].notes = [Tone3(pitch: 62, start: 0, duration: 1)]
+    let desk = Desk3(exercise: original)
+    desk.sheet = .liveScore
+    desk.at = 0.25
+    let revision = desk.revision
+    func preview(_ text: String, ready: Bool = true) throws -> StudyDraft3 {
+      try StudyDraft3(imported: text, desk: desk, revision: desk.revision, stageReady: ready)
+    }
+    let amp = FXGraph3.Node(id: 1, kind: .amp, a: 0, values: [0.35, 0.5, 0.6])
+    let board = FXPreset3(name: "Test amp", graph: .init(nodes: [amp], output: 1), bypass: false)
+    let boardJSON = String(decoding: try board.encoded(), as: UTF8.self)
+    let take = """
+      {"kind":"bunla.play.take","version":1,"voice":"piano","bpm":120,"notes":[
+        {"pitch":60,"start":0.125,"duration":0.5,"velocity":32},
+        {"pitch":64,"start":0.125,"duration":0.75,"velocity":112},
+        {"pitch":60,"start":1.125,"duration":0.25,"velocity":82}],
+       "sustain":[{"beat":0,"value":0,"shape":"hold"},{"beat":0.25,"value":1,"shape":"hold"},
+                  {"beat":3.75,"value":0,"shape":"hold"}],"board":\(boardJSON)}
+      """
+    let draft = try preview(take)
+    let target = try draft.placement(atBar: 2)
+    try check(target.beat == 1.5 && target.extra == 1 && desk.score == original && !desk.canUndo &&
+      draft.summary.contains(board.name) &&
+      (draft.summary.contains("独奏") || draft.summary.lowercased().contains("solo")),
+      "Play preview warns about solo and counts the pedal tail without changing the project")
+    for (from, to) in [
+      ("bunla.play.take", "unknown"), ("piano", "unknown"), (#""version":1"#, #""version":2"#),
+      (#""bpm":120"#, #""bpm":221"#), (#""bpm":120"#, #""bpm":120,"path":"private""#),
+      (#""pitch":64"#, #""pitch":109"#), (#""velocity":32"#, #""velocity":0"#),
+      (#""velocity":32"#, #""velocity":32,"clip":"audio""#), (#""duration":0.5"#, #""duration":0"#),
+      (#""start":1.125"#, #""start":0.1"#), (#""start":1.125"#, #""start":256"#),
+      (#""beat":0.25"#, #""beat":0"#), (#""beat":3.75,"value":0"#, #""beat":3.75,"value":1"#),
+      (#""beat":3.75"#, #""beat":257"#), (#""beat":0.25"#, #""beat":0.25,"cc":64"#),
+      (#""value":1"#, #""value":0.5"#), ("hold", "linear"), (#""output":1"#, #""output":99"#),
+    ] {
+      let bad = take.replacingOccurrences(of: from, with: to)
+      try check(bad != take && (try? preview(bad)) == nil, "Reject invalid Play input \(to)")
+    }
+    try check((try? preview(String(repeating: " ", count: 1_048_577) + take)) == nil &&
+      (try? preview(take, ready: false)) == nil &&
+      (try? draft.apply(to: desk, stageReady: false, atBar: 2)) == nil &&
+      (try? draft.apply(to: desk, stageReady: true, atBar: 0)) == nil &&
+      desk.score == original && desk.at == 0.25 && desk.revision == revision && !desk.canUndo,
+      "Rejected input, recording and invalid placement preserve the open project and history")
+
+    try draft.apply(to: desk, stageReady: true, atBar: 2)
+    let placed = desk.score, part = desk.part
+    try check(placed.parts.count == 2 && placed.parts.first == original.parts.first && !part.solo &&
+      placed.bars == original.bars + [Bar3(n: 5, d: 8, bpm: 113, endBPM: 113)] &&
+      part.instrument == 0 && part.board == board && placed.version == 4 && desk.at == 1.5,
+      "Import one board track without changing existing solo, meter or tempo ramps")
+    try check(part.notes.map(\.pitch) == [60, 64, 60] && part.notes.map(\.start) == [1.625, 1.625, 2.625] &&
+      part.notes.map(\.velocity) == [32, 112, 82] && part.notes.map(\.duration) == [0.5, 0.75, 0.25],
+      "Keep the leading rest, simultaneous chord, re-strike, velocities and physical key lengths")
+    let pedal = [Knot3(beat: 1.5, value: 0, shape: "hold"), Knot3(beat: 1.75, value: 1, shape: "hold"),
+      Knot3(beat: 5.25, value: 0, shape: "hold")]
+    try check(part.curves["sustain"] == pedal && (try? Opus.read(placed.data3())) == placed &&
+      (try? draft.apply(to: desk, stageReady: true)) == nil,
+      "Shift CC64 with the notes, persist its release and reject a duplicate confirmation")
+    desk.history(false)
+    try check(desk.score == original && desk.at == 0.25 && desk.focus == original.parts[0].id &&
+      !desk.canUndo && desk.canRedo, "One undo removes the take, effect board and pedal extension")
+    desk.history(true)
+    try check(desk.score == placed && desk.focus == part.id && desk.at == 1.5,
+      "Redo restores the exact imported notes, board and destination")
+    desk.history(false)
+
+    let selected = """
+      {"kind":"bunla.score.part","version":1,"voice":"piano","name":"Layer","notes":[
+        {"pitch":60,"start":0,"duration":1,"velocity":90},
+        {"pitch":64,"start":0,"duration":0.5,"velocity":75}]}
+      """
+    let selection = try preview(selected)
+    let extraField = selected.replacingOccurrences(of: #""name":"Layer""#, with: #""name":"Layer","bpm":120"#)
+    try check((try? preview(selected.replacingOccurrences(of: "Layer", with: ""))) == nil &&
+      (try? preview(extraField)) == nil &&
+      desk.score == original && desk.canRedo, "Invalid selected parts cannot discard the redo branch")
+    try selection.apply(to: desk, stageReady: true, atBar: 2)
+    try check(desk.part.name.contains("Layer") && desk.part.instrument == 0 &&
+      desk.part.notes.map(\.start) == [1.5, 1.5] && desk.part.notes.map(\.velocity) == [90, 75] &&
+      desk.part.board == nil && desk.part.curves.isEmpty && desk.score.version == 3 && !desk.canRedo,
+      "A selected polyphonic part needs no Play metadata and retains its name and dynamics")
+    desk.history(false)
+    let kit = """
+      {"kind":"bunla.play.take","version":1,"voice":"drums","bpm":96,"sustain":[],"notes":[
+        {"pitch":36,"start":0,"duration":0.25,"velocity":90},
+        {"pitch":42,"start":0,"duration":0.25,"velocity":64}]}
+      """
+    try check((try? preview(kit.replacingOccurrences(of: "36", with: "0"))) == nil,
+      "Reject an internal drum index on the MIDI wire")
+    try preview(kit).apply(to: desk, stageReady: true)
+    try check(desk.part.instrument == 3 && desk.part.notes.map(\.pitch) == [0, 2] &&
+      desk.part.board == nil && desk.score.version == 3, "Translate drum MIDI pitches exactly once")
+    desk.history(false)
+    let stale = try preview(take)
+    try desk.commit(.loop(BarLoop3(first: 1, count: 1)))
+    try check((try? stale.apply(to: desk, stageReady: true, atBar: 2)) == nil && desk.score == original,
+      "A changed transport invalidates an imported take before adoption")
+
+    // A valid standalone board must still fit alongside all existing tracks.
+    let delays = (1...16).map {
+      FXGraph3.Node(id: $0, kind: .delay, a: $0 - 1, values: [0.3, 0.4, 0.2])
+    }
+    let chain = FXPreset3(name: "Echo", graph: .init(nodes: delays, output: 16), bypass: true)
+    var full = original
+    full.parts = (1...4).map { Part3(name: "Echo \($0)", instrument: 0, board: chain) }
+    let capped = Desk3(exercise: full)
+    capped.sheet = .liveScore
+    let extra = take.replacingOccurrences(of: boardJSON, with: String(decoding: try chain.encoded(), as: UTF8.self))
+    try check((try? StudyDraft3(imported: take, desk: capped, revision: capped.revision, stageReady: true)) != nil &&
+      (try? StudyDraft3(imported: extra, desk: capped, revision: capped.revision, stageReady: true)) == nil &&
+      capped.score == full && !capped.canUndo, "Enforce the project delay budget before confirming a Play take")
   }
 
   static func compareRigs() throws {
