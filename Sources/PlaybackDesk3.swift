@@ -12,10 +12,13 @@ private final class PlaybackConnection3: @unchecked Sendable {
   var outputName = ""
   let pair: Int
   let gain: PlaybackOutputGain3
+  let bus: PlaybackBusRoute3?
   @MainActor var clients: [UInt32: pid_t]?
   @MainActor var info: AppPlayback3.OutputInfo?
 
-  init(uid: String, pair: Int, trims: OutputTrims3) {
+  init(uid: String, pair: Int, trims: OutputTrims3, bus: PlaybackBusRoute3?) {
+    self.bus = bus
+    queue = bus?.hub.queue ?? DispatchQueue(label: "app.bunla-studio.playback.control")
     outputUID = uid
     self.pair = pair
     gain = PlaybackOutputGain3(trims.gains(pair))
@@ -26,9 +29,10 @@ private final class PlaybackConnection3: @unchecked Sendable {
     let next = profile.muted || profile.gain <= 0
     guard silent != next else { return }
     silent = next
+    bus?.gate.setMuted(next)
     feed.setMuted(next)
   }
-  private let queue = DispatchQueue(label: "app.bunla-studio.playback.control")
+  private let queue: DispatchQueue
   let tap = AppPlayback3()
   private var processor: PlaybackRackDSP3?
   let meter = PlaybackMeter3()
@@ -39,14 +43,15 @@ private final class PlaybackConnection3: @unchecked Sendable {
     applyMute(profile)
     queue.async { [self] in
       do {
-        try tap.start(bundleID: id, outputUID: outputUID, pair: pair, expectedClients: expected, makeProcess: { rate in
+        try tap.start(bundleID: id, outputUID: outputUID, pair: pair, expectedClients: expected,
+                      bus: bus, makeProcess: { rate in
           let dsp = PlaybackRackDSP3(sampleRate: rate, profile: profile, limiter: limiter, meter: meter)
           processor = dsp
           feed.configure(rate)
-          return { [feed, gain] left, right, _, stamp in
-            dsp.process(left, right)
+          return { [feed, gain, raw = bus?.raw] left, right, _, stamp in
+            dsp.process(left, right, preLimit: raw)
             feed.offer(stamp, left: left, right: right)
-            gain.process(left, right, rate: rate)
+            if raw == nil { gain.process(left, right, rate: rate) }
           }
         }, failed: failed)
         started(tap.activeClients, tap.outputInfo)
@@ -56,10 +61,14 @@ private final class PlaybackConnection3: @unchecked Sendable {
 
   @MainActor func update(_ profile: PlaybackProfile3, limiter: Bool) {
     applyMute(profile)
-    queue.async { [self] in processor?.update(profile, limiter: limiter) }
+    queue.async { [self] in
+      processor?.update(profile, limiter: limiter)
+      bus?.setLimiter(limiter)
+    }
   }
 
   func holdOutput(_ done: @escaping @Sendable (Bool) -> Void) {
+    bus?.gate.retire()
     queue.async { [self] in
       let silenced = tap.holdOutput()
       processor = nil
@@ -68,6 +77,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
   }
 
   func stop(_ done: @escaping @Sendable () -> Void) {
+    bus?.gate.retire()
     queue.async { [self] in
       tap.stop()
       processor = nil
@@ -131,6 +141,59 @@ private final class PlaybackConnection3: @unchecked Sendable {
   private var profiles = [String: PlaybackRack3]()
   private var observing: AnyCancellable?
   private var routes = [String: PlaybackConnection3]()
+  private let busHub = PlaybackBusHub3()
+  @Published private(set) var sharedOutputs = false
+  @Published private var selections = [String: [PlaybackBusDestination3]]()
+
+  // Change the ownership model only while idle. This prevents a second
+  // output path from bypassing the shared ceiling during a live migration.
+  func setSharedOutputs(_ enabled: Bool) {
+    guard !active, sharedOutputs != enabled else { return }
+    selections.removeAll()
+    sharedOutputs = enabled
+    notice = ""
+  }
+
+  func destinations(_ rack: PlaybackRack3) -> [PlaybackBusDestination3] {
+    guard sharedOutputs, !rack.profile.automaticOutput, !rack.profile.outputUID.isEmpty else { return [] }
+    let primary = PlaybackBusDestination3(uid: rack.profile.outputUID, pair: rack.profile.outputPair)
+    guard let previous = selections[rack.bundleID], previous.first == primary else { return [primary] }
+    return previous
+  }
+
+  func clearDestinations(_ rack: PlaybackRack3) {
+    guard !rack.outputLocked else { return }
+    selections[rack.bundleID] = nil
+  }
+
+  func toggleDestination(_ target: PlaybackBusDestination3, rack: PlaybackRack3) {
+    var current = destinations(rack)
+    guard profiles[rack.bundleID] === rack, !rack.outputLocked, !current.isEmpty, current.first != target
+    else { return }
+    if let index = current.firstIndex(of: target) {
+      current.remove(at: index)
+    } else {
+      guard current.count < PlaybackBusMixer3.maximumDestinations, DevicePreferences3.eligible(target.uid),
+            (0..<48).contains(target.pair), let port = outputPort?(target.uid),
+            port.channels >= (target.pair + 1) * 2 else { return }
+      current.append(target)
+    }
+    selections[rack.bundleID] = current
+    notice = ""
+  }
+
+  func busPlan(_ rack: PlaybackRack3) throws -> PlaybackBusPlan3? {
+    guard sharedOutputs else { return nil }
+    guard routes.count < PlaybackBusMixer3.maximumApps else {
+      throw OpusError(tr("共享输出最多接管 8 个应用。", "Shared outputs support up to eight apps."))
+    }
+    guard !rack.profile.automaticOutput else {
+      throw OpusError(tr("共享输出需要指定设备。", "Choose a fixed device for shared outputs."))
+    }
+    return try PlaybackBusPlan3(destinations(rack), resolve: { outputPort?($0) },
+      trims: { readTrims?($0) ?? OutputTrims3() })
+  }
+
   func routeID(_ id: String) -> UUID? { routes[id]?.id }
   var active: Bool { !states.isEmpty }
   var onIdle: (() -> Void)?
@@ -151,7 +214,11 @@ private final class PlaybackConnection3: @unchecked Sendable {
 
   func updateTrims() {
     for route in routes.values {
-      if let trims = readTrims?(route.outputUID) { route.gain.update(trims.gains(route.pair)) }
+      if let bus = route.bus {
+        var values = [String: OutputTrims3]()
+        for device in bus.plan.devices { values[device.uid] = readTrims?(device.uid) }
+        bus.updateTrims(values)
+      } else if let trims = readTrims?(route.outputUID) { route.gain.update(trims.gains(route.pair)) }
     }
   }
 
@@ -174,7 +241,11 @@ private final class PlaybackConnection3: @unchecked Sendable {
   func checkOutputs(_ ports: [AudioPort3]) {
     for id in Array(routes.keys) {
       guard let route = routes[id], states[id] == .playing else { continue }
-      checkOutput(id, route, against: LoopEndpoints3.unique(route.outputUID, in: ports))
+      if let bus = route.bus, !bus.plan.devices.allSatisfy({ $0.matches(LoopEndpoints3.unique($0.uid, in: ports)) }) {
+        interruptOutput(id, route)
+      } else {
+        checkOutput(id, route, against: LoopEndpoints3.unique(route.outputUID, in: ports))
+      }
     }
   }
 
@@ -493,6 +564,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
     let keep = Set(apps.map(\.id))
     if let effectsID, !keep.contains(effectsID) { self.effectsID = nil }
     profiles = profiles.filter { keep.contains($0.key) }
+    selections = selections.filter { keep.contains($0.key) }
     let added = PlaybackRack3.rows(keep.subtracting(profiles.keys))
     for (id, rack) in added {
       rack.mayApplyGraph = { [weak self] in
@@ -524,7 +596,8 @@ private final class PlaybackConnection3: @unchecked Sendable {
     for (id, state) in states {
       guard let rack = profiles[id] else { throw Failure.invalid }
       let uid = activeUID(id) ?? rack.profile.outputUID
-      if patch.wholeSystem || patch.graph.inputDevices.contains(uid) {
+      let conflict = routes[id]?.bus?.plan.devices.contains { patch.graph.inputDevices.contains($0.uid) } ?? false
+      if patch.wholeSystem || conflict || patch.graph.inputDevices.contains(uid) {
         throw OpusError(tr("请在应用混音器中停止冲突的输出。", "Stop the conflicting output in App mixer."))
       }
       guard patch.apps.contains(id) else { continue }
@@ -550,13 +623,14 @@ private final class PlaybackConnection3: @unchecked Sendable {
     plan.feeds.allSatisfy { id, feed in states[id] == .playing && routes[id]?.feed === feed }
   }
 
-  func start(_ rack: PlaybackRack3) {
-    guard rack === selected else { return }
+  func start(_ rack: PlaybackRack3, busPlan: PlaybackBusPlan3? = nil) {
+    guard rack === selected, sharedOutputs == (busPlan != nil) else { return }
     let uid = rack.profile.automaticOutput ? preferred?(rack.profile.outputPair)?.id ?? "" : rack.profile.outputUID
-    start(rack, uid: uid, expected: nil)
+    start(rack, uid: uid, expected: nil, busPlan: busPlan)
   }
 
-  private func start(_ rack: PlaybackRack3, uid: String, expected: [UInt32: pid_t]?) {
+  private func start(_ rack: PlaybackRack3, uid: String, expected: [UInt32: pid_t]?,
+                     busPlan: PlaybackBusPlan3? = nil) {
     let id = rack.bundleID
     guard routes[id] == nil else { return }
     guard canRoute(id) else {
@@ -566,9 +640,13 @@ private final class PlaybackConnection3: @unchecked Sendable {
     }
     rack.drag(false)
     let route = PlaybackConnection3(uid: uid, pair: rack.profile.outputPair,
-      trims: readTrims?(uid) ?? OutputTrims3())
+      trims: readTrims?(uid) ?? OutputTrims3(),
+      bus: busPlan.map { PlaybackBusRoute3(plan: $0, hub: busHub, limiter: limiterEnabled) })
     let requestedPort = outputPort?(uid)
     route.outputName = requestedPort?.name ?? tr("所选输出", "Selected output")
+    if let busPlan {
+      route.outputName = busPlan.devices.compactMap { outputPort?($0.uid)?.name }.joined(separator: " + ")
+    }
     #if BANDROOM_TESTING
       route.tap.fixtureDriver = fixtureDriver
     #endif
@@ -597,8 +675,16 @@ private final class PlaybackConnection3: @unchecked Sendable {
             }
           }
         #endif
-        self.states[id] = .playing
         self.profiles[id]?.transitioning = false
+        if let bus = route.bus {
+          guard let primary = bus.plan.devices.first, let info = route.info, info.device == primary.object,
+                info.sampleRate == primary.rate,
+                bus.plan.devices.allSatisfy({ $0.matches(self.outputPort?($0.uid)) }), bus.gate.activate() else {
+            self.interruptOutput(id, route)
+            return
+          }
+        }
+        self.states[id] = .playing
         self.reconcileOutputs()
         // A device scan can finish while the HAL start callback is queued.
         // Let Auto switch first, then validate any route that remains here.
@@ -686,6 +772,8 @@ private final class PlaybackConnection3: @unchecked Sendable {
     masterCommands = CommandHistory3(equivalent: ==)
     masterRevision &+= 1
     master = Master()
+    sharedOutputs = false
+    selections.removeAll()
     masterSelected = false
     routingSource = nil
     populate([])

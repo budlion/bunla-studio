@@ -1127,6 +1127,7 @@ import SwiftUI
     try FXPlaybackCheck3.run()
     try PlaybackRackCheck.run()
     try AppPlaybackCheck3.run(check)
+    try PlaybackBusIntegration3.run(check)
     try SystemVolumeCheck3.run(check)
     try AppAudioCheck3.run(check)
     try LoopMixerCheck3.run(check)
