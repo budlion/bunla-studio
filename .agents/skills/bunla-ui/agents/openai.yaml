@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bunla UI"
+  short_description: "设计、实现与评审 Bunla 系列的跨平台音乐界面与交互"
+  default_prompt: "用 $bunla-ui 结合现有产品组件，处理这次界面任务，并说明各端的关键操作和验证结果。"
