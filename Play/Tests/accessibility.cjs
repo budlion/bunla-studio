@@ -28,7 +28,7 @@ async function exercise(browser, width, height) {
       return route.abort()
     if (file === 'instrument.js') return route.fulfill({ contentType: 'text/javascript', body: '' })
     if (
-      !/^(index\.html|play\.css|language\.js|icon\.png|board-audio\.js|devices\.js|performance\.js|practice\.js|surfaces\.js|effects\.js|voices\.js|library\.js)$/.test(
+      !/^(index\.html|play\.css|language\.js|icon\.png|board-audio\.js|devices\.js|performance\.js|practice\.js|surfaces\.js|effects\.js|take\.js|voices\.js|library\.js)$/.test(
         file,
       )
     )

@@ -26,6 +26,8 @@ compileCheck Sources/Bridge.swift Tests/BridgeChecks.swift -o "$work/bridge"
 "$work/bridge"
 compileCheck Sources/{Bridge,PlayMIDI,WebCoordinator}.swift ../../Sources/ScoreRecognition3.swift Tests/HostChecks.swift -o "$work/Play/host"
 "$work/Play/host"
+compileCheck Sources/{Bridge,PlayMIDI,WebCoordinator}.swift ../../Sources/ScoreRecognition3.swift Tests/TransferTests.swift -o "$work/Play/transfer"
+"$work/Play/transfer"
 
 # A bare test executable cannot catch a WebKit process denied by the Mac sandbox.
 # Use a dedicated test container, never the installed app's practice store.

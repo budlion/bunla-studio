@@ -24,6 +24,7 @@
 <div id="miniBar">
 <div id="liveMini"><output id="miniNote" aria-label="Current note">—</output><span id="miniMeter"></span><span id="miniVel">Ready</span></div>
 <button id="showPractice" aria-expanded="false" aria-controls="teaching">Practice</button>
+<button id="recordTake" aria-haspopup="dialog" aria-controls="takePanel"><span>Record</span></button>
 <button id="showLiveScore" aria-haspopup="dialog" title="Import sheet music and play along"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 16V6l10-2v10M10 9l10-2M2 7h4M2 10h4M2 13h4"/><ellipse cx="7" cy="17" rx="3" ry="2.3"/><ellipse cx="17" cy="15" rx="3" ry="2.3"/></svg> Score</button>
 <button id="showBoard" aria-label="Pedalboard" title="Pedalboard">Board</button><button id="showFX" aria-controls="rack" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v4m0 5v9m7-18v9m0 5v4m7-18v3m0 5v10"/><circle cx="5" cy="9" r="2.4"/><circle cx="12" cy="14.5" r="2.4"/><circle cx="19" cy="8.5" r="2.4"/></svg> FX</button><button id="showControls" aria-expanded="true" aria-controls="deck">Controls −</button>
 </div>
@@ -64,6 +65,19 @@
 <div class="well-bed"><div class="viewport" id="viewport"><div id="bed" class="bed" role="group" aria-label="Playable keyboard"></div></div><div id="surface" hidden></div></div>
 <footer><i class="rivet"></i><span id="status" role="status" class="grow">Press A or tap a key to begin. Hold Space to sustain.</span><button type="button" id="language" lang="zh-CN">中文</button><span class="stamp">BUNLA PLAY</span><i class="rivet"></i></footer>
 </main>
+<dialog id="takePanel" aria-labelledby="takeTitle">
+  <h2 id="takeTitle">Record a take</h2>
+  <p id="takeSummary"></p>
+  <p id="takeInfo"></p>
+  <label id="takeTempo">Tempo <input id="takeBPM" type="number" inputmode="numeric" value="120" min="40" max="220" required> BPM</label>
+  <p id="takeMessage" role="status"></p>
+  <div id="takeActions">
+    <button id="closeTake">Close</button>
+    <button hidden id="discardTake">Discard</button>
+    <button hidden id="saveTake">Save take</button>
+    <button id="startTake">Start recording</button>
+  </div>
+</dialog>
 <dialog id="library" aria-labelledby="libraryName">
   <div class="libraryHead"><h2 id="libraryName">Instruments</h2><span id="libraryCount" role="status"></span>
     <button id="libraryClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -88,6 +102,7 @@
 <script src="performance.js"></script>
 <script src="practice.js"></script>
 <script src="effects.js"></script>
+<script src="take.js"></script>
 <script src="language.js"></script>
 <script src="library.js"></script>
 </body>
