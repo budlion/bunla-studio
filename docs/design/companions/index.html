@@ -1,0 +1,3308 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Bunla · 套件设计</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --bg: #232044;
+        --ink: #fcfbff;
+        --mut: #c8c5e3;
+        --soft: #e2dfff;
+        --line: #e3dcff28;
+        --mint: #8af1d5;
+        --gold: #ffdd80;
+        --violet: #dbbaff;
+        --red: #ff9cbb;
+        --well: #191732;
+        --panel: #363361;
+        --raise: #49437a;
+        font:
+          16px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          system-ui,
+          sans-serif;
+        letter-spacing: 0.002em;
+        background: var(--bg);
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        --num: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        background: radial-gradient(ellipse 75% 470px at 43% -190px, #695a968c, transparent);
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dt,
+      dd,
+      figure {
+        margin: 0;
+      }
+      svg {
+        display: block;
+        max-width: 100%;
+      }
+      .ic {
+        width: 20px;
+        height: 20px;
+        flex: none;
+      }
+      a,
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+        touch-action: manipulation;
+      }
+      button,
+      a {
+        border: 0;
+        display: inline-flex;
+        text-decoration: none;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: none;
+        min-height: 44px;
+        font-weight: 570;
+        cursor: pointer;
+        padding: 0 12px;
+        line-height: 1.2;
+        transition:
+          background-color 0.16s,
+          transform 0.12s,
+          box-shadow 0.16s;
+      }
+      button:active:not(:disabled),
+      a:active {
+        transform: scale(0.977);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 3px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1,
+      h2,
+      .brand,
+      .big,
+      .value {
+        font-family: var(--num);
+      }
+      h1 {
+        font-size: clamp(27px, 3vw, 36px);
+        letter-spacing: -0.03em;
+        line-height: 1.25;
+      }
+      h2 {
+        font-size: 20px;
+        letter-spacing: -0.015em;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      small,
+      .sub {
+        font-size: 14px;
+        color: var(--mut);
+        font-weight: 460;
+      }
+      p {
+        color: var(--soft);
+        line-height: 1.58;
+      }
+      .num {
+        font-family: var(--num);
+        font-weight: 650;
+        letter-spacing: -0.018em;
+      }
+      .mint {
+        color: var(--mint);
+      }
+      .gold {
+        color: var(--gold);
+      }
+      .red {
+        color: var(--red);
+      }
+      .stack {
+        display: grid;
+        gap: 18px;
+        min-width: 0;
+      }
+      .row,
+      .bar,
+      .tools,
+      .cluster {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .wrap {
+        flex-wrap: wrap;
+      }
+      .apart,
+      .bar,
+      .tools {
+        justify-content: space-between;
+      }
+      .flex {
+        flex: 1;
+        min-width: 0;
+      }
+      .round {
+        width: 44px;
+        height: 44px;
+        border-radius: 100%;
+        padding: 0;
+        flex: none;
+      }
+      .glass,
+      .fill,
+      .alt {
+        border: 1px solid #eae7ff36;
+        box-shadow:
+          inset 0 1px 1px #fff2,
+          0 3px 8px #100e291f;
+      }
+      .glass {
+        background: linear-gradient(170deg, #fff2, #c1b8ff12), #48416d66;
+        backdrop-filter: blur(14px);
+      }
+      .fill {
+        background: linear-gradient(160deg, #a6f9e2, #77dfc7);
+        color: #1c2242;
+        font-weight: 680;
+        border-color: #c4ffec8a;
+      }
+      .alt {
+        background: #4b4579;
+        color: var(--soft);
+      }
+      .pill {
+        border-radius: 26px;
+        padding-inline: 18px;
+      }
+      .ghost {
+        color: var(--mint);
+        border-radius: 24px;
+      }
+      .lg {
+        min-height: 50px;
+      }
+      .round.lg {
+        width: 56px;
+        height: 56px;
+      }
+      .lg .ic {
+        width: 23px;
+        height: 23px;
+      }
+      .seg {
+        display: flex;
+        padding: 4px;
+        gap: 2px;
+        align-items: center;
+        border: 1px solid #aea7e84d;
+        border-radius: 26px;
+        background: #17163291;
+        min-width: 0;
+      }
+      .seg button,
+      .seg a {
+        flex: 1;
+        white-space: nowrap;
+        border-radius: 24px;
+        min-height: 40px;
+        color: var(--soft);
+        font-size: 15px;
+      }
+      .seg [aria-pressed='true'],
+      .seg [aria-current='page'] {
+        background: linear-gradient(#7b6bab, #594e8d);
+        color: white;
+        box-shadow:
+          inset 0 0 0 1px #ecd5ff55,
+          inset 0 1px 2px #fff3,
+          0 3px 7px #120e284d;
+      }
+      .seg [aria-pressed='true'] .ic {
+        color: var(--mint);
+      }
+      @media (hover: hover) {
+        button:hover:not(:disabled),
+        a:hover {
+          background-color: #ffffff12;
+        }
+        .fill:hover,
+        .glass:hover {
+          filter: brightness(1.06);
+        }
+      }
+      header {
+        display: grid;
+        grid-template-columns: 1fr minmax(0, auto) 1fr;
+        align-items: center;
+        gap: 15px;
+        max-width: 1280px;
+        margin: auto;
+        padding: 22px 40px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-weight: 720;
+        letter-spacing: -0.045em;
+        font-size: 25px;
+      }
+      .brand svg {
+        width: 39px;
+        height: 39px;
+      }
+      header nav a {
+        padding-inline: 17px;
+      }
+      header .tools {
+        justify-content: end;
+        gap: 15px;
+      }
+      header .tools small {
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      main {
+        max-width: 1140px;
+        margin: 20px auto 0;
+        padding: 0 36px 40px;
+      }
+      .bar {
+        margin-bottom: 23px;
+        align-items: end;
+      }
+      .eyebrow {
+        font-weight: 650;
+        color: var(--mint);
+        font-size: 14px;
+        letter-spacing: 0.035em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 7px;
+      }
+      .eyebrow .ic {
+        width: 18px;
+        height: 18px;
+      }
+      .surface {
+        background: linear-gradient(145deg, #413b70, #302d56 78%);
+        border: 1px solid var(--line);
+        box-shadow:
+          0 14px 35px #100b2726,
+          inset 0 1px #ffffff0d;
+        border-radius: 23px;
+        min-width: 0;
+      }
+      .well {
+        background: var(--well);
+        border-radius: 15px;
+        box-shadow:
+          inset 0 2px 6px #0e0d2566,
+          0 1px 1px #fff2;
+      }
+      .line {
+        border-top: 1px solid var(--line);
+        padding-top: 18px;
+      }
+      input[type='range'] {
+        display: block;
+        cursor: pointer;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+        accent-color: var(--mint);
+        height: 38px;
+      }
+      textarea {
+        display: block;
+        resize: vertical;
+        width: 100%;
+        background: #201d3e;
+        border: 1px solid #a09ad344;
+        border-radius: 14px;
+        padding: 13px 14px;
+        line-height: 1.55;
+      }
+      textarea::placeholder {
+        color: var(--mut);
+      }
+      dialog {
+        color: inherit;
+        border: 1px solid #c9b7f952;
+        border-radius: 24px;
+        padding: 24px;
+        width: min(92%, 476px);
+        max-height: 88svh;
+        background: linear-gradient(145deg, #413b6c, #302c55);
+        box-shadow: 0 30px 55px #0c0a2599;
+      }
+      dialog::backdrop {
+        background: #100e2aaf;
+        backdrop-filter: blur(12px);
+      }
+      dialog .stack {
+        gap: 16px;
+      }
+      dialog h2 {
+        font-size: 21px;
+      }
+      dialog h3 {
+        color: var(--mint);
+      }
+      dialog p + p {
+        margin-top: 8px;
+      }
+      #msg {
+        position: fixed;
+        pointer-events: none;
+        z-index: 4;
+        bottom: 22px;
+        max-width: 90vw;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 13px 20px;
+        color: white;
+        border-radius: 19px;
+        box-shadow: 0 6px 32px #14132a80;
+        background: #514b7f;
+      }
+      @media (max-width: 940px) {
+        header {
+          padding: 16px 22px;
+          gap: 10px;
+          grid-template-columns: auto 1fr auto;
+        }
+        header nav {
+          justify-self: center;
+        }
+        header nav a {
+          padding-inline: 12px;
+        }
+        header .tools small {
+          display: none;
+        }
+        main {
+          padding-inline: 24px;
+          margin-top: 12px;
+        }
+      }
+      @media (max-width: 760px) {
+        header {
+          grid-template-columns: 1fr auto;
+          gap: 12px;
+          padding: 12px 18px;
+        }
+        header .tools small {
+          display: block;
+        }
+        header nav {
+          grid-column: 1/-1;
+          grid-row: 2;
+          width: 100%;
+        }
+        .brand {
+          font-size: 21px;
+          gap: 7px;
+        }
+        .brand svg {
+          width: 34px;
+          height: 34px;
+        }
+        main {
+          padding: 0 16px calc(30px + env(safe-area-inset-bottom));
+          margin-top: 6px;
+        }
+        .seg button,
+        .seg a {
+          min-height: 44px;
+          padding: 0 9px;
+        }
+        .bar {
+          margin-bottom: 16px;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+        .bar .eyebrow {
+          margin-bottom: 3px;
+        }
+        .bar h1 {
+          font-size: 26px;
+        }
+        .surface {
+          border-radius: 19px;
+        }
+        .row,
+        .cluster {
+          gap: 9px;
+        }
+        .pill {
+          padding-inline: 14px;
+        }
+      }
+      @media (max-width: 560px) {
+        header nav .ic {
+          display: none;
+        }
+        header nav.seg a {
+          font-size: 14px;
+          padding: 0 4px;
+        }
+        header {
+          padding-inline: 14px;
+        }
+        .seg button {
+          font-size: 14px;
+        }
+        .brand {
+          font-size: 20px;
+        }
+        .sub,
+        small {
+          font-size: 13px;
+        }
+        .eyebrow {
+          font-size: 13px;
+        }
+        h2 {
+          font-size: 18px;
+        }
+        dialog {
+          padding: 18px;
+        }
+        button {
+          padding-inline: 9px;
+        }
+        .round {
+          padding: 0;
+        }
+      }
+      @media (max-width: 365px) {
+        main {
+          padding-inline: 11px;
+        }
+        header {
+          padding-inline: 11px;
+        }
+        header nav.seg a {
+          font-size: 13px;
+        }
+        .bar h1 {
+          font-size: 23px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+        .surface,
+        .glass,
+        .alt {
+          background: #413c6b;
+          border-color: #a3a1c7;
+        }
+        .seg {
+          background: #18162e;
+        }
+        dialog::backdrop {
+          backdrop-filter: none;
+          background: #141029;
+        }
+        small,
+        .sub {
+          color: #eee9ff;
+        }
+      }
+
+      .piano {
+        display: flex;
+        position: relative;
+        background: linear-gradient(90deg, #141227, #353046);
+        padding: 1px;
+        border-radius: 9px;
+        box-shadow: 0 6px 13px #0e081c9e;
+        gap: 1.3px;
+        min-width: 0;
+        height: 126px;
+      }
+      .white {
+        flex: 1;
+        min-width: 0;
+        border-radius: 3px 3px 6px 6px;
+        display: flex;
+        align-items: end;
+        justify-content: center;
+        padding-bottom: 10px;
+        color: #726889;
+        background: linear-gradient(90deg, #cfcddb, #faf9ff 25%, #f9f9fc 84%, #d1cde1 98%);
+        box-shadow:
+          inset 0 5px 12px #281e4844,
+          inset 0 -5px #a9a1bd;
+        font: 600 12px var(--num);
+      }
+      .white.pressed {
+        background: linear-gradient(#d0fff2, #80f5cd);
+        box-shadow:
+          inset 0 0 0 2px #5ed5b2,
+          inset 0 -4px #5bbfa7,
+          0 0 14px #74f4cf75;
+        color: #242346;
+      }
+      .pressed b {
+        background: #17514d;
+        color: white;
+        padding: 4px;
+        border-radius: 6px;
+      }
+      .black {
+        position: absolute;
+        top: 0;
+        height: 60%;
+        width: 8.3%;
+        background: linear-gradient(to right, #0c0a17, #2c293d 20%, #403951 75%, #201c35 93%);
+        transform: translateX(-50%);
+        border-radius: 2px 2px 5px 5px;
+        box-shadow:
+          inset 0 -5px #0b0818,
+          inset 0 -7px #716981,
+          1px 5px 7px #09062266;
+      }
+      .fret {
+        background:
+          repeating-linear-gradient(182deg, #341f1244 1px, transparent 2px 5px),
+          linear-gradient(#855544, #452f29 42%, #584032 97%);
+        border-radius: 10px;
+        box-shadow:
+          inset 0 3px 10px #130f2bc9,
+          0 6px 12px #150f2b;
+      }
+      .reels {
+        display: grid;
+        grid-template-columns: minmax(300px, 392px) minmax(0, 1fr);
+        max-width: 984px;
+        gap: clamp(38px, 7.2vw, 96px);
+        margin: auto;
+        align-items: center;
+        padding-top: 3px;
+      }
+      .poster {
+        width: 100%;
+        aspect-ratio: 9/16;
+        container-type: inline-size;
+        overflow: hidden;
+        position: relative;
+        background: linear-gradient(#252249 48%, #19162f);
+        border-radius: 25px;
+        box-shadow:
+          0 20px 46px #0c092655,
+          0 0 0 1px #e6d9fc3d;
+        isolation: isolate;
+      }
+      .poster .cover {
+        width: 100%;
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: -1;
+      }
+      .poster .posterText {
+        position: absolute;
+        top: 31.4%;
+        left: 7%;
+      }
+      .poster h2 {
+        font-size: 8.4cqw;
+        letter-spacing: 0.01em;
+        line-height: 1.35;
+        text-shadow: 0 2px 20px #17122777;
+      }
+      .posterText div {
+        font-size: 3.75cqw;
+        color: #eae2ff;
+        letter-spacing: 0.06em;
+        margin-top: 1.3cqw;
+      }
+      .filmTop,
+      .filmBottom {
+        position: absolute;
+        left: 7%;
+        right: 7%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font: 650 3.8cqw var(--num);
+      }
+      .filmTop {
+        top: 4.5%;
+        letter-spacing: 0.025em;
+      }
+      .filmTop span {
+        display: inline-flex;
+        align-items: center;
+        gap: 1.3cqw;
+      }
+      .filmTop .ic {
+        width: 4.7cqw;
+      }
+      .filmBottom {
+        bottom: 4.2%;
+        font-weight: 500;
+        color: var(--mut);
+        font-size: 3.5cqw;
+      }
+      .staffArea {
+        position: absolute;
+        top: 44%;
+        left: 5%;
+        width: 90%;
+        font-size: 3.7cqw;
+      }
+      .staffTitle {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 0 2.3% 3.5%;
+        color: var(--soft);
+      }
+      .staffTitle b {
+        color: var(--mint);
+        font-size: 4.25cqw;
+      }
+      .staff {
+        width: 100%;
+        overflow: visible;
+      }
+      .instrument {
+        position: absolute;
+        top: 68.5%;
+        width: 87%;
+        left: 6.5%;
+      }
+      .instrument .piano,
+      .instrument .fret,
+      .instrument .fret svg {
+        height: 35cqw;
+      }
+      .instrument .white {
+        font-size: 3.2cqw;
+      }
+      .instrument label {
+        display: block;
+        text-align: center;
+        color: var(--soft);
+        font-size: 3.55cqw;
+        margin-top: 2.8cqw;
+      }
+      .filmline {
+        background: #aaa0d74f;
+        border-radius: 8px;
+        height: 4px;
+        overflow: hidden;
+        flex: 1;
+        margin-inline: 4cqw;
+      }
+      .filmline i {
+        height: 100%;
+        background: var(--mint);
+        display: block;
+      }
+      .reelTools {
+        display: grid;
+        gap: 25px;
+      }
+      .reelTools .bar {
+        margin: 0;
+      }
+      .reelTools h1 {
+        font-size: clamp(29px, 3vw, 36px);
+      }
+      .reelTools .lead {
+        margin-top: 8px;
+        color: var(--mut);
+        font-size: 15px;
+      }
+      .rblock {
+        display: grid;
+        gap: 12px;
+      }
+      .rblock h2 {
+        font-size: 17px;
+      }
+      .filmstrip {
+        display: flex;
+        padding: 5px;
+        border-radius: 16px;
+        gap: 4px;
+      }
+      .filmstrip button {
+        border: 2px solid transparent;
+        border-radius: 12px;
+        flex: 1;
+        min-width: 0;
+        min-height: 90px;
+        font-size: 14px;
+        padding: 7px;
+        flex-direction: column;
+        gap: 0;
+        color: var(--mut);
+        background: #393362;
+      }
+      .filmstrip button svg {
+        width: 100%;
+        max-height: 37px;
+        margin-top: 8px;
+      }
+      .filmstrip button[aria-pressed='true'] {
+        background: #8af1d521;
+        color: var(--mint);
+        border-color: var(--mint);
+      }
+      .filmstrip b {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-weight: 600;
+      }
+      .filmstrip .ic {
+        margin: 0;
+        width: 15px;
+        height: 15px;
+      }
+      #reelControls .seg button {
+        gap: 6px;
+      }
+      #reelControls .seg {
+        width: 100%;
+      }
+      .previewLine input {
+        min-width: 40px;
+      }
+      .previewLine b {
+        font-weight: 550;
+        font-size: 14px;
+      }
+      #reelControls .bottom {
+        margin-top: 2px;
+      }
+      #reelControls .bottom small {
+        font-size: 13px;
+      }
+      .tick {
+        display: flex;
+        gap: 12px;
+        align-items: start;
+        padding-block: 8px;
+        cursor: pointer;
+      }
+      .tick input {
+        flex: none;
+        accent-color: var(--mint);
+        height: 19px;
+        width: 19px;
+      }
+      @media (min-width: 761px) and (max-height: 840px) {
+        .reels {
+          grid-template-columns: minmax(296px, min(44%, calc(56svh - 83px))) 1fr;
+          max-width: 910px;
+          gap: 7%;
+        }
+        .reelTools {
+          gap: 20px;
+        }
+      }
+      @media (min-width: 761px) and (max-width: 900px) {
+        .reels {
+          gap: 34px;
+          grid-template-columns: minmax(280px, 43%) 1fr;
+        }
+        .reelTools {
+          gap: 18px;
+        }
+        .reelTools .bottom {
+          flex-wrap: wrap;
+        }
+        .reelTools .bottom .fill {
+          width: 100%;
+        }
+      }
+      @media (max-width: 760px) {
+        .reels {
+          grid-template-columns: 100%;
+          max-width: 480px;
+          gap: 0;
+          padding-top: 3px;
+        }
+        .poster {
+          width: clamp(220px, calc(55svh - 134px), 346px);
+          max-width: 100%;
+          margin: 0 auto;
+          border-radius: 19px;
+        }
+        .reelTools {
+          display: contents;
+        }
+        .reelTools .bar {
+          grid-row: 1;
+          margin-bottom: 12px;
+        }
+        .reelTools .lead {
+          display: none;
+        }
+        .reelTools .bar h1 {
+          font-size: 23px;
+        }
+        .reelTools .bar .eyebrow {
+          display: none;
+        }
+        .previewLine {
+          grid-row: 3;
+          margin-top: 9px;
+        }
+        .reelTools .rblock {
+          margin-top: 14px;
+          gap: 8px;
+        }
+        .reelTools .rblock h2 {
+          font-size: 15px;
+        }
+        #reelControls .bottom {
+          margin-top: 18px;
+          flex-wrap: wrap;
+        }
+        #reelControls .bottom .fill {
+          width: 100%;
+        }
+        .reelTools .bottom small {
+          display: none;
+        }
+        .filmstrip button {
+          min-height: 68px;
+        }
+        .filmstrip button svg:not(.ic) {
+          height: 23px;
+        }
+        .previewLine .round {
+          width: 45px;
+          height: 45px;
+          min-height: 45px;
+        }
+      }
+
+      .rev {
+        max-width: 1000px;
+        margin: auto;
+      }
+      .rev h1 span {
+        color: var(--mut);
+        font-weight: 500;
+      }
+      #match[aria-pressed='true'] {
+        color: var(--mint);
+      }
+      #match i {
+        width: 34px;
+        height: 20px;
+        position: relative;
+        display: inline-block;
+        border-radius: 12px;
+        background: #777097;
+      }
+      #match i:after {
+        content: '';
+        display: block;
+        width: 16px;
+        height: 16px;
+        position: absolute;
+        left: 2px;
+        top: 2px;
+        border-radius: 50%;
+        background: white;
+      }
+      #match[aria-pressed='true'] i {
+        background: var(--mint);
+      }
+      #match[aria-pressed='true'] i:after {
+        left: auto;
+        right: 2px;
+        background: #222043;
+      }
+      .comparison {
+        padding: 24px 26px;
+      }
+      .compGrid {
+        --height: 116px;
+        display: grid;
+        grid-template-columns: 174px 1fr;
+        gap: 16px;
+        margin-block: 15px 20px;
+      }
+      .revLabels,
+      .timeline {
+        display: grid;
+        grid-template-rows: 26px repeat(2, var(--height));
+        gap: 10px;
+        position: relative;
+      }
+      .revLabels:before {
+        content: '';
+      }
+      .revChoice {
+        justify-content: start;
+        text-align: left;
+        background: #1c1b3980;
+        border: 1px solid transparent;
+        border-radius: 15px;
+        gap: 13px;
+      }
+      .revChoice b,
+      .noteBadge {
+        display: grid;
+        place-items: center;
+        background: #8af1d519;
+        border: 1px solid #8af1d555;
+        border-radius: 50%;
+        width: 42px;
+        height: 42px;
+        font-size: 20px;
+        color: var(--mint);
+        flex: none;
+      }
+      .revChoice[data-side='1'] b,
+      .noteBadge {
+        background: #d2abff1c;
+        border-color: #c19aef88;
+        color: var(--violet);
+      }
+      .revChoice small,
+      .noteView small {
+        display: block;
+        margin-top: 7px;
+        font-size: 13px;
+      }
+      .revChoice[aria-pressed='true'] {
+        border-color: var(--mint);
+        background: #8af1d51a;
+      }
+      .revChoice[data-side='1'][aria-pressed='true'] {
+        border-color: var(--violet);
+        background: #cda5fd29;
+      }
+      .timeline {
+        min-width: 0;
+        cursor: crosshair;
+      }
+      .mixLane {
+        border: 1px solid transparent;
+        border-radius: 12px;
+        overflow: hidden;
+        opacity: 0.62;
+        color: var(--mint);
+      }
+      .mixLane svg {
+        width: 100%;
+        height: 100%;
+      }
+      .mixLane:nth-child(3) {
+        color: var(--violet);
+      }
+      .mixLane.focus {
+        border-color: currentColor;
+        opacity: 1;
+      }
+      .mixLane {
+        background: #1a0f33;
+      }
+      .ticks,
+      .pins,
+      #vLine,
+      #seek {
+        position: absolute;
+        inset: 0;
+      }
+      .ticks {
+        background-image:
+          repeating-linear-gradient(to right, #eeeaff16 0 1px, transparent 1px 6.25%),
+          repeating-linear-gradient(90deg, #eeeaff26 0 1px, transparent 1px 25%);
+        top: 24px;
+      }
+      .pins i {
+        position: absolute;
+        top: 13px;
+        width: 12px;
+        height: 14px;
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+        background: var(--gold);
+      }
+      .ruler {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        font: 550 14px var(--num);
+        color: var(--mut);
+      }
+      #vLine {
+        width: 2px;
+        background: var(--gold);
+        top: 19px;
+        box-shadow: 0 0 10px #ffdd806b;
+      }
+      #vLine:before {
+        content: '';
+        position: absolute;
+        left: -7px;
+        top: -11px;
+        width: 16px;
+        height: 15px;
+        border-radius: 4px;
+        background: var(--gold);
+        clip-path: polygon(0 0, 100% 0, 100% 54%, 50% 100%, 0 54%);
+      }
+      #seek {
+        height: 100%;
+        opacity: 0;
+        cursor: ew-resize;
+      }
+      .timeline:has(#seek:focus-visible) {
+        outline: 3px solid var(--gold);
+        outline-offset: 4px;
+      }
+      .revActions {
+        border-top: 1px solid var(--line);
+        padding-top: 21px;
+      }
+      .revActions > div:first-child {
+        width: 242px;
+      }
+      #abSwitch button {
+        min-width: 74px;
+        font-family: var(--num);
+        font-size: 18px;
+      }
+      .noteRow {
+        margin-block: 20px 8px;
+      }
+      .noteRow h2 {
+        font-size: 18px;
+      }
+      .noteView {
+        padding: 16px;
+        gap: 15px;
+        text-align: left;
+        border-top: 1px solid var(--line);
+        width: 100%;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+      .noteView b {
+        font-weight: 520;
+      }
+      .revFoot {
+        display: block;
+        padding-block: 15px;
+      }
+      .quote {
+        padding: 14px;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 720px) {
+        .comparison {
+          padding: 17px;
+        }
+        .compGrid {
+          grid-template-columns: 74px 1fr;
+          gap: 8px;
+          --height: 100px;
+        }
+        .revChoice {
+          flex-direction: column;
+          justify-content: center;
+          text-align: center;
+          gap: 6px;
+          padding: 0;
+        }
+        .revChoice b {
+          width: 29px;
+          height: 29px;
+          font-size: 16px;
+        }
+        .revChoice strong {
+          font-size: 13px;
+        }
+        .revChoice small {
+          font-size: 11px;
+          margin-top: 4px;
+        }
+        .revActions {
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+        .revActions > div:first-child {
+          width: 100%;
+          justify-content: center;
+        }
+        .revActions .round {
+          width: 48px;
+          height: 48px;
+          min-height: 48px;
+        }
+        #abSwitch button {
+          min-width: 45px;
+        }
+        .revLegend {
+          flex-wrap: wrap;
+          gap: 2px;
+        }
+        .revLegend small {
+          font-size: 12px;
+        }
+        .noteView {
+          padding: 13px 4px;
+          gap: 9px;
+        }
+        .noteView b {
+          font-size: 15px;
+        }
+        .noteView .noteBadge {
+          width: 33px;
+          height: 33px;
+          font-size: 16px;
+        }
+      }
+      @media (max-width: 366px) {
+        .comparison {
+          padding: 12px;
+        }
+        .revChoice small {
+          font-size: 10px;
+        }
+        #write {
+          padding-inline: 10px;
+          font-size: 14px;
+        }
+        .rev .bar > .row {
+          gap: 6px;
+        }
+        .rev .bar button {
+          font-size: 14px;
+        }
+      }
+
+      .noteView[aria-current='true']:not(:only-child) {
+        background: #8af1d511;
+        box-shadow: inset 3px 0 var(--mint);
+      }
+      @media (min-width: 940px) and (max-height: 880px) {
+        .compGrid {
+          --height: 96px;
+          margin-block: 12px;
+        }
+        .comparison {
+          padding-block: 16px;
+        }
+        .revFoot {
+          margin-top: 8px;
+        }
+        .rev .bar {
+          margin-bottom: 15px;
+        }
+      }
+
+      .rem {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(322px, 38%);
+        align-items: center;
+        gap: clamp(32px, 6vw, 84px);
+      }
+      .remDesk {
+        min-width: 0;
+      }
+      .remSubtitle {
+        margin: 9px 0 23px;
+      }
+      .remStudio {
+        padding: 22px 25px;
+      }
+      .remStudio h2 .ic {
+        color: var(--mint);
+        width: 25px;
+        height: 25px;
+      }
+      .remStudio h2 small {
+        font-size: 13px;
+      }
+      #remHostState {
+        font-size: 14px;
+        font-weight: 620;
+      }
+      .remReadout {
+        margin: 19px 0 10px;
+      }
+      #remHostTime {
+        font-size: clamp(25px, 3vw, 37px);
+        line-height: 1.2;
+      }
+      .remScale {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        font: 13px var(--num);
+        color: var(--mut);
+        margin-bottom: 6px;
+      }
+      .remTrack {
+        height: 114px;
+        position: relative;
+        overflow: hidden;
+      }
+      .remTrack svg {
+        height: 100%;
+        width: 100%;
+        color: var(--mint);
+      }
+      .remTrack:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(90deg, #b3afe438 0 1px, transparent 1px 25%),
+          repeating-linear-gradient(90deg, #cab8ff0f 0 1px, transparent 1px 6.25%);
+      }
+      #remCursor,
+      #remMarks i {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        width: 2px;
+        background: var(--gold);
+        box-shadow: 0 0 12px #ffce8877;
+      }
+      #remMarks i {
+        width: 1px;
+        background: #ffdd8055;
+      }
+      #remMarks i:before {
+        position: absolute;
+        content: '';
+        top: 0;
+        width: 14px;
+        height: 19px;
+        background: var(--gold);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+      }
+      .remLog {
+        margin-top: 12px;
+      }
+      .remLog button {
+        font-size: 14px;
+        padding: 0 6px;
+      }
+      #remHistory {
+        height: 93px;
+        overflow: auto;
+        scrollbar-width: thin;
+        margin-bottom: 13px;
+      }
+      #remHistory > .row {
+        min-height: 44px;
+        font-size: 14px;
+        gap: 8px;
+        border-top: 1px solid var(--line);
+      }
+      #remHistory > .row > small {
+        margin-inline: auto;
+      }
+      #remHistory .ic {
+        width: 15px;
+      }
+      #remHistory > small {
+        display: block;
+        padding-top: 12px;
+      }
+      .remLab {
+        padding-top: 15px;
+      }
+      .remLab button {
+        font-size: 14px;
+      }
+      .remFrame {
+        width: min(100%, 338px);
+        border-radius: 52px;
+        margin: auto;
+        padding: 4px;
+        background: linear-gradient(
+          115deg,
+          #928ca4,
+          #e8e6ed 8%,
+          #333042 35%,
+          #868195 48%,
+          #c1bdcd 57%,
+          #43404f 79%,
+          #86819c 88%,
+          #d7cfe1 94%,
+          #777487
+        );
+        box-shadow:
+          0 2px 3px #0008,
+          inset 1px 0 #fff9,
+          0 28px 60px #0d0c2e88,
+          0 0 95px #6c61be29;
+      }
+      .remHandset {
+        border: 7px solid #0e0d19;
+        border-radius: 49px;
+        padding: 52px 18px 24px;
+        position: relative;
+        text-align: center;
+        background:
+          radial-gradient(ellipse at 50% 29%, #53497588, transparent 60%),
+          linear-gradient(#232043, #28244d 72%, #302953);
+        box-shadow: inset 0 0 0 1px #cdbeff2b;
+      }
+      .remHandset:before,
+      .remHandset:after {
+        position: absolute;
+        content: '';
+        width: 94px;
+        height: 24px;
+        background: #0d0c17;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        border-radius: 44px;
+      }
+      .remHandset:after {
+        top: auto;
+        bottom: 8px;
+        height: 4px;
+        background: #d5d1eb;
+        width: 116px;
+      }
+      .remHeader {
+        font-size: 14px;
+      }
+      .remHeader strong {
+        gap: 6px;
+        white-space: nowrap;
+      }
+      .remHeader button {
+        font-size: 13px;
+        padding: 0 13px;
+      }
+      .remSong {
+        font-size: 23px;
+        font-weight: 680;
+        letter-spacing: -0.015em;
+        margin: 28px 0 4px;
+      }
+      #remTake {
+        color: var(--red);
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .remDisplay {
+        padding-top: 23px;
+      }
+      #remPhoneTime {
+        font-size: clamp(43px, 5.7vw, 60px);
+        letter-spacing: -0.045em;
+        line-height: 1.22;
+      }
+      #remPosition {
+        font-size: 15px;
+        color: var(--soft);
+        margin-top: 6px;
+      }
+      .remBeat {
+        display: flex;
+        gap: 7px;
+        justify-content: center;
+        margin: 19px auto;
+      }
+      .remBeat i {
+        width: 30px;
+        height: 5px;
+        background: #aea8da4a;
+        border-radius: 4px;
+      }
+      .remBeat .remOn {
+        background: var(--gold);
+        box-shadow: 0 0 12px #ffce8877;
+      }
+      .remOffline .remBeat i {
+        background: #aea8da4a;
+        box-shadow: none;
+      }
+      .remOffline #remPhoneTime {
+        opacity: 0.65;
+      }
+      .remOffline #remTake {
+        color: var(--gold);
+      }
+      #remNotice {
+        min-height: 48px;
+        display: grid;
+        align-items: center;
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--soft);
+        text-wrap: balance;
+      }
+      .remOffline #remNotice {
+        color: var(--gold);
+      }
+      .remActions {
+        display: flex;
+        align-items: center;
+        justify-content: space-evenly;
+        gap: 18px;
+        margin: 19px 0 28px;
+      }
+      .remActions > div {
+        display: grid;
+        justify-items: center;
+        gap: 13px;
+        min-width: 94px;
+      }
+      .remActions button {
+        width: 90px;
+        height: 90px;
+        box-shadow:
+          0 3px 8px #09071d77,
+          0 0 0 4px #262043,
+          0 0 0 5px #a993e142,
+          inset 0 2px 2px #fff5;
+      }
+      .remActions .ic {
+        width: 33px;
+        height: 33px;
+        stroke-width: 1.85;
+      }
+      #remTransport {
+        color: #ff92aa;
+        background: linear-gradient(145deg, #5c496d, #3b3155);
+      }
+      #remTransport.remStart {
+        background: #ff98ac;
+        color: #391f3c;
+      }
+      #remTransport.remStart .ic {
+        background: #381939;
+        border-radius: 50%;
+        width: 25px;
+        height: 25px;
+      }
+      #remTransport.remStart path {
+        display: none;
+      }
+      .remSim {
+        font-size: 12px;
+        display: block;
+        margin-bottom: 7px;
+      }
+      @media (max-width: 920px) {
+        .remStudio {
+          padding: 18px;
+        }
+        #remHistory > .row > small {
+          font-size: 12px;
+        }
+        .remStudio h2 small {
+          display: none;
+        }
+        .rem {
+          gap: 25px;
+        }
+        .remLab small {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 760px) {
+        .rem {
+          grid-template-columns: minmax(0, 1fr);
+          max-width: 520px;
+          margin: 0 auto;
+        }
+        .remFrame {
+          grid-row: 1;
+        }
+        .remDesk .eyebrow,
+        .remDesk h1,
+        .remSubtitle {
+          display: none;
+        }
+        .remHeader {
+          font-size: 15px;
+        }
+      }
+      @media (max-width: 560px) {
+        .remFrame {
+          padding: 0;
+          background: none;
+          width: 100%;
+          box-shadow: none;
+        }
+        .remHandset {
+          padding: 0 6px 10px;
+          background: none;
+          box-shadow: none;
+          border: none;
+          border-radius: 0;
+        }
+        .remHandset:before,
+        .remHandset:after {
+          display: none;
+        }
+        #remPhoneTime {
+          font-size: clamp(52px, 16vw, 70px);
+        }
+        .remActions {
+          max-width: 310px;
+          margin: 16px auto 24px;
+        }
+        .remActions button {
+          width: 96px;
+          height: 96px;
+        }
+        .rem {
+          gap: 10px;
+        }
+        .remStudio {
+          padding: 16px;
+        }
+        .remLab small {
+          max-width: 118px;
+        }
+        .remLab button {
+          padding: 0 10px;
+        }
+      }
+      @media (max-width: 410px) {
+        #remHistory > .row > small {
+          display: none;
+        }
+        #remHistory > .row {
+          justify-content: space-between;
+        }
+        .remStudio {
+          padding: 14px;
+        }
+        #remHostPosition {
+          font-size: 12px;
+        }
+      }
+
+      .remFeedback {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+      }
+      #remQuickUndo {
+        border: 1px solid #8af1d55c;
+        border-radius: 26px;
+        padding: 0 16px;
+        color: var(--mint);
+      }
+      #remQuickUndo[hidden] {
+        display: none;
+      }
+
+      .ses {
+        display: grid;
+        grid-template-columns: minmax(260px, 34%) minmax(0, 1fr);
+        gap: clamp(26px, 4vw, 56px);
+        align-items: start;
+      }
+      .ses .sesAlbum {
+        position: relative;
+        padding-right: 7%;
+        isolation: isolate;
+      }
+      .ses .sesAlbum::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        right: 0;
+        top: 6%;
+        width: 81%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background:
+          repeating-radial-gradient(transparent 0 1px, #171529ba 2px 3px),
+          conic-gradient(from 40deg, #121124, #686182, #101022, #252436, #111020);
+        box-shadow: 0 8px 24px #141032;
+      }
+      .ses figure {
+        position: relative;
+        background: #221f43;
+        overflow: hidden;
+        aspect-ratio: 1;
+        border-radius: 12px;
+        box-shadow: 0 16px 30px #100d2855;
+      }
+      .ses .sesAlbum .cover {
+        display: block;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 89%;
+        max-width: none;
+      }
+      .ses figure::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        border: 1px solid #fcf7ff3d;
+        background: linear-gradient(90deg, #14112152, transparent 1%, #f7e7ff28 1.55%, transparent 3%);
+      }
+      .ses .sesPrint {
+        position: absolute;
+        top: 7%;
+        left: 8%;
+        right: 7%;
+        display: flex;
+        justify-content: space-between;
+        letter-spacing: 0.15em;
+        font: 650 11px/1 var(--num);
+      }
+      .ses .sesTitle {
+        position: absolute;
+        left: 7%;
+        bottom: 6%;
+        display: grid;
+        gap: 6px;
+      }
+      .ses .sesTitle h1 {
+        letter-spacing: 0.03em;
+        font-size: clamp(25px, 3vw, 34px);
+      }
+      .ses .sesTitle small {
+        color: #eee9ff;
+      }
+      .ses .sesPosition {
+        margin-top: 25px;
+      }
+      .ses #sesBars {
+        margin-top: 12px;
+      }
+      .ses #sesBars button {
+        font-family: var(--num);
+        font-size: 18px;
+      }
+      .ses #sesBars [aria-pressed='true'] {
+        color: var(--gold);
+        box-shadow: inset 0 0 0 1px #ffdd809a;
+      }
+      .ses .sesPace {
+        margin-top: 19px;
+      }
+      .ses .sesPace small,
+      .ses #sesBpm small {
+        display: block;
+      }
+      .ses #sesBpm {
+        font-size: 24px;
+        text-align: center;
+        min-width: 44px;
+        line-height: 1.15;
+      }
+      .ses #sesBpm small {
+        font-size: 11px;
+        letter-spacing: 0.05em;
+      }
+      .ses .sesDesk,
+      .ses #sesStage {
+        min-width: 0;
+      }
+      .ses #sesTools {
+        margin-bottom: 16px;
+      }
+      .ses .sesDesk article {
+        padding: clamp(17px, 2.6vw, 28px);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+      }
+      .ses .sesTop {
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .ses .sesTop .eyebrow {
+        color: var(--gold);
+        margin-bottom: 4px;
+      }
+      .ses #sesMissing {
+        padding-inline: 9px;
+        font-size: 14px;
+      }
+      .ses #sesStage {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-height: clamp(296px, 30vw, 342px);
+        justify-content: center;
+      }
+      .ses .sesPlay,
+      .ses .sesNoApp {
+        padding: 20px 24px 22px;
+        background: radial-gradient(ellipse 50% 125% at 50% 0%, #3e3965, transparent), #1c1a38;
+      }
+      .ses #sesScore .staff,
+      .ses .sesNoApp .staff {
+        width: 100%;
+        display: block;
+        max-height: 155px;
+      }
+      .ses #sesKeyboard {
+        width: min(100%, 394px);
+        margin: -3px auto 0;
+      }
+      .ses #sesKeyboard .piano {
+        height: 94px;
+        width: 100%;
+        margin: 0;
+        aspect-ratio: auto;
+      }
+      .ses .sesNoApp p {
+        margin-top: 8px;
+      }
+      .ses .sesTracks {
+        padding: 10px 18px;
+      }
+      .ses .sesLane {
+        display: grid;
+        grid-template-columns: 52px 1fr;
+        align-items: center;
+        color: var(--mint);
+      }
+      .ses .sesLane + .sesLane {
+        border-top: 1px solid var(--line);
+      }
+      .ses .sesLane:nth-child(2) {
+        color: var(--violet);
+      }
+      .ses .sesLane:nth-child(3) {
+        color: var(--gold);
+      }
+      .ses .sesLane > div {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        height: 66px;
+        background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 25%);
+      }
+      .ses .sesLane i {
+        position: relative;
+        top: var(--y);
+        height: 9px;
+        border-radius: 3px;
+        margin-inline: 2px;
+        background: currentColor;
+      }
+      .ses .sesLane:nth-child(2) i {
+        box-shadow: 0 12px currentColor;
+      }
+      .ses .sesLane:nth-child(3) i {
+        width: 28%;
+      }
+      .ses .sesMinus .sesLane:first-child {
+        opacity: 0.48;
+        text-decoration: line-through;
+      }
+      .ses .sesMinus .sesLane:first-child i {
+        display: none;
+      }
+      .ses .sesPair {
+        display: flex;
+        align-items: center;
+        text-align: center;
+        padding: 22px;
+        gap: 15px;
+      }
+      .ses .sesPair .num {
+        font-size: 20px;
+      }
+      .ses .sesPair > div {
+        flex: 1;
+        background:
+          linear-gradient(90deg, transparent 49.8%, var(--line) 49.8% 50.2%, transparent 50.2%),
+          linear-gradient(0deg, transparent 49.5%, var(--line) 49.5% 50.5%, transparent 50.5%);
+        position: relative;
+        height: 125px;
+      }
+      .ses .sesPair b {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--violet);
+        border-radius: 20px;
+        padding: 7px 15px;
+        color: var(--well);
+        white-space: nowrap;
+      }
+      .ses .sesPair b + b {
+        top: auto;
+        bottom: 10px;
+        background: var(--mint);
+      }
+      .ses .sesSpread b:first-child {
+        left: 29%;
+      }
+      .ses .sesSpread b + b {
+        left: 71%;
+      }
+      .ses .sesCount {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        text-align: center;
+        padding: 23px 10px;
+      }
+      .ses .sesCount div + div {
+        border-left: 1px solid var(--line);
+      }
+      .ses .sesCount strong {
+        font-size: 42px;
+        display: block;
+      }
+      .ses .sesCount div:last-child,
+      .ses .sesCount div:last-child small {
+        color: var(--mint);
+      }
+      .ses .sesCount span {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        justify-content: center;
+        margin-top: 12px;
+      }
+      .ses .sesCount i {
+        height: 10px;
+        background: currentColor;
+        width: 5px;
+        border-radius: 4px;
+      }
+      .ses .sesCount i:first-child {
+        height: 20px;
+      }
+      @media (max-width: 940px) {
+        .ses #sesTools button {
+          padding: 0 8px;
+        }
+        .ses .sesPace > .row {
+          gap: 5px;
+        }
+        .ses .sesPlay,
+        .ses .sesNoApp {
+          padding: 15px;
+        }
+      }
+      @media (max-width: 760px) {
+        .ses {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 14px;
+        }
+        .ses .sesLeft {
+          display: grid;
+          grid-template-columns: 32% 1fr;
+          align-items: center;
+          gap: 14px;
+        }
+        .ses .sesAlbum {
+          grid-row: span 2;
+        }
+        .ses .sesPrint {
+          font-size: 8px;
+        }
+        .ses .sesPosition,
+        .ses .sesPace {
+          margin: 0;
+        }
+        .ses .sesTitle {
+          gap: 3px;
+        }
+        .ses .sesTitle h1 {
+          font-size: 19px;
+        }
+        .ses .sesTitle small {
+          font-size: 12px;
+        }
+        .ses #sesTools {
+          margin: 0 0 12px;
+        }
+        .ses #sesStage {
+          min-height: 238px;
+          gap: 12px;
+        }
+        .ses .sesDesk article {
+          gap: 14px;
+        }
+      }
+      @media (max-width: 560px) {
+        .ses .sesLeft {
+          grid-template-columns: 1fr 1fr;
+          gap: 12px 4px;
+        }
+        .ses .sesAlbum {
+          grid-row: auto;
+          grid-column: 1/-1;
+          display: flex;
+          align-items: center;
+          gap: 15px;
+          padding: 0;
+        }
+        .ses .sesAlbum::before,
+        .ses .sesPrint,
+        .ses #sesTools .ic,
+        .ses .sesPace > div > small {
+          display: none;
+        }
+        .ses figure {
+          width: 68px;
+          flex: none;
+        }
+        .ses .sesAlbum .cover {
+          height: 100%;
+        }
+        .ses .sesTitle {
+          position: static;
+        }
+        .ses .sesTitle h1 {
+          font-size: 23px;
+        }
+        .ses .sesTitle small {
+          font-size: 13px;
+        }
+        .ses .sesPosition {
+          display: contents;
+        }
+        .ses .sesPosition .row {
+          grid-column: 1;
+          grid-row: 2;
+          flex-wrap: wrap;
+          align-content: center;
+          gap: 0;
+        }
+        .ses .sesPosition h3 {
+          width: 100%;
+        }
+        .ses .sesPosition small {
+          font-size: 0;
+        }
+        .ses .sesPosition small:after {
+          content: '第 21–24 小节';
+          font-size: 13px;
+        }
+        .ses #sesBars {
+          grid-column: 1/-1;
+          margin-top: 0;
+        }
+        .ses .sesPace {
+          justify-content: end;
+        }
+        .ses .sesPace h3 {
+          font-size: 13px;
+          white-space: nowrap;
+        }
+        .ses .sesPlay,
+        .ses .sesNoApp {
+          padding: 13px 10px;
+        }
+        .ses .sesDesk article {
+          padding: 14px;
+          gap: 12px;
+        }
+        .ses .sesPlayTools .row {
+          gap: 7px;
+        }
+        .ses #sesTools button {
+          padding: 0 3px;
+        }
+        .ses .sesBottom {
+          gap: 10px;
+          padding-top: 12px;
+        }
+        .ses .sesBottom small {
+          font-size: 12px;
+        }
+        .ses .sesBottom button {
+          white-space: nowrap;
+          font-size: 14px;
+        }
+        .ses .sesTop h2 {
+          font-size: 17px;
+        }
+        .ses .sesTop .eyebrow,
+        .ses #sesMissing {
+          font-size: 13px;
+        }
+        .ses #sesStage {
+          min-height: 0;
+        }
+        .ses #sesKeyboard .piano {
+          height: 78px;
+        }
+      }
+      @media (max-width: 380px) {
+        .ses .sesPace h3 {
+          display: none;
+        }
+        .ses .sesPlayTools b {
+          font-size: 13px;
+        }
+        .ses .sesBottom .ic {
+          display: none;
+        }
+        .ses .sesBottom button {
+          padding: 0 10px;
+        }
+        .ses #sesMissing {
+          padding: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 44 44">
+          <defs>
+            <linearGradient id="logo" x2=".24" y2="1">
+              <stop stop-color="#bc95fd" />
+              <stop offset=".56" stop-color="#7d5dc4" />
+              <stop offset="1" stop-color="#432d7d" />
+            </linearGradient>
+          </defs>
+          <rect x="1" y="1" width="42" height="42" rx="13" fill="url(#logo)" stroke="#d8c2ff88" />
+          <path
+            d="M10 23V20M16 30V14M22 34V10M28 26V18M34 29V15"
+            stroke="#312350"
+            stroke-linecap="round"
+            stroke-width="4.8"
+          />
+          <path
+            d="M10 22V19M16 29V13M22 33V9M28 25V17M34 28V14"
+            stroke="#b0ffed"
+            stroke-linecap="round"
+            stroke-width="3.6"
+          /></svg
+        >Bunla
+      </div>
+      <nav class="seg" aria-label="切换产品设计"></nav>
+      <div class="tools">
+        <small>交互样机 · 静音</small
+        ><button class="round glass" id="about" title="操作说明" aria-label="操作说明"></button>
+      </div>
+    </header>
+    <main></main>
+    <div id="msg" role="status" hidden></div>
+    <dialog aria-labelledby="heading"></dialog>
+    <script>
+      ;(() => {
+        'use strict'
+        const tower =
+          '<g><path d="M312 81L48 0H0v66L312 91Z" fill="#ffe9a6" opacity=".07"/><path d="M312 82L122 0H0v26L312 90Z" fill="#ffefba" opacity=".11"/><path d="M312 84L178 0H46L312 88Z" fill="#fff7d1" opacity=".15"/><circle cx="314" cy="86" r="25" fill="#ffe799" opacity=".09"/><circle cx="314" cy="86" r="14" fill="#fff2bd" opacity=".18"/><path d="M165 235l18-12 22-4 22-15 21-4 19-16 18-6 8-3h44l21 8 23-4 22 9 17-3v50Z" fill="#151d2d"/><path d="M183 223l22-4 11 16h-51ZM227 204l21-4 13 15-22 20h-35ZM267 184l18-6 11 18-23 39h-34ZM337 175l21 8 16 22-16 30h-26Z" fill="#243249"/><path d="M308 178l29-3 13 27-18 33h-39ZM358 183l23-4 15 23-12 33h-26Z" fill="#0d121f"/><path d="M267 184l18-6 8-3 5 5-24 10ZM227 204l21-4 5 5-21 7Z" fill="#3b4d69"/><path d="M285 178l8-3h44l10 5-13 3-43-1Z" fill="#213540"/><path d="M293 175h42l2 4h-46ZM300 96h28l-4 4h-20Z" fill="#2a364b"/><path d="M305 100h18l8 75h-34Z" fill="#f3ede3"/><path d="M303.4 115q10.6 2.5 21.2 0l1.6 15q-12.2 2.6-24.4 0ZM300.2 145q13.8 2.8 27.6 0l1.6 15q-15.4 3-30.8 0ZM305 76C305 68 309 65 314 65s9 3 9 11Z" fill="#a82648"/><path d="M305 100h10v4h-10.4ZM315 100h8l8 75h-15Z" fill="#18112e" opacity=".24"/><path d="M319 100h4l8 75h-6Z" fill="#100b21" opacity=".26"/><path d="M305 100h3l-7 75h-4Z" fill="#fff" opacity=".26"/><g fill="#ffdf7a" opacity=".24"><circle cx="311" cy="108" r="4"/><circle cx="316" cy="123" r="4"/><circle cx="311" cy="138" r="5"/></g><path d="M309 105h4v6h-4ZM314 120h4v6h-4ZM309 135h4v6h-4ZM311 175v-7a3 3 0 0 1 6 0v7ZM316 175h19l2 4h-20ZM315 96h13l-4 4h-8ZM299 93h30v3h-30ZM303 75.5h22V78h-22Z" fill="#1b2334"/><path d="M310 106h2v4h-2ZM315 121h2v4h-2ZM310 136h2v4h-2ZM312 169v-1a2 2 0 0 1 4 0v1ZM306 78h16v15h-16Z" fill="#ffdd73"/><circle cx="312.5" cy="85" r="5" fill="#fff7d1"/><path d="M319 78h3v15h-3Z" fill="#d99a38" opacity=".45"/><path d="M314 65c5 0 9 3 9 10.5h-7c0-5-1-8-2-10.5ZM305 89h18v4h-18Z" fill="#6e1732"/><circle cx="314" cy="64.5" r="1.5" fill="#a82648"/><g fill="none" stroke-linecap="round"><path d="M276 178l14-4m-13 4v3m6-5v3m6-5v3" stroke="#33435c"/><path d="M307.5 74c.5-4 2.5-6.5 5-7" stroke="#df647f"/><path d="M314 60v6M306 78v15m4-15v15m4-15v15m4-15v15m4-15v15m-16-4h16M300 88h28m-28 2.5h28M300 88v5m5-5v5m4-5v5m5-5v5m5-5v5m4-5v5m5-5v5" stroke="#1b2334"/><path d="M300 88h13" stroke="#ffe599" stroke-width=".6" opacity=".7"/><path d="M165 235h255" stroke="#c8d8e8" opacity=".45"/><path d="M168 234.4h50m34 0h58m40 0h60" stroke="#edf4fa" opacity=".55"/></g></g>'
+        ;('use strict')
+        const $ = (s) => document.querySelector(s),
+          all = (s) => Array.from(document.querySelectorAll(s))
+        const $main = $('main'),
+          $dlg = $('dialog'),
+          reduced = matchMedia('(prefers-reduced-motion: reduce)')
+        const paths = {
+          reel: 'M3 5Q3 3 5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19Z M3 9H21 M8 3L5 9 M15 3L12 9 M21 4L19 9 M10 13L15 15.5L10 18Z',
+          review: 'M2 10V14M6 5V19M10 8V16M14 3V21M18 6V18M22 10V14',
+          remote: 'M9 2H15Q18 2 18 5V19Q18 22 15 22H9Q6 22 6 19V5Q6 2 9 2 M11 18H13 M10 6H14',
+          sessions: 'M3 4H7Q10 4 12 6Q14 4 17 4H21V19H17Q14 19 12 21Q10 19 7 19H3Z M12 6V21',
+          play: 'M6 4Q6 2 8 3L20 11Q22 12 20 13L8 21Q6 22 6 20Z',
+          pause: 'M6 4h4v16H6ZM14 4h4v16h-4Z',
+          close: 'M6 6l12 12M18 6 6 18',
+          flag: 'M5 21V4Q8 2 13 4T21 4V14Q17 16 13 14T5 14',
+          left: 'M15 6L9 12L15 18',
+          right: 'M9 6L15 12L9 18',
+          arrow: 'M4 12H19 M13 5L20 12L13 19',
+          piano: 'M2 5H22V19H2Z M7 5V19M12 5V19M17 5V19M6 5H8V12H6Z M16 5H18V12H16Z',
+          guitar: 'M2 5H22V19H2Z M2 10H22M2 14H22 M9 5V19M16 5V19M6 8h.1M13 12h.1M19 16h.1',
+          stop: 'M7 5H17Q19 5 19 7V17Q19 19 17 19H7Q5 19 5 17V7Q5 5 7 5Z',
+          note: 'M9 17V5L20 3V15M9 8L20 6M9 17a3 2.5 0 1 1-6 0a3 2.5 0 1 1 6 0M20 15a3 2.5 0 1 1-6 0a3 2.5 0 1 1 6 0',
+          repeat: 'M17 3L21 7L17 11M21 7H8Q4 7 4 11M7 21L3 17L7 13M3 17H16Q20 17 20 13',
+          timer: 'M4 20L10 3H14L20 20ZM10 16L20 6M8 16H16',
+          check: 'M4 12L9 17L20 6',
+          send: 'M12 15V3M7 8L12 3L17 8M5 11H3V21H21V11H19',
+          info: 'M12 11V17M12 7V7.5M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0',
+          wifi: 'M2 8Q12-1 22 8M5 12Q12 5 19 12M8 16Q12 12 16 16M12 20V20.3',
+          undo: 'M8 4L3 9L8 14M3 9H14a6 6 0 1 1 0 12H9',
+          plus: 'M12 5V19M5 12H19',
+          minus: 'M5 12H19',
+          reset: 'M5 10a8 8 0 1 1 2 8M5 4V10H11',
+          pin: 'M6 3H18M8 3V9L5 13V15H19V13L16 9V3M12 15V22',
+          star: 'M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',
+          headset: 'M3 15V12a9 9 0 0 1 18 0V15M3 13H7V20H5Q3 20 3 18ZM21 13H17V20H19Q21 20 21 18Z',
+          end: 'M4 7h16M4 12h12M4 17h8',
+          back: 'M10 6L4 12L10 18M4 12H20',
+          bubble: 'M6 4H18Q21 4 21 7V15Q21 18 18 18H10L5 21V18Q3 18 3 15V7Q3 4 6 4Z M7 9H17 M7 13H13',
+        }
+        const ic = (n) =>
+          `<svg class="ic" viewBox="0 0 24 24" fill="${['play', 'pause', 'stop'].includes(n) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[n]}"/></svg>`
+        const btn = (id, label, icon, cls = 'pill glass') =>
+          `<button id="${id}" class="${cls}" aria-label="${label}" title="${label}">${icon ? ic(icon) : ''}${cls.includes('round') ? '' : label}</button>`
+        const chips = (id, items, i = 0) =>
+          `<div class="seg" id="${id}">${items.map((v, n) => `<button data-index="${n}" aria-pressed="${i === n}">${v}</button>`).join('')}</div>`
+        const click = (s, f) => ($(s).onclick = f)
+        const choose = (s, i) => all(s + ' button').forEach((b, n) => b.setAttribute('aria-pressed', i === n))
+        function onChoice(s, fn) {
+          all(s + ' button').forEach(
+            (b, n) =>
+              (b.onclick = () => {
+                choose(s, n)
+                fn(n)
+              }),
+          )
+        }
+        const pad = (v) => String(Math.floor(v)).padStart(2, '0')
+        const time = (v) => pad(v / 60) + ':' + pad(v % 60) + '.' + (Math.floor(v * 10 + 1e-6) % 10)
+        const times = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('')
+        let timer,
+          page,
+          dispose = () => {},
+          shortcut = () => {},
+          pauseView = () => {}
+        function tell(text) {
+          clearTimeout(timer)
+          $('#msg').hidden = false
+          $('#msg').textContent = text
+          timer = setTimeout(() => ($('#msg').hidden = true), 3100)
+        }
+        function sheet(title, html) {
+          pauseView()
+          $dlg.innerHTML = `<div class="stack"><div class="row apart"><h2 id="heading">${title}</h2>${btn('close', '关闭', 'close', 'round glass')}</div>${html}</div>`
+          click('#close', () => $dlg.close())
+          if (!$dlg.open) $dlg.showModal()
+          $('#close').focus()
+        }
+        const names = { reel: 'Reel', review: 'Review', remote: 'Remote', sessions: 'Sessions' }
+        const tips = {
+          reel: [
+            '演奏短片',
+            '在 Play 或 Studio 选中乐句，切换琴键与指板，再看一遍竖屏成片。',
+            '试试「检查短片」里取消分享许可。选段会保留，文件不会生成。',
+          ],
+          review: [
+            '版本试听',
+            '在同一小节切换 A、B，点「写批注」记下偏好。',
+            '切换到改编版。副歌挪了四小节，确认位置后批注才会转过去。此处只演示时间线，听感和等响处理尚未实测。',
+          ],
+          remote: [
+            '录音遥控',
+            '模拟录音时，手机只显示录音电脑回传的状态。点「标记」留住喜欢的一段。',
+            '试试断开连接、请求停止，然后让电脑换一遍。重连后旧指令不能停止新录音。',
+          ],
+          sessions: [
+            '成套练习',
+            '选择一个小节，在 Play、Studio、Audio 和 Set 的示意画面间接着练。',
+            '尝试缺少本机工具时，保留位置并改用本页提示。没有自动切换音频设备。',
+          ],
+        }
+        function help() {
+          const [title, task, risk] = tips[page]
+          sheet(
+            'Bunla ' + names[page] + ' · ' + title,
+            `<p>${task}</p><p>${risk}</p><p class="line sub">交互设计 v1 · 全程静音。示例数据仅在当前页面中变化。不会读取设备、录音、导出或发送文件。</p>`,
+          )
+        }
+        function render() {
+          const key = location.hash.slice(1)
+          if ($dlg.open) $dlg.close()
+          $('#msg').hidden = true
+          dispose()
+          dispose = pauseView = shortcut = () => {}
+          page = Object.hasOwn(names, key) ? key : 'reel'
+          all('nav a').forEach((a) =>
+            a.hash === '#' + page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'),
+          )
+          document.title = 'Bunla ' + names[page] + ' · 设计样机'
+          ;({ reel, review, remote, sessions })[page]()
+          window.scrollTo(0, 0)
+        }
+        function eye(n, label) {
+          return `<div class="eyebrow">${ic(n)}${label}</div>`
+        }
+        function seed(x) {
+          return () => (x = (Math.imul(1664525, x) + 1013904223) >>> 0) / 4294967296
+        }
+        function setup() {
+          $('nav').innerHTML = Object.entries(names)
+            .map(([k, v]) => `<a href="#${k}">${ic(k)}${v}</a>`)
+            .join('')
+          $('#about').innerHTML = ic('info')
+          click('#about', help)
+          addEventListener('hashchange', render)
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) pauseView()
+          })
+          addEventListener('keydown', (e) => {
+            if (
+              e.repeat ||
+              $dlg.open ||
+              e.altKey ||
+              e.metaKey ||
+              e.ctrlKey ||
+              e.target.closest('input,textarea') ||
+              (e.code === 'Space' && e.target.closest('button,a'))
+            )
+              return
+            shortcut(e)
+          })
+          render()
+        }
+
+        function proofWave(version) {
+          var o = '<path fill="#1a0f33" d="M0 0h960v116H0z"/>',
+            c,
+            i,
+            t,
+            m,
+            p,
+            e,
+            a,
+            y,
+            x,
+            d,
+            q,
+            u,
+            l,
+            h = function (n) {
+              n = Math.imul(n + 1, 2654435761)
+              n ^= n >>> 15
+              n = Math.imul(n, 2246822519)
+              return ((n ^ (n >>> 13)) >>> 0) / 4294967296
+            },
+            f = function (n) {
+              return n.toFixed(1)
+            }
+          for (c = 0; c < 2; c++) {
+            y = 29 + 58 * c
+            d = q = u = l = ''
+            for (i = 0; i < 480; i++) {
+              t = i / 480
+              m = version && t > 0.36 && t < 0.66
+              if (i % 2 && !m) continue
+              p = i % (m ? 16 : 32)
+              e = (0.18 + 0.82 * Math.sqrt(Math.sin(Math.PI * t))) * (0.74 + 0.26 * Math.sin(t * 17 + c * 1.3))
+              a = Math.max(
+                0.6,
+                26 *
+                  e *
+                  (0.2 + 0.8 * Math.max(Math.exp(-p / 5), 0.55 * Math.exp(-((i + 12) % 32) / 3))) *
+                  (0.6 + 0.4 * h(i + c * 977)),
+              )
+              x = f(i * 2 + 1)
+              t = 'M' + x + ' ' + f(y - a) + 'v' + f(2 * a)
+              if (p < 2) q += t
+              else d += t
+              u += 'L' + x + ' ' + f(y - 26 * e)
+              l = 'L' + x + ' ' + f(y + 26 * e) + l
+            }
+            o +=
+              '<path fill="currentColor" opacity=".14" d="M0 ' +
+              y +
+              u +
+              'L960 ' +
+              y +
+              l +
+              'z"/><path fill="none" stroke="currentColor" stroke-width="1.4" opacity=".8" d="' +
+              d +
+              '"/><path fill="none" stroke="currentColor" stroke-width="2" d="' +
+              q +
+              '"/>'
+          }
+          return o
+        }
+
+        // Vector cover for the fictional study. Use the same cove in the lesson and the share preview.
+        function harbor(id = 'cove') {
+          const rnd = seed(3492)
+          const g = (k, a, b, c) =>
+            `<linearGradient id="${id + k}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".59" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`
+          const hill = times(4, (i) => {
+            const line = times(106, (j) => {
+              let x = j * 4
+              const y =
+                161 +
+                13 * i -
+                15 * Math.cos(j / 8 + i * 2) -
+                Math.max(0, Math.abs(x - 205) - 26) * (0.19 + i * 0.02) -
+                rnd() * (i === 3 ? 6 : 2) +
+                Math.sin(j / 3 + i) * 4
+              return 'L' + x + ' ' + Math.round(y)
+            })
+            return `<path d="M0 218${line}V219H0Z" fill="${['#b18cac', '#8c71a1', '#63568d', '#3d3d72'][i]}"/>`
+          })
+          return `<svg class="cover" viewBox="0 0 420 332" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+ ${g('sky', '#282553', '#976fa1', '#ffbe99') + g('water', '#846993', '#46406d', '#221f43')}
+ <radialGradient id="${id}mist"><stop stop-color="#ffda9a" stop-opacity=".97"/><stop offset="1" stop-color="#efa192" stop-opacity="0"/></radialGradient>
+ <linearGradient id="${id}shade" x2="0" y2="1"><stop stop-color="#221f43" stop-opacity="0"/><stop offset="1" stop-color="#221f43"/></linearGradient>
+ </defs>
+ <path fill="url(#${id}sky)" d="M0 0H420V216H0Z"/><ellipse fill="url(#${id}mist)" cx="166" cy="140" rx="184" ry="114"/>
+ ${times(93, () => `<circle cx="${rnd() * 420}" cy="${rnd() * 120}" r="${rnd() * 0.85 + 0.2}" fill="#fff4ee" opacity=".56"/>`)}
+ <circle fill="#ffe5b8" cx="164" cy="127" r="36"/>
+ <g fill="#fed3b7" opacity=".38">${times(13, (n) => `<ellipse cx="${rnd() * 242}" cy="${93 + n * 5}" rx="${15 + 46 * rnd()}" ry="${rnd() * 1.9}"/>`)}</g>
+ ${hill}<path d="M0 201H420V332H0Z" fill="url(#${id}water)"/>
+ <g fill="#ffdfb7">${times(200, () => `<rect x="${rnd() * 419}" y="${202 + rnd() * 101}" width="${rnd() * 23 + 3}" height=".9" opacity="${rnd() * 0.29}"/>`)}
+ ${times(100, (i) => `<rect x="${154 + (rnd() - 0.5) * (45 + i * 0.55)}" y="${201 + i * 0.98}" rx=".75" width="${rnd() * 28 + 2}" height="${rnd() * 1.6 + 0.55}" opacity="${rnd() * 0.6 + 0.09}"/>`)}</g>
+ <path d="M0 212L51 206L76 217L97 220L109 228H0Z" fill="#2d2e54"/>
+ <g stroke="#453355" stroke-linecap="round" fill="none" stroke-width="1.65"><path d="M80 109q6-1 9 4q1-6 7-7m-24 16q5-1 7 3q1-5 6-6m13-19q4-2 6 1q2-4 5-4"/></g>
+ ${tower}
+ <path d="M0 218H420V332H0Z" fill="url(#${id}shade)"/>
+ </svg>`
+        }
+        const beat = 60 / 92,
+          duration = beat * 16
+        // Simple, silent pitch exercise for positioning the seven white keys.
+        const pitches = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4']
+        const study = [2, 3, 4, 5, 6, 5, 4, 3, 2, 4, 3, 5, 4, 6, 5, 3, 2, 3, 5, 6, 4, 5, 3, 2]
+        function piano(pitch) {
+          return `<div class="piano" aria-label="琴键高亮 ${pitches[pitch]}">${times(7, (i) => `<div class="white ${pitch === i ? 'pressed' : ''}"><b>${pitches[i]}</b></div>`)}${[1, 2, 4, 5, 6].map((i) => `<div class="black" style="left:${(100 * i) / 7}%"></div>`).join('')}</div>`
+        }
+        function fret(pitch) {
+          const x = [1, 3, 0, 1, 3, 5, 7][pitch],
+            y = pitch < 2 ? 1 : 0
+          return `<div class="fret" aria-label="${y + 1} 弦 ${x} 品 ${pitches[pitch]}"><svg viewBox="0 0 368 136">
+ ${times(8, (i) => `<path d="M${37 + 42 * i} 19v108" stroke="${i ? '#b69878' : '#fff4d4'}" stroke-width="${i ? 2 : 5}"/><text fill="#e3d5b6" font-size="11" x="${16 + i * 42}" y="13" text-anchor="middle">${i}</text>`)}
+ ${[3, 5, 7].map((i) => `<circle cx="${16 + i * 42}" cy="75" r="5" fill="#b9b3a2"/>`).join('')}
+ ${times(6, (i) => `<path d="M4 ${26 + i * 19}H364" stroke="#dfd6ca" stroke-width="${1 + i * 0.38}"/>`)}
+ <rect x="${x * 42}" y="${13 + y * 19}" width="33" height="26" rx="12" fill="#8af1d5"/><text x="${16 + x * 42}" y="${31 + 19 * y}" font-weight="700" text-anchor="middle" font-size="14" fill="#171735">${pitches[pitch]}</text>
+ </svg></div>`
+        }
+        function staff(from, index, phase) {
+          const x = (i) => 78 + i * 38
+          const y = (i) => 108 - study[from + i] * 9
+          return `<svg class="staff" aria-hidden="true" viewBox="0 0 380 142">
+ <defs><linearGradient id="frost" x1="0" x2=".4" y2="1"><stop stop-color="#fff"/><stop offset=".83" stop-color="#c9bcf3" stop-opacity=".68"/><stop offset="1" stop-color="#f2ddff"/></linearGradient><linearGradient id="halo" x2="0" y2="1"><stop stop-color="#ffce91" stop-opacity="0"/><stop offset=".5" stop-color="#ffce91" stop-opacity=".3"/><stop offset="1" stop-color="#ffce91" stop-opacity="0"/></linearGradient></defs>
+ ${times(5, (i) => `<path d="M4 ${18 + 18 * i}H376" stroke="#ccc8e4" stroke-width="1.05" opacity=".62"/>`)}
+ <path d="M4 18V90 M376 18V90" stroke="#d5ceeb"/>
+ <g transform="translate(16,0) scale(.8,.88)" stroke="#ede8ff" stroke-linecap="round" fill="none">
+ <path d="M26 82C1 82 14 47 36 62C57 78 35 110 10 94C-20 72 42 46 32 12C29-1 14 21 21 53L34 112C37 132 10 133 14 119" stroke-width="4.6"/>
+ <path d="M4 77Q3 64 20 49M14 80Q10 64 26 63" stroke-width="7"/><circle fill="#ede8ff" cx="16" cy="118" r="5"/></g>
+ <g class="sheet-playhead" transform="translate(${x(index + phase)},0)"><rect x="-14" width="28" height="124" fill="url(#halo)"/><path d="M0 12V112" stroke="#ffdd80" stroke-width="1.55"/><path d="M-5 4H5L0 11Z" fill="#ffdd80"/></g>
+ ${times(8, (i) => `<g color="${i === index ? '#ffdf8f' : i < index ? '#99f3da' : '#d4caef'}"><path d="M${x(i) + 8} ${y(i)}V${y(i) - 40}" stroke="currentColor" stroke-width="2.1"/>${i % 2 === 0 ? `<path d="M${x(i) + 7} ${y(i) - 40}l40 ${y(i + 1) - y(i)}" stroke="currentColor" stroke-width="5"/>` : ''}<ellipse cx="${x(i)}" cy="${y(i)}" rx="9" ry="6.1" transform="rotate(-19 ${x(i)} ${y(i)})" fill="${i > index ? 'url(#frost)' : 'currentColor'}" stroke="currentColor" stroke-width="1.1" style="${i === index ? 'filter:drop-shadow(0 0 7px #ffce75)' : ''}"/></g>`)}
+ </svg>`
+        }
+
+        const cut = { part: 2, strings: 0, speed: 0, ms: Math.ceil(beat * 1000), allowed: false }
+        function reel() {
+          const titles = ['主歌', '间奏', '副歌'],
+            barNo = [1, 17, 21],
+            length = Math.round(duration * 1000)
+          let frame,
+            last,
+            playing = false
+          $main.innerHTML = `<section class="reels" id="reelControls">
+ <figure class="poster" aria-label="雾港来信 9 比 16 竖屏预览">
+ ${harbor('film')}
+ <div class="filmTop"><span>${ic('note')}Bunla</span><span id="filmTempo"></span></div>
+ <div class="posterText"><h2>雾港来信</h2><div id="filmSection"></div></div>
+ <div class="staffArea"><div class="staffTitle"><span id="measure"></span><b id="pitch"></b></div><div id="rStaff"></div></div>
+ <div class="instrument"><div id="rKeys"></div><label id="keyHint"></label></div>
+ <div class="filmBottom"><span id="filmStart"></span><div class="filmline"><i></i></div><span id="filmEnd"></span></div>
+ </figure>
+ <div class="reelTools">
+ <div class="bar"><div>${eye('reel', 'Play · Studio')}<h1>演奏短片</h1><p class="lead">雾港来信　·　竖屏 9∶16</p></div>${btn('reelCheck', '检查短片', 'send', 'pill fill')}</div>
+ <div class="rblock"><div class="row apart"><h2>截取乐句</h2><small id="span"></small></div>
+ <div class="filmstrip well" id="cuts">${titles
+   .map(
+     (t, i) =>
+       `<button aria-pressed="${cut.part === i}"><b>${t}</b><svg viewBox="0 0 106 34" aria-hidden="true">${times(
+         27,
+         (n) => {
+           const h = 4 + Math.abs(Math.sin(n * 0.23 + i * 4) * Math.cos(i + n * 0.46)) * 28
+           return `<rect x="${n * 4}" y="${17 - h / 2}" width="2.5" rx="1" height="${h}" fill="currentColor"/>`
+         },
+       )}</svg></button>`,
+   )
+   .join('')}</div></div>
+ <div class="rblock"><h2>乐器画面</h2>${chips('rInstrument', [ic('piano') + '琴键', ic('guitar') + '指板'], cut.strings)}</div>
+ <div class="rblock"><div class="row apart"><h2>示范速度</h2><small id="rDuration"></small></div>${chips('rSpeed', ['原速', '0.75 ×', '0.5 ×'], cut.speed)}</div>
+ <div class="previewLine row line">${btn('rPlay', '预览', 'play', 'round fill lg')}<input type="range" min="0" max="${length}" value="${cut.ms}" id="filmScrub" aria-label="短片预览位置"><b class="num" id="rTime"></b></div>
+ <div class="row apart bottom"><small>示例曲 · 静音预览</small>${btn('rFullscreen', '查看成片', 'reel', 'pill glass')}</div></div></section>`
+          const scale = () => [1, 0.75, 0.5][cut.speed]
+          function draw() {
+            const ratio = cut.ms / length,
+              step = ratio * 32,
+              whole = Math.min(31, Math.floor(step)),
+              i = whole % 8,
+              m = Math.floor(whole / 8),
+              from = ((m + cut.part + 1) % 3) * 8
+            const pitch = study[from + i]
+            $('#filmTempo').textContent = Math.round(92 * scale()) + ' BPM'
+            $('#filmSection').textContent = titles[cut.part] + '　/　' + (cut.strings ? '吉他指板' : '钢琴示范')
+            $('#measure').textContent =
+              '第 ' + (barNo[cut.part] + m) + ' 小节　·　第 ' + (1 + Math.floor(i / 2)) + ' 拍'
+            $('#pitch').textContent = pitches[pitch]
+            $('#rStaff').innerHTML = staff(from, i, 0)
+            $('#rKeys').innerHTML = cut.strings ? fret(pitch) : piano(pitch)
+            $('#keyHint').textContent = cut.strings
+              ? (pitch < 2 ? 2 : 1) +
+                ' 弦 · ' +
+                ([1, 3, 0, 1, 3, 5, 7][pitch] || '空') +
+                (pitch === 2 ? '弦' : ' 品')
+              : '跟着光标，弹亮起的白键'
+            $('#span').textContent = '第 ' + barNo[cut.part] + '–' + (barNo[cut.part] + 3) + ' 小节'
+            $('#rDuration').textContent = '片长 ' + (duration / scale()).toFixed(1) + ' 秒'
+            $('#filmEnd').textContent = time(duration / scale()).slice(0, 5)
+            $('#cuts')
+              .querySelectorAll('b')
+              .forEach((b, j) => (b.innerHTML = (j === cut.part ? ic('check') : '') + titles[j]))
+            sync()
+          }
+          function sync() {
+            $('#filmScrub').value = cut.ms
+            $('#rTime').textContent = time(cut.ms / 1000 / scale())
+            $('#filmStart').textContent = $('#rTime').textContent.slice(0, 5)
+            $('.filmline i').style.width = (cut.ms / length) * 100 + '%'
+            $('#filmScrub').setAttribute('aria-valuetext', $('#rTime').textContent)
+          }
+          function playIcon() {
+            const b = $('#rPlay')
+            b.innerHTML = ic(playing ? 'pause' : 'play')
+            b.ariaLabel = b.title = playing ? '暂停预览' : '静音预览'
+            b.setAttribute('aria-pressed', playing)
+          }
+          function stop() {
+            playing = false
+            cancelAnimationFrame(frame)
+            playIcon()
+          }
+          function tick(now) {
+            const prev = Math.floor((cut.ms * 32) / length)
+            cut.ms = Math.min(length, cut.ms + (now - last) * scale())
+            last = now
+            const pos = (cut.ms * 32) / length
+            if (prev !== Math.floor(pos)) draw()
+            else sync()
+            if (!reduced.matches)
+              $('#rStaff .sheet-playhead').setAttribute(
+                'transform',
+                'translate(' + (78 + 38 * Math.min(7.72, Math.min(31.72, pos) % 8)) + ',0)',
+              )
+            if (cut.ms >= length) stop()
+            else frame = requestAnimationFrame(tick)
+          }
+          function toggle() {
+            if (playing) return stop()
+            if (cut.ms >= length) {
+              cut.ms = 0
+              draw()
+            }
+            playing = true
+            playIcon()
+            last = performance.now()
+            frame = requestAnimationFrame(tick)
+          }
+          click('#rPlay', toggle)
+          $('#filmScrub').oninput = (e) => {
+            stop()
+            cut.ms = +e.target.value
+            draw()
+          }
+          onChoice('#cuts', (i) => {
+            stop()
+            if (cut.part !== i) cut.allowed = false
+            cut.part = i
+            cut.ms = 0
+            draw()
+          })
+          onChoice('#rInstrument', (i) => {
+            cut.strings = i
+            draw()
+          })
+          onChoice('#rSpeed', (i) => {
+            cut.speed = i
+            draw()
+          })
+          click('#rFullscreen', () => {
+            sheet(
+              '成片预览',
+              '<div id="cleanFilm"></div><p class="sub">当前帧 · 仅保留谱面、乐器和乐句信息。</p>',
+            )
+            const clone = $('.poster').cloneNode(true)
+            for (const node of clone.querySelectorAll('[id]')) {
+              if (node.closest('defs')) node.id = 'clean-' + node.id
+              else node.removeAttribute('id')
+            }
+            for (const node of clone.querySelectorAll('[fill^="url(#"]'))
+              node.setAttribute('fill', node.getAttribute('fill').replace('url(#', 'url(#clean-'))
+            clone.style.width = 'min(100%,36svh)'
+            clone.style.margin = 'auto'
+            $('#cleanFilm').append(clone)
+          })
+          click('#reelCheck', () => {
+            sheet(
+              '检查短片',
+              `<div class="well" style="padding:18px"><h2>雾港来信 · ${titles[cut.part]}</h2><p>${$('#span').textContent} · ${cut.strings ? '指板' : '琴键'}</p><p class="mint">9∶16　·　${(duration / scale()).toFixed(1)} 秒　·　${$('#filmTempo').textContent}</p></div><label class="tick"><input type="checkbox" id="allowReel" ${cut.allowed ? 'checked' : ''}>模拟有权分享此段演奏和乐谱</label><p id="rReason" role="status"></p>${btn('rReady', '模拟生成短片', null, 'pill fill lg')}`,
+            )
+            function check() {
+              cut.allowed = $('#allowReel').checked
+              $('#rReady').disabled = !cut.allowed
+              $('#rReason').textContent = cut.allowed
+                ? '本次仅演示生成流程，不创建文件。'
+                : '未确认分享许可。可以继续调整，选段和速度会保留。'
+            }
+            $('#allowReel').onchange = check
+            check()
+            click('#rReady', () => {
+              sheet(
+                '模拟生成完成',
+                `<p>保留了第 ${barNo[cut.part]}–${barNo[cut.part] + 3} 小节、乐器和当前速度。此样机不写入相册，也不会发布。</p>${btn('showCut', '查看成片', 'reel', 'pill fill')}`,
+              )
+              click('#showCut', () => $('#rFullscreen').click())
+            })
+          })
+          draw()
+          playIcon()
+          dispose = pauseView = stop
+          shortcut = (e) => {
+            if (e.code === 'Space') {
+              e.preventDefault()
+              toggle()
+            }
+          }
+        }
+
+        const mixState = {
+          side: 1,
+          mark: 0.407,
+          match: true,
+          blind: false,
+          notes: [],
+          text: '',
+          target: null,
+          selected: 0,
+        }
+        function review() {
+          const r = mixState
+          let start,
+            playing = false,
+            frame
+          const barAt = (k) => Math.min(15, Math.floor(k * 16)),
+            point = (k, n = 21) => n + Math.floor(barAt(k) / 4) + ' 小节 · 第 ' + ((barAt(k) % 4) + 1) + ' 拍'
+          const letter = (i) => (i ? 'B' : 'A'),
+            name = (i) => (r.blind ? '版本 ' + letter(i) : ['原混音', '近场人声'][i])
+          const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+          $main.innerHTML = `<section class="rev">
+ <div class="bar"><div>${eye('review', 'Studio · 版本试听')}<h1>雾港来信 <span> / 副歌</span></h1></div>
+ <div class="row wrap">${btn('blind', '隐藏版本名', null, 'pill glass')}<button class="pill glass" id="match">等响 <i></i></button></div></div>
+ <div class="surface comparison">
+ <div class="row apart revLegend"><b>第 21–24 小节</b><small>92 BPM　·　4/4　·　波形示意</small></div>
+ <div class="compGrid">
+ <div class="revLabels">${times(2, (i) => `<button class="revChoice" aria-label="切换到版本 ${letter(i)}" data-side="${i}"><b class="num">${letter(i)}</b><span><strong></strong><small></small></span></button>`)}</div>
+ <div class="timeline" id="timeline">
+ <div class="ruler">${times(4, (i) => `<span>${i + 21}</span>`)}</div>
+ ${times(2, (i) => `<div class="mixLane"><svg viewBox="0 0 960 116" preserveAspectRatio="none" aria-hidden="true">${proofWave(i)}</svg></div>`)}
+ <div class="ticks"></div><div class="pins"></div><div id="vLine"></div>
+ <input type="range" id="seek" aria-label="两版共同位置" min="0" max="1000" value="${r.mark * 1000}">
+ </div></div>
+ <div class="revActions tools">
+ <div class="row">${btn('compare', '静音预览', 'play', 'round fill lg')}<div><b id="revPosition"></b><div><small id="revTime"></small></div></div></div>
+ ${chips('abSwitch', ['A', 'B'], r.side)}
+ ${btn('write', '写批注', 'bubble', 'pill glass')}</div></div>
+ <div class="row apart noteRow"><h2>定位批注 <small id="noteCount"></small></h2>${btn('moved', '对照改编版', 'arrow', 'ghost')}</div>
+ <div id="notes"></div>
+ <small class="revFoot" id="levelHint"></small>
+ </section>`
+          function switchTo(i) {
+            r.side = i
+            choose('#abSwitch', i)
+            all('.revChoice').forEach((b, j) => {
+              b.setAttribute('aria-pressed', i === j)
+              b.querySelector('strong').textContent = name(j)
+              b.querySelector('small').textContent = r.blind
+                ? i === j
+                  ? '当前版本'
+                  : '切到此版'
+                : j
+                  ? 'v4 · ' + (r.match ? '−2.4 dB' : '原始')
+                  : 'v3 · 0.0 dB'
+              all('.mixLane')[j].classList.toggle('focus', i === j)
+              all('.mixLane svg')[j].style.transform = j && r.match ? 'scaleY(.76)' : ''
+            })
+            $('#levelHint').textContent =
+              (r.match
+                ? '等响示意 · 仅调整对比时的试听增益，原混音不变。'
+                : '原始电平 · 两版响度不同，较响的一版容易被偏爱。') + '　本页静音，无法判断音质。'
+            $('#blind').setAttribute('aria-pressed', r.blind)
+            $('#blind').textContent = r.blind ? '显示版本名' : '隐藏版本名'
+            $('#match').setAttribute('aria-pressed', r.match)
+            update()
+          }
+          function update() {
+            $('#revTime').textContent = letter(r.side) + '　' + time(duration * r.mark) + ' / ' + time(duration)
+            $('#revPosition').textContent = point(r.mark)
+            $('#seek').setAttribute('aria-valuetext', point(r.mark))
+            $('#seek').value = r.mark * 1000
+            $('#vLine').style.left = r.mark * 100 + '%'
+          }
+          function stop() {
+            playing = false
+            cancelAnimationFrame(frame)
+            $('#compare').innerHTML = ic('play')
+            $('#compare').ariaLabel = $('#compare').title = '静音预览'
+          }
+          function tick(t) {
+            r.mark = Math.max(0, (t - start) / (duration * 1000)) % 1
+            if (!reduced.matches || barAt(+$('#seek').value / 1000) !== barAt(r.mark)) update()
+            frame = requestAnimationFrame(tick)
+          }
+          function play() {
+            if (playing) {
+              stop()
+              update()
+              return
+            }
+            playing = true
+            $('#compare').innerHTML = ic('pause')
+            $('#compare').ariaLabel = $('#compare').title = '暂停'
+            start = performance.now() - r.mark * duration * 1000
+            frame = requestAnimationFrame(tick)
+          }
+          function list() {
+            $('#noteCount').textContent = r.notes.length
+            $('.pins').innerHTML = r.notes.map((n) => `<i style="left:${n.mark * 100}%"></i>`).join('')
+            $('#notes').innerHTML = r.notes
+              .map(
+                (n, i) =>
+                  `<button class="noteView" data-id="${i}"><span class="noteBadge">${letter(n.side)}</span><span class="flex"><b>${esc(n.text)}</b><small>${point(n.mark)}　·　${time(n.mark * duration)}${n.moved ? '　·　改编版 ' + point(n.mark, 25) : ' '}</small></span>${ic('right')}</button>`,
+              )
+              .join('')
+            all('.noteView').forEach(
+              (b, i) =>
+                (b.onclick = () => {
+                  stop()
+                  r.selected = i
+                  highlight()
+                  const n = r.notes[i]
+                  r.mark = n.mark
+                  switchTo(n.side)
+                  tell('已定位至 ' + letter(n.side) + ' · ' + point(n.mark))
+                }),
+            )
+            $('#moved').disabled = !r.notes.length
+            highlight()
+          }
+          function highlight() {
+            all('.noteView').forEach((el, i) => el.setAttribute('aria-current', String(i === r.selected)))
+            $('#moved').textContent = r.notes[r.selected]?.moved ? '查看新位置' : '对照改编版'
+          }
+          function reviewChanges() {
+            stop()
+            const n = r.notes[r.selected]
+            if (n.moved) {
+              sheet(
+                '已核对的位置',
+                `<p>${esc(n.text)}</p><p>原版 ${letter(n.side)} · ${point(n.mark)}</p><p class="gold">改编版 · ${point(n.mark, 25)}</p>`,
+              )
+              return
+            }
+            sheet(
+              '核对改编版的同一处',
+              `<p>副歌前新增 4 小节。对照所选批注，原位置保留。</p>
+     <div class="well quote"><small>${letter(n.side)} · ${point(n.mark)}</small><p>${esc(n.text)}</p></div>
+     <div class="stack"><small>改编版建议位置 · 尚未写入</small><h2 class="gold">${point(n.mark, 25)}</h2>
+     <small>若此段已删除或旋律不符，选择「保留原位」。</small></div>
+     <div class="row wrap apart">${btn('keep', '保留原位', null, 'pill glass')}${btn('adopt', '确认新位置', 'check', 'pill fill')}</div>`,
+            )
+            click('#keep', () => $dlg.close())
+            click('#adopt', () => {
+              n.moved = true
+              $dlg.close()
+              list()
+              tell('改编版 · ' + point(n.mark, 25) + '。原版批注保留。')
+            })
+          }
+          function write() {
+            stop()
+            const { side, mark } = r.target || r
+            r.target = { side, mark }
+            sheet(
+              '给这一拍写批注',
+              `<p class="mint">${letter(side)} · ${point(mark)} · ${time(mark * duration)}</p><textarea id="thought" maxlength="240" rows="4" placeholder="这一拍想保留什么？" aria-label="批注"></textarea>
+   <small>关闭会保留本页草稿，位置跟随落笔时的版本。</small>
+   <div class="row apart">${btn('discard', '放弃草稿', null, 'pill glass')}${btn('saveNote', '保存批注', 'pin', 'pill fill')}</div>`,
+            )
+            $dlg.onclose = () => {
+              if (!r.text.trim()) r.target = null
+              $dlg.onclose = null
+            }
+            const el = $('#thought')
+            el.value = r.text
+            el.oninput = () => {
+              r.text = el.value
+              $('#saveNote').disabled = !r.text.trim()
+            }
+            el.oninput()
+            el.focus()
+            click('#discard', () => {
+              r.text = ''
+              r.target = null
+              $dlg.close()
+            })
+            click('#saveNote', () => {
+              r.selected = 0
+              r.notes.unshift({ side, mark, text: r.text.trim() })
+              r.text = ''
+              r.target = null
+              $dlg.close()
+              list()
+              tell('批注已留在本页 · ' + letter(side) + ' 版')
+            })
+          }
+          if (!r.notes.length)
+            r.notes = [{ side: 0, mark: 0.62, text: '这里的人声留一点呼吸，别让吉他盖住尾音。' }]
+          click('#match', () => {
+            r.match = !r.match
+            switchTo(r.side)
+          })
+          click('#blind', () => {
+            r.blind = !r.blind
+            switchTo(r.side)
+          })
+          click('#compare', play)
+          click('#write', write)
+          click('#moved', reviewChanges)
+          $('#seek').oninput = (e) => {
+            stop()
+            r.mark = +e.target.value / 1000
+            update()
+          }
+          onChoice('#abSwitch', switchTo)
+          all('.revChoice').forEach((el, i) => (el.onclick = () => switchTo(i)))
+          switchTo(r.side)
+          list()
+          dispose = pauseView = stop
+          shortcut = (e) => {
+            if (e.code === 'Space') {
+              e.preventDefault()
+              play()
+            } else if (e.code === 'KeyA' || e.code === 'KeyB') switchTo(+(e.code === 'KeyB'))
+          }
+        }
+
+        function remote() {
+          const clock = () => performance.now() / 1000
+          const pulse = 60 / 92
+          const cycle = pulse * 16
+          const wave = proofWave(0)
+          let take = 3,
+            start = clock() - 6.15,
+            stopped = null,
+            online = true,
+            requested = null
+          let undoable = null,
+            marks = [1.32, 4.92],
+            phase = '',
+            previous = -1
+          const seconds = () => stopped ?? Math.max(0, clock() - start)
+          const state = () => (stopped !== null ? 'idle' : clock() < start ? 'count' : 'rec')
+          const position = (t) => {
+            const beatNumber = Math.floor(t / pulse) % 16
+            return 21 + Math.floor(beatNumber / 4) + ' 小节 · 第 ' + ((beatNumber % 4) + 1) + ' 拍'
+          }
+          const flagLabel = (i) => '标记 ' + pad(i + 1)
+          const note = (text) => {
+            $('#remNotice').textContent = text
+          }
+          $main.innerHTML = `
+  <section class="rem">
+    <div class="remDesk">
+      ${eye('remote', 'Bunla Remote · 录音遥控')}
+      <h1>雾港来信</h1>
+      <div class="remSubtitle sub">副歌　·　第 21–24 小节循环　·　92 BPM</div>
+      <div class="surface remStudio">
+        <div class="row apart wrap">
+          <h2 class="row">${ic('review')} Studio <small>录音电脑</small></h2>
+          <span id="remHostState"></span>
+        </div>
+        <div class="row apart remReadout">
+          <strong class="num" id="remHostTime"></strong>
+          <small id="remHostPosition"></small>
+        </div>
+        <div class="remScale" aria-hidden="true">${times(4, (i) => '<span>' + (21 + i) + '</span>')}</div>
+        <div class="remTrack well" aria-hidden="true">
+          <svg viewBox="0 0 960 116" preserveAspectRatio="none">${wave}</svg>
+          <div id="remMarks"></div>
+          <div id="remCursor"></div>
+        </div>
+        <div class="row apart remLog">
+          <h3 id="remCount"></h3>
+          ${btn('remUndo', '撤销最近标记', 'undo', 'ghost')}
+        </div>
+        <div id="remHistory"></div>
+        <div class="row apart wrap line remLab">
+          <small id="remLabInfo"></small>
+          ${btn('remHostNext', '电脑换一遍', 'repeat')}
+        </div>
+      </div>
+    </div>
+    <div class="remFrame">
+      <div class="remHandset">
+        <div class="row apart remHeader">
+          <strong class="row" id="remStatus"></strong>
+          ${btn('remLink', '模拟断线', '', 'pill glass')}
+        </div>
+        <div class="remSong">雾港来信</div>
+        <small id="remTake"></small>
+        <div class="remDisplay">
+          <div id="remPhoneTime" class="num"></div>
+          <div id="remPosition"></div>
+        </div>
+        <div class="remBeat" aria-hidden="true">${times(4, () => '<i></i>')}</div>
+        <div class="remFeedback"><div id="remNotice" role="status"></div>
+          <button class="ghost" id="remQuickUndo" hidden>撤销</button></div>
+        <div class="remActions">
+          <div>
+            ${btn('remFlag', '标记', 'flag', 'round fill')}
+            <b id="remFlagCaption">标记</b>
+          </div>
+          <div>
+            ${btn('remTransport', '停止', 'stop', 'round glass')}
+            <b id="remTransportCaption"></b>
+          </div>
+        </div>
+        <small class="remSim">静音模拟 · 不会录制声音</small>
+      </div>
+    </div>
+  </section>`
+          function action(id, label, icon) {
+            const el = $('#' + id)
+            el.title = label
+            el.setAttribute('aria-label', label)
+            el.innerHTML = ic(icon)
+            $('#' + id + 'Caption').textContent = label
+          }
+          function updateLog() {
+            $('#remCount').textContent = '第 ' + take + ' 遍 · ' + marks.length + ' 个标记'
+            $('#remUndo').disabled = !marks.length
+            $('#remQuickUndo').hidden = !online || undoable === null || marks.at(-1) !== undoable
+            $('#remHistory').innerHTML = marks.length
+              ? marks
+                  .map(
+                    (t, i) => `
+      <div class="row"><span class="gold row">${ic('flag')}${flagLabel(i)}</span>
+      <small>${position(t)}</small><strong class="num">${time(t)}</strong></div>`,
+                  )
+                  .reverse()
+                  .join('')
+              : '<small>这一遍还没有标记</small>'
+            $('#remHistory').scrollTop = 0
+            $('#remMarks').innerHTML = marks
+              .map((t) => `<i style="left:${((t % cycle) / cycle) * 100}%"></i>`)
+              .join('')
+          }
+          function syncButtons() {
+            const status = state(),
+              active = status === 'rec'
+            $('#remHostState').textContent = active
+              ? '●  模拟录音中'
+              : status === 'count'
+                ? '倒数准备'
+                : '录音已停'
+            $('#remHostState').className = active ? 'red' : 'gold'
+            $('#remLabInfo').textContent = online ? '手机已连接' : '手机已断开 · 电脑独立运行'
+            $('#remStatus').innerHTML = ic('wifi') + (online ? 'Studio · 已连接' : '连接中断')
+            $('#remStatus').className = 'row ' + (online ? 'mint' : 'gold')
+            $('#remLink').textContent = online ? '模拟断线' : '重新连接'
+            $('.remHandset').classList.toggle('remOffline', !online)
+            $('#remFlag').disabled = !(online && active)
+            $('#remTransport').disabled = !online && requested !== null
+            $('#remTransport').classList.toggle('remStart', online && status === 'idle')
+            if (!online || !active) {
+              undoable = null
+              $('#remQuickUndo').hidden = true
+            }
+            if (online) {
+              $('#remTake').textContent =
+                '副歌　·　第 ' +
+                take +
+                ' 遍　·　' +
+                (active ? '模拟录音中' : status === 'count' ? '预备' : '已停止')
+              $('#remTake').dataset.take = take
+              action(
+                'remTransport',
+                active ? '停止' : status === 'count' ? '取消倒数' : '倒数开录',
+                status === 'idle' ? 'play' : 'stop',
+              )
+            } else {
+              $('#remTake').textContent = '第 ' + $('#remTake').dataset.take + ' 遍　·　状态未知'
+              $('#remPosition').textContent = '上次收到的读数'
+              action('remTransport', requested !== null ? '未发送' : '请求停止', 'stop')
+            }
+          }
+          function tick() {
+            const status = state(),
+              t = seconds()
+            if (phase !== status) {
+              if (online && phase === 'count' && status === 'rec') note('倒数结束，电脑已开始模拟录音。')
+              phase = status
+              syncButtons()
+            }
+            $('#remHostTime').textContent = time(t)
+            $('#remHostPosition').textContent = position(t)
+            const x = (((reduced.matches ? Math.floor(t / pulse) * pulse : t) % cycle) / cycle) * 100
+            $('#remCursor').style.left = x + '%'
+            $('.remTrack svg').style.clipPath = 'inset(0 ' + (100 - x) + '% 0 0)'
+            if (!online) return
+            $('#remPhoneTime').textContent = status === 'count' ? Math.ceil(start - clock()) : time(t)
+            $('#remPosition').textContent = status === 'count' ? '秒后开录' : position(t)
+            const n = status === 'rec' ? Math.floor(t / pulse) % 4 : -1
+            if (previous !== n) {
+              previous = n
+              all('.remBeat i').forEach((el, i) => el.classList.toggle('remOn', i === n))
+            }
+          }
+          function begin(delay) {
+            take++
+            undoable = null
+            marks = []
+            start = clock() + delay
+            stopped = null
+            if (online) note(delay ? '准备好，3 秒后开始。' : '电脑已开始新的一遍。')
+            updateLog()
+            syncButtons()
+            tick()
+          }
+          function stop() {
+            const counting = state() === 'count'
+            stopped = seconds()
+            note(counting ? '倒数已取消。' : '电脑已停止模拟录音。')
+            tick()
+          }
+          click('#remTransport', () => {
+            if (!online) {
+              requested = Number($('#remTake').dataset.take)
+              note('停止请求未发送，电脑可能仍在录音。请重连或到电脑停止。')
+              syncButtons()
+            } else if (state() === 'idle') begin(3)
+            else stop()
+          })
+          click('#remFlag', () => {
+            if (!online || state() !== 'rec') return
+            const t = seconds()
+            if (t - (marks.at(-1) ?? -1) < 0.4) return
+            marks.push(t)
+            undoable = t
+            updateLog()
+            note(flagLabel(marks.length - 1) + '　·　' + time(t))
+          })
+          click('#remQuickUndo', () => {
+            if (online && marks.at(-1) === undoable) $('#remUndo').click()
+          })
+          click('#remUndo', () => {
+            if (!marks.length) return
+            undoable = null
+            const t = marks.pop()
+            updateLog()
+            if (online) note('已撤销 ' + time(t) + ' 的标记。')
+          })
+          click('#remHostNext', () => begin(0))
+          click('#remLink', () => {
+            online = !online
+            syncButtons()
+            tick()
+            if (!online) {
+              note('录音状态未知。电脑可能仍在录音，请到电脑核对。')
+              return
+            }
+            const pending = requested
+            requested = null
+            if (pending === null) note('已恢复连接，当前为第 ' + take + ' 遍。')
+            else if (pending !== take)
+              note('第 ' + pending + ' 遍已结束，旧请求失效。第 ' + take + ' 遍未受影响。')
+            else if (state() === 'idle') note('电脑已停止，未发送请求。')
+            else {
+              note('已重连，未自动停止第 ' + take + ' 遍。')
+              sheet(
+                '停止第 ' + take + ' 遍？',
+                `<p>电脑仍在进行第 ${take} 遍。掉线时的请求尚未发送。</p>
+        <div class="row apart">${btn('remKeep', '继续', '', 'pill glass')}${btn('remConfirm', '确认停止', 'stop', 'pill fill')}</div>`,
+              )
+              click('#remKeep', () => $dlg.close())
+              click('#remConfirm', () => {
+                $dlg.close()
+                if (online && take === pending && state() !== 'idle') stop()
+              })
+            }
+          })
+          updateLog()
+          tick()
+          note('听到想保留的地方，轻点标记。')
+          const interval = setInterval(tick, 80)
+          dispose = () => clearInterval(interval)
+        }
+
+        // A silent, single-study booklet. All instrument and host changes are illustrations.
+        function sessions() {
+          const tools = ['Play', 'Studio', 'Audio', 'Set']
+          const icons = ['piano', 'review', 'headset', 'flag']
+          const lessons = ['跟着亮键练一遍', '留出主旋律', '对照监听位置', '合排前找准入口']
+          const fallback = [
+            '按金线下的音名，在自己的乐器上慢练。每两个音占一拍。',
+            '先拍四下稳定节奏，再把这一小节的旋律哼出来。',
+            '用现有耳机听自己的演奏。先确认左右声道都有声音。',
+            '从前两小节开始数拍，第三个强拍起弹。',
+          ]
+          let bar = 21,
+            tempo = 76,
+            tool = 0,
+            step = 2,
+            minus = false,
+            spread = true,
+            frame = 0
+          const unavailable = new Set()
+          const from = () => ((bar - 21) * 8) % (Math.floor(study.length / 8) * 8)
+          const note = () => study[from() + step]
+          $main.innerHTML = `<section class="ses" aria-label="Bunla Sessions 成套练习">
+    <div class="sesLeft">
+      <div class="sesAlbum">
+        <figure>${harbor('lesson')}
+          <div class="sesPrint"><span>BUNLA SESSIONS</span><span>VOL. 01</span></div>
+        </figure>
+        <div class="sesTitle"><h1>雾港来信</h1><small>原速 92 BPM　·　4/4 拍</small></div>
+      </div>
+      <div class="sesPosition">
+        <div class="row apart"><h3>副歌</h3><small>选择小节</small></div>
+        ${chips('sesBars', ['21', '22', '23', '24'])}
+      </div>
+      <div class="sesPace row apart">
+        <div><h3>练习速度</h3><small>仅此练习</small></div>
+        <div class="row">
+          ${btn('sesSlower', '慢 4 BPM', 'minus', 'round glass')}
+          <output class="num mint" id="sesBpm" aria-live="polite"></output>
+          ${btn('sesFaster', '快 4 BPM', 'plus', 'round glass')}
+        </div>
+      </div>
+    </div>
+    <div class="sesDesk">
+      ${chips(
+        'sesTools',
+        tools.map((t, i) => ic(icons[i]) + t),
+      )}
+      <article class="surface">
+        <div class="row apart sesTop">
+          <div><div class="eyebrow" id="sesHere"></div><h2 id="sesLesson"></h2></div>
+          <button class="ghost sub" id="sesMissing" aria-pressed="false"></button>
+        </div>
+        <div id="sesStage"></div>
+        <div class="line row apart sesBottom">
+          <small>静音演示 · 不打开应用</small>
+          <button id="sesNext" class="fill pill"></button>
+        </div>
+      </article>
+    </div>
+  </section>`
+          $('#sesBars').setAttribute('aria-label', '副歌小节')
+          $('#sesTools').setAttribute('aria-label', '练习工具')
+          function paintStep() {
+            const pitch = note(),
+              text = pitches[pitch]
+            $('#sesScore').innerHTML = staff(from(), step, 0)
+            $('#sesKeyboard').innerHTML = piano(pitch)
+            $('#sesPitch').textContent = `第 ${1 + Math.floor(step / 2)} 拍 · ${text}`
+          }
+          function stop() {
+            cancelAnimationFrame(frame)
+            frame = 0
+            const transport = $('#sesRun')
+            if (transport) {
+              transport.innerHTML = ic('play')
+              transport.setAttribute('aria-label', '演示此小节')
+              transport.title = '演示此小节'
+            }
+          }
+          function run() {
+            if (frame) {
+              stop()
+              return
+            }
+            const transport = $('#sesRun')
+            transport.innerHTML = ic('pause')
+            transport.setAttribute('aria-label', '暂停演示')
+            transport.title = '暂停演示'
+            const start = performance.now(),
+              first = step
+            const tick = (now) => {
+              const next = (first + Math.floor((Math.max(0, now - start) * tempo) / 30000)) % 8
+              if (next !== step) {
+                step = next
+                paintStep()
+              }
+              frame = requestAnimationFrame(tick)
+            }
+            frame = requestAnimationFrame(tick)
+          }
+          function playPage() {
+            $('#sesStage').innerHTML = `<div class="sesPlay well">
+      <div id="sesScore"></div><div id="sesKeyboard"></div>
+    </div>
+    <div class="row apart sesPlayTools">
+      <div class="row">${btn('sesRun', '演示此小节', 'play', 'round fill')}<b id="sesPitch"></b></div>
+      <div class="row">${btn('sesPrevNote', '前一个音', 'left', 'round glass')}${btn('sesNextNote', '后一个音', 'right', 'round glass')}</div>
+    </div>`
+            click('#sesRun', run)
+            for (const [selector, delta] of [
+              ['#sesPrevNote', -1],
+              ['#sesNextNote', 1],
+            ]) {
+              click(selector, () => {
+                stop()
+                step = (step + 8 + delta) % 8
+                paintStep()
+              })
+            }
+            paintStep()
+          }
+          function studioPage() {
+            $('#sesStage').innerHTML = `<div class="sesTracks well">
+    ${['旋律', '和声', '鼓组']
+      .map(
+        (name, i) => `<div class="sesLane"><span>${name}</span><div>
+      ${times(8, (k) => `<i style="--y:${i === 0 ? 66 - study[from() + k] * 8 : i === 1 ? 32 : k % 2 ? 54 : 26}%"></i>`)}
+    </div></div>`,
+      )
+      .join('')}</div>
+    <div class="row apart wrap"><p id="sesBand"></p><button id="sesMute" class="pill glass"></button></div>`
+            function mute() {
+              $('.sesTracks').classList.toggle('sesMinus', minus)
+              $('#sesMute').textContent = minus ? '恢复旋律' : '隐藏旋律'
+              $('#sesBand').textContent = minus
+                ? '跟着和声与鼓组，自己弹旋律。'
+                : '先看看旋律和鼓点在哪里重合。'
+            }
+            click('#sesMute', () => {
+              minus = !minus
+              mute()
+            })
+            mute()
+          }
+          function audioPage() {
+            $('#sesStage').innerHTML = `<div class="sesPair well">
+      <span class="num">L</span><div><b>伴奏</b><b>琴声</b></div><span class="num">R</span>
+    </div>
+    ${chips('sesMix', ['都在中央', '稍微分开'], +spread)}
+    <p class="sub" id="sesAudioTip"></p>`
+            function adjust() {
+              $('.sesPair').classList.toggle('sesSpread', spread)
+              $('#sesAudioTip').textContent =
+                (spread ? '伴奏略靠左，琴声略靠右。' : '伴奏、琴声都放在中央。') + '仅展示建议，不更改设备。'
+            }
+            onChoice('#sesMix', (n) => {
+              spread = !!n
+              adjust()
+            })
+            adjust()
+          }
+          function setPage() {
+            $('#sesStage').innerHTML = `<div class="sesCount well">
+      ${times(3, (i) => `<div><small>${i === 2 ? '进场' : '预备'}</small><strong class="num">${bar - 2 + i}</strong><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>`)}
+    </div>
+    <p>从第 ${bar - 2} 小节数两小节，第 ${bar} 小节第一拍进场。</p>
+    <p class="sub">用 ${tempo} BPM 练习，合排前和乐队核对速度。</p>`
+          }
+          function update() {
+            stop()
+            const missing = unavailable.has(tool)
+            $('#sesBpm').innerHTML = `${tempo}<small>BPM</small>`
+            $('#sesSlower').disabled = tempo === 48
+            $('#sesFaster').disabled = tempo === 120
+            $('#sesHere').textContent = `第 ${bar} 小节 · ${tempo} BPM`
+            $('#sesLesson').textContent = missing ? '本页练习' : lessons[tool]
+            $('#sesMissing').textContent = missing ? '恢复 ' + tools[tool] : '模拟未安装'
+            $('#sesMissing').setAttribute('aria-pressed', String(missing))
+            $('#sesNext').innerHTML =
+              (tool === 3 ? '回到 Play' : '继续到 ' + tools[tool + 1]) + ic(tool === 3 ? 'repeat' : 'arrow')
+            if (missing) {
+              $('#sesStage').innerHTML =
+                `<div class="well sesNoApp"><strong class="gold">本机没有 ${tools[tool]}</strong>
+        <div>${staff(from(), step, 0)}</div><b>第 ${1 + Math.floor(step / 2)} 拍 · ${pitches[note()]}</b><p>${fallback[tool]}</p></div>
+        <small>小节和练习速度已保留，可以继续下一步。</small>`
+            } else [playPage, studioPage, audioPage, setPage][tool]()
+          }
+          onChoice('#sesBars', (i) => {
+            if (bar !== 21 + i) step = 0
+            bar = 21 + i
+            update()
+          })
+          onChoice('#sesTools', (i) => {
+            if (i !== tool) {
+              tool = i
+              update()
+            }
+          })
+          click('#sesNext', () => {
+            tool = (tool + 1) % 4
+            choose('#sesTools', tool)
+            update()
+          })
+          click('#sesFaster', () => {
+            tempo += 4
+            update()
+          })
+          click('#sesSlower', () => {
+            tempo -= 4
+            update()
+          })
+          click('#sesMissing', () => {
+            if (unavailable.has(tool)) unavailable.delete(tool)
+            else unavailable.add(tool)
+            update()
+          })
+          pauseView = dispose = stop
+          shortcut = (e) => {
+            if (e.code === 'Space' && $('#sesRun')) {
+              e.preventDefault()
+              run()
+            }
+          }
+          update()
+        }
+
+        setup()
+      })()
+    </script>
+  </body>
+</html>
