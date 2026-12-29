@@ -1,0 +1,9 @@
+<symbol id="mark-Studio" viewBox="0 0 32 32"><path d="M4 7h10m4 0h9M4 13h4m6 0h8M4 19h12m6 0h6M4 25h5m6 0h11" stroke-width="3"/><path d="M12 3v25" opacity=".8"/></symbol>
+<symbol id="mark-Sketch" viewBox="0 0 32 32"><path d="M2 15v3m4-6v10m4-14v15m4-20v26m4-17v10m4-14v17m4-14v9m4-5v3"/></symbol>
+<symbol id="mark-Play" viewBox="0 0 32 32"><rect x="2" y="6" width="28" height="20" rx="4"/><path d="M9 16v10m7-10v10m7-10v10"/><path stroke-width="3.6" d="M9 6v9m7-9v9m7-9v9"/></symbol>
+<symbol id="mark-Sessions" viewBox="0 0 32 32"><path d="M4 20v-5a12 12 0 0124 0v5M8 16h-2a3 3 0 00-3 3v4a4 4 0 004 4h2V16Zm16 0h2a3 3 0 013 3v4a4 4 0 01-4 4h-2V16ZM13 15v6m3-10v13m3-9v5"/></symbol>
+<symbol id="mark-Set" viewBox="0 0 32 32"><path d="M3 9h12M3 15h9m-9 6h7M22 23V5l7 4v4l-7-4"/><ellipse cx="18" cy="24.5" rx="4.2" ry="3.4" transform="rotate(-20 18 24.5)"/></symbol>
+<symbol id="mark-Audio" viewBox="0 0 32 32"><path d="M5 4v10m0 7v7M16 4v4m0 7v13M27 4v14m0 7v3"/><rect x="2" y="14" width="6" height="7" rx="2"/><rect x="13" y="8" width="6" height="7" rx="2"/><rect x="24" y="18" width="6" height="7" rx="2"/></symbol>
+<symbol id="mark-Remote" viewBox="0 0 32 32"><rect x="9" y="3" width="14" height="26" rx="4"/><path d="M14 25h4M4.5 10a10 10 0 000 12M27.5 10a10 10 0 010 12"/><circle cx="16" cy="14" r="3" fill="currentColor"/></symbol>
+<symbol id="mark-Review" viewBox="0 0 32 32"><path d="M7 4h18a4 4 0 014 4v12a4 4 0 01-4 4H13l-7 5v-5a4 4 0 01-3-4V8a4 4 0 014-4ZM9 13v2m3.5-5v8M16 8v12m3.5-9v6M23 13v2"/></symbol>
+<symbol id="mark-Reel" viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="4"/><path d="M3 12h26M8 5l-4 6m13-6-5 7m14-7-5 7"/><path d="M14 16v7l6-3.5Z" fill="currentColor" stroke-width="1.4"/></symbol>

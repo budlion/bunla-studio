@@ -1,0 +1,20 @@
+[
+  {
+    "time":"02:13","scene":["卧室","Home"],
+    "title":["怕睡醒就忘了。","Before I forget."],
+    "copy":["已经关了灯，又摸回手机，哼了十几秒。第二天坐到琴前，试了几个和弦，又把前八小节的音符删掉一半。","Lights out. I reached for my phone again and hummed for a few seconds. The next day I tried a few chords at the piano, then cut half the notes out of the first eight bars."],
+    "apps":["Sketch","Play","Studio"]
+  },
+  {
+    "time":"19:40","scene":["排练室","Rehearsal"],
+    "title":["等我点头，再进。","Wait for my nod."],
+    "copy":["鼓手在排练单上圈了个 9。我们把那几小节来回练了几遍。耳机里的伴奏调轻一点，第一声吉他终于没盖住钢琴的尾音。","Our drummer circled a 9 on the cue sheet. We looped the entrance a few times. A little less backing in my headphones, and I could finally hear the piano ring out under the guitar."],
+    "apps":["Sessions","Set","Audio"]
+  },
+  {
+    "time":"05:26","scene":["录音室","Studio"],
+    "title":["还是第一遍。","Take one, after all."],
+    "copy":["站在话筒前，我用手机按下录音键，又来了一遍。天快亮了，两版来回听，还是舍不得第一遍里那一点迟疑。我把这句做成指板短片，发进了乐队群。","I started another take from my phone at the mic. By dawn, after switching back and forth, I knew I wanted that little hesitation in the first take. I sent the band a fretboard clip of the phrase."],
+    "apps":["Remote","Review","Reel"]
+  }
+]
