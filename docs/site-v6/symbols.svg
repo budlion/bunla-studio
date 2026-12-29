@@ -1,0 +1,6 @@
+  <symbol id="write" viewBox="0 0 24 24"><path d="M8 17V5l13-3v14M8 10l13-3"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></symbol>
+  <symbol id="mixing" viewBox="0 0 24 24"><path d="M4 3v8m0 6v4M12 3v3m0 6v9M20 3v10m0 6v2"/><rect x="1.5" y="11" width="5" height="6" rx="2"/><rect x="9.5" y="6" width="5" height="6" rx="2"/><rect x="17.5" y="13" width="5" height="6" rx="2"/></symbol>
+  <symbol id="band" viewBox="0 0 24 24"><path d="M2 9v6m5-9v12m5-16v20m5-15v10m5-8v6" stroke-width="2.7"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  <symbol id="walk" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>

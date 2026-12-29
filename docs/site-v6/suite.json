@@ -1,0 +1,80 @@
+{
+  "groups": [
+    [["创作与分享", "Write & share"], ["Studio", "Sketch", "Reel"]],
+    [["录音与混音", "Record & mix"], ["Audio", "Remote", "Review"]],
+    [["练习与合奏", "Practise & play"], ["Play", "Sessions", "Set"]]
+  ],
+  "related": {
+    "Studio": ["Sketch", "Review", "Reel"],
+    "Sketch": ["Studio", "Play"],
+    "Reel": ["Studio", "Sessions"],
+    "Audio": ["Studio", "Remote"],
+    "Remote": ["Studio", "Audio"],
+    "Review": ["Studio", "Audio"],
+    "Play": ["Studio", "Sessions"],
+    "Sessions": ["Play", "Set"],
+    "Set": ["Sessions", "Remote"]
+  },
+  "apps": {
+    "Studio": {
+      "role": ["多轨编曲", "Arrange tracks"],
+      "action": ["网页编曲", "Arrange"], "href": "studio.html?lang=zh",
+      "icon": "assets/rabbit.png", "picture": "assets/family-studio.webp",
+      "intro": ["把录音放上时间线，为钢琴、贝斯和吉他分别写下声部。", "Put recordings on a timeline and write separate parts for piano, bass and guitar."],
+      "bridge": ["将 Sketch 的 WAV 放在指定小节。写好的音符可导出为 MIDI，交给 Reel 做成演奏短片。", "Import a WAV from Sketch at the right bar. Export the notes you write as MIDI for a Reel video."],
+      "scene": 0
+    },
+    "Sketch": {
+      "role": ["灵感快录", "Capture ideas"],
+      "intro": ["刚哼出一句旋律？用手机连录几遍，把最喜欢的一句剪出来。", "Hum a few takes into your phone and trim the one you want to keep."],
+      "bridge": ["把选区保存为 WAV，在 Studio 里导入到副歌开头。录音会保留原声，音符需要另外写。", "Save the selection as a WAV and import it at the start of the chorus in Studio. Write the notes separately."],
+      "scene": 0
+    },
+    "Reel": {
+      "role": ["演奏短片", "Make videos"],
+      "intro": ["把旋律变成一段竖屏演奏视频，画面里可以是琴键，也可以是吉他指板。", "Create a vertical performance video with a keyboard or a guitar fretboard."],
+      "bridge": ["导入 Studio 的 MIDI 或工程文件。Reel 用音符合成示范音，视频不包含原录音和混音效果。", "Import MIDI or a Studio project. Reel synthesises the notes for the video. Recorded audio and mix effects stay in Studio."],
+      "scene": 4
+    },
+    "Audio": {
+      "role": ["应用混音", "Mix Mac apps"],
+      "action": ["试试混音", "Try mixer"], "href": "audio.html?lang=zh#mixer",
+      "icon": "assets/audio.png", "picture": "assets/family-audio.webp",
+      "intro": ["在 Mac 上分别调节每个应用的音量和输出，给耳机留一份听得清的伴奏。", "Set volume and output per Mac app so you can hear your backing track clearly."],
+      "bridge": ["用 Audio 调整监听，在 Studio 里单独选择要录的吉他输入。先试录几秒，确认伴奏没有录进吉他轨。", "Balance your monitor mix in Audio and select just the guitar input in Studio. Check a short take for unwanted backing audio."],
+      "scene": 2
+    },
+    "Remote": {
+      "role": ["遥控录音", "Remote takes"],
+      "intro": ["放下鼠标，站到话筒前。从手机倒数开录、打点，弹完后停止。", "Start a count-in, mark a take and stop from your phone at the mic."],
+      "bridge": ["与 Mac 上的 Studio 配对，在电脑上单独授权这一遍。录音留在 Mac，连接中断时回到电脑确认状态。", "Pair with Studio on Mac and arm one take on the computer. The recording stays on the Mac. If the connection drops, check it there."],
+      "scene": 2
+    },
+    "Review": {
+      "role": ["版本试听", "Compare mixes"],
+      "intro": ["把两版混音对齐，听到同一拍时来回切换，记下哪里还要改。", "Switch between aligned mixes on the same beat and leave time-stamped notes."],
+      "bridge": ["先关联同版工程，再导出批注。在网页版 Studio 的对应工程里打开批注，就能回到要改的位置。", "Link the matching project before exporting notes. Open the notes in that version of Web Studio to locate the edit."],
+      "scene": 3
+    },
+    "Play": {
+      "role": ["乐器演奏", "Instruments"],
+      "action": ["立即演奏", "Play now"], "href": "play/?lang=zh",
+      "icon": "play/icon.png", "picture": "assets/family-play.webp",
+      "intro": ["用触屏、电脑键盘或 MIDI 键盘试音色，也可以跟着灵动乐谱练一段。", "Try different sounds with touch, computer keys or a MIDI keyboard. Follow a passage in Live Score."],
+      "bridge": ["先在 Play 里试出合适的和弦，再把选好的和弦写进 Studio。也可以导入 Sessions 内置练习导出的 MIDI 跟弹。", "Try chords in Play, then enter your favourites in Studio. You can also import MIDI from a built-in Sessions exercise."],
+      "scene": 0
+    },
+    "Sessions": {
+      "role": ["分轨跟练", "Stem practice"],
+      "intro": ["载入起点对齐的分轨，关掉主奏，跟贝斯和鼓反复练习进拍。", "Load aligned stems, mute the lead and practise your entrance with bass and drums."],
+      "bridge": ["用自己的分轨练习时，把进场小节记到 Set。使用内置练习时，可直接导出 Set 排练单或供 Play 打开的 MIDI。", "For your own stems, enter cues in Set by hand. Built-in exercises can export a Set handout or MIDI for Play."],
+      "scene": 1
+    },
+    "Set": {
+      "role": ["排练单", "Rehearsal cues"],
+      "intro": ["用一张排练单告诉乐手，每个声部在哪一拍进、哪里停。", "Give the players a shared cue sheet showing when each part starts and stops."],
+      "bridge": ["在 Set 里整理进场提示，或导入 Sessions 内置练习的排练单。收回同一版本的反馈文件，排练前一起检查。", "Write your own cues or import a handout from a built-in Sessions exercise. Collect replies for the same version before rehearsal."],
+      "scene": 1
+    }
+  }
+}

@@ -1,0 +1,49 @@
+[
+  {
+    "label": ["写歌", "Write"],
+    "title": ["先把副歌哼下来", "Catch the chorus"],
+    "image": "Sketch",
+    "steps": [
+      ["Sketch", "把哼唱录下来，剪出最好的一句，存为 WAV。", "Record a voice memo and save the best phrase as a WAV."],
+      ["Play", "换几种音色，试出适合这句旋律的和弦。", "Try a few sounds and find chords that fit the phrase."],
+      ["Studio", "把 WAV 放到第 9 小节，听着哼唱写下伴奏。", "Place the WAV at bar 9 and write the backing parts by ear."]
+    ]
+  },
+  {
+    "label": ["排练", "Rehearse"],
+    "title": ["练准吉他进来的那一拍", "Nail the guitar entrance"],
+    "image": "Sessions",
+    "steps": [
+      ["Sessions", "载入对齐的贝斯和鼓分轨，循环副歌前后几小节。", "Load aligned bass and drum stems. Loop the bars around the chorus."],
+      ["Set", "在排练单写下「吉他第 9 小节进」，发给乐手确认。", "Add a guitar cue at bar 9 to the rehearsal sheet and send it to the band."]
+    ]
+  },
+  {
+    "label": ["录音", "Record"],
+    "title": ["戴好耳机，录一遍吉他", "Record a guitar take"],
+    "image": "Remote",
+    "steps": [
+      ["Audio", "调低 Mac 上的伴奏音量，留出能听清吉他的空间。", "Turn down the backing app on the Mac so you can hear the guitar."],
+      ["Studio", "只选吉他输入，配对手机，在 Mac 上授权这一遍录音。", "Select only the guitar input, pair the phone and arm one take on the Mac."],
+      ["Remote", "站到话筒前，用手机倒数开录。录音保留在 Mac。", "Start the count-in from your phone. The take stays on the Mac."]
+    ]
+  },
+  {
+    "label": ["改版", "Compare"],
+    "title": ["第一声吉他，响了点吗？", "Is the guitar too loud?"],
+    "image": "Review",
+    "steps": [
+      ["Review", "关联工程，在第 9 小节切换两版混音。标出盖住人声的地方，导出批注。", "Link the project and switch mixes at bar 9. Mark where the guitar covers the vocal and export the note."],
+      ["Studio", "在网页版打开同一版工程，导入批注，回到那一拍调整。", "Import the note into the matching Web Studio project and jump to that beat to adjust the mix."]
+    ]
+  },
+  {
+    "label": ["分享", "Share"],
+    "title": ["让朋友看清这句怎么弹", "Show how to play it"],
+    "image": "Reel",
+    "steps": [
+      ["Studio", "把写好的吉他声部导出为 MIDI，保留音高和节奏。", "Export the written guitar part as MIDI to preserve pitch and timing."],
+      ["Reel", "导入 MIDI，选吉他指板，导出竖屏短片。示范音按音符合成，不含原录音。", "Import MIDI, choose the fretboard and export a vertical video. It uses synthesised notes, without the original recording."]
+    ]
+  }
+]
