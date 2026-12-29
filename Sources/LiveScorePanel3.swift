@@ -210,7 +210,7 @@ private struct StudyConfirmation3: View {
         }
         Spacer(minLength: 4)
         TextField("1–\(range.upperBound)", text: $text)
-          .textFieldStyle(.roundedBorder).multilineTextAlignment(.center)
+          .studioTextField().multilineTextAlignment(.center)
           .frame(width: 72).accessibilityLabel(label)
           #if os(iOS)
             .keyboardType(.numberPad)

@@ -37,3 +37,7 @@ The web entries and portable builds exercised bilingual search, filters, keyboar
 Local checks cover offline asset manifests, website staging, both 37-page PDFs, unsigned arm64 Mac and iOS Simulator builds, and the Play sandbox host. Claude Code contributed the picker, Antigravity contributed contract tests, and Codex integrated, reviewed and exercised the result. Review found two stale Play asset allowlists, an early return from a study on failed import and a missing chord-progress snapshot. All three were corrected.
 
 The automated checks prove internal consistency and navigation. They cannot certify each transcription against its historical print, grade the difficulty for individual players or verify live hardware. Before release, sample the pickup in Für Elise, the end of the Mozart theme and the melody-only reductions with a musician. Physical iPad touch, MIDI hardware, signing, publication and external testing are separate from these local checks.
+
+## Start bar field on Apple platforms
+
+The integrated build at `9ea25f2` stopped at the strict SDK check for the start bar's retired field style. The field now uses the same compatibility wrapper and native text focus marker as the other Studio tools. The focused `bash Tests/current-api.sh --with-ios` rerun passed with soft deprecations enabled for macOS 27.2 and the iOS Simulator 27.2 SDK. This is compiler evidence only.
