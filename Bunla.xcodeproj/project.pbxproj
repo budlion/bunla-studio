@@ -213,6 +213,7 @@
 		738D91BD61615E3F98B8EA36 /* 0.png in Resources */ = {isa = PBXBuildFile; fileRef = C1047351978A177CCF3BE484 /* 0.png */; };
 		73A375917AA69434565F866B /* TakeInsert3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D7AA82C3E6B8AE87213364 /* TakeInsert3.swift */; };
 		74141B29C13D52A99D19E7C3 /* ReverbPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AC398DF423C0FDB3570028 /* ReverbPanel.swift */; };
+		741707347EF621EA2F1B023B /* SuiteNavigation3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296940346493632E2D570FAA /* SuiteNavigation3.swift */; };
 		744E65EDD78C50475C7559D6 /* live-score-import.js in Resources */ = {isa = PBXBuildFile; fileRef = 5774AF412A312F4B90C184D4 /* live-score-import.js */; };
 		747A30DD8DDAF3B1A0DFB708 /* Production3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BD7F7A4800049EDE2317742 /* Production3.swift */; };
 		75A1C06479B1D7D8AA0B630F /* Plugins3.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAE635D238C39D27382A2728 /* Plugins3.swift */; };
@@ -242,6 +243,7 @@
 		888C41D78DD71B5F25418443 /* OutputDesk3.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5CAE41DB1091960F3E0A06 /* OutputDesk3.swift */; };
 		88B89256C77E239D8124405F /* syntax.js in Resources */ = {isa = PBXBuildFile; fileRef = 1BC22CF522984E5785663591 /* syntax.js */; };
 		88D16A6F7C01FEC1B3CA4F4E /* StudioRemote3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 407FDDECDAD3CDBAE50821C8 /* StudioRemote3.swift */; };
+		88E1DA3A8116259A9B749A78 /* live-score-repertoire.js in Resources */ = {isa = PBXBuildFile; fileRef = 2A4864DA197E854F5AEB992B /* live-score-repertoire.js */; };
 		89B889695BF6D83D39CD5ACF /* Render3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC14C92F3EFE2911AC7AAD4 /* Render3.swift */; };
 		89EFFA10095AA0075E38997B /* StringMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C306AF83FBEB0968FE4B94B2 /* StringMotion.swift */; };
 		8A1BEA1E7A53E971EE7F8F01 /* Zheng67.wav in Resources */ = {isa = PBXBuildFile; fileRef = 6E38F0ADF105DDE85B34E7D3 /* Zheng67.wav */; };
@@ -347,6 +349,7 @@
 		C6F45F4907E7C1EB2A9F313A /* Zheng45.wav in Resources */ = {isa = PBXBuildFile; fileRef = C60531D346709E68F1C2B82D /* Zheng45.wav */; };
 		C7596C7252B71F1580D307AE /* Canon.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2AD883D4F0C1793CF794741 /* Canon.swift */; };
 		C77F57DF3EE7B8912652AF83 /* EditCommands3.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8D7EC4D069B4375B95BBB97 /* EditCommands3.swift */; };
+		C785F979DF52FCE4077F7B6D /* live-score-repertoire.js in Resources */ = {isa = PBXBuildFile; fileRef = 2A4864DA197E854F5AEB992B /* live-score-repertoire.js */; };
 		C7FB6719D7F5041EEBE6E492 /* Proposals3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1668D1D00244DFBB10509F38 /* Proposals3.swift */; };
 		C800EF2224CE55D9D0C1980A /* Zheng74.wav in Resources */ = {isa = PBXBuildFile; fileRef = 84764C4322C1EFD23062B339 /* Zheng74.wav */; };
 		C96186C1B7D8041CA1BFC21D /* FXGraph3.swift in Sources */ = {isa = PBXBuildFile; fileRef = D383A15E99C09E502C66767B /* FXGraph3.swift */; };
@@ -382,6 +385,7 @@
 		D8C89DD4D685DA3A91933589 /* OverviewCable3.swift in Sources */ = {isa = PBXBuildFile; fileRef = E093752D0F82E500C6B27ACB /* OverviewCable3.swift */; };
 		D9A21F97A9E5DE8143CD0058 /* MacInstall3.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77F3A81CA213A9B6C237BC5 /* MacInstall3.swift */; };
 		D9C35A58A365F453B9E75404 /* Touch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C160ADDEF143ED059B9C9E2B /* Touch.swift */; };
+		DB5FA6A5FC706271A4C2F2CA /* SuiteNavigation3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296940346493632E2D570FAA /* SuiteNavigation3.swift */; };
 		DDDDE575A4990555ABD85C18 /* Duet3.swift in Sources */ = {isa = PBXBuildFile; fileRef = B099C4E13E20C4DE17256C72 /* Duet3.swift */; };
 		DDF3F213C50A168CD83989E4 /* Zheng55.wav in Resources */ = {isa = PBXBuildFile; fileRef = ED378B00099F412D4907C9A7 /* Zheng55.wav */; };
 		DFA9740865B9E6EFCAD3AE93 /* OverviewLayout3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86FA91DC2475BE52EA214895 /* OverviewLayout3.swift */; };
@@ -484,7 +488,9 @@
 		2580BA8070FCE46E4DDEFCEE /* Chamber-Pulse.plugin.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Chamber-Pulse.plugin.json"; sourceTree = "<group>"; };
 		25FA5E17527F55A0FE17E65E /* RigCompare3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RigCompare3.swift; sourceTree = "<group>"; };
 		27B5CD46A8CE2238CC21A30D /* Erhu74.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Erhu74.wav; sourceTree = "<group>"; };
+		296940346493632E2D570FAA /* SuiteNavigation3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuiteNavigation3.swift; sourceTree = "<group>"; };
 		29E257118200425BC6DB111B /* SendFXButton3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendFXButton3.swift; sourceTree = "<group>"; };
+		2A4864DA197E854F5AEB992B /* live-score-repertoire.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "live-score-repertoire.js"; sourceTree = "<group>"; };
 		2C319E0D942F388E61BF4F4F /* sprintf-License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "sprintf-License.txt"; sourceTree = "<group>"; };
 		32F91F46611D4F5CB7AEB05A /* Erhu62.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Erhu62.wav; sourceTree = "<group>"; };
 		3347F9A9173EFB45B237F924 /* Opus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Opus.swift; sourceTree = "<group>"; };
@@ -674,6 +680,7 @@
 				7ED2365AA7871ECFE63D988B /* live-score-follow.js */,
 				5774AF412A312F4B90C184D4 /* live-score-import.js */,
 				3730040D60FA6C9A13532BCD /* live-score-pdf.js */,
+				2A4864DA197E854F5AEB992B /* live-score-repertoire.js */,
 				0D1FAA111B2057AE25F60821 /* live-score.css */,
 				E18ECE0518286798223CD796 /* live-score.js */,
 				23E5FBA97E86D4711B759B87 /* pdf-engine.js */,
@@ -846,6 +853,7 @@
 				407FDDECDAD3CDBAE50821C8 /* StudioRemote3.swift */,
 				A8895AECB9ED11E825D44256 /* StudioRouting3.swift */,
 				CE029D07C653EF1802ECF911 /* StudioView3.swift */,
+				296940346493632E2D570FAA /* SuiteNavigation3.swift */,
 				34CA814BD8F95F91B12AAFA5 /* SystemVolume3.swift */,
 				76D7AA82C3E6B8AE87213364 /* TakeInsert3.swift */,
 				6E6E5D38841E6BA3B05A8D29 /* Timeline.swift */,
@@ -1062,6 +1070,7 @@
 				5D39B6FDC457D427E3479B2D /* live-score-follow.js in Resources */,
 				744E65EDD78C50475C7559D6 /* live-score-import.js in Resources */,
 				A9C0960368DC291578EB9EF0 /* live-score-pdf.js in Resources */,
+				C785F979DF52FCE4077F7B6D /* live-score-repertoire.js in Resources */,
 				A7C3C7977C04BA9ABB8447B2 /* live-score.css in Resources */,
 				B24AA6C086BBE06E6DE9AA99 /* live-score.js in Resources */,
 				A799A8246C7E32D900633FD2 /* notation.js in Resources */,
@@ -1129,6 +1138,7 @@
 				CF65EB82A32CA722D93D85EA /* live-score-follow.js in Resources */,
 				FD7D1D7A99E6F8FB13312920 /* live-score-import.js in Resources */,
 				4953FB393541142A28293591 /* live-score-pdf.js in Resources */,
+				88E1DA3A8116259A9B749A78 /* live-score-repertoire.js in Resources */,
 				778102B2C0E1A34FBAF1DD84 /* live-score.css in Resources */,
 				6076EF777C93C55BB2991D92 /* live-score.js in Resources */,
 				67A39AB42156597E2E6F8C02 /* notation.js in Resources */,
@@ -1292,6 +1302,7 @@
 				4B8FCD7173F0C4EA29DEBFC3 /* StudioRemote3.swift in Sources */,
 				624962725B238A3EA0A72241 /* StudioRouting3.swift in Sources */,
 				14137DDF8B586D397ECEA4F8 /* StudioView3.swift in Sources */,
+				DB5FA6A5FC706271A4C2F2CA /* SuiteNavigation3.swift in Sources */,
 				0346B9D9F5B4EE96961D2868 /* SystemVolume3.swift in Sources */,
 				59EA50A744E232E8F7038C8B /* TakeInsert3.swift in Sources */,
 				CFDE742155E30E1A40996D1B /* Timeline.swift in Sources */,
@@ -1456,6 +1467,7 @@
 				88D16A6F7C01FEC1B3CA4F4E /* StudioRemote3.swift in Sources */,
 				7E2D1700CC618BBC916878C3 /* StudioRouting3.swift in Sources */,
 				197566CD1225A40AC5A39E87 /* StudioView3.swift in Sources */,
+				741707347EF621EA2F1B023B /* SuiteNavigation3.swift in Sources */,
 				CD4AC3AC6F216FA70BC4D5BF /* SystemVolume3.swift in Sources */,
 				73A375917AA69434565F866B /* TakeInsert3.swift in Sources */,
 				B6F0876646CB4AD434B496D1 /* Timeline.swift in Sources */,

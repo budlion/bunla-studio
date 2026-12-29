@@ -273,7 +273,7 @@ struct StudioView3: View {
             .background { skin.base.ignoresSafeArea() }
             .workspaceTransition3(overlay: true)
         } else if d.sheet == .liveScore {
-          LiveScorePanel3(desk: d, english: s.enMode, light: skin.scheme == .light)
+          LiveScorePanel3(desk: d, english: s.enMode, light: skin.scheme == .light, stageReady: { s.readyForPractice })
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { skin.base.ignoresSafeArea() }
             .workspaceTransition3(overlay: true)

@@ -2,9 +2,9 @@
 
 [Open Web Studio](https://bunla-studio.app/studio.html?lang=en) · [English PDF](pdf/Bunla-Studio-Guide-en.pdf) · [简体中文](Getting-Started.zh-CN.md) · [Release notes](../RELEASE_NOTES.md)
 
-This guide covers Web Studio and Bunla Studio 3.3.0 for Mac, iPad and iPhone. Chapter 4 explains system requirements and updates. Each chapter identifies the workspace and explains how to keep your edits.
+This guide covers Web Studio and Bunla Studio 3.4.1 for Mac, iPad and iPhone. Chapter 4 explains system requirements and updates. Each chapter identifies the workspace and explains how to keep your edits.
 
-**Start here** · [First mix](#your-first-mix) · [Live Score](#live-score-in-development) · [Record a part](#record-four-bars-with-the-project) · [Connect a keyboard](#connect-an-audio-interface-or-midi-keyboard) · [Save and export](#save-and-export) · [Solve playback problems](#troubleshooting)
+**Start here** · [First mix](#your-first-mix) · [Live Score](#live-score) · [Record a part](#record-four-bars-with-the-project) · [Connect a keyboard](#connect-an-audio-interface-or-midi-keyboard) · [Save and export](#save-and-export) · [Solve playback problems](#troubleshooting)
 
 ## Your first mix
 
@@ -80,7 +80,7 @@ Use **Studio** to edit a multitrack project and **Play instruments** to perform 
 
 The Mac build requires **Apple silicon and macOS 14 or later**. The iPhone and iPad builds require iOS or iPadOS 17 or later. The iOS Simulator archive runs inside Xcode on a Mac. The [download page](https://bunla-studio.app/?lang=en#download) identifies the public build.
 
-The examples use Studio 3.3.0. You can also [play the duet online](https://bunla-studio.app/duet.html?lang=en), save its JSON file and open it in Studio.
+The examples use Studio 3.4.1. You can also [play the duet online](https://bunla-studio.app/duet.html?lang=en), save its JSON file and open it in Studio.
 
 ### Update Studio and Audio on Mac
 
@@ -304,7 +304,7 @@ Select a cable → **+ FX → Graph**, or open **Graph** in an app’s rack. Cli
 
 ### Change what you hear
 
-On macOS 14.2+, open **Mixer** (⌘2) in Audio or **App mixer** in Studio’s title menu. Audio remembers **List** or **Console**. Pin up to 32 apps with **+**. Use the arrows to page through strips. Play quietly, choose an output and stereo pair (e.g. 3–4), then click **Route**. Click **Restore** before switching manually. Route again after relaunch. Routing a player uses System Audio Recording. Only add a microphone if you want to record it.
+On macOS 14.2+, open **Mixer** (⌘2) in Audio or **App mixer** in Studio’s title menu. Audio remembers **List** or **Console**. Pin up to 32 apps with **+**. Page with the arrows. Choose a stereo pair and click **Route** at low volume. If the device or rate changes, pause before **Restore**. Speakers may play. For silence, choose the app’s output → **Audio path**. Check the pair, clock and signal before trims. Route again after relaunch. Routing a player uses System Audio Recording. Only add a microphone if you want to record it.
 
 Open **… → Output settings**. Click the device name, add devices with **+**, drag to rank and click **Apply**. Check again if devices change. **Auto · Priority order** uses the first device with that pair per app. Switching pauses during capture. **Follow order for macOS output** also changes the system default. Pause private audio before switching, restoring or unplugging. Speakers may resume.
 
@@ -610,13 +610,17 @@ The private [CI runner](RELEASING.md) gives maintainers stress reports, local bu
 
 The original code, documentation and artwork are licensed under the [Apache License, Version 2.0](../LICENSE). Section 3 covers the patent grant. See [NOTICE](../NOTICE) for attribution. See [third-party notices](../THIRD_PARTY_NOTICES.md) for the FluidR3-derived bank, the recorded instruments, the Detmold impulse response, abcjs, sprintf and Acorn. Preserve their credits when redistributing the assets. The reference handbook and its extracted artwork are excluded.
 
-## Live Score (in development)
+## Live Score
 
-Choose **Score** in Play to open a PDF, MIDI or MusicXML file. In Web Studio, choose **Live score** on the transport bar. On Mac, iPad or iPhone, find it in All Tools under performance and practice. Studio follows the open arrangement when it has notes. Opening another score keeps the arrangement intact. Only Web Studio offers a separate confirmation to add an imported part as a new track.
+Open PDF, MIDI or MusicXML in Play’s **Score** or Studio’s **Live score** (web transport or All Tools). Studio follows your arrangement. Opening a file leaves it intact. Only Web Studio can add an imported file part after confirmation.
+
+Search **Repertoire** for 200 offline melodies, graded for piano and guitar. **Continue** recalls each piece’s bar, instrument, speed and loop, paused. × clears just that piece.
+
+In Play, choose **Options → Open in Studio**. Follow the link or paste the code into Studio’s Repertoire search. Add the study or loop to a new track. Pick a start bar (default 1) and confirm. Undo removes it.
 
 ### Playback and practice
 
-In **Listen**, tap the bottom-right guide to alternate between **Steady line** and **Three trails** without restarting. Options lets you select either guide directly and choose Candy Purple or Mist Blue. The selections stay on this device. Tap a part at the left to highlight it. Use the part list at the bottom left to reach parts beyond the first three.
+In **Listen**, tap the bottom-right guide to switch between **Steady line** and **Three trails** during playback. Options saves the guide and Candy Purple or Mist Blue locally. Tap a part at left to highlight it. The list below reaches later parts.
 
 **Score** keeps a simple position line. In **Practice**, choose a part and tap **Piano** or **Guitar** to switch surfaces. Mint marks the current note, violet the next. Tap the layers button or press **N** to change note names. Guitar positions are suggestions unless the file supplies matching string and fret numbers.
 

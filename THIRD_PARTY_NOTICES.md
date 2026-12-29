@@ -90,3 +90,7 @@ provides the image under [CC0 1.0](https://creativecommons.org/publicdomain/zero
 [Loopback](https://rogueamoeba.com/loopback/) and [SoundSource](https://rogueamoeba.com/soundsource/) are products of Rogue Amoeba. Bunla is independently developed. References to those products identify audio workflows.
 
 An audio interface can also supply a channel named “loopback”. Bunla uses the channel names supplied by the driver.
+
+## Live Score practice melodies
+
+The offline [repertoire and source register](docs/Repertoire.md) identifies the historical editions, the public-domain Mutopia and Project Gutenberg transcriptions, the CC0 OpenScore Lieder transcriptions and Bunla's own reductions. Only the selected notation is embedded. The reader synthesizes the practice sound locally.

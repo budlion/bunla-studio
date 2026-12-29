@@ -383,6 +383,63 @@ enum AppPlaybackCheck3 {
     try check(!planar.render(src.unsafePointer, out.unsafeMutablePointer), "A missing tap plane fails closed")
   }
 
+  @MainActor private static func pathDiagnostics(_ check: (Bool, String) throws -> Void) throws {
+    let port = AudioPort3(id: "dac", name: "USB", channels: 4, sampleRate: 48_000, objectID: 22)
+    let clocked = AppPlayback3.OutputInfo(device: 22, sampleRate: 48_000, sameClock: false, tapRate: 44_100)
+    let native = AppPlayback3.OutputInfo(device: 22, sampleRate: 48_000, sameClock: true, tapRate: 48_000)
+    func path(_ state: PlaybackDesk3.State?, _ ports: [AudioPort3], _ info: AppPlayback3.OutputInfo?,
+              pair: Int = 1) -> PlaybackPath3 {
+      .resolve(state: state, uid: "dac", pair: pair, info: info, ports: ports)
+    }
+    func verified(_ path: PlaybackPath3, sameClock: Bool, tap: Double) -> Bool {
+      guard case .playing(let output, let pair, let info) = path else { return false }
+      return output.id == "dac" && outputPairTitle3(pair) == "3–4" && info.sameClock == sameClock
+        && info.tapRate == tap && info.sampleRate == 48_000
+    }
+    try check(verified(path(.playing, [port], clocked), sameClock: false, tap: 44_100)
+      && verified(path(.playing, [port], native), sameClock: true, tap: 48_000),
+      "Diagnostics show the active stereo pair and both negotiated rates")
+    var changed = port
+    changed.sampleRate = 44_100
+    var reattached = port
+    reattached.objectID = 42
+    let invalid = [path(.playing, [], native), path(.playing, [port], nil), path(.playing, [changed], native),
+      path(.playing, [reattached], native), path(.playing, [port, port], native), path(.playing, [port], native, pair: 2)]
+    try check(invalid.allSatisfy { if case .unverified = $0 { return true }; return false },
+      "Missing, ambiguous and stale hardware cannot establish a live path")
+    let idle = path(nil, [port], native)
+    let interrupted = path(.interrupted, [port], native)
+    let starting = path(.starting, [port], native)
+    let stopping = path(.stopping, [port], native)
+    if case (.idle, .interrupted, .starting, .stopping) = (idle, interrupted, starting, stopping) {
+      try check(true, "Saved targets and interrupted routes do not imply playback")
+    } else { try check(false, "Route states must override a previous output snapshot") }
+
+    var profile = PlaybackProfile3()
+    func signal(_ peak: Double?, master: Bool = false, solo: Bool = false) -> PlaybackPath3.Signal {
+      PlaybackPath3.signal(profile: profile, masterMuted: master, excludedBySolo: solo, peak: peak)
+    }
+    try check(signal(nil) == .unknown && signal(.nan) == .unknown && signal(0) == .quiet && signal(1) == .peak(0),
+      "Absent meters are unknown, silent meters are quiet, unity is 0 dBFS")
+    try check(signal(1, master: true) == .masterMuted && signal(1, solo: true) == .excludedBySolo,
+      "Master mute and solo exclusion override stale peaks")
+    profile.muted = true
+    try check(signal(1) == .appMuted, "Application mute overrides stale peaks")
+    profile.inserts = [.eq, .compressor]
+    profile.compressor.bypassed = true
+    let original = profile
+    let chain = PlaybackPath3.effects(profile)
+    try check(chain.contains(" → ") && chain.contains(tr("（旁通）", " (off)")) && profile == original,
+      "Legacy insert order and bypass remain read-only in diagnostics")
+    profile.graph = FXGraph3(nodes: [
+      .init(id: 1, kind: .delay, a: 0, values: FXGraph3.Kind.delay.defaults),
+      .init(id: 2, kind: .blend, a: 0, b: 1, values: FXGraph3.Kind.blend.defaults)
+    ], output: 2)
+    let branches = PlaybackPath3.effects(profile)
+    try check(branches.contains(tr("含并联", "Branched")) && !branches.contains(" → "),
+      "Parallel effects are not described as serial")
+  }
+
   @MainActor private static func console(_ check: (Bool, String) throws -> Void) throws {
     let suite = "test.playback.console." + UUID().uuidString
     guard let preferences = UserDefaults(suiteName: suite) else { throw Failure.invalid }
@@ -609,6 +666,7 @@ enum AppPlaybackCheck3 {
   }
 
   @MainActor static func run(_ check: (Bool, String) throws -> Void) throws {
+    try pathDiagnostics(check)
     try check(!AppPlayback3.allowsOutput("") &&
       !AppPlayback3.allowsOutput("app.bunla-studio.virtualbus.v1") &&
       !AppPlayback3.allowsOutput("app.bunla-studio.playback.test") &&

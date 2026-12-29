@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "a640515c24dbbde6e8c41ab3bd4d24b8eecef81aadc79669f475cf505b8a0a42",
+    "app.js": "7f7373e9f1dc6c2e5adba9b1f800d35f9b7f9eedf67b794114b96c60d866e7c1",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "board-editor.js": "950d3ace52c6da082d125b30069feb880802de42b21af30c84fb43e70174bf27",
@@ -26,14 +26,15 @@ const build = {
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
     "icons/192.png": "42289340e4179ac446a2052292887218fdb3e861c8205e4118d8d00ec9ca30ac",
     "icons/512.png": "0097cb22c2727de9e2aa00e58d063346b13e070d031c0a1d69a8cc19957871a4",
-    "index.html": "c4e4eb78842f73d7e8f78e1086ce44679fde00265724a0a21a7816ba3a9cfbf0",
+    "index.html": "57abb0d7c0579efcd5c568cd890e6842640220a85c3ef13231abb205746853b5",
     "lessons.js": "76e224ac312d2cbaca2d93f6d5b4420ba5b226c4dca4ca664c3c958b4b58ba54",
     "library.js": "22c9353932fe3cbf17baf86e167b4932e71c2ca01f6d20ad956d85857f673659",
     "live-score-follow.js": "7fc950100d48e11045b26c126071b44c0da39f0c4d2f18ac1948ab8f25bf066b",
     "live-score-import.js": "67c0c13a89f28464549e018b1c117720548824e2b6e89114397ae0464a87d620",
-    "live-score-pdf.js": "2f17a4c70ebf85747d0b10a14e5b9df8677a6d51eef9c8e32f19f92b26ca86bb",
-    "live-score.css": "ed7f14f2bde791d165da088057b42cf2de2dcb8cedcec12bcd7ead4d98f4ed6c",
-    "live-score.js": "f2cf4467e253ac7aa7454990b72155be6a29a84d272c48d6c96a3d21f3a56994",
+    "live-score-pdf.js": "49f2312874b51bae9ea78e6a32669174df80ed49965936b4704cce5f85d5cd4e",
+    "live-score-repertoire.js": "f6cffeb4ff730d6cede4b201dcfade40f5634dd070d13500ff71654ce0f4c242",
+    "live-score.css": "2f375b305df18986466416e94437de9e64a00559ca9cc22a6cae3d99ab8bec36",
+    "live-score.js": "45d23fb0439394c0a01157cb17cd7efe1f638a38559787aef1aed03f790f97b4",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
     "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
@@ -63,12 +64,13 @@ const build = {
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
     "style.css": "53938c8833023f7b72b766471a33ccb5fc55c0aae7212bf20f943f4552beed95",
+    "suite-hub.js": "85958480627d23d8dd42c47cd65cef38c9c86e6463be5f470784adb741cb5745",
     "suite.css": "7f035eef0cf2822525788c735d503e72fb3b4f7593a1b351fe717c64790119e7",
     "takes.js": "16c6ebdf7db25a9f098566c822f1294c8e43b48adaa9adefe57d5157753459d7",
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "b04e5be88218614f64f439ab"
+  "version": "3baa0acfd89e8d044e593e9c"
 };
 // END GENERATED
 

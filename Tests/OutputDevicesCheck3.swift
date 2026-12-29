@@ -182,6 +182,26 @@ enum OutputDevicesCheck3 {
       "CR1 · explicit Restore releases the held tap once")
     s.selectOutput(rack, uid: b.id, pair: 1)
     try check(s.outputUID(rack) == a.id, "D5 · a missing pair never falls through to outputs 1–2")
+    // Both operations run in the same main-actor turn. The new inventory
+    // therefore arrives before the control queue can confirm the old route.
+    var changedRate = b
+    changedRate.sampleRate = 48_000
+    for inventory in [[a], [a, changedRate], [a, replacement]] {
+      s.updateDevices([], [a, b], virtual: false)
+      s.selectOutput(rack, uid: b.id)
+      s.redirect(rack)
+      try check(desk.states[app] == .starting, "CR1 · fixture has a pending DAC start")
+      s.updateDevices([], inventory, virtual: false)
+      try until { desk.states[app] != .starting }
+      try check(desk.states[app] == .interrupted && desk.outputInfo(app) == nil
+        && !desk.passesMix(app) && !rack.transitioning && desk.activeUID(app) == b.id,
+        "CR1 · delayed startup cannot revive a missing, retimed or replaced DAC")
+      s.stopAll()
+      try until { !desk.active }
+    }
+    try check(driver.held == 4 && driver.ends == 7 && driver.released == 7 && writes.count == 4,
+      "CR1 · delayed starts hold once, release on Restore and never write system output")
+    s.updateDevices([], [a, b], virtual: false)
     s.setSystemFollow(true)
     let termination = AudioTermination3()
     termination.attach(s, embedded: false)

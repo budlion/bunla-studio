@@ -143,6 +143,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
   private var switching = Set<String>()
 
   func activeUID(_ id: String) -> String? { routes[id]?.outputUID }
+  func activePair(_ id: String) -> Int? { routes[id]?.pair }
 
   func outputInfo(_ id: String) -> AppPlayback3.OutputInfo? {
     states[id] == .playing ? routes[id]?.info : nil
@@ -173,11 +174,14 @@ private final class PlaybackConnection3: @unchecked Sendable {
   func checkOutputs(_ ports: [AudioPort3]) {
     for id in Array(routes.keys) {
       guard let route = routes[id], states[id] == .playing else { continue }
-      if let port = LoopEndpoints3.unique(route.outputUID, in: ports),
-        port.channels >= (route.pair + 1) * 2,
-        route.info.map({ $0.device == port.objectID && $0.sampleRate == port.sampleRate }) ?? true { continue }
-      interruptOutput(id, route)
+      checkOutput(id, route, against: LoopEndpoints3.unique(route.outputUID, in: ports))
     }
+  }
+
+  private func checkOutput(_ id: String, _ route: PlaybackConnection3, against port: AudioPort3?) {
+    if let port, port.channels >= (route.pair + 1) * 2,
+      route.info.map({ $0.device == port.objectID && $0.sampleRate == port.sampleRate }) ?? true { return }
+    interruptOutput(id, route)
   }
 
   private func interruptOutput(_ id: String, _ route: PlaybackConnection3) {
@@ -563,7 +567,8 @@ private final class PlaybackConnection3: @unchecked Sendable {
     rack.drag(false)
     let route = PlaybackConnection3(uid: uid, pair: rack.profile.outputPair,
       trims: readTrims?(uid) ?? OutputTrims3())
-    route.outputName = outputPort?(uid)?.name ?? tr("所选输出", "Selected output")
+    let requestedPort = outputPort?(uid)
+    route.outputName = requestedPort?.name ?? tr("所选输出", "Selected output")
     #if BANDROOM_TESTING
       route.tap.fixtureDriver = fixtureDriver
     #endif
@@ -587,7 +592,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
         #if BANDROOM_TESTING
           if self.fixtureDriver != nil {
             route.clients = [1: 2]
-            if let port = self.preferred?(route.pair), port.id == uid {
+            if let port = requestedPort {
               route.info = .init(device: port.objectID, sampleRate: port.sampleRate, sameClock: false)
             }
           }
@@ -595,6 +600,11 @@ private final class PlaybackConnection3: @unchecked Sendable {
         self.states[id] = .playing
         self.profiles[id]?.transitioning = false
         self.reconcileOutputs()
+        // A device scan can finish while the HAL start callback is queued.
+        // Let Auto switch first, then validate any route that remains here.
+        if self.states[id] == .playing, let outputPort = self.outputPort, route.info != nil {
+          self.checkOutput(id, route, against: outputPort(uid))
+        }
       }
     }, failed: { [weak self, weak route] reason in
       Task { @MainActor in
