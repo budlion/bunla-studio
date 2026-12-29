@@ -416,3 +416,8 @@
     font-size: 10px;
   }
 }
+
+.revPeople {gap:12px; padding:.65rem 0; border-top:1px solid #ffffff18}
+.revPeople small {min-width:120px; overflow-wrap:anywhere}
+.revPeople label {font-size:.86rem; color:var(--mut)}
+.revPeople input:not([hidden]) {max-width:10em; padding:.42rem .8rem; border:1px solid #ffffff33; background:#100d293d; border-radius:1rem; color:inherit}

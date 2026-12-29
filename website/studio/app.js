@@ -1,3 +1,4 @@
+import {reviewLocations} from './review-notes.js';
 import {btn,icon,escape as esc,t,noteName,lang,setLanguage,$,$$,clamp,color,label,groups} from './ui.js';
 import {appFrame,offlineText,arrangement,editor,tabs,drumName,trackName,keyShortcut,highlight,timingButton} from './views.js';
 import {analyzeMix} from './analysis.js';
@@ -701,10 +702,45 @@ async function analyze(){
   }finally{exporting=false;}
 }
 const hostedTools=/^https?:$/.test(location.protocol)&&!globalThis.BUNLA_ASSETS&&!globalThis.bunlaPlatform;
+let reviewSession
+function inspectReview(){
+  if(state.recording || preview || exporting) return toast(t('Finish recording or preview first.', '请先完成录音或试听。'))
+  const source = state.score
+  if(reviewSession?.score !== source) reviewSession = {score:source, items:[]}
+  const active = reviewSession
+  const list = active.items.map(({beat,side,author,text}, i) => {
+    const where = beat == null ? t('Outside score','超出工程') : t('Bar ','第 ')+(Math.floor(beat/4)+1)+t(' · Beat ',' 小节 · 第 ')+(1 + Math.floor(beat%4))+t('',' 拍')
+    const caption = [side, author, where, text].filter(Boolean).join(' · ')
+    return row(btn('review-go:'+i, 'pin', caption, caption, '', beat==null?'disabled':''))
+  }).join('')
+  dialog(t('Bunla Review · Notes','Bunla Review · 试听批注'),
+    para(t('Choose notes bound to this exact project in Review. Jump to the original mix position.','选择 Review 导出并关联到本版工程的批注。点按跳至原混音位置。')) +
+    row(btn('review-open','book',t('Open notes','选择批注文件'))) +
+    '<input type="file" id="reviewFile" accept=".json,.bunlareview" hidden><p id="reviewInfo" role="status"></p>' +
+    '<div style="overflow-wrap:anywhere">'+list+'</div>')
+  const field = $('#reviewFile')
+  field.onchange = async () => {
+    const file = field.files[0]
+    if(!file) return
+    field.value = ''
+    field.disabled = true
+    try{
+      const items = await reviewLocations(file,source)
+      if(!field.isConnected || !modal.open || state.score!==source || state.recording) return
+      active.items = items
+      inspectReview()
+    }catch{
+      if(field.isConnected) $('#reviewInfo').textContent=t('Check this project revision and comment file. Previous notes kept.', '请核对工程版本与批注文件。原批注仍保留。')
+    }finally{field.disabled=false}
+  }
+}
+
+
 function companionTools(){
   if(!hostedTools)return '';
   return '<h3>'+t('Open in a new tab','在新标签页中打开')+'</h3>'+row(
     btn('set','book',t('Bunla Set · Create a rehearsal pack','Bunla Set · 制作排练包')),
+    btn('review','book',t('Bunla Review · Notes','Bunla Review · 试听批注')),
     btn('sketch','wave',t('Bunla Sketch · Choose a clip','Bunla Sketch · 挑选片段')))+
     para(t('Set uses only the title, tempo, bar count, sections and track names. In Sketch, choose a recording from your device.',
       'Set 仅读取曲名、速度、小节数、段落和轨道名。在 Sketch 中可从本机选择录音。'));
@@ -925,6 +961,15 @@ async function action(act){
     case 'live-score':return openLiveScore();
     case 'import':modal.close();$('#file').click();break;
     case 'export':outputs();break;
+    case 'review':return inspectReview();
+    case 'review-open':$('#reviewFile')?.click();break;
+    case 'review-go':{
+      const item=reviewSession?.items[i];
+      if(!state.recording&&!preview&&state.score===reviewSession?.score&&item?.beat!=null){
+        modal.close();stop();seek(item.beat);
+      }
+      break;
+    }
     case 'set':case 'sketch':return openCompanion(id);
     case 'out':return exportAs(arg);
     case 'listen':{

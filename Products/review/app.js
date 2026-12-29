@@ -24,6 +24,12 @@ function review() {
   const integer = (n, start, end) => Number.isInteger(n) && n >= start && n <= end
   const point = (s, offset = 0) => {
     const beat = Math.floor((s * bpm) / 60)
+    if (projectScore) {
+      const start = SuiteScore.secondsAtBeat(projectScore, (base - 1) * 4)
+      if (start + s >= SuiteScore.secondsAtBeat(projectScore, projectScore.bars * 4)) return '超出工程'
+      const p = Math.floor(SuiteScore.beatAtSeconds(projectScore, start + s))
+      return (Math.floor(p / 4) + 1 + offset) + ' 小节 · 第 ' + (p % 4 + 1) + ' 拍'
+    }
     return `${base + offset + Math.floor(beat / 4)} 小节 · 第 ${(beat % 4) + 1} 拍`
   }
   const stamps = (s) => {
@@ -69,10 +75,18 @@ function review() {
   <div class="row apart wrap noteRow"><h2>定位批注 <small id="noteCount"></small></h2>
     <div class="row wrap">
     <button id="moved" class="ghost"></button>
+    ${btn('collectNotes', '合并批注', null, 'pill glass')}
+    <input type="file" id="collectFile" multiple accept=".json,.bunlareview" hidden>
     ${btn('openNotes', '打开批注', null, 'pill glass')}
     <input type="file" id="noteFile" accept=".json,.bunlareview" hidden>
     ${btn('downloadNotes', '导出批注', 'send', 'pill glass')}
     </div>
+  </div>
+  <div class="row wrap revPeople">
+   <button id="chooseProject" class="ghost">关联 Studio 工程</button>
+   <input id="projectFile" type="file" accept=".json" hidden>
+   <small class="flex" id="projectName">可选 · 使用 Studio 导出的 JSON</small>
+   <label>署名 <input id="reviewAuthor" maxlength="40" placeholder="匿名"></label>
   </div>
   <div id="notes"></div>
   <small class="revFoot" id="levelHint"></small>
@@ -95,7 +109,7 @@ function review() {
   }
   function syncControls() {
     const ready = Boolean(engine && !pending)
-    for (const el of all('#compare,#blind,#match,#write,#seek,#openNotes,#abSwitch button'))
+    for (const el of all('#compare,#blind,#match,#write,#seek,#openNotes,#collectNotes,#abSwitch button'))
       el.disabled = !ready
     $('#seek').hidden = $('#vLine').hidden = !engine
     $('#gridOpen').disabled = Boolean(pending)
@@ -368,7 +382,7 @@ function review() {
       notes
         .map(
           (n, i) => `<button class="noteView" data-id="${i}"><span class="noteBadge">${letter(n.side)}</span>
-      <span class="flex"><b>${esc(n.text)}</b><small>${point(n.seconds)}　·　${stamps(n.seconds)}${n.offset != null ? '　·　改编版 ' + point(n.seconds, n.offset) : ''}</small></span>${ic('right')}</button>`,
+      <span class="flex"><b>${esc(n.text)}</b><small>${n.author ? esc(n.author) + " · " : ""}${point(n.seconds)}　·　${stamps(n.seconds)}${n.offset != null ? '　·　改编版 ' + point(n.seconds, n.offset) : ''}</small></span>${ic('right')}</button>`,
         )
         .join('') || '<small>切换 A、B 找到差异，点「写批注」记录当前版本与拍点。</small>'
     all('.noteView').forEach(
@@ -444,7 +458,9 @@ function review() {
       $dlg.close()
     })
     click('#saveNote', () => {
-      notes.unshift({ ...target, text: target.text.trim() })
+      const author = $('#reviewAuthor').value.trim()
+      if (/[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(author)) return tell('请检查署名。')
+      notes.unshift({ ...target, author, text: target.text.trim() })
       selected = 0
       dirty = true
       draft = null
@@ -465,8 +481,9 @@ function review() {
     const tempo = $('#bpm'),
       bar = $('#base')
     tempo.oninput = bar.oninput = () => {
-      $('#applyGrid').disabled = !integer(tempo.valueAsNumber, 20, 300) || !integer(bar.valueAsNumber, 1, 9999)
+      $('#applyGrid').disabled = !integer(tempo.valueAsNumber, 20, 300) || !integer(bar.valueAsNumber, 1, projectScore?.bars ?? 9999)
     }
+    if (projectScore) tempo.disabled = true
     click('#applyGrid', () => {
       if (bpm !== tempo.valueAsNumber || base !== bar.valueAsNumber) {
         bpm = tempo.valueAsNumber
@@ -482,7 +499,7 @@ function review() {
   }
   function download() {
     stop()
-    const doc = { format: 'bunla-review/1', pair: tracks.map((t) => t.digest), bpm, base, notes }
+    const doc = commentDoc()
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([JSON.stringify(doc)], { type: 'application/json' }))
     link.download = 'Bunla-Review.json'
@@ -493,64 +510,78 @@ function review() {
     dirty = false
     tell('已请求下载保存的批注。请核对文件，音频和未保存草稿未包含。')
   }
-  async function openNotes(file) {
-    if (!file || pending || !engine) return
+  let project = null, projectScore = null, loading = false
+  const pair = () => tracks.map(t => t.digest)
+  const commentDoc = () => ({format:'bunla-review/2', pair:pair(), bpm, base, project, notes})
+  click('#chooseProject', () => $('#projectFile').click())
+  $('#projectFile').onchange = async e => {
+    const f = e.target.files[0]
+    e.target.value = ''
+    if (!f || loading || pending) return
+    loading = true
     stop()
-    const source = engine
     try {
-      if (file.size > 1024 * 1024) throw Error()
-      const doc = JSON.parse(await file.text())
-      if (source !== engine || pending) return
-      if (
-        doc.format !== 'bunla-review/1' ||
-        !Array.isArray(doc.pair) ||
-        doc.pair.length !== 2 ||
-        !integer(doc.bpm, 20, 300) ||
-        !integer(doc.base, 1, 9999) ||
-        !Array.isArray(doc.notes) ||
-        !doc.notes.length ||
-        doc.notes.length > maxNotes
-      )
-        throw Error()
-      if (!tracks.every((t, i) => t.digest === doc.pair[i])) {
-        status('批注与当前音频不匹配。请按原来的 A、B 顺序导入同一对文件。', true)
+      if (!f.size || f.size > 8388608) throw Error()
+      const {score} = SuiteScore.fromJSON(await f.text())
+      const id = await SuiteScore.reviewID(score)
+      if (id === project) return
+      if (notes.length || draft) {
+        status('已有批注，请先导出。在新窗口关联工程后再写批注。', true)
         return
       }
-      const clean = doc.notes.map(({ side, seconds, text, offset }) => {
-        if (
-          !integer(side, 0, 1) ||
-          !Number.isFinite(seconds) ||
-          seconds < 0 ||
-          seconds >= engine.duration ||
-          typeof text !== 'string' ||
-          !text.trim() ||
-          text.length > 240 ||
-          (offset != null &&
-            (!integer(offset, -9999, 9999) || doc.base + Math.floor((seconds * doc.bpm) / 240) + offset < 1))
-        )
-          throw Error()
-        return { side, seconds, text, offset }
-      })
-      if (!replaceOK()) return
-      stop()
-      notes = clean
-      selected = 0
-      dirty = false
-      draft = null
-      bpm = doc.bpm
-      base = doc.base
-      $('#write').textContent = '写批注'
+      project = id
+      projectScore = score
+      bpm = Math.round(score.bpm)
+      base = 1
+      $('#projectName').textContent = score.title + ' · ' + id.slice(0, 8)
       draw()
-      status(summary())
-      tell('已核对音频并打开 ' + notes.length + ' 条批注。')
+      status('已关联 Studio 工程。请使用同一版工程、同一起始小节的混音。')
     } catch {
-      status('批注文件无效，原批注和音频未变。', true)
-    }
+      status('关联失败。请选择 Studio 导出的工程 JSON，限 8 MiB。原批注未变。', true)
+    } finally { loading = false }
   }
+  click('#collectNotes', () => $('#collectFile').click())
+  $('#collectFile').onchange = e => {
+    const files = Array.from(e.target.files)
+    e.target.value = ''
+    if (files.length) openNotes(files, true)
+  }
+  async function openNotes(files, merge = false) {
+    if (!files[0] || pending || !engine || loading) return
+    stop()
+    const source = engine
+    loading = true
+    try {
+      if (files.length > 20 || files.some(file => file.size > 1024 * 1024)) throw Error()
+      const raw = await Promise.all(files.map(async file => JSON.parse(await file.text())))
+      if (source !== engine || pending) return
+      const docs = raw.map(doc => ReviewMerge.read(doc, pair(), engine.duration, project))
+      const context = merge && notes.length ? commentDoc() : docs[0]
+      if (projectScore && context.base > projectScore.bars) throw Error()
+      let next = merge ? notes : []
+      for (const doc of docs) next = ReviewMerge.merge({...context, notes:next}, doc)
+      if (!merge && !replaceOK()) return
+      const added = next.length - notes.length
+      if (merge && notes.length && !added) return status('已核对，批注全部重复。')
+      stop()
+      notes = merge ? next : docs[0].notes
+      selected = 0
+      dirty = merge
+      if (!merge) draft = null
+      bpm = context.bpm
+      base = context.base
+      draw()
+      status(merge ? '新增 ' + added + ' 条批注，已去重。离开前请导出。' : '已核对音频并打开 ' + notes.length + ' 条批注。')
+    } catch (err) {
+      const conflict = /文件配对|这对文件|项目|基准小节/.test(err.message)
+      status((conflict ? '工程、起始位置、速度或 A/B 音频不匹配。' : '批注文件无效或条数超限。') + '原批注和音频未变。', true)
+    } finally { loading = false }
+  }
+
   $('#noteFile').onchange = (e) => {
     const f = e.target.files[0]
     e.target.value = ''
-    openNotes(f)
+    openNotes([f])
   }
   click('#openNotes', () => {
     stop()
