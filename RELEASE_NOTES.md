@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+- Continue a local repertoire study in Play or Studio. Open the same passage in Studio with a practice code or a web link. In Studio, confirm a new track for the study or loop and undo it in one step.
+
 - Play and Studio share 200 offline single-line studies in Live Score. Search in Chinese or English, choose a piano or guitar level and return to your original score after practicing. The [catalog notes](docs/Repertoire.md) explain excerpts and editions.
 
 ## Studio 3.4.1 · Play 1.1.1

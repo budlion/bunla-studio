@@ -285,3 +285,31 @@ test('preserves the return of the theme, pickups, and partial bars', () => {
     assert.ok(barStarts.at(-1) - last.start - last.duration < beatsPerBar, id)
   }
 })
+
+test('practice codes and Studio transfers use the same written bars in both languages', () => {
+  const { entries, score, studyTake, practiceCode, fromCode } = globalThis.BunlaRepertoire
+  for (const { id } of entries) {
+    const { tracks, barStarts } = score(id)
+    for (const inst of ['piano', 'guitar']) {
+      const state = { v: 1, id, inst, bar: barStarts.length - 2, loop: 1, speed: 1.25 }
+      assert.deepEqual(fromCode(practiceCode(state)), state, id)
+      assert.equal(fromCode(practiceCode({ ...state, loop: 2 })), null, id)
+      const take = studyTake(id, inst, inst === 'guitar')
+      assert.equal(take.notes.length, tracks[0].notes.length)
+      assert.equal(take.endBar, barStarts.length - 1)
+      assert.equal(take.voice, inst)
+      assert.equal(take.title, score(id, inst === 'guitar').title)
+      assert.ok(take.notes.every((n, i) => n.pitch === tracks[0].notes[i].pitch &&
+        Math.abs(n.duration - tracks[0].notes[i].duration) < 1e-6 && n.start === tracks[0].notes[i].start))
+    }
+  }
+  const { barStarts } = score('m931')
+  const pickup = studyTake('m931', 'guitar', true, { start: 0, end: barStarts[1] })
+  assert.equal(pickup.endBar, 1)
+  assert.ok(pickup.notes.every(n => n.start >= 0 && n.start + n.duration <= 0.5))
+  for (const section of [{start: 0, end: 0.1}, {start: 0, end: barStarts[3]}, {start: NaN, end: 0.5}])
+    assert.throws(() => studyTake('m931', 'piano', false, section))
+  for (const code of ['BP2.ode.P1.1.75', 'BP1.ode.G0.0.75', 'BP1.ode.P1.1.90', 'BP1.ode.G1.0.75.extra',
+    'BP1.no-such-piece.P1.1.75', 'BP1.ode.G1.0.75' + ' '.repeat(80), null])
+    assert.equal(fromCode(code), null)
+})

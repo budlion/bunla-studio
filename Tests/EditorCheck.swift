@@ -13,6 +13,65 @@ import SwiftUI
     let pieces = marked.components(separatedBy: "|")
     return StrudelGuide3.guide(pieces.joined(), NSRange(location: pieces[0].utf16.count, length: 0))
   }
+  static func studyTracks() throws {
+    var baseline = Opus()
+    baseline.bars = [Bar3(n: 3, d: 8, bpm: 90, endBPM: 105, label: "Original")]
+    baseline.parts[0].notes = [Tone3(pitch: 62, start: 0, duration: 1)]
+    let desk = Desk3(exercise: baseline)
+    desk.sheet = .liveScore
+    desk.at = 0.25
+    let revision = desk.revision
+    let wire = """
+      {"id":"unit-test","title":"练习","voice":"guitar","startBar":2,"endBar":3,"notes":[
+        {"pitch":48,"start":0.25,"duration":0.5,"velocity":87},
+        {"pitch":50,"start":1.25,"duration":0.75,"velocity":100}]}
+      """
+    func draft(_ text: String) throws -> StudyDraft3 {
+      try StudyDraft3(text, desk: desk, revision: revision, stageReady: true)
+    }
+    let proposal = try draft(wire)
+    try check(desk.score == baseline && desk.at == 0.25 && !desk.canUndo && proposal.summary.contains("练习"),
+      "Study preview and cancellation never change the original track or playhead")
+    for (from, to) in [("unit-test", "../bad"), ("guitar", "drums"), ("Bar\":2", "Bar\":4"),
+                       ("48", "30"), ("87", "0"), ("1.25", "0.5"), ("0.75", "0.0"), ("1.25", "4096")] {
+      try check((try? draft(wire.replacingOccurrences(of: from, with: to))) == nil,
+        "Reject malformed, overlapping or out-of-range study data: \(to)")
+    }
+    try check((try? draft(String(repeating: " ", count: 65537) + wire)) == nil,
+      "Limit incoming tracks before decoding")
+    func rejected(_ stageReady: Bool = true) -> Bool {
+      (try? proposal.apply(to: desk, stageReady: stageReady)) == nil
+    }
+    try check(rejected(false), "Refuse study adoption while Stage is recording")
+    desk.saving = true
+    try check(rejected(), "Refuse study adoption during export")
+    desk.saving = false
+    desk.progress = 0.5
+    try check(rejected(), "Refuse study adoption while rendering")
+    desk.progress = nil
+    desk.sheet = .capture
+    try check(rejected() && desk.score == baseline && !desk.canUndo, "Reject a dismissed study sheet")
+    desk.sheet = .liveScore
+    try proposal.apply(to: desk, stageReady: true)
+    let changed = desk.score
+    try check(changed.parts.count == 2 && changed.parts.first == baseline.parts.first &&
+      changed.bars == baseline.bars + [Bar3(n: 3, d: 8, bpm: 105, endBPM: 105)] &&
+      desk.part.instrument == 1 && desk.part.notes.map(\.start) == [0.25, 1.25] &&
+      desk.part.notes.map(\.velocity) == [87, 100] && desk.at == 0 && rejected(),
+      "Append a study once, retaining pickup offsets, existing notes, meter and end tempo")
+    desk.history(false)
+    try check(desk.score == baseline && desk.at == 0.25 && !desk.canUndo && desk.canRedo && rejected(),
+      "Single undo restores the study source project and invalidates the draft")
+    desk.history(true)
+    try check(desk.score == changed, "Redo recreates the confirmed study")
+    let resume = #"{"v":1,"id":"unit-test","inst":"piano","bar":0,"loop":1,"speed":0.75,"private":"blocked"}"#
+    try check(StudyResume3.sanitized(resume)?.contains("blocked") == false &&
+      StudyResume3.sanitized(resume.replacingOccurrences(of: "0.75", with: "9")) == nil &&
+      StudyResume3.sanitized(resume.replacingOccurrences(of: "unit-test", with: "../bad")) == nil &&
+      StudyResume3.sanitized(String(repeating: " ", count: 513) + resume) == nil,
+      "Local practice preferences retain only bounded repertoire settings")
+  }
+
   static func compareRigs() throws {
     let desk = Desk3(vault: nil)
     var score = Opus()
@@ -873,6 +932,7 @@ import SwiftUI
     try LinkedPatternCheck.run()
     try StrudelDraftCheck.run()
     try rigLayouts()
+    try studyTracks()
     try compareRigs()
     func suggestions(_ marked: String) -> [String] { guide(marked).choices.map(\.label) }
     try check(suggestions("no|").first == "note", "call completion")

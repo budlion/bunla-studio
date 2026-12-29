@@ -2,7 +2,15 @@
 
 The same offline catalog feeds both Live Score readers. Open **Repertoire** from the empty reader, the book button or **Options**. Select Piano or Guitar and a level, or search in English and Simplified Chinese. All levels are available from the start. Search also covers composer, selected alternative titles and catalog numbers. The keyboard supports arrow navigation, Enter and Escape.
 
-Choosing a study starts **Wait for me** on the selected surface. Switch to Listen for a demonstration. Back returns to the previous file, project or PDF comparison, paused at the saved position. Opening another study does not replace that return point. Importing a valid new file replaces the reader session. The practice library does not write to the project or to the previous Play import.
+Choosing a study starts **Wait for me** on the selected surface. Switch to Listen for a demonstration. Back returns to the previous file, project or PDF comparison, paused at the saved position. Opening another study does not replace that return point. Importing a valid new file replaces the reader session.
+
+## Continue and arrange
+
+**Continue** recalls one study per app on this device. It resumes at the start of the bar or loop and waits for you. The × beside the bookmark clears it. If local storage is unavailable, the bookmark lasts only until the reader closes.
+
+In Play, choose **Options → Open in Studio**. Copy the code into Studio’s Repertoire search and select the result. The hosted web player also offers a direct link. A code such as `BP1.twinkle.G3.2.75` refers to a local catalog entry, Guitar, bar 3, a two-bar loop and 75% practice speed. It carries no project, imported file, MIDI performance, effects or account data. Both apps need the corresponding catalog entry.
+
+In Studio, choose **Add loop as new track** for one or two written bars. With the loop off, **Add study as new track** adds the whole catalog melody, including only the excerpt for an excerpt entry. Review the confirmation. The part starts at the beginning of the project, uses project tempo and keeps the timing inside the passage. A pickup uses its written length. The host can extend the project within its limits. Cancel leaves the study open. Undo removes the track and any added bars.
 
 ## What is included
 

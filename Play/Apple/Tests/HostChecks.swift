@@ -110,6 +110,35 @@ struct HostChecks {
           exit(17)
         }
         print("PASS WebKit keeps picker focus through click")
+        let study = try await view.evaluateJavaScript("""
+          (() => {
+            const launch = () => {
+              document.getElementById('showLiveScore').click()
+              return document.querySelector('#bunla-live-score>div').shadowRoot
+            }
+            const root = launch()
+            for (const selector of ['#open-library', '[data-work=twinkle]', '#next', '#settings', '[data-option=share-study]'])
+              root.querySelector(selector).click()
+            const code = root.querySelector('.study-share input').value
+            if (root.querySelector('.study-share a')) return 'unexpected external link'
+            root.querySelector('.study-share').close()
+            root.querySelector('#back').click()
+            root.querySelector('#back').click()
+            const reopened = launch()
+            reopened.querySelector('#open-library').click()
+            reopened.querySelector('.rp-resume').click()
+            if (reopened.querySelector('#app').dataset.repertoire !== 'twinkle' ||
+                Number(reopened.querySelector('.range input').value) <= 0) return 'missing position'
+            reopened.querySelector('#back').click()
+            reopened.querySelector('#back').click()
+            return code
+          })()
+          """) as? String
+        guard study == "BP1.twinkle.P2.0.100" else {
+          print("FAIL WebKit offline practice code or resume")
+          exit(21)
+        }
+        print("PASS WebKit offline practice code and resume without an external link")
         // Exercise the actual WK message boundary. Substitute only the picker,
         // never open a panel or read a user's file.
         var savedBoard: String?
