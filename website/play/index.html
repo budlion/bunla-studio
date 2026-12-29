@@ -62,7 +62,12 @@
 <button id="typing" aria-pressed="true" title="Enable computer keyboard input"><i data-icon="type"></i>Typing</button>
 </div>
 <div class="well-bed"><div class="viewport" id="viewport"><div id="bed" class="bed" role="group" aria-label="Playable keyboard"></div></div><div id="surface" hidden></div></div>
-<footer><i class="rivet"></i><span id="status" role="status" class="grow">Press A or tap a key to begin. Hold Space to sustain.</span><button type="button" id="language" lang="zh-CN">中文</button><span class="stamp">BUNLA PLAY</span><i class="rivet"></i></footer>
+<footer><i class="rivet"></i><span id="status" role="status" class="grow">Press A or tap a key to begin. Hold Space to sustain.</span>
+<nav id="playTools" aria-label="Bunla" hidden>
+  <a id="openSet" href="../studio/set.html" target="_blank" rel="noopener noreferrer" title="Open a rehearsal handout in Bunla Set in a new tab">Set · Handout</a>
+  <a id="openSketch" href="../studio/sketch.html" target="_blank" rel="noopener noreferrer" title="Choose a recording in Bunla Sketch in a new tab">Sketch · Recordings</a>
+</nav>
+<button type="button" id="language" lang="zh-CN">中文</button><span class="stamp">BUNLA PLAY</span><i class="rivet"></i></footer>
 </main>
 <dialog id="library" aria-labelledby="libraryName">
   <div class="libraryHead"><h2 id="libraryName">Instruments</h2><span id="libraryCount" role="status"></span>

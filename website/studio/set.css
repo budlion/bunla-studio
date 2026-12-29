@@ -1,0 +1,228 @@
+/* Handout content can be much longer than the three-role example. */
+#cue,
+.song,
+#detail,
+#roles button,
+#sendRoles button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#cue p,
+#previewPrompt {
+  white-space: pre-wrap;
+}
+#roles,
+#sendRoles,
+#map {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface) transparent;
+}
+#roles,
+#sendRoles {
+  min-width: 0;
+}
+#roles button,
+#sendRoles button {
+  min-width: min(84px, 31%);
+  max-width: 230px;
+}
+#roles button span,
+#sendRoles button span,
+#change b,
+#change span,
+#map span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#change {
+  max-width: 100%;
+}
+#change b {
+  flex-shrink: 2;
+}
+#version,
+.brand {
+  flex-shrink: 0;
+}
+#map div {
+  min-width: 115px;
+  gap: 4px;
+}
+#map small {
+  white-space: nowrap;
+}
+#status:not(:empty) {
+  margin-bottom: 14px;
+}
+#localState {
+  text-align: right;
+}
+#beats.elapsed {
+  height: 120px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 12px;
+  background: linear-gradient(transparent 49%, var(--surface) 49% 51%, transparent 51%), #211e40;
+}
+#beats.elapsed b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 3px solid var(--mint);
+  padding: 12px 6px;
+  color: var(--mint);
+  background: linear-gradient(90deg, #99fede20, transparent);
+  font-size: 14px;
+}
+.entry.elapsed {
+  display: block;
+}
+.entry.elapsed strong {
+  display: block;
+  font-size: clamp(24px, 5vw, 50px);
+  letter-spacing: -0.04em;
+}
+dialog.wide {
+  width: min(580px, 95%);
+}
+#prep label:not(.option) {
+  display: block;
+  min-width: 0;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--soft);
+}
+#prep input:not([type='checkbox']),
+#prep textarea {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 5px;
+  border: none;
+  border-radius: 11px;
+  padding: 10px 12px;
+  background: var(--well);
+  color: var(--text);
+  font-size: 16px;
+}
+#prep .fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(86px, 1fr);
+  gap: 10px;
+}
+#prep .fields.even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#prep h3 {
+  margin: 0;
+}
+#prep .row {
+  gap: 4px;
+}
+#prep .ghost {
+  padding-inline: 8px;
+}
+#prep .strip {
+  font-size: 14px;
+}
+#mixOptions {
+  margin: 0 0 10px;
+}
+#detail .bottom {
+  flex-wrap: wrap;
+}
+#prepError:empty {
+  display: none;
+}
+#previewMap {
+  max-height: 130px;
+  overflow: auto;
+}
+@media (max-width: 760px) {
+  #map div {
+    min-width: min(23%, 86px);
+    padding-inline: 2px;
+  }
+  #map span {
+    max-width: 100%;
+  }
+  #map div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #localState {
+    width: 100%;
+    text-align: center;
+  }
+  footer .row {
+    width: 100%;
+    justify-content: center;
+  }
+  footer #organize {
+    margin: 0;
+  }
+  #beats.elapsed {
+    height: 100px;
+  }
+  #beats.elapsed b {
+    font-size: 12px;
+  }
+  .entry > span {
+    white-space: normal;
+  }
+}
+@media (max-width: 440px) {
+  dialog {
+    padding: 16px;
+  }
+  #detail .bottom button {
+    flex: auto;
+  }
+  #prep .option {
+    font-size: 14px;
+  }
+  #detail input[type='checkbox'] {
+    flex-shrink: 0;
+  }
+  .entry.elapsed strong {
+    max-width: 124px;
+    font-size: 22px;
+  }
+  #map small {
+    font-size: 11px;
+  }
+  #clock {
+    font-size: 14px;
+  }
+}
+#roles button:only-child {
+  max-width: none;
+}
+#fullMap {
+  max-height: 145px;
+  overflow: auto;
+}
+dialog.wide {
+  scroll-padding-block: 12px 92px;
+}
+#prep .bottom {
+  position: sticky;
+  bottom: -25px;
+  margin: 0 -10px -25px;
+  padding: 14px 10px 20px;
+  background: #34305b;
+  border-top: 1px solid var(--line);
+}
+#sendRoles button:focus-visible,
+#roles button:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 440px) {
+  #prep .bottom {
+    bottom: -16px;
+    margin-bottom: -16px;
+    padding-block: 10px 14px;
+  }
+}

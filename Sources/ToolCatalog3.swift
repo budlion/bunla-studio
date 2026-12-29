@@ -51,7 +51,7 @@ enum StudioTool3: String, CaseIterable {
     case .meter: return ("拍号与速度", "Meter & Tempo", "metronome", "BPM 节拍 time signature")
     case .automation: return ("自动化", "Automation", "point.topleft.down.to.point.bottomright.curvepath", "曲线 音量 volume curves")
     case .audio: return ("波形", "Audio", "waveform", "剪辑 片段 waveform clips trim")
-    case .importAudio: return ("导入音频", "Import audio", "waveform.badge.plus", "WAV 录音 sample")
+    case .importAudio: return ("导入音频", "Import audio", "waveform.badge.plus", "Sketch WAV 录音 sample")
     case .tracks: return ("音轨操作", "Track actions", "music.note.list", "新建 添加 复制 移除 改名 排序 add new duplicate rename move remove")
     case .mixer: return ("混音台", "Mixer", "slider.vertical.3", "音量 声像 推子 独奏 静音 volume pan solo mute")
     case .tone: return ("音色与效果", "Tone & FX", "guitars", "采样 音源 场景 voice sample multisample scenes")

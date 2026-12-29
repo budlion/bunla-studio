@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "8725135b847d2de59c80d75b48f4ff42de2a14eca90c25ae9dfd918e1c84f062",
+    "app.js": "b7cf009f536e90ae1b7b5afbd2b205713989224ba8b9297a89f7e674485e5c3a",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "board-editor.js": "950d3ace52c6da082d125b30069feb880802de42b21af30c84fb43e70174bf27",
@@ -47,6 +47,13 @@ const build = {
     "rehearsal.js": "d4f9e4ab3ced548c3bd2973231d0598aa44cee48daaa968a98b5485764074886",
     "scenes.js": "428492ccd7bc046533a407a115038303f0eeef93dd9c13c4df8d5c96b76ba70f",
     "score.js": "f604896e9d6c686128bec4fb74c848e98ee82804e6541619078a0745cb1eb567",
+    "set.css": "da732ef943fa71580bc4fcf46f5ffce09222693c4a8d8d3b3893196bd25dd5c7",
+    "set.html": "9f33c96f6f719841019a655298781f4902724648342f5cc20ff644da28e7a2ae",
+    "set.js": "32997c3e174f1de70df8f72761db86632cb54cadac603aed6c4e57950f432a1a",
+    "sketch-pcm.js": "710955d63608fdd66e943d5284d6e4679050ed856566bf0ccc5cb287863ba684",
+    "sketch.css": "7c997fb5e5df43c0081363a7b9fa0b25ff702a910b46474f3166b32dc54aad9b",
+    "sketch.html": "25debbfe983f3e717f4b27f3de4cce1cfd8500fb9b11fde8c11c334ebd101112",
+    "sketch.js": "91c06e45daecf38b00cf53381d8c02954c7f778864915b25c5110c7845d2038a",
     "stage-drums.js": "97807e1cd71ddbd2170d1993f144f994415ae378ae00798e91b83f713be1e9d4",
     "stage-keys.js": "7544efa2dda20f5f64d0d26f81db74ea396df3dad431dee094e18ef74991b4b2",
     "stage-midi.js": "a6135dcab8d0e8869550e0264456b355d56be72af7e1e1792950347414ca9723",
@@ -54,11 +61,12 @@ const build = {
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
     "style.css": "53938c8833023f7b72b766471a33ccb5fc55c0aae7212bf20f943f4552beed95",
+    "suite.css": "7f035eef0cf2822525788c735d503e72fb3b4f7593a1b351fe717c64790119e7",
     "takes.js": "16c6ebdf7db25a9f098566c822f1294c8e43b48adaa9adefe57d5157753459d7",
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "2bc2ed53841d087e5798e9bf"
+  "version": "508126d83d499ea5e5fa67d6"
 };
 // END GENERATED
 

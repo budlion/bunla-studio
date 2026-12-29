@@ -631,6 +631,8 @@ struct StudioView3: View {
     case .insert: InsertPanel3(part: d.part, apply: d.apply)
     case .capture:
       CapturePanel3(desk: d)
+    case .sketchImport:
+      if let take = d.incomingSketch { SketchImportPanel3(d: d, draft: take) }
     case .partImport:
       if let part = d.incomingPart { PartImportPanel3(d: d, draft: part) }
     case .take:

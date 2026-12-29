@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Bunla Sketch</title>
+    <link rel="stylesheet" href="suite.css" />
+    <link rel="stylesheet" href="sketch.css" />
+  </head>
+  <body>
+    <main>
+      <section id="sketch" aria-label="Bunla Sketch">
+        <div class="bar">
+          <div class="brand">
+            <span data-logo="sketch"></span><span>Bunla <em>Sketch</em></span>
+          </div>
+
+          <div class="row">
+            <button class="glass" id="add"><i data-icon="tray"></i><span data-copy="open"></span></button>
+            <input
+              id="audioFiles"
+              type="file"
+              accept="audio/*,.wav,.m4a,.aac,.mp3,.flac,.aiff,.ogg"
+              multiple
+              hidden
+            />
+            <button class="round" id="menu" aria-label="Menu">•••</button>
+          </div>
+        </div>
+        <div id="status" role="status" aria-live="polite"></div>
+        <div class="layout">
+          <aside class="library">
+            <h2 class="row spread"><span data-copy="library"></span><small id="count"></small></h2>
+            <div id="takes"></div>
+            <p class="hint" data-copy="hint"></p>
+          </aside>
+          <div class="stage editor">
+            <div class="tape">
+              <i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+              <div class="deck" aria-hidden="true">
+                <div class="reel"><i></i></div>
+                <i class="tapeline"></i>
+                <div class="reel"><i></i></div>
+              </div>
+              <div class="timecode">
+                <b class="gold" id="which"></b><strong class="num" id="length"></strong
+                ><small id="bounds"></small>
+              </div>
+            </div>
+            <div id="empty">
+              <h1 data-copy="heading"></h1>
+              <p data-copy="intro"></p>
+              <button class="primary" id="pick" data-copy="choose"></button>
+              <small data-copy="limits"></small>
+            </div>
+            <div id="tools" hidden>
+              <div class="ruler" id="ruler"></div>
+              <div class="wave" id="wave">
+                <div style="height: 100%" id="shape"></div>
+                <div id="head" hidden></div>
+                <button id="in" role="slider" aria-label="起点，秒" class="handle"></button>
+                <button id="out" role="slider" aria-label="终点，秒" class="handle"></button>
+              </div>
+              <div class="trim">
+                <button id="nudgeIn" class="glass">
+                  <i data-icon="left"></i><span data-copy="start"></span> <b></b>
+                </button>
+                <div class="seg" role="group" aria-label="试听范围" id="range">
+                  <button aria-pressed="false" data-copy="all"></button
+                  ><button aria-pressed="true" data-copy="range"></button>
+                </div>
+                <button id="nudgeOut" class="glass">
+                  <span data-copy="end"></span> <b></b><i data-icon="right"></i>
+                </button>
+              </div>
+              <p id="limit" role="status" hidden></p>
+              <div class="actions">
+                <div class="row">
+                  <button id="listen" class="round primary play"></button>
+                  <div><b id="playhead"></b><br /><small id="mode"></small></div>
+                </div>
+                <button id="toStudio" class="primary" data-copy="preview"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <button id="language" class="glass"></button><small data-copy="offline"></small
+      ><button class="ghost" id="info"><i data-icon="info"></i><span data-copy="guide"></span></button>
+    </footer>
+    <dialog id="sheet" aria-labelledby="title">
+      <div class="row spread">
+        <h2 id="title"></h2>
+        <button aria-label="关闭" class="round" id="close"><i data-icon="close"></i></button>
+      </div>
+      <div id="detail"></div>
+    </dialog>
+    <script src="sketch-pcm.js"></script>
+    <script src="sketch.js"></script>
+  </body>
+</html>

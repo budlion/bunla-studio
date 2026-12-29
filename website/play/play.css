@@ -1919,6 +1919,28 @@ body {
   }
 }
 
+#playTools {
+  display: flex;
+  gap: 12px;
+}
+#playTools a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--mint);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+#playTools a:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+@media (max-width: 620px) {
+  footer:has(#playTools:not([hidden])) { flex-wrap: wrap; gap: 2px 8px; }
+  footer:has(#playTools:not([hidden])) #status { flex-basis: 100%; margin: 0; }
+  footer:has(#playTools:not([hidden])) .rivet { display: none; }
+  #playTools { margin-right: auto; flex-wrap: wrap; gap: 0 10px; }
+}
 #language {
   min-width: 44px;
   min-height: 36px;

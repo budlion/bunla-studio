@@ -10,6 +10,10 @@
     "Connect MIDI": "连接 MIDI",
     "Instruments": "乐器库",
     "Score": "乐谱",
+    "Set · Handout": "Set · 排练单",
+    "Sketch · Recordings": "Sketch · 录音",
+    "Open a rehearsal handout in Bunla Set in a new tab": "在新标签页中用 Bunla Set 打开排练单",
+    "Choose a recording in Bunla Sketch in a new tab": "在新标签页中用 Bunla Sketch 选择录音",
     "Import sheet music and play along": "导入乐谱并跟弹",
     "Could not open the score. Reload and try again.": "无法打开乐谱，请重新加载后再试。",
     "Board": "效果板",
@@ -270,6 +274,9 @@
 
   // Retain original labels so changing language never rebuilds the instrument or drops a key.
   const button = document.getElementById('language')
+  // The standalone HTML inlines this script and has no sibling tools.
+  if (!window.bunlaPlatform && /^https?:$/.test(location.protocol) && document.currentScript?.src)
+    document.getElementById('playTools')?.removeAttribute('hidden')
   const originals = new WeakMap()
   let locale = initial()
   function update(node, attr) {

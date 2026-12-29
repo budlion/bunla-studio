@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Sheet3: String, Identifiable {
-  case capture, take, partImport, insert, rig, board, script, versions, assistant, loop, learn, rigCompare, tools, preferences, strudel, liveScore
+  case capture, take, partImport, sketchImport, insert, rig, board, script, versions, assistant, loop, learn, rigCompare, tools, preferences, strudel, liveScore
   var id: String { rawValue }
 }
 // Opening a panel must not notify every timeline row, meter and fader.
@@ -47,6 +47,7 @@ final class Desk3: ObservableObject {
     get { presentation.sheet }
     set {
       if newValue != .partImport { incomingPart = nil }
+      if newValue != .sketchImport { incomingSketch = nil }
       if newValue != presentation.sheet { presentation.sheet = newValue }
     }
   }
@@ -517,11 +518,12 @@ final class Desk3: ObservableObject {
     output = ExportFile3(data, suffix: ext)
     saving = true
   }
-  private var partRequest: UUID?
+  private var importRevision: UUID?
+  private(set) var incomingSketch: SketchTake3?
   private(set) var incomingPart: ImportedPart3?
 
   func request(_ type: String) {
-    partRequest = type == "part" ? controlRevision : nil
+    importRevision = controlRevision
     kind = type
     importing = true
   }
@@ -529,9 +531,19 @@ final class Desk3: ObservableObject {
     let access = file.startAccessingSecurityScopedResource()
     defer { if access { file.stopAccessingSecurityScopedResource() } }
     attempt {
+      defer { importRevision = nil }
+      if kind == "clip", let hint = try SketchTake3.Hint(file.lastPathComponent) {
+        guard let expected = importRevision, expected == controlRevision, !isGrouping, sheet == nil else {
+          throw SketchTake3.stale
+        }
+        let draft = try SketchTake3(file, hint: hint, revision: expected)
+        stop()
+        incomingSketch = draft
+        sheet = .sketchImport
+        return
+      }
       if kind == "part" {
-        defer { partRequest = nil }
-        guard let expected = partRequest, expected == controlRevision, !isGrouping, sheet == nil else {
+        guard let expected = importRevision, expected == controlRevision, !isGrouping, sheet == nil else {
           throw ImportedPart3.stale
         }
         let imported = try ImportedPart3.read(file, revision: expected)
