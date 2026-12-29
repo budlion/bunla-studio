@@ -194,3 +194,56 @@ output {
     font-size: 12px;
   }
 }
+
+/* The transport stays above the take library, including on a narrow phone. */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+.libraryHead {
+  margin-bottom: 12px;
+}
+.libraryHead h2 {
+  margin: 0;
+}
+#record,
+#stopRecording {
+  flex-shrink: 0;
+}
+#record::before,
+#stopRecording::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ff8ba6;
+  box-shadow:
+    0 0 0 2px #1d1939,
+    0 0 0 3px #ffb5c97a;
+}
+#stopRecording::before {
+  background: currentColor;
+  border-radius: 3px;
+  box-shadow: none;
+}
+#capturing {
+  text-align: center;
+  width: min(360px, 93%);
+}
+#captureTime {
+  font-size: clamp(42px, 13vw, 62px);
+}
+#capturing:has(#stopRecording:enabled) #captureState {
+  color: #ffb8cf;
+}
+#capturing .actions {
+  flex-wrap: wrap;
+}
+#stopRecording {
+  min-height: 50px;
+  min-width: 100px;
+}
+@media (max-width: 365px) {
+  #capturing {
+    padding: 18px;
+  }
+}
