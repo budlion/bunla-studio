@@ -1,0 +1,2209 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Bunla · Set &amp; Sketch</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --page: #232044;
+        --panel: #363361;
+        --surface: #49437a;
+        --mint: #8af1d5;
+        --gold: #ffdd80;
+        --text: #faf9ff;
+        --soft: #e2dfff;
+        --dim: #c3bfdf;
+        --line: #dcd5ff26;
+        --well: #181633;
+        --violet: #d9b7ff;
+        font:
+          16px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        color: var(--text);
+        background: var(--page);
+        font-variant-numeric: tabular-nums;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(ellipse 76% 510px at 45% -170px, #51477880, transparent), var(--page);
+        min-height: 100svh;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure {
+        margin: 0;
+      }
+      strong,
+      h1,
+      h2,
+      b {
+        font-weight: 650;
+      }
+      h1 {
+        font-size: clamp(30px, 4vw, 46px);
+        letter-spacing: -0.045em;
+        line-height: 1.2;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      a {
+        touch-action: manipulation;
+      }
+      button {
+        cursor: pointer;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: 0;
+        padding: 0 14px;
+        border-radius: 13px;
+        background: none;
+        font-size: 15px;
+        font-weight: 560;
+        transition:
+          background-color 0.16s,
+          filter 0.2s;
+      }
+      button:active {
+        filter: brightness(0.83);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 3px;
+      }
+      @media (hover: hover) {
+        button:not(:disabled):hover,
+        a:hover {
+          filter: brightness(1.13);
+          background-color: #ffffff13;
+        }
+      }
+      svg {
+        display: block;
+      }
+      svg.ico {
+        width: 20px;
+        height: 20px;
+        flex: none;
+      }
+      .row,
+      .brand,
+      .seg,
+      .bar,
+      .desk,
+      .coat,
+      footer,
+      .tape,
+      .actions,
+      .control {
+        display: flex;
+        align-items: center;
+      }
+      .row {
+        gap: 10px;
+      }
+      .spread,
+      footer {
+        justify-content: space-between;
+      }
+      .wrap {
+        flex-wrap: wrap;
+      }
+      .brand {
+        gap: 11px;
+        font-size: 25px;
+        letter-spacing: -0.9px;
+        font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+        font-weight: 760;
+      }
+      .brand em {
+        font-style: normal;
+        font-weight: 430;
+        color: var(--soft);
+      }
+      .brand > svg {
+        width: 41px;
+        height: 41px;
+        filter: drop-shadow(0 3px 3px #12102a60);
+      }
+      .bar {
+        height: 90px;
+        gap: 14px;
+        justify-content: space-between;
+      }
+      .seg,
+      .round,
+      .glass,
+      .frost {
+        border: 1px solid var(--line);
+        box-shadow:
+          inset 0 1px 0 #ffffff19,
+          0 3px 9px #0f0d2d30;
+      }
+      .seg {
+        border-radius: 30px;
+        background: #17152e7d;
+        padding: 3px;
+        position: relative;
+        gap: 2px;
+      }
+      .seg button {
+        border-radius: 24px;
+        color: var(--dim);
+        padding: 0 20px;
+      }
+      .seg button[aria-pressed='true'] {
+        background: linear-gradient(#58518b, #494179);
+        box-shadow:
+          inset 0 0 0 1px #c8baff52,
+          0 2px 5px #0d0a2f44;
+        color: #fff;
+      }
+      .seg button[aria-pressed='true'] svg {
+        color: var(--mint);
+      }
+      .glass,
+      .round,
+      .frost {
+        background: linear-gradient(167deg, #ada6de31, #8780c427), #312e5585;
+      }
+      .glass,
+      .round {
+        border-radius: 30px;
+      }
+      .round {
+        height: 46px;
+        width: 46px;
+        padding: 0;
+        flex-shrink: 0;
+      }
+      .primary {
+        background: linear-gradient(165deg, #abffe7, #79e3cb 80%);
+        color: #1c2040;
+        box-shadow:
+          0 4px 16px #0c0a2f38,
+          inset 0 1px 2px #fff9,
+          inset 0 -2px 2px #459c9566;
+        border-radius: 30px;
+        font-weight: 700;
+      }
+      button.primary:hover {
+        background-color: var(--mint);
+      }
+      .play {
+        width: 64px;
+        height: 64px;
+      }
+      .play svg.ico {
+        width: 29px;
+        height: 29px;
+      }
+      .ghost {
+        color: var(--soft);
+      }
+      .mint {
+        color: var(--mint);
+      }
+      .gold {
+        color: var(--gold);
+      }
+      .dim,
+      small {
+        color: var(--dim);
+      }
+      small {
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .num {
+        font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+        letter-spacing: -0.035em;
+      }
+      section,
+      footer {
+        width: min(1104px, 93%);
+        margin: auto;
+      }
+      footer {
+        gap: 16px;
+        border-top: 1px solid var(--line);
+        margin-top: 34px;
+        padding: 18px 0 max(20px, env(safe-area-inset-bottom));
+        color: var(--dim);
+        font-size: 13px;
+      }
+      footer a {
+        color: var(--soft);
+        text-decoration: none;
+        border-radius: 24px;
+        min-height: 44px;
+        padding: 0 13px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 580;
+      }
+      footer a[aria-current] {
+        color: var(--mint);
+        box-shadow: inset 0 0 0 1px #8af1d559;
+        background: #8af1d511;
+      }
+      #status {
+        font-size: 14px;
+      }
+      .sin {
+        width: 8px;
+        height: 8px;
+        display: inline-block;
+        background: currentColor;
+        border-radius: 50%;
+        box-shadow: 0 0 10px currentColor;
+      }
+      .label {
+        font-weight: 560;
+        font-size: 14px;
+        letter-spacing: 0.015em;
+        color: var(--soft);
+      }
+      /* Set */
+      .scape {
+        position: relative;
+        border-radius: 24px;
+        overflow: hidden;
+        isolation: isolate;
+        background: #342e64;
+        box-shadow: 0 12px 35px #0e0a302b;
+      }
+      .scape:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px #eadfff27;
+        pointer-events: none;
+      }
+      #sea {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+      }
+      #sea svg {
+        width: 100%;
+        height: 100%;
+      }
+      .scape .song {
+        padding: 31px 38px 27px;
+        background: linear-gradient(90deg, #241f4deb, #322862ab 34%, transparent 75%);
+        text-shadow: 0 2px 10px #16112c44;
+      }
+      .song h1 {
+        margin: 10px 0 13px;
+      }
+      .song p {
+        color: #f1ecff;
+        font-size: 15px;
+      }
+      .song .label {
+        color: #dfceff;
+      }
+      .song .glass {
+        margin-top: 18px;
+        color: white;
+        gap: 9px;
+        font-size: 14px;
+        background: #eee5ff16;
+      }
+      .song .glass b {
+        color: var(--gold);
+      }
+      .desk {
+        gap: 28px;
+        padding: 29px 5px;
+        align-items: center;
+      }
+      .entry {
+        display: flex;
+        gap: 13px;
+        align-items: baseline;
+        padding-right: 30px;
+        border-right: 1px solid var(--line);
+      }
+      .entry strong {
+        font-size: 72px;
+        color: var(--mint);
+        font-weight: 610;
+        line-height: 1;
+        letter-spacing: -3px;
+      }
+      .entry span {
+        font-size: 18px;
+        color: var(--soft);
+        font-weight: 600;
+      }
+      #cue {
+        flex: 1;
+      }
+      #cue h2 {
+        font-size: 24px;
+        letter-spacing: -0.03em;
+        margin-bottom: 4px;
+      }
+      #cue p {
+        font-size: 15px;
+        color: var(--dim);
+      }
+      .control {
+        gap: 12px;
+      }
+      .stage {
+        border-radius: 22px;
+        background: linear-gradient(175deg, #3a3665, #302d57);
+        border: 1px solid #9890ca55;
+        box-shadow:
+          inset 0 1px #ffffff17,
+          0 10px 20px #11102c26;
+        padding: 22px 24px 23px;
+      }
+      #map {
+        display: flex;
+        gap: 5px;
+        margin-bottom: 23px;
+      }
+      #map div {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 2px 10px 13px;
+        color: var(--dim);
+        font-size: 14px;
+      }
+      #map div:after {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+        content: '';
+        border-radius: 6px;
+        background: #b9affd50;
+      }
+      #map .hit:after {
+        background: var(--mint);
+      }
+      #map .hit,
+      #map .hit small {
+        color: var(--mint);
+      }
+      #map .change:after {
+        background: repeating-linear-gradient(120deg, #ffdd80 0 4px, #efbe674d 4px 8px);
+      }
+      #map small {
+        font-size: 13px;
+        color: inherit;
+      }
+      #beats {
+        background: #211e40;
+        box-shadow:
+          inset 0 2px 5px #120f3088,
+          0 1px #b4a5ff40;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        position: relative;
+        border-radius: 14px;
+        overflow: hidden;
+        --x: 0%;
+      }
+      .measure {
+        min-width: 0;
+        position: relative;
+        height: 120px;
+        padding: 13px 0 0;
+        border-left: 1px solid #c0b2ff30;
+      }
+      .measure:first-child {
+        border-left: 0;
+      }
+      .measure strong {
+        font-size: 15px;
+        margin-left: 14px;
+        color: #d5cefa;
+      }
+      .measure.target {
+        background: linear-gradient(180deg, #99fede20, #6afdd408);
+        box-shadow: inset 2px 0 var(--mint);
+      }
+      .measure.target strong {
+        color: var(--mint);
+      }
+      .target b {
+        font-size: 12px;
+        color: var(--mint);
+        margin-left: 9px;
+      }
+      .pulses {
+        display: flex;
+        margin-top: 7px;
+      }
+      .pulses i {
+        width: 25%;
+        height: 60px;
+        display: grid;
+        place-items: center;
+        position: relative;
+        background: linear-gradient(0deg, transparent 0 49%, #aa9ae133 49% 51%, transparent 51%);
+      }
+      .pulses i:before {
+        content: '';
+        width: 2px;
+        height: 32px;
+        border-radius: 10px;
+        background: #8983b3;
+        box-shadow: 0 0 0 5px #948cdb0e;
+      }
+      .pulses i:first-child:before {
+        height: 52px;
+        width: 5px;
+        background: #c6c1e3;
+      }
+      .pulses i:nth-child(3):before {
+        height: 42px;
+      }
+      .target .pulses i:before {
+        background: var(--mint);
+        box-shadow: 0 0 13px #83f9d588;
+      }
+      .target .pulses i:first-child:before {
+        width: 13px;
+        box-shadow:
+          0 0 25px #87edd970,
+          inset 1px 1px 2px white;
+      }
+      #cursor {
+        position: absolute;
+        left: var(--x);
+        inset-block: 0;
+        width: 2px;
+        background: var(--gold);
+        box-shadow: 0 0 14px #ffdd8077;
+        pointer-events: none;
+      }
+      #cursor:before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -7px;
+        width: 16px;
+        height: 8px;
+        background: var(--gold);
+        clip-path: polygon(0 0, 100% 0, 50% 100%);
+      }
+      .actions {
+        justify-content: space-between;
+        margin-top: 20px;
+        gap: 14px;
+      }
+      .actions .row {
+        gap: 16px;
+      }
+      #loop[aria-pressed='true'] {
+        color: var(--mint);
+        border-color: #8af1d596;
+      }
+      #loop[aria-pressed='true']:after {
+        content: '';
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--mint);
+        position: absolute;
+        margin: 29px 0 0;
+      }
+      #clock {
+        font-size: 19px;
+      }
+      .lead {
+        min-width: 128px;
+      }
+      #sceneLabel {
+        font-size: 14px;
+      }
+
+      /* Sketch */
+      .layout {
+        display: grid;
+        grid-template-columns: 27% 1fr;
+        gap: 23px;
+        align-items: start;
+      }
+      .library {
+        padding: 9px 0;
+      }
+      .library h2 {
+        font-size: 18px;
+        margin: 6px 0 18px;
+      }
+      #takes {
+        display: grid;
+        gap: 12px;
+      }
+      .take {
+        display: block;
+        text-align: left;
+        min-width: 0;
+        width: 100%;
+        padding: 16px 15px 12px;
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        background: linear-gradient(145deg, #433e7077, #312d5988);
+        color: var(--soft);
+      }
+      .take[aria-pressed='true'] {
+        background: linear-gradient(140deg, #456073, #373e63);
+        color: var(--mint);
+        border-color: var(--mint);
+        box-shadow: 0 6px 20px #16103848;
+      }
+      .take svg {
+        width: 100%;
+        height: 46px;
+        margin: 9px 0;
+        color: inherit;
+      }
+      .take .mark {
+        margin-left: 6px;
+        font-weight: 800;
+      }
+      .library .hint {
+        font-size: 14px;
+        color: var(--dim);
+        margin: 20px 6px;
+      }
+      .tape {
+        background: linear-gradient(110deg, #565480, #343056 32%, #403b69 68%, #343459);
+        border: 1px solid #bbb0f86e;
+        box-shadow:
+          inset 0 1px 3px #f8f0ff45,
+          0 3px #191632,
+          0 6px 10px #1510314d;
+        border-radius: 16px;
+        position: relative;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 19px 31px;
+      }
+      .tape:before {
+        position: absolute;
+        inset: 0;
+        content: '';
+        border-radius: inherit;
+        background: repeating-linear-gradient(0deg, #0000 0 2px, #ddd7ff08 2px 3px);
+        pointer-events: none;
+      }
+      .screw {
+        position: absolute;
+        inset: 11px auto auto 11px;
+        width: 7px;
+        height: 7px;
+        border-radius: 100%;
+        background: linear-gradient(132deg, #9d98bd 0 41%, #1f1a36 43% 55%, #605983 59%);
+        box-shadow: 0 1px 2px #101027;
+      }
+      .screw:nth-child(even) {
+        left: auto;
+        right: 11px;
+      }
+      .screw:nth-child(n + 3) {
+        top: auto;
+        bottom: 11px;
+      }
+      .deck {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 49%;
+        padding: 8px 12px;
+        border-radius: 14px;
+        background: linear-gradient(#131028, #25233d);
+        box-shadow:
+          0 1px #ffffff61,
+          inset 0 3px 9px #09091a;
+        position: relative;
+        overflow: hidden;
+      }
+      .deck:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(115deg, transparent 38%, #ffffff0c 38% 61%, transparent 61%);
+        pointer-events: none;
+      }
+      .reel {
+        width: 39%;
+        aspect-ratio: 1;
+        max-width: 92px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: repeating-radial-gradient(#3e2941 0 1px, #281d33 1.5px 3px);
+        border: 2px solid #0e0b1b;
+        box-shadow:
+          inset 0 0 0 2px #82688877,
+          0 3px 3px #090516;
+      }
+      .reel:last-child {
+        background: repeating-radial-gradient(#503044 0 1px, #291f37 1.5px 3px);
+      }
+      .reel i {
+        width: 74%;
+        height: 74%;
+        border-radius: 50%;
+        background: repeating-conic-gradient(
+          #f4edfc 0deg,
+          #9890b4 30deg,
+          #4e486f 45deg,
+          #c0b7dc 65deg,
+          #faf6ff 90deg
+        );
+        box-shadow:
+          inset 0 0 0 2px #e5e2ff8f,
+          0 2px 5px #000b;
+        display: grid;
+        place-items: center;
+      }
+      .reel i:before {
+        content: '';
+        width: 85%;
+        height: 85%;
+        background:
+          radial-gradient(circle, #16142a 0 14%, #988fb6 15% 25%, transparent 27% 59%, #b0a9cb 61%),
+          repeating-conic-gradient(#211d37 0 37deg, transparent 38deg 60deg);
+        border-radius: 50%;
+      }
+      .tapeline {
+        display: block;
+        flex: 1;
+        height: 12px;
+        background: repeating-linear-gradient(90deg, #b5add6 0 1px, transparent 1px 19%);
+        margin: 0 4%;
+      }
+      .timecode {
+        min-width: 40%;
+      }
+      .timecode strong {
+        display: block;
+        font-size: clamp(36px, 5vw, 59px);
+        font-weight: 570;
+        line-height: 1.16;
+        letter-spacing: -0.045em;
+      }
+      .timecode small {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      .timecode .gold {
+        font-size: 13px;
+        letter-spacing: 0.06em;
+      }
+      .ruler {
+        display: flex;
+        justify-content: space-between;
+        color: var(--dim);
+        font-size: 12px;
+        margin: 23px 0 6px;
+      }
+      .wave {
+        background: repeating-linear-gradient(90deg, #928ac51c 0 1px, transparent 1px 12.5%), #1d1a37;
+        border-radius: 12px;
+        box-shadow:
+          inset 0 3px 8px #100e27,
+          0 1px #fff2;
+        position: relative;
+        height: 174px;
+      }
+      .wave svg {
+        width: 100%;
+        height: 100%;
+      }
+      .handle {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        width: 44px;
+        transform: translateX(-50%);
+        display: grid;
+        place-items: center;
+        touch-action: none;
+        cursor: ew-resize;
+        padding: 0;
+      }
+      .handle:before {
+        position: absolute;
+        content: '';
+        height: 100%;
+        width: 3px;
+        background: var(--mint);
+        box-shadow: 0 0 13px #84f1d448;
+      }
+      .handle:after {
+        content: '';
+        height: 42px;
+        width: 19px;
+        position: relative;
+        border-radius: 8px;
+        background:
+          linear-gradient(
+              90deg,
+              transparent 6px,
+              #264c51 6px 8px,
+              transparent 8px 11px,
+              #264c51 11px 13px,
+              transparent 13px
+            )
+            no-repeat center / 100% 15px,
+          var(--mint);
+        box-shadow: 0 3px 4px #1114;
+      }
+      #head {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background: white;
+        width: 2px;
+        pointer-events: none;
+      }
+      .trim {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 15px;
+        gap: 10px;
+        align-items: center;
+      }
+      .trim button {
+        font-size: 14px;
+        gap: 8px;
+      }
+      .trim .seg button {
+        padding: 0 14px;
+      }
+      .trim .seg {
+        background: #23203d;
+      }
+      #toStudio {
+        padding: 0 23px;
+        min-height: 50px;
+      }
+      .editor {
+        padding: 20px 23px;
+      }
+      #recovery {
+        padding: 20px;
+        text-align: center;
+      }
+      dialog {
+        background: #34305b;
+        color: var(--text);
+        padding: 25px;
+        width: min(440px, 93%);
+        border-radius: 22px;
+        border: 1px solid #c3b7ff45;
+        box-shadow: 0 20px 80px #0e0a2eac;
+      }
+      dialog::backdrop {
+        background: #0c09239c;
+        backdrop-filter: blur(9px);
+      }
+      dialog h2 {
+        font-size: 21px;
+      }
+      dialog h3 {
+        font-size: 17px;
+        margin: 16px 0 5px;
+      }
+      dialog p {
+        margin: 10px 0;
+        font-size: 15px;
+        color: var(--soft);
+        line-height: 1.65;
+      }
+      dialog textarea {
+        display: block;
+        width: 100%;
+        padding: 13px;
+        resize: vertical;
+        border: none;
+        border-radius: 12px;
+        background: var(--well);
+        margin-top: 10px;
+      }
+      dialog .strip {
+        padding: 16px;
+        margin: 12px 0;
+        background: #22203f;
+        border-radius: 13px;
+      }
+      dialog .strip svg:not(.ico) {
+        width: 100%;
+        height: 64px;
+      }
+      dialog .bottom {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      dialog form {
+        margin: 0;
+      }
+      @media (max-width: 930px) {
+        .bar {
+          height: 82px;
+        }
+        .bar .seg button {
+          padding: 0 11px;
+        }
+        .layout {
+          grid-template-columns: 24% 1fr;
+          gap: 16px;
+        }
+        .take {
+          padding: 10px;
+        }
+        .timecode strong {
+          font-size: 40px;
+        }
+        .tape {
+          padding: 19px 22px;
+        }
+        .editor {
+          padding: 17px;
+        }
+        .entry {
+          padding-right: 20px;
+        }
+        .entry strong {
+          font-size: 58px;
+        }
+        .desk {
+          gap: 19px;
+        }
+        #cue h2 {
+          font-size: 21px;
+        }
+        .trim {
+          flex-wrap: wrap;
+        }
+        .actions .row {
+          gap: 10px;
+        }
+        .lead {
+          min-width: 96px;
+        }
+        .seg button {
+          padding: 0 10px;
+        }
+        .stage {
+          padding: 19px;
+        }
+      }
+      @media (max-width: 760px) {
+        section,
+        footer {
+          width: calc(100% - 32px);
+        }
+        .bar {
+          height: auto;
+          min-height: 68px;
+          flex-wrap: wrap;
+          gap: 10px;
+          padding: 14px 0;
+        }
+        .brand {
+          font-size: 21px;
+          gap: 7px;
+        }
+        .brand > svg {
+          width: 34px;
+          height: 34px;
+        }
+        .bar .seg {
+          order: 3;
+          width: 100%;
+        }
+        .bar .seg button {
+          flex: 1;
+          min-width: 0;
+          padding: 0 6px;
+        }
+        .bar > .glass {
+          padding: 0 11px;
+          font-size: 14px;
+        }
+        .layout {
+          display: block;
+        }
+        .library {
+          padding: 0;
+        }
+        .library h2 {
+          font-size: 15px;
+          margin: 3px 0 10px;
+        }
+        .library .hint {
+          display: none;
+        }
+        #takes {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 7px;
+          margin-bottom: 13px;
+        }
+        .take {
+          font-size: 14px;
+          padding: 10px;
+          border-radius: 13px;
+        }
+        .take svg {
+          height: 32px;
+          margin: 4px 0;
+        }
+        .take small {
+          font-size: 12px;
+        }
+        .take .long,
+        .long {
+          display: none;
+        }
+        .scape .song {
+          padding: 20px 18px;
+        }
+        .song h1 {
+          font-size: 30px;
+        }
+        .song .glass {
+          font-size: 13px;
+          margin-top: 16px;
+          gap: 6px;
+        }
+        .desk {
+          display: grid;
+          grid-template-columns: auto 1fr;
+          gap: 14px;
+          padding: 20px 1px;
+        }
+        .entry {
+          display: block;
+          padding-right: 14px;
+        }
+        .entry strong {
+          font-size: 50px;
+        }
+        .entry span {
+          display: block;
+          font-size: 13px;
+        }
+        #cue h2 {
+          font-size: 18px;
+        }
+        #cue p {
+          font-size: 14px;
+        }
+        .desk .control {
+          display: none;
+        }
+        #map {
+          margin-bottom: 16px;
+        }
+        #map div {
+          padding: 0 0 10px;
+          text-align: center;
+          display: grid;
+          gap: 4px;
+          justify-content: center;
+        }
+        #map small {
+          font-size: 12px;
+        }
+        .stage {
+          padding: 14px;
+        }
+        .measure {
+          height: 99px;
+          padding-top: 9px;
+        }
+        .measure strong {
+          margin-left: 8px;
+        }
+        .target b {
+          font-size: 11px;
+          margin-left: 4px;
+        }
+        #clock {
+          font-size: 16px;
+        }
+        .play {
+          width: 53px;
+          height: 53px;
+        }
+        .actions {
+          gap: 7px;
+          margin-top: 14px;
+        }
+        .actions .row {
+          gap: 8px;
+        }
+        .mobile {
+          display: flex !important;
+          justify-content: space-between;
+          margin-top: 12px;
+        }
+        .trim .seg {
+          width: 100%;
+          order: 3;
+        }
+        .trim .seg button {
+          flex: 1;
+        }
+        .trim > button {
+          padding: 0 11px;
+        }
+        .trim {
+          margin-top: 12px;
+        }
+        .wave {
+          height: 135px;
+        }
+        .timecode strong {
+          font-size: clamp(29px, 7vw, 40px);
+        }
+        .timecode small {
+          font-size: 12px;
+        }
+        .timecode .gold {
+          font-size: 11px;
+        }
+        .tape {
+          padding: 16px 19px;
+        }
+        .deck {
+          padding: 7px;
+          width: 50%;
+        }
+        .reel {
+          width: 42%;
+        }
+        .ruler {
+          margin-top: 15px;
+        }
+        footer {
+          margin-top: 20px;
+          flex-wrap: wrap;
+          gap: 8px;
+          padding-top: 10px;
+        }
+        footer a {
+          padding: 0 9px;
+          font-size: 12px;
+          min-height: 44px;
+        }
+        #toStudio {
+          padding: 0 15px;
+          font-size: 14px;
+        }
+      }
+      .mobile {
+        display: none;
+      }
+      @media (max-width: 400px) {
+        .brand em {
+          font-size: 19px;
+        }
+        .stage {
+          padding: 12px;
+        }
+        .take {
+          padding: 8px;
+        }
+        .take .mark {
+          margin-left: 0;
+        }
+        .actions .row {
+          gap: 6px;
+        }
+        .round {
+          height: 44px;
+          width: 44px;
+        }
+        .play {
+          width: 48px;
+          height: 48px;
+        }
+        .trim > button {
+          padding: 0 9px;
+        }
+        .trim .ico {
+          display: none;
+        }
+        .tape {
+          gap: 10px;
+          padding-inline: 15px;
+        }
+        #sceneLabel {
+          font-size: 12px;
+        }
+        .lead {
+          min-width: 0;
+        }
+        #clock {
+          font-size: 15px;
+        }
+        .target b {
+          display: block;
+          margin: 0 8px;
+        }
+        .target .pulses {
+          margin-top: -9px;
+        }
+        .scape .glass {
+          padding: 0 8px;
+        }
+        #toStudio {
+          padding: 0 11px;
+        }
+        .bar .seg button {
+          font-size: 14px;
+        }
+        section,
+        footer {
+          width: calc(100% - 24px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+      @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+        .glass,
+        .round,
+        .frost,
+        .seg {
+          background: var(--surface);
+          border-color: var(--dim);
+        }
+        .primary {
+          background: var(--mint);
+        }
+        .scape .song {
+          background: #242042;
+        }
+        dialog::backdrop {
+          background: #17152b;
+        }
+      }
+
+      #cursor {
+        top: 39px;
+      }
+      #cursor:before {
+        top: -1px;
+      }
+      a,
+      button {
+        -webkit-tap-highlight-color: transparent;
+      }
+      #roles svg,
+      .ico {
+        vertical-align: middle;
+      }
+      #detail label.option {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 49px;
+      }
+      #detail input[type='checkbox'] {
+        width: 22px;
+        height: 22px;
+        accent-color: var(--mint);
+      }
+      #sendRoles button {
+        flex: 1;
+        padding-inline: 5px;
+      }
+      #detail .seg {
+        margin-top: 12px;
+      }
+      @media (max-width: 760px) {
+        #sea {
+          right: -68px;
+        }
+        .entry > span {
+          font-size: 12px;
+          white-space: nowrap;
+        }
+        .entry .long {
+          display: inline;
+        }
+        .desk {
+          gap: 12px;
+        }
+        .entry {
+          padding-right: 11px;
+        }
+        .scape .song {
+          background: linear-gradient(90deg, #211c4fda, #2e2558a6 44%, transparent 84%);
+        }
+        .song .glass {
+          background: #2d255f99;
+        }
+        .measure {
+          height: 101px;
+        }
+        .measure strong {
+          margin-left: 7px;
+        }
+        .target b {
+          display: inline;
+          margin: 0 0 0 5px;
+          font-size: 11px;
+        }
+        .pulses,
+        .target .pulses {
+          margin-top: 6px;
+        }
+        .pulses i:first-child:before {
+          height: 41px;
+        }
+        .pulses i:nth-child(3):before {
+          height: 33px;
+        }
+        .pulses i:before {
+          height: 21px;
+        }
+        #cursor {
+          top: 38px;
+        }
+        footer .row {
+          gap: 2px;
+        }
+        #info {
+          font-size: 13px;
+          padding-inline: 3px;
+        }
+      }
+      @media (max-width: 369px) {
+        #sea {
+          right: -87px;
+        }
+        #version {
+          font-size: 12px;
+          gap: 4px;
+          padding-inline: 8px;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .brand em {
+          font-size: 17px;
+        }
+        .bar {
+          gap: 5px;
+        }
+        .brand > svg {
+          width: 30px;
+        }
+        #version .ico {
+          width: 16px;
+        }
+        .entry .long {
+          display: none;
+        }
+        #cue p {
+          font-size: 13px;
+        }
+        .target b {
+          display: none;
+        }
+        .target strong:after {
+          content: ' ✦';
+          font-size: 12px;
+        }
+        footer a {
+          padding-inline: 6px;
+        }
+        footer #info {
+          font-size: 12px;
+          gap: 3px;
+        }
+      }
+      @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+        .scape .song {
+          background: #232044;
+        }
+        .scape .glass {
+          background: var(--surface);
+        }
+      }
+      .wave.near .handle {
+        height: 50%;
+      }
+      .wave.near #out {
+        top: 50%;
+      }
+      @media (max-width: 760px) {
+        footer #organize {
+          order: 4;
+          margin: 0 auto;
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="set" aria-label="Bunla Set 排练单">
+        <div class="bar">
+          <div class="brand">
+            <span data-logo="set"></span><span>Bunla <em>Set</em></span>
+          </div>
+          <div class="seg" role="group" aria-label="我的声部" id="roles">
+            <button data-role="0" aria-pressed="true"><i data-icon="guitar"></i>吉他</button>
+            <button data-role="1" aria-pressed="false"><i data-icon="keys"></i>键盘</button>
+            <button data-role="2" aria-pressed="false"><i data-icon="drum"></i>鼓手</button>
+          </div>
+          <button class="glass" id="version">
+            <i data-icon="offline"></i>离线 · 第 4 版<i data-icon="down"></i>
+          </button>
+        </div>
+        <div class="scape">
+          <div id="sea" aria-hidden="true"></div>
+          <div class="song">
+            <div class="label">周六合排　 /　曲目 02</div>
+            <h1>雾港来信</h1>
+            <p class="row"><i data-icon="metro"></i>92 BPM　·　4/4 拍</p>
+            <button class="glass" id="change">
+              <b>新增 4 小节间奏</b>副歌 17 → 21<i data-icon="right"></i>
+            </button>
+          </div>
+        </div>
+        <div class="desk">
+          <div class="entry">
+            <strong class="num" id="bar">21</strong><span>小节<span class="long"> · 第 1 拍</span></span>
+          </div>
+          <div id="cue" aria-live="polite">
+            <h2></h2>
+            <p></p>
+          </div>
+          <div class="control">
+            <button class="glass" data-note><i data-icon="note"></i>排练反馈</button>
+          </div>
+        </div>
+        <div class="stage">
+          <div id="map"></div>
+          <div id="beats"></div>
+          <div class="actions">
+            <div class="row">
+              <button id="go" class="round primary play"></button>
+              <div class="lead"><b id="clock"></b><br /><small id="sceneLabel"></small></div>
+            </div>
+            <div class="row">
+              <button class="round" id="start" aria-label="回到练习起点" title="回到练习起点">
+                <i data-icon="back"></i>
+              </button>
+              <button
+                class="round"
+                id="loop"
+                aria-label="循环这四小节"
+                title="循环这四小节"
+                aria-pressed="false"
+              >
+                <i data-icon="loop"></i>
+              </button>
+              <button class="glass long" data-jump><i data-icon="pin"></i>定位进场</button>
+            </div>
+          </div>
+        </div>
+        <div class="mobile">
+          <button class="ghost" data-note><i data-icon="note"></i>排练反馈</button
+          ><button class="glass" data-jump><i data-icon="pin"></i>定位进场</button>
+        </div>
+      </section>
+      <section id="sketch" hidden aria-label="Bunla Sketch 片段选择">
+        <div class="bar">
+          <div class="brand">
+            <span data-logo="sketch"></span><span>Bunla <em>Sketch</em></span>
+          </div>
+          <button class="glass" id="draft"><i data-icon="tray"></i>本机草稿<i data-icon="down"></i></button>
+        </div>
+        <div class="layout">
+          <aside class="library">
+            <h2 class="row spread">晚风 · 录音 <small>3 遍</small></h2>
+            <div id="takes"></div>
+            <p class="hint">来自系统录音。每遍单独保留选区，原声保持不变。</p>
+          </aside>
+          <div class="stage editor">
+            <div class="tape">
+              <i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+              <div class="deck" aria-hidden="true">
+                <div class="reel"><i></i></div>
+                <i class="tapeline"></i>
+                <div class="reel"><i></i></div>
+              </div>
+              <div class="timecode">
+                <b class="gold" id="which"></b><strong class="num" id="length"></strong
+                ><small id="bounds"></small>
+              </div>
+            </div>
+            <div class="ruler" id="ruler"></div>
+            <div class="wave" id="wave">
+              <div style="height: 100%" id="shape"></div>
+              <div id="head" hidden></div>
+              <button id="in" role="slider" aria-label="起点，秒" class="handle"></button>
+              <button id="out" role="slider" aria-label="终点，秒" class="handle"></button>
+            </div>
+            <div class="trim">
+              <button id="nudgeIn" class="glass"><i data-icon="left"></i>起点 <b></b></button>
+              <div class="seg" role="group" aria-label="试听范围" id="range">
+                <button aria-pressed="false">整遍</button><button aria-pressed="true">选区</button>
+              </div>
+              <button id="nudgeOut" class="glass">终点 <b></b><i data-icon="right"></i></button>
+            </div>
+            <div class="actions">
+              <div class="row">
+                <button id="listen" class="round primary play"></button>
+                <div><b id="playhead"></b><br /><small id="mode"></small></div>
+              </div>
+              <button id="toStudio" class="primary">
+                在 Studio 中预览<i class="long" data-icon="right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="row">
+        <a href="#set" id="linkSet">Set · 排练</a><a href="#sketch" id="linkSketch">Sketch · 速记</a>
+      </div>
+      <button id="organize" class="ghost"><i data-icon="tray"></i>编曲者视角</button
+      ><button class="ghost" id="info">
+        <i data-icon="info"></i>静音设计稿 <span class="long">· v1</span>
+      </button>
+    </footer>
+    <dialog id="sheet" aria-labelledby="title">
+      <div class="row spread">
+        <h2 id="title"></h2>
+        <button aria-label="关闭" class="round" id="close"><i data-icon="close"></i></button>
+      </div>
+      <div id="detail"></div>
+    </dialog>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        all = (s) => Array.from(document.querySelectorAll(s))
+      const path = {
+        keys: 'M3 5h18v14H3zM7 5v8m5-8v8m5-8v8M9 13v6m6-6v6',
+        guitar: 'M16 6l2-3 3 3-3 2-6 7c1 6-5 8-9 4-3-4-1-8 3-8 1-4 4-4 5-1zm-8 8 2 2',
+        drum: 'M3 11a9 3 0 1 0 18 0 9 3 0 1 0-18 0v7c2 4 16 4 18 0v-7M5 3l9 8m0-4 6-5M7 14v6m10-6v6',
+        metro: 'M3 20h18M5 17 9 4h5l5 13M9 17 20 5M5 17h14',
+        down: 'm6 9 6 6 6-6',
+        left: 'm15 6-6 6 6 6',
+        right: 'm9 6 6 6-6 6',
+        offline: 'm3 3 18 18M6 17a4 4 0 0 1 0-8m3-3a6 6 0 0 1 10 4 4 4 0 0 1 2 6M6 17h8',
+        note: 'M13 4H6a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h1l-1 3 6-3h6a3 3 0 0 0 3-3v-5M10 14l1-4 8-8 3 3-8 8z',
+        play: 'M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z',
+        pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
+        back: 'M5 5v14m14-14L8 12l11 7z',
+        pin: 'M5 21V3l14 4-14 5',
+        loop: 'm15 2 3 3-3 3M4 12V9q0-4 4-4h10M9 22l-3-3 3-3m11-4v3q0 4-4 4H6',
+        info: 'M12 11v6m0-10v.5M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+        close: 'M6 6l12 12M18 6 6 18',
+        tray: 'M3 14h5l2 3h4l2-3h5M3 14l3-10h12l3 10v6H3z',
+      }
+      function icon(n) {
+        return (
+          '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="' +
+          (['play', 'pause'].includes(n) ? 'currentColor' : 'none') +
+          '"><path d="' +
+          path[n] +
+          '"/></svg>'
+        )
+      }
+      all('[data-icon]').forEach((e) => (e.innerHTML = icon(e.dataset.icon)))
+      all('[data-logo]').forEach((e) => {
+        const id = e.dataset.logo
+        const mark =
+          id === 'set'
+            ? '<path d="m9 18 15-7 15 7-15 7Z" fill="#e9d9ff"/><path d="m10 25 14 7 14-7" stroke="#a3ffe2"/><path d="m10 32 14 7 14-7" stroke="#61d8c5"/>'
+            : '<rect x="8" y="12" width="32" height="25" rx="6" stroke="#dfc8ff" fill="#b89ae5"/><rect x="12" y="17" width="24" height="11" rx="5.5" fill="#322855"/><circle cx="18" cy="22.5" r="3.5" fill="#8af1d5"/><circle cx="30" cy="22.5" r="3.5" fill="#ffdd80"/><path d="M17 34h14" stroke="#433761"/>'
+        e.outerHTML =
+          '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="' +
+          id +
+          'G" x2=".22" y2="1"><stop stop-color="#9274d0"/><stop offset="1" stop-color="#3b306d"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="14" fill="url(#' +
+          id +
+          'G)" stroke="#bca4ff" stroke-opacity=".54"/><g stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
+          mark +
+          '</g></svg>'
+      })
+      function random(seed) {
+        return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+      }
+      function harbor() {
+        const rnd = random(775)
+        let art =
+          '<svg viewBox="0 0 1104 238" preserveAspectRatio="xMaxYMid slice"><defs><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#65549e"/><stop offset=".47" stop-color="#d89eca"/><stop offset=".66" stop-color="#ffc9ab"/><stop offset=".67" stop-color="#bb8fb7"/><stop offset="1" stop-color="#423967"/></linearGradient><radialGradient id="haze"><stop stop-color="#ffdcae"/><stop offset="1" stop-color="#ffc59e" stop-opacity="0"/></radialGradient></defs><rect width="1104" height="238" fill="url(#dawn)"/><circle cx="900" cy="96" r="142" fill="url(#haze)"/><circle cx="900" cy="96" r="34" fill="#fff0cd"/>'
+        for (let i = 0; i < 66; i++)
+          art +=
+            '<circle cx="' +
+            rnd() * 1104 +
+            '" cy="' +
+            rnd() * 72 +
+            '" r="' +
+            rnd() +
+            '" fill="#fff" opacity=".68"/>'
+        for (let j = 0; j < 4; j++) {
+          let points = '0,160 '
+          for (let x = 0; x <= 1108; x += 4) {
+            const y =
+              113 +
+              j * 14 +
+              13 * Math.cos(x * 0.015 + j * 0.9) +
+              10 * Math.sin(x * 0.022 + j * 2) -
+              Math.max(0, Math.abs(x - 900) - 56) * 0.22 +
+              Math.sin(x * 0.1) * 2 +
+              rnd() * 3
+            points += x + ',' + Math.round(Math.min(160, y)) + ' '
+          }
+          art +=
+            '<polygon points="' +
+            points +
+            '1108,160" fill="' +
+            ['#9475a8', '#76639d', '#51477f', '#393762'][j] +
+            '"/>'
+        }
+        for (let i = 0; i < 240; i++) {
+          const x = rnd() * 1104,
+            y = 159 + rnd() * 79
+          art +=
+            '<path d="M' +
+            x +
+            ' ' +
+            y +
+            'h' +
+            rnd() * 54 +
+            '" stroke="#c9bde9" opacity=".23" stroke-width=".8"/>'
+        }
+        for (let i = 0; i < 95; i++) {
+          const y = rnd() * 78
+          art +=
+            '<path d="M' +
+            (898 + (rnd() - 0.5) * (y + 25)) +
+            ' ' +
+            (y + 160) +
+            'h' +
+            rnd() * 21 +
+            '" stroke="#ffe5bc" opacity="' +
+            (0.63 - y * 0.007) +
+            '"/>'
+        }
+        art +=
+          '<path d="M943 177h38l-6 4h-24zM963 173v-47l-16 47zM966 173v-34l13 34z" fill="#312f56"/><path d="M961 184h11m-20 4h17m-6 5h9" stroke="#362856" opacity=".6"/><path d="M822 51q6-2 10 3 4-7 12-6m-45 16q5-2 9 2 3-5 10-5" stroke="#49426f" stroke-width="1.6" fill="none"/>'
+        $('#sea').innerHTML = art + '</svg>'
+      }
+      harbor()
+      const dialog = $('#sheet'),
+        reduced = matchMedia('(prefers-reduced-motion:reduce)')
+      let run = null,
+        frame,
+        previousFocus
+      function panel(title, body) {
+        halt()
+        if (!dialog.open) previousFocus = document.activeElement
+        $('#title').textContent = title
+        $('#detail').innerHTML = body
+        if (!dialog.open) dialog.showModal()
+        $('#close').focus()
+      }
+      $('#close').onclick = () => dialog.close()
+      dialog.onclose = () => previousFocus?.focus()
+      function setIcon(el, active, action) {
+        el.innerHTML = icon(active ? 'pause' : 'play')
+        el.title = active ? '暂停' : action
+        el.setAttribute('aria-label', el.title)
+      }
+      function pressed(items, n) {
+        items.forEach((e, i) => e.setAttribute('aria-pressed', i === n))
+      }
+      const roles = [
+        {
+          name: '吉他',
+          bar: 21,
+          old: 17,
+          action: '副歌 · 强拍进入',
+          text: '间奏休息 4 小节，等鼓手过门后进。',
+        },
+        {
+          name: '键盘',
+          bar: 17,
+          old: 17,
+          action: '间奏 · 开始独奏',
+          text: '独奏 4 小节，副歌第 21 小节退回伴奏。',
+        },
+        {
+          name: '鼓手',
+          bar: 20,
+          old: 16,
+          action: '间奏 · 一小节过门',
+          text: '先留空 3 小节，再用过门带大家进副歌。',
+        },
+      ]
+      let role = 0,
+        offset = 0,
+        loop = false,
+        feedback = ['', '', '']
+      function drawSet() {
+        const r = roles[role]
+        pressed(all('#roles button'), role)
+        $('#bar').textContent = r.bar
+        $('#cue h2').textContent = r.action
+        $('#cue p').textContent = r.text
+        $('#map').innerHTML = ['主歌', '预副歌', '间奏', '副歌']
+          .map(
+            (name, i) =>
+              '<div class="' +
+              (i === (role === 0 ? 3 : 2) ? 'hit' : i === 2 ? 'change' : '') +
+              '"><span>' +
+              name +
+              (i === (role === 0 ? 3 : 2) ? ' ◉' : '') +
+              '</span><small>' +
+              ['01–08', '09–16', '17–20', '21–28'][i] +
+              '</small></div>',
+          )
+          .join('')
+        $('#beats').innerHTML =
+          [-2, -1, 0, 1]
+            .map(
+              (d) =>
+                '<div class="measure ' +
+                (d === 0 ? 'target' : '') +
+                '"><strong>' +
+                (r.bar + d) +
+                '</strong>' +
+                (d === 0 ? '<b>进场</b>' : '') +
+                '<div class="pulses" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>',
+            )
+            .join('') + '<div id="cursor"></div>'
+        cueTime()
+        setIcon($('#go'), false, '开始静音走拍')
+      }
+      function cueTime() {
+        const beat = Math.floor(offset),
+          bar = roles[role].bar - 2 + Math.floor(beat / 4)
+        $('#clock').textContent = '第 ' + bar + ' 小节 · ' + ((beat % 4) + 1) + ' 拍'
+        $('#sceneLabel').textContent =
+          run === 'set'
+            ? beat < 8
+              ? '还有 ' + (8 - beat) + ' 拍进场'
+              : beat === 8
+                ? '现在进场'
+                : '静音走拍'
+            : offset === 0
+              ? '提前两小节起练'
+              : '从这里继续'
+        $('#beats').style.setProperty(
+          '--x',
+          (Math.min(15.5, (reduced.matches ? beat : offset) + 0.5) / 16) * 100 + '%',
+        )
+      }
+      all('[data-role]').forEach(
+        (el, i) =>
+          (el.onclick = () => {
+            if (i === role) return
+            halt()
+            role = i
+            offset = 0
+            drawSet()
+          }),
+      )
+      $('#version').onclick = $('#change').onclick = () => {
+        const r = roles[role]
+        panel(
+          '第 4 版 · 本机副本',
+          '<p class="gold">离线，无法核实是否有更新。请与队友核对版号。</p><p>示例保存时间　周五 19:40</p><div class="strip"><b>' +
+            r.name +
+            ' · 进场小节</b><p>第 3 版　' +
+            r.old +
+            '　→　<strong class="mint">第 4 版　' +
+            r.bar +
+            '</strong></p><p>' +
+            (role === 1
+              ? '小节没变。这里现在是独奏，副歌伴奏推迟到第 21 小节。'
+              : '副歌由第 17 小节移至第 21 小节。') +
+            '</p></div><p>第 3 版只供对照。关闭后仍按第 4 版练习。</p>',
+        )
+      }
+      all('[data-jump]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            halt()
+            offset = 8
+            cueTime()
+          }),
+      )
+      $('#loop').onclick = () => {
+        $('#loop').setAttribute('aria-pressed', (loop = !loop))
+      }
+      $('#start').onclick = () => {
+        halt()
+        offset = 0
+        cueTime()
+      }
+      all('[data-note]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            const r = roles[role],
+              tag = '雾港来信 · 第 4 版 · ' + r.name + ' · 第 ' + r.bar + ' 小节 · 第 1 拍'
+            panel(
+              '排练反馈',
+              '<p>' +
+                tag +
+                '</p><label>给编曲者的提示<textarea rows="3" placeholder="这一拍需要什么提示？" id="memo"></textarea></label><div class="bottom"><button class="primary" id="makeNote">生成文字</button></div>',
+            )
+            $('#memo').value = feedback[role]
+            $('#memo').oninput = (e) => (feedback[role] = e.target.value)
+            $('#makeNote').onclick = () => {
+              panel(
+                '反馈文字',
+                '<textarea readonly rows="4" id="feedbackText" aria-label="可复制的反馈"></textarea><p>已选中，复制后可交给编曲者。没有自动发送。</p>',
+              )
+              $('#feedbackText').value = tag + '\n' + feedback[role]
+              $('#feedbackText').select()
+            }
+          }),
+      )
+      let asRole = 0,
+        includeMix = false
+      function prepare() {
+        panel(
+          'Studio · 准备排练单',
+          '<p>雾港来信　/　第 4 版</p><h3>按乐手检查</h3><div id="sendRoles" class="seg" role="group" aria-label="接收人"><button>吉他</button><button>键盘</button><button>鼓手</button></div><p id="cuePreview" aria-live="polite"></p><div class="strip"><b>段落表与本人进场提示</b><label class="option"><input type="checkbox" id="mix">附上参考混音</label><small>不包含工程、原始分轨或排练反馈。仅有立体声混音时，不提供去掉个人声部的伴奏。</small></div><div class="bottom"><button class="glass" id="cancelPrep">取消</button><button class="primary" id="checkPrep">检查内容</button></div>',
+        )
+        const buttons = all('#sendRoles button')
+        const select = (i) => {
+          pressed(buttons, (asRole = i))
+          $('#cuePreview').textContent =
+            roles[i].name + ' · 第 ' + roles[i].bar + ' 小节进，从第 ' + (roles[i].bar - 2) + ' 小节练。'
+        }
+        buttons.forEach((b, i) => (b.onclick = () => select(i)))
+        select(asRole)
+        $('#mix').checked = includeMix
+        $('#cancelPrep').onclick = () => dialog.close()
+        $('#checkPrep').onclick = () => {
+          includeMix = $('#mix').checked
+          panel(
+            '分享前预览',
+            '<p>第 4 版 · ' +
+              roles[asRole].name +
+              '</p><div class="strip">段落表、进场提示' +
+              (includeMix ? '和参考混音' : '。不含音频') +
+              '</div><p>仅展示接收方的节拍界面，不生成文件或发送内容。</p><div class="bottom"><button id="backPrep" class="glass">返回</button><button class="primary" id="seePart">查看乐手视角</button></div>',
+          )
+          $('#backPrep').onclick = prepare
+          $('#seePart').onclick = () => {
+            dialog.close()
+            role = asRole
+            offset = 0
+            drawSet()
+            window.scrollTo(0, 0)
+          }
+        }
+      }
+      $('#organize').onclick = () => {
+        asRole = role
+        includeMix = false
+        prepare()
+      }
+      const takes = [
+        { n: 1, duration: 120, a: 21, b: 76, at: '18:37' },
+        { n: 2, duration: 160, a: 32, b: 96, at: '18:41' },
+        { n: 3, duration: 200, a: 68, b: 150, at: '18:45' },
+      ]
+      let take = takes[1],
+        rangeOnly = true,
+        time = take.a,
+        place = 1,
+        placed = null
+      const sec = (n) => (n / 10).toFixed(1),
+        fmt = (n) => '00:' + sec(n).padStart(4, '0')
+      function wave(t, small = false, crop = false) {
+        const seed = random(t.n * 17731),
+          w = small ? 84 : 240,
+          bars = []
+        for (let j = 0; j < w; j++) {
+          const x = j / w,
+            env = Math.abs(Math.sin(15 * x + t.n) * Math.cos(7 * x + 0.2 * t.n))
+          const size = (0.12 + 0.88 * env) * (0.3 + seed() * 0.7) * 47
+          if (crop && (x < t.a / t.duration || x >= t.b / t.duration)) continue
+          const active = crop || (!small && x * t.duration >= t.a && x * t.duration < t.b)
+          bars.push(
+            '<rect x="' +
+              j * 4 +
+              '" width="2.6" y="' +
+              (50 - size) +
+              '" height="' +
+              size * 2 +
+              '" rx="1.3" fill="' +
+              (small ? 'currentColor' : active ? '#ffdd80' : '#9894c7') +
+              '"/>',
+          )
+        }
+        const start = (t.a / t.duration) * w * 4,
+          width = ((t.b - t.a) / t.duration) * w * 4
+        return (
+          '<svg viewBox="' +
+          (crop ? start : 0) +
+          ' 0 ' +
+          (crop ? width : w * 4) +
+          ' 100" preserveAspectRatio="none" aria-hidden="true">' +
+          (!small && !crop
+            ? '<rect x="' + start + '" width="' + width + '" height="100" fill="#ffdd8017"/>'
+            : '') +
+          bars.join('') +
+          '</svg>'
+        )
+      }
+      function drawSketch() {
+        $('#takes').innerHTML = takes
+          .map(
+            (t) =>
+              '<button class="take" aria-pressed="' +
+              (t === take) +
+              '"><span class="row spread"><b>第 ' +
+              t.n +
+              ' 遍' +
+              (t === take ? '<span class="mark">✓</span>' : '') +
+              '</b><small class="long">' +
+              t.at +
+              '</small></span>' +
+              wave(t, true) +
+              '<small>00:' +
+              t.duration / 10 +
+              '<span class="long">　·　已选 <span id="dur' +
+              t.n +
+              '">' +
+              sec(t.b - t.a) +
+              '</span> 秒</span></small></button>',
+          )
+          .join('')
+        all('.take').forEach(
+          (e, i) =>
+            (e.onclick = () => {
+              if (take === takes[i]) return
+              halt()
+              take = takes[i]
+              time = rangeOnly ? take.a : 0
+              drawSketch()
+              all('.take')[i].focus({ preventScroll: true })
+            }),
+        )
+        $('#ruler').innerHTML = [0, 1, 2, 3, 4]
+          .map((i) => '<span>' + (i * take.duration) / 40 + 's</span>')
+          .join('')
+        $('#which').textContent = '第 ' + take.n + ' 遍　/　已选'
+        drawSelection()
+        setIcon($('#listen'), false, '预览静音进度')
+      }
+      function limits(side) {
+        const min = 4
+        return side === 'a' ? [0, take.b - min] : [take.a + min, take.duration]
+      }
+      function drawSelection() {
+        if (placed && (take.n !== placed.n || take.a !== placed.a || take.b !== placed.b)) {
+          placed = null
+          $('#toStudio').innerHTML = '在 Studio 中预览' + icon('right')
+        }
+        const t = take
+        $('#wave').classList.toggle('near', ((t.b - t.a) / t.duration) * $('#wave').clientWidth < 46)
+        $('#length').textContent = fmt(t.b - t.a)
+        $('#bounds').textContent = sec(t.a) + ' – ' + sec(t.b) + ' 秒'
+        $('#dur' + t.n).textContent = sec(t.b - t.a)
+        $('#nudgeIn b').textContent = sec(t.a) + 's'
+        $('#nudgeOut b').textContent = sec(t.b) + 's'
+        $('#shape').innerHTML = wave(t)
+        for (const [s, el] of [
+          ['a', $('#in')],
+          ['b', $('#out')],
+        ]) {
+          el.style.left = (100 * t[s]) / t.duration + '%'
+          const [min, max] = limits(s)
+          for (const [k, v] of Object.entries({ min, max, now: t[s] }))
+            el.setAttribute('aria-value' + k, sec(v))
+        }
+        timeTick()
+      }
+      function move(s, x) {
+        const [l, h] = limits(s)
+        take[s] = Math.max(l, Math.min(h, Math.round(x)))
+        time = rangeOnly ? take.a : 0
+        drawSelection()
+      }
+      for (const [s, el, id, name] of [
+        ['a', $('#in'), '#nudgeIn', '起点'],
+        ['b', $('#out'), '#nudgeOut', '终点'],
+      ]) {
+        let start, dx
+        el.onpointerdown = (e) => {
+          halt()
+          start = take[s]
+          dx = e.clientX
+          el.setPointerCapture(e.pointerId)
+        }
+        el.onpointermove = (e) => {
+          if (el.hasPointerCapture(e.pointerId))
+            move(s, start + ((e.clientX - dx) * take.duration) / $('#wave').clientWidth)
+        }
+        el.onpointercancel = () => move(s, start)
+        el.onkeydown = (e) => {
+          const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 1, ArrowDown: -1 }[e.key]
+          if (!d) return
+          e.preventDefault()
+          halt()
+          move(s, take[s] + d)
+        }
+        $(id).onclick = () => {
+          let value = take[s]
+          panel(
+            '精调' + name,
+            '<div class="strip row spread"><button class="round" id="minus" aria-label="减少零点一秒">−</button><b id="fine" aria-live="polite"></b><button class="round" id="plus" aria-label="增加零点一秒">＋</button></div><p>每次 0.1 秒。关闭即取消。</p><div class="bottom"><button class="primary" id="apply">应用</button></div>',
+          )
+          function change(d) {
+            const [l, h] = limits(s)
+            value = Math.min(h, Math.max(l, value + d))
+            $('#fine').textContent = fmt(value)
+            $('#minus').disabled = value === l
+            $('#plus').disabled = value === h
+          }
+          change(0)
+          $('#minus').onclick = () => change(-1)
+          $('#plus').onclick = () => change(1)
+          $('#apply').onclick = () => {
+            move(s, value)
+            dialog.close()
+          }
+        }
+      }
+      addEventListener('resize', () => {
+        if (!$('#sketch').hidden) drawSelection()
+      })
+      function timeTick() {
+        $('#head').hidden = run !== 'sketch' && time === (rangeOnly ? take.a : 0)
+        $('#head').style.left = (100 * time) / take.duration + '%'
+        $('#playhead').textContent = fmt(time)
+        $('#mode').textContent = rangeOnly ? '选区 · 静音' : '整遍 · 静音'
+        all('.reel i').forEach(
+          (e) => (e.style.transform = 'rotate(' + (reduced.matches ? 0 : time * 6) + 'deg)'),
+        )
+      }
+      all('#range button').forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            halt()
+            rangeOnly = !!i
+            time = i ? take.a : 0
+            pressed(all('#range button'), i)
+            timeTick()
+          }),
+      )
+      $('#draft').onclick = () => {
+        panel(
+          '本机草稿',
+          '<h3>晚风 · 第 ' +
+            take.n +
+            ' 遍</h3><p>切换录音或临时离开后会保留选区。此演示仅保存在本页内，刷新即重置。</p><div class="bottom"><button id="away" class="glass">模拟来电中断</button></div>',
+        )
+        $('#away').onclick = () =>
+          panel(
+            '预览已暂停',
+            '<p>草稿仍在，关闭即可回到第 ' +
+              take.n +
+              ' 遍的 ' +
+              sec(take.a) +
+              ' – ' +
+              sec(take.b) +
+              ' 秒。不会自动继续。</p>',
+          )
+      }
+      function confirmClip() {
+        const t = take
+        panel(
+          '在 Studio 中预览',
+          '<p>第 ' +
+            t.n +
+            ' 遍　·　' +
+            sec(t.a) +
+            ' – ' +
+            sec(t.b) +
+            ' 秒</p><div class="strip">' +
+            wave(t, false, true) +
+            '<b class="gold">仅放入选中的 ' +
+            sec(t.b - t.a) +
+            ' 秒</b></div><p>不含原文件名、选区外声音或其他录音。原声保留在来源设备。</p><h3>示例工程 · 雾港来信</h3><div class="row spread"><button class="round" id="earlier" aria-label="上一小节">−</button><b id="dest" aria-live="polite"></b><button class="round" id="later" aria-label="下一小节">＋</button></div><p>本次仅模拟放置，不读取或写入文件。</p><div class="bottom"><button class="ghost" id="cancel">取消</button><button class="primary" id="place">模拟加入新轨</button></div>',
+        )
+        const draw = () => {
+          $('#dest').textContent = '第 ' + place + ' 小节开始'
+          $('#earlier').disabled = place === 1
+          $('#later').disabled = place === 28
+        }
+        draw()
+        $('#earlier').onclick = () => {
+          place--
+          draw()
+        }
+        $('#later').onclick = () => {
+          place++
+          draw()
+        }
+        $('#cancel').onclick = () => dialog.close()
+        $('#place').onclick = () => {
+          placed = { n: t.n, a: t.a, b: t.b, seconds: sec(t.b - t.a), place }
+          $('#toStudio').innerHTML = '查看模拟轨道'
+          showTrack()
+        }
+      }
+      function showTrack() {
+        panel(
+          '模拟轨道',
+          '<h3>雾港来信 · 第 ' +
+            placed.place +
+            ' 小节</h3><div class="strip"><b class="mint">新音轨　 /　第 ' +
+            placed.n +
+            ' 遍　·　' +
+            placed.seconds +
+            ' 秒</b></div><p>仅在本页演示，不改变实际工程。撤销保留原选区。</p><div class="bottom"><button class="glass" id="undo">撤销加入</button><button class="primary" id="finish">完成</button></div>',
+        )
+        $('#undo').onclick = () => {
+          placed = null
+          $('#toStudio').innerHTML = '在 Studio 中预览' + icon('right')
+          dialog.close()
+        }
+        $('#finish').onclick = () => {
+          placed = null
+          $('#toStudio').innerHTML = '在 Studio 中预览' + icon('right')
+          dialog.close()
+        }
+      }
+      $('#toStudio').onclick = () => (placed ? showTrack() : confirmClip())
+      function halt() {
+        cancelAnimationFrame(frame)
+        run = null
+        setIcon($('#go'), false, '开始静音走拍')
+        setIcon($('#listen'), false, '预览静音进度')
+        cueTime()
+        timeTick()
+      }
+      function play(id) {
+        if (run) {
+          halt()
+          return
+        }
+        run = id
+        const isSet = id === 'set',
+          base = isSet ? offset : time,
+          zero = performance.now()
+        setIcon(isSet ? $('#go') : $('#listen'), true)
+        let last = -1
+        function tick(now) {
+          if (!run) return
+          if (isSet) {
+            const x = base + (Math.max(0, now - zero) * 92) / 60000
+            if (x >= 16 && !loop) {
+              offset = 0
+              halt()
+              return
+            }
+            offset = x % 16
+            if (!reduced.matches || Math.floor(offset) !== last) {
+              cueTime()
+              last = Math.floor(offset)
+            }
+          } else {
+            time = base + Math.max(0, now - zero) / 100
+            if (time >= (rangeOnly ? take.b : take.duration)) {
+              time = rangeOnly ? take.a : 0
+              halt()
+              return
+            }
+            if (!reduced.matches || Math.floor(time / 5) !== last) {
+              timeTick()
+              last = Math.floor(time / 5)
+            }
+          }
+          frame = requestAnimationFrame(tick)
+        }
+        frame = requestAnimationFrame(tick)
+      }
+      $('#go').onclick = () => play('set')
+      $('#listen').onclick = () => play('sketch')
+      $('#info').onclick = () =>
+        panel(
+          'Bunla · 静音设计稿',
+          '<h3>Set / 排练单</h3><p>试着切换乐手，查看进场点与起练位置如何变化。点版本查看离线状态，点新增间奏核对旧版。播放键只演示节拍位置。</p><h3>Sketch / 灵感速记</h3><p>拖动波形两端，或点起点、终点精调。换一遍再回来，预览放入 Studio 的内容。选区仅在本页保留。</p><p>均为示例。没有音频、设备访问、上传或真实工程操作。</p>',
+        )
+      function openDesk() {
+        if (dialog.open) dialog.close()
+        const isSet = location.hash !== '#sketch'
+        $('#organize').hidden = !isSet
+        $('#set').hidden = !isSet
+        $('#sketch').hidden = isSet
+        for (const [link, active] of [
+          [$('#linkSet'), isSet],
+          [$('#linkSketch'), !isSet],
+        ]) {
+          if (active) link.setAttribute('aria-current', 'page')
+          else link.removeAttribute('aria-current')
+        }
+        drawSet()
+        drawSketch()
+        halt()
+        window.scrollTo(0, 0)
+      }
+      addEventListener('hashchange', openDesk)
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) halt()
+      })
+      document.addEventListener('keydown', (e) => {
+        if (dialog.open || e.target.closest('button,a,input,textarea') || e.repeat) return
+        if (e.code === 'Space') {
+          e.preventDefault()
+          play($('#set').hidden ? 'sketch' : 'set')
+        }
+      })
+      openDesk()
+    </script>
+  </body>
+</html>
