@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+- A late route start now checks the latest outputs before reporting playback. If a device disappears, is replaced or changes rate, check the interruption notice before restoring.
+
 - On Mac, open **Audio path…** on a player's output in Audio or Studio. Check the active device and channels, clock, sample rates, mute and solo state, recent level and effects without changing playback.
 
 ## Studio 3.4.1 · Play 1.1.1

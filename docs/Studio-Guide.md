@@ -298,7 +298,7 @@ Select a cable → **+ FX → Graph**, or open **Graph** in an app’s rack. Cli
 
 ### Change what you hear
 
-On macOS 14.2+, open **Mixer** (⌘2) in Audio or **App mixer** in Studio’s title menu. Audio remembers **List** or **Console**. Pin up to 32 apps with **+**. Page with the arrows. Play quietly, choose an output and stereo pair (e.g. 3–4), then click **Route**. Click **Restore** before switching manually. For silence, choose the app’s output → **Audio path**. Check the pair, clock and signal before trims. Route again after relaunch. Routing a player uses System Audio Recording. Only add a microphone if you want to record it.
+On macOS 14.2+, open **Mixer** (⌘2) in Audio or **App mixer** in Studio’s title menu. Audio remembers **List** or **Console**. Pin up to 32 apps with **+**. Page with the arrows. Choose a stereo pair and click **Route** at low volume. If the device or rate changes, pause before **Restore**. Speakers may play. For silence, choose the app’s output → **Audio path**. Check the pair, clock and signal before trims. Route again after relaunch. Routing a player uses System Audio Recording. Only add a microphone if you want to record it.
 
 Open **… → Output settings**. Click the device name, add devices with **+**, drag to rank and click **Apply**. Check again if devices change. **Auto · Priority order** uses the first device with that pair per app. Switching pauses during capture. **Follow order for macOS output** also changes the system default. Pause private audio before switching, restoring or unplugging. Speakers may resume.
 
