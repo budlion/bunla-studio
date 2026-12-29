@@ -603,9 +603,7 @@
       $('#pace').hidden = !score || readingPDF
       $('#pace').disabled = usesTransport()
       $('#loop').hidden = usesTransport()
-      const repeating = mode === 'play' ? !!practiceLoop : loop
-      $('#loop').classList.toggle('on', repeating)
-      $('#loop').setAttribute('aria-pressed', repeating)
+      updateLoop()
       if (mode === 'play') updateTools()
       for (const id of ['listen', 'read', 'play']) {
         $('#' + id).setAttribute('aria-pressed', id === mode)
@@ -1165,8 +1163,7 @@
       if (practiceLoop && (position < practiceLoop.start || position >= practiceLoop.end)) {
         practiceLoop = null
         lap = 0
-        $('#loop').classList.remove('on')
-        $('#loop').setAttribute('aria-pressed', false)
+        updateLoop()
       }
       beat = position
       if (usesTransport()) {
@@ -1456,23 +1453,126 @@
     function releasePointers() {
       for (const id of pointers.keys()) keyUp(id)
     }
+    function loopLabel({ first, count }) {
+      const span = count === 1 ? String(first + 1) : first + 1 + '–' + (first + count)
+      return tr('循环第 ' + span + ' 小节', (count === 1 ? 'Loop bar ' : 'Loop bars ') + span)
+    }
+    function updateLoop() {
+      const button = $('#loop')
+      const repeating = mode === 'play' ? !!practiceLoop : loop
+      button.classList.toggle('on', repeating)
+      button.setAttribute('aria-pressed', repeating)
+      button.title = mode === 'play' && practiceLoop ? loopLabel(practiceLoop) : tr('循环', 'Repeat')
+      button.setAttribute('aria-label', button.title)
+    }
+    // Written bars are inclusive in the editor, but the beat at the next bar
+    // belongs to the next passage. Pickups can be shorter than a full measure.
+    function sectionAt(first, count) {
+      if (!Number.isInteger(first) || !Number.isInteger(count) || first < 0 ||
+          first >= bars.length || first + count > bars.length)
+        return { error: tr('请输入 1 到 ' + bars.length + ' 之间的整数。', 'Enter whole numbers from 1 to ' + bars.length + '.') }
+      if (count < 1)
+        return { error: tr('结束小节不能早于起始小节。', 'The last bar must be at or after the first.') }
+      const start = bars[first], stop = bars[first + count] ?? end
+      const index = lowerBound(groupStarts, start)
+      if (!pattern[index] || pattern[index].start >= stop)
+        return { error: tr('这段没有可练习的音符', 'No notes in this passage') }
+      return { first, count, start, end: stop, index }
+    }
     function setSection(count, first = barIndex(beat)) {
-      if (!count) {
+      if (count === 0) {
         practiceLoop = null
         lap = 0
         saveStudy()
         refresh()
         return
       }
-      const start = bars[first],
-        stop = bars[first + count] ?? end
-      const index = lowerBound(groupStarts, start)
-      if (!pattern[index] || pattern[index].start >= stop)
-        return notify(tr('这段没有可练习的音符', 'No notes in this passage'))
-      practiceLoop = { start, end: stop, index, count: Math.min(count, bars.length - first) }
+      const section = sectionAt(first, count)
+      if (section.error) return notify(section.error)
+      practiceLoop = section
       lap = 0
-      locate(start)
+      locate(section.start)
       refresh()
+    }
+    function editLoop() {
+      if (handoff || mode !== 'play') return
+      const progress = [...received], source = score
+      pause()
+      // A cancelled edit must keep pitches already accepted in a chord.
+      for (const pitch of progress) received.add(pitch)
+      showKeys()
+      const first = practiceLoop?.first ?? barIndex(beat)
+      const sheet = document.createElement('dialog')
+      sheet.className = 'repertoire study-share loop-range'
+      sheet.setAttribute('aria-labelledby', 'loop-title')
+      const row = id => '<div class="loop-endpoint"><label for="' + id + '"></label><div class="bar-step">' +
+        '<button type="button">−</button><input class="rp-input" id="' + id + '" type="number" ' +
+        'min="1" step="1" required inputmode="numeric" aria-describedby="loop-preview">' +
+        '<button type="button">+</button></div></div>'
+      sheet.innerHTML = '<div class="rp-head"><h2 class="rp-title" id="loop-title"></h2><span></span></div>' +
+        '<form novalidate>' + row('loop-a') + row('loop-b') + '<p id="loop-preview" role="status"></p>' +
+        '<div class="study-actions"><button type="button"></button><button type="submit"></button></div></form>'
+      const get = selector => sheet.querySelector(selector)
+      get('h2').textContent = tr('A–B 循环', 'A–B loop')
+      get('.rp-head span').textContent = tr('第 1–' + bars.length + ' 小节', 'Bars 1–' + bars.length)
+      function endpoint(id, label, bar) {
+        const field = get(id), less = field.previousElementSibling, more = field.nextElementSibling
+        field.max = bars.length
+        field.value = bar
+        get('label[for="' + field.id + '"]').textContent = label
+        less.setAttribute('aria-label', label + tr('减一', ' minus one'))
+        more.setAttribute('aria-label', label + tr('加一', ' plus one'))
+        less.onclick = () => { field.stepDown(); preview() }
+        more.onclick = () => { field.stepUp(); preview() }
+        field.oninput = preview
+        return () => {
+          const valid = field.validity.valid && /^\d+$/.test(field.value)
+          const value = field.valueAsNumber
+          less.disabled = !valid || value <= 1
+          more.disabled = !valid || value >= bars.length
+          field.setAttribute('aria-invalid', !valid)
+          return valid ? value : NaN
+        }
+      }
+      const start = endpoint('#loop-a', tr('A 起始小节', 'A · First bar'), first + 1)
+      const finish = endpoint('#loop-b', tr('B 结束小节', 'B · Last bar'), first + (practiceLoop?.count ?? 1))
+      const [cancel, submit] = sheet.querySelectorAll('.study-actions button')
+      cancel.textContent = tr('取消', 'Cancel')
+      submit.textContent = tr('应用循环', 'Apply loop')
+      function preview() {
+        const a = start(), b = finish()
+        const section = sectionAt(a - 1, b - a + 1)
+        submit.disabled = !!section.error
+        get('#loop-preview').textContent = section.error ?? loopLabel(section)
+        return section
+      }
+      function finishEditing() {
+        sheet.close()
+        sheet.remove()
+        handoff = null
+        if (!closed) $('#loop').focus()
+      }
+      cancel.onclick = finishEditing
+      sheet.oncancel = event => {
+        event.preventDefault()
+        finishEditing()
+      }
+      sheet.onkeydown = event => event.stopPropagation()
+      get('form').onsubmit = event => {
+        event.preventDefault()
+        const section = preview()
+        if (section.error) return
+        finishEditing()
+        if (!closed && mode === 'play' && score === source) setSection(section.count, section.first)
+      }
+      preview()
+      panel.append(sheet)
+      handoff = sheet
+      sheet.showModal()
+      if (matchMedia('(pointer: fine)').matches) {
+        get('#loop-a').focus()
+        get('#loop-a').select()
+      }
     }
     let firstBars = []
     function fitPractice() {
@@ -1766,7 +1866,7 @@
             item('layers', label, () => setLayer(i), i === layer, 'layer-' + i),
           )
         } else {
-          section(tr('循环练习', 'Practice loop'))
+          section(practiceLoop ? loopLabel(practiceLoop) : tr('循环练习', 'Practice loop'))
           for (const [i, title] of [
             tr('关闭循环', 'Off'),
             tr('本小节', 'One bar'),
@@ -1775,6 +1875,7 @@
             if (i === 2 && barIndex(beat) + 1 >= bars.length) continue
             item('loop', title, () => setSection(i), (practiceLoop?.count ?? 0) === i, 'loop-' + i)
           }
+          item('loop', tr('A–B 循环…', 'A–B loop…'), editLoop, practiceLoop?.count > 2, 'loop-range')
           item(
             'hint',
             tr('逐轮减少提示', 'Fade hints each pass'),
@@ -1888,7 +1989,7 @@
       try {
         const { v, id, inst, bar, loop, speed } = value
         if (v !== 1 || !['guitar', 'piano'].includes(inst) || !tempoSteps.includes(speed) ||
-            !Number.isInteger(bar) || bar < 0 || ![0, 1, 2].includes(loop)) return null
+            !Number.isInteger(bar) || bar < 0 || !Number.isInteger(loop) || loop < 0) return null
         const { barStarts, tracks } = globalThis.BunlaRepertoire.score(id)
         const endBar = bar + Math.max(1, loop)
         if (endBar >= barStarts.length || !tracks[0].notes.some(
@@ -2082,7 +2183,7 @@
       const speed = tempoSteps.find(step => score.bpm * step === bpm) ?? 1
       // Resume a loop at its start. After completing a piece, start again.
       // For a silent bar, wait at the next possible onset.
-      const bar = practiceLoop ? barIndex(practiceLoop.start)
+      const bar = practiceLoop ? practiceLoop.first
         : beat >= end ? 0 : pattern[lowerBound(groupStarts, bars[barIndex(beat)])]?.bar ?? 0
       return { v: 1, id, inst: kind, bar, loop: practiceLoop?.count ?? 0, speed }
     }

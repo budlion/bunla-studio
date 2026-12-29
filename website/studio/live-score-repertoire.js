@@ -638,15 +638,15 @@
     const snap = beat => barStarts.findIndex(b => Number.isFinite(beat) && Math.abs(b - beat) < 1e-6)
     const from = section ? snap(section.start) : 0
     const to = section ? snap(section.end) : barStarts.length - 1
-    if (from < 0 || to <= from || (section && to - from > 2)) throw new RangeError('Invalid passage')
+    if (from < 0 || to <= from) throw new RangeError('Invalid passage')
     const start = barStarts[from], end = barStarts[to]
+    if (!tracks[0].notes.some(n => n.start >= start && n.start < end)) throw new RangeError('Empty passage')
     const notes = []
     for (const n of tracks[0].notes) {
       const onset = Math.max(n.start, start)
       const duration = Math.min(n.start + n.duration, end) - onset
       if (duration > 1e-6) notes.push({ pitch: n.pitch, velocity: n.velocity, start: onset - start, duration })
     }
-    if (!notes.length) throw new RangeError('Empty passage')
     return { id, title, voice, startBar: from + 1, endBar: to, notes }
   }
 
@@ -657,7 +657,7 @@
   }
   function fromCode(value) {
     if (typeof value !== 'string' || value.length > 80) return null
-    const m = /^BP1\.([a-z0-9_-]{1,48})\.([GP])([1-9]\d{0,2})\.([012])\.(50|75|100|125|150)$/i.exec(value.trim())
+    const m = /^BP1\.([a-z0-9_-]{1,48})\.([GP])([1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(50|75|100|125|150)$/i.exec(value.trim())
     if (!m) return null
     const id = m[1].toLowerCase(), bar = Number(m[3]) - 1, loop = Number(m[4])
     const row = byID.get(id)
@@ -677,7 +677,7 @@
       close: 'Close', grading: 'Grading instrument', piano: 'Piano', guitar: 'Guitar',
       stage: 'Stage', all: 'All', whole: 'Full melody', excerpt: 'Excerpt',
       resume: 'Continue', again: 'Continue', forget: 'Clear progress', restart: 'Start from the beginning',
-      position: (bar, loop) => loop ? 'Loop ' + (loop === 2 ? bar + '–' + (bar + 1) : bar) : 'Bar ' + bar,
+      position: (bar, loop) => loop ? 'Loop ' + bar + (loop > 1 ? '–' + (bar + loop - 1) : '') : 'Bar ' + bar,
       none: 'No matching works. Try another stage or search.',
       count: (n, total) => (n === total ? `${total} works` : `${n} of ${total}`),
     },
@@ -686,7 +686,7 @@
       close: '关闭', grading: '分级乐器', piano: '钢琴', guitar: '吉他',
       stage: '阶段', all: '全部', whole: '完整旋律', excerpt: '选段',
       resume: '继续上次', again: '继续', forget: '清除练习记录', restart: '从头开始',
-      position: (bar, loop) => (loop ? '循环 ' : '第 ') + bar + (loop === 2 ? '–' + (bar + 1) : '') + ' 小节',
+      position: (bar, loop) => (loop ? '循环 ' : '第 ') + bar + (loop > 1 ? '–' + (bar + loop - 1) : '') + ' 小节',
       none: '没有匹配的曲目，请更换阶段或关键词。',
       count: (n, total) => (n === total ? `共 ${total} 首` : `${n} / ${total} 首`),
     },

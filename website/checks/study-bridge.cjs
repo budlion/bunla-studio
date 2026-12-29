@@ -64,14 +64,14 @@ async function check(context) {
   assert.equal(new URL(studio.url()).hash, '')
   assert.deepEqual(await snapshot(studio), before)
 
-  async function add(accept, target = 1) {
+  async function add(accept, target = 1, lastBar = 4) {
     await reader.locator('#settings').click()
     await reader.locator('[data-option=add-study]').click()
     const dialog = reader.locator('.study-insert')
     const field = dialog.locator('input[type=number]')
     const submit = dialog.locator('button[type=submit]')
     assert.equal(await field.inputValue(), '1')
-    assert.match(await dialog.innerText(), /3–4/)
+    assert.ok((await dialog.innerText()).includes('3–' + lastBar))
     if (!accept) {
       await studio.setViewportSize({ width: 320, height: 570 })
       assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth))
@@ -110,18 +110,44 @@ async function check(context) {
   await studio.locator('[data-act=undo]').first().click()
   assert.deepEqual(await snapshot(studio), before)
 
+  // Extend the original two-bar loop. The hosted link opens the new range
+  // paused, even though Studio has already bookmarked the shorter passage.
+  await play.bringToFront()
+  for (const selector of ['.study-share .rp-icon', '#loop', '[data-option=loop-range]']) await tap(selector)
+  assert.equal(await source.locator('#loop-a').inputValue(), '3')
+  assert.equal(await source.locator('#loop-b').inputValue(), '4')
+  await source.locator('#loop-b').fill('8')
+  await tap('.loop-range button[type=submit]')
+  await tap('#settings')
+  await tap('[data-option=share-study]')
+  const longCode = await sheet.locator('input').inputValue()
+  assert.equal(longCode, 'BP1.twinkle.G3.6.75')
+  const [linked] = await Promise.all([context.waitForEvent('page'), tap('.study-share a')])
+  const linkedReader = linked.locator('#bunla-live-score')
+  await linkedReader.locator('[data-repertoire=twinkle]').waitFor()
+  assert.equal(new URL(linked.url()).hash, '')
+  assert.match(await linkedReader.locator('#loop').getAttribute('aria-label'), /3–8/)
+  assert.equal(await linkedReader.locator('#bed').getAttribute('data-kind'), 'guitar')
+  assert.equal(await linkedReader.locator('#pace span').textContent(), '78 BPM')
+  assert.match(await linkedReader.locator('#toggle').getAttribute('aria-label'), /示范|demonstration/)
+  assert.deepEqual(await snapshot(linked), before)
+  await linked.close()
+  await studio.bringToFront()
+
   // Manual entry is also the offline path on Apple devices.
   await context.setOffline(true)
-  async function paste() {
+  async function paste(value = code) {
     await studio.locator('[data-act="live-score"]').first().click()
     await reader.locator('#library').click()
     if (process.env.QA) await reader.locator('.repertoire').screenshot({
       path: path.join(process.env.QA, 'Studio-Resume.png'), animations: 'disabled',
     })
     const search = reader.locator('.rp-input')
-    await search.fill('BP1.unknown.G3.2.75')
-    assert.equal(await reader.locator('[data-work]').count(), 0)
-    await search.fill(code)
+    for (const invalid of ['BP1.unknown.G3.2.75', 'BP1.twinkle.G3.23.75', 'BP1.m1741.P3.1.100']) {
+      await search.fill(invalid)
+      assert.equal(await reader.locator('[data-work]').count(), 0)
+    }
+    await search.fill(value)
     await reader.locator('[data-work=twinkle]').click()
     await reader.locator('[data-repertoire=twinkle]').waitFor()
   }
@@ -153,6 +179,20 @@ async function check(context) {
   // Two 2/4 source bars occupy exactly one 4/4 project bar.
   assert.equal(extended.bars, before.bars + 1)
   assert.equal(extended.tracks.at(-1).notes[0].start, before.bars * 4)
+  await undo()
+
+  await paste(longCode)
+  assert.match(await reader.locator('#loop').getAttribute('aria-label'), /3–8/)
+  await add(false, 1, 8)
+  assert.deepEqual(await snapshot(studio), before)
+  await add(true, before.bars + 1, 8)
+  await reader.waitFor({ state: 'hidden' })
+  const longer = await snapshot(studio)
+  assert.equal(longer.bars, before.bars + 3)
+  const passage = longer.tracks.at(-1).notes
+  assert.equal(passage[0].start, before.bars * 4)
+  assert.equal(passage.at(-1).start + passage.at(-1).duration, longer.bars * 4)
+  assert.deepEqual(longer.tracks.slice(0, -1), before.tracks)
   await undo()
 
   await paste()
