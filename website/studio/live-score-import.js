@@ -6,6 +6,53 @@
     MAX_NOTES = 16384,
     MAX_TRACKS = 64,
     MAX_BEATS = 4096;
+  // This classic script also runs in the offline Apple reader, without the
+  // web engine. Keep unique non-default GM programs from engine/instruments.js.
+  // Program 107 is ambiguous (pipa/guzheng). Never infer from a track name.
+  const programs = new Map([
+    [4, ['epiano', 21, 108]],
+    [6, ['harpsichord', 29, 89]],
+    [8, ['celesta', 48, 96]],
+    [11, ['vibraphone', 53, 89]],
+    [12, ['marimba', 36, 96]],
+    [15, ['yangqin', 40, 96]],
+    [19, ['organ', 24, 108]],
+    [20, ['sheng', 48, 88]],
+    [21, ['accordion', 41, 93]],
+    [22, ['harmonica', 55, 91]],
+    [24, ['nylon', 40, 88]],
+    [25, ['guqin', 36, 79]],
+    [27, ['guitar', 40, 88]],
+    [29, ['overdrive', 40, 88]],
+    [30, ['distortion', 40, 88]],
+    [33, ['bass', 28, 67]],
+    [40, ['violin', 55, 103]],
+    [41, ['viola', 48, 93]],
+    [42, ['cello', 36, 84]],
+    [43, ['contrabass', 28, 67]],
+    [46, ['harp', 24, 103]],
+    [47, ['timpani', 38, 57]],
+    [48, ['strings', 36, 96]],
+    [56, ['trumpet', 52, 82]],
+    [57, ['trombone', 40, 72]],
+    [58, ['tuba', 28, 58]],
+    [60, ['horn', 35, 77]],
+    [65, ['sax', 49, 80]],
+    [68, ['oboe', 58, 91]],
+    [70, ['bassoon', 34, 76]],
+    [71, ['clarinet', 50, 94]],
+    [73, ['flute', 60, 96]],
+    [77, ['xiao', 50, 84]],
+    [108, ['kalimba', 48, 86]],
+    [110, ['erhu', 62, 93]],
+    [111, ['suona', 55, 92]],
+  ]);
+  function voiceFor(program, notes) {
+    if (program === 'drums') return notes.every(n => n.pitch >= 35 && n.pitch <= 81) ? { voice: 'drums' } : {};
+    const spec = programs.get(program);
+    return spec && notes.every(n => n.pitch >= spec[1] && n.pitch <= spec[2]) ? { voice: spec[0] } : {};
+  }
+
   function parseMidi(bytes, filename, zh) {
     const say = (en, cn) => (zh ? cn : en);
     const fail = (en, cn) => {
@@ -78,7 +125,10 @@
         ended = false,
         hung = 0;
       const notes = [],
-        open = new Map();
+        open = new Map(),
+        patches = new Uint8Array(16),
+        banks = new Uint16Array(16),
+        used = new Set();
       const need = (n) => {
         if (p + n > end) corrupt(p, 'unexpected end of track data', '音轨数据意外结束');
       };
@@ -153,10 +203,17 @@
           const kind = status >> 4,
             a = dataByte(),
             b = kind === 0xc || kind === 0xd ? 0 : dataByte();
+          const channel = status & 15;
+          if (kind === 11 && a === 0) banks[channel] = (b << 7) | (banks[channel] & 127);
+          if (kind === 11 && a === 32) banks[channel] = (banks[channel] & ~127) | b;
+          if (kind === 12) patches[channel] = banks[channel] ? 0 : a;
           if (kind !== 8 && kind !== 9) continue;
           const key = ((status & 15) << 7) | a,
             queue = open.get(key) || [];
           if (kind === 9 && b > 0) {
+            // Only sounding notes count. A later patch cannot relabel earlier
+            // notes and a multi-instrument track is never split or transposed.
+            used.add(channel === 9 ? 'drums' : patches[channel]);
             if (++noteCount > MAX_NOTES)
               fail(`Too many notes (limit ${MAX_NOTES}).`, `音符过多(上限 ${MAX_NOTES} 个)。`);
             if (queue.length) {
@@ -198,7 +255,10 @@
         );
       }
       if (index === 1 && name) title = name;
-      if (notes.length) tracks.push({ name: name || say(`Track ${index}`, `音轨 ${index}`), notes });
+      if (notes.length) {
+        const program = used.size === 1 ? used.values().next().value : null;
+        tracks.push({ name: name || say(`Track ${index}`, `音轨 ${index}`), notes, ...voiceFor(program, notes) });
+      }
     };
 
     let pos = 8 + headLen,
@@ -368,10 +428,33 @@
         warnings.push(zh ? cn : en);
       }
     };
-    const partNames = new Map();
+    // MusicXML numbers both programs and channels from one. Ignore mixed
+    // parts, non-GM banks, missing references and in-score instrument changes.
+    const partNames = new Map(), partPrograms = new Map();
+    const number = (el, key, max) => {
+      const value = txt(el, key);
+      return kids(el, key).length === 1 && /^\d+$/.test(value) && +value >= 1 && +value <= max ? +value : null;
+    };
     for (const sp of kids(kid(root, 'part-list'), 'score-part')) {
       const id = sp.getAttribute('id') || '';
-      if (id) partNames.set(id, txt(sp, 'part-name') || txt(sp, 'part-abbreviation') || id);
+      if (!id) continue;
+      const duplicate = partNames.has(id);
+      partNames.set(id, txt(sp, 'part-name') || txt(sp, 'part-abbreviation') || id);
+      const instruments = kids(sp, 'midi-instrument');
+      if (duplicate || instruments.length !== 1 || kids(sp, 'score-instrument').length > 1) {
+        partPrograms.delete(id);
+        continue;
+      }
+      const instrument = instruments[0];
+      const declared = kid(sp, 'score-instrument');
+      if (declared && declared.getAttribute('id') !== instrument.getAttribute('id')) continue;
+      const channel = number(instrument, 'midi-channel', 16);
+      if (kid(instrument, 'midi-channel') && !channel) continue;
+      if (kid(instrument, 'midi-bank') && number(instrument, 'midi-bank', 16384) !== 1) continue;
+      const program = number(instrument, 'midi-program', 128);
+      if (channel === 10 || program) partPrograms.set(id, {
+        id: instrument.getAttribute('id'), program: channel === 10 ? 'drums' : program - 1,
+      });
     }
     const parts = kids(root, 'part');
     if (parts.length === 0) fail('MusicXML contains no parts.', 'MusicXML 不包含任何声部（part）。');
@@ -569,7 +652,11 @@
       )
         barStarts = undefined;
       notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
-      tracks.push({ name: trackName, notes });
+      const patch = partPrograms.get(partId);
+      const single = patch && !part.getElementsByTagNameNS('*', 'midi-instrument').length &&
+        Array.from(part.getElementsByTagNameNS('*', 'instrument')).every(el =>
+          patch.id && el.getAttribute('id') === patch.id);
+      tracks.push({ name: trackName, notes, ...(single ? voiceFor(patch.program, notes) : {}) });
     }
     if (totalNotes === 0) fail('MusicXML contains no playable notes.', 'MusicXML 不包含可播放的音符。');
     const title =
