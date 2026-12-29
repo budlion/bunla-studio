@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; form-action 'none'; base-uri 'none'">
+  <meta name="application-name" content="@@title@@">
+  <meta name="apple-mobile-web-app-title" content="@@title@@">
+  <meta name="theme-color" content="#232044">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,@@favicon@@">
+  <title>@@title@@ · @@label@@</title>
+  <style>
+@@css@@
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 44 44">
+      <defs><linearGradient id="logo" x2=".24" y2="1"><stop stop-color="#cba5ff"/><stop offset=".56" stop-color="#7d5dc4"/><stop offset="1" stop-color="#432d7d"/></linearGradient></defs>
+      <rect x="1" y="1" width="42" height="42" rx="13" fill="url(#logo)" stroke="#d8c2ff88"/>
+      <path transform="translate(7 8) scale(1.25)" d="@@icon@@" fill="none" stroke="#382754" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path transform="translate(7 7) scale(1.25)" d="@@icon@@" fill="none" stroke="#aeffe9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>@@title@@</div>
+    <div class="tools"><small>@@label@@</small><button class="round glass" id="about" title="操作说明" aria-label="操作说明"></button></div>
+  </header>
+  <main></main>
+  <div id="msg" role="status" hidden></div>
+  <dialog aria-labelledby="heading"></dialog>
+  <script>
+  ;(() => {
+    'use strict'
+@@js@@
+    $('#about').innerHTML = ic('info')
+    click('#about', () => sheet('@@title@@', '<p>@@help@@</p>'))
+    addEventListener('keydown', e => {
+      if (e.repeat || $dlg.open || e.altKey || e.metaKey || e.ctrlKey ||
+          e.target.closest('input,textarea,select,[contenteditable]') ||
+          (e.code === 'Space' && e.target.closest('button,a'))) return
+      shortcut(e)
+    })
+    @@product@@()
+  })()
+  </script>
+</body>
+</html>
