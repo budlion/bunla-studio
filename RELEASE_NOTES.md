@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+- On Mac, open **Audio path…** on a player's output in Audio or Studio. Check the active device and channels, clock, sample rates, mute and solo state, recent level and effects without changing playback.
+
 ## Studio 3.4.1 · Play 1.1.1
 
 - Live Score practice in Play and Studio now pairs a wrapping score with a playable guitar neck or piano. Switch surfaces at the same beat, reveal note names, or loop a short passage with fewer hints on each pass.

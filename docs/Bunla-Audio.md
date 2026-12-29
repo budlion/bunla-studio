@@ -42,6 +42,15 @@ In **Mixer**, choose **Console** for a channel strip per app or **List** for com
 3. Click the EQ graph in Console or **FX** in a row to open the effects rack. Add the three-band EQ and compressor. Move the compressor above the EQ, then use **Bypass all** to compare. The fader and mute follow the effects.
 4. Pause private material before clicking **Restore**, unplugging or changing device priority. Playback can briefly return to the Mac’s speakers when switching outputs. Restoring a player or losing its route stops a linked recording or send.
 
+### Check a quiet app
+
+In Console or List, click the output name on the app and choose **Audio path…**. The same menu is available in Studio’s Mac app mixer. You can inspect a player without starting a route or changing the current mix.
+
+- Before routing, the panel shows the selected output. During routing, check the active device and stereo pair. A disconnected or changed device can leave the route unverified.
+- Compare the tap rate with the output rate. Clock compensation can be normal even at matching rates. These numbers describe the live path, not the source file.
+- Check app mute, the master fader and Solo. A recent peak means signal reached the software meter before channel trims. If it is present but you hear nothing, check channel trims, hardware volume and the physical connection.
+- The effects list marks bypassed processors and parallel branches. Open the graph to inspect the wiring.
+
 ### Choose a USB output
 
 Choose the DAC on the player’s strip. Studio and Audio wait briefly for the output channels at the DAC’s current sample rate. The next Mac build checks the stream format and fades in playback over about 5 ms at startup and after a detected gap in the output clock. These changes leave the DAC’s sample rate alone.

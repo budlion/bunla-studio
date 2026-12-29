@@ -143,6 +143,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
   private var switching = Set<String>()
 
   func activeUID(_ id: String) -> String? { routes[id]?.outputUID }
+  func activePair(_ id: String) -> Int? { routes[id]?.pair }
 
   func outputInfo(_ id: String) -> AppPlayback3.OutputInfo? {
     states[id] == .playing ? routes[id]?.info : nil

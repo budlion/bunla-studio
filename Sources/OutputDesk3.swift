@@ -103,12 +103,155 @@ struct PlayerOutputOptions3: View {
     }
     if !inSheet {
       Divider()
+      Button(tr("音频路径…", "Audio path…"), systemImage: "waveform.path.ecg") {
+        guard session.playback.rack(rack.bundleID) === rack, session.ownsWorkspace,
+          !session.showOutputDesk, session.pathInspection == nil else { return }
+        session.pathInspection = PlaybackPathInspection3(rack: rack)
+      }.accessibilityIdentifier("audio.path.inspect")
       Button(tr("输出设置…", "Output settings…"), systemImage: "hifispeaker.2") {
         guard session.playback.rack(rack.bundleID) === rack else { return }
         session.playback.select(rack.bundleID)
         session.showOutputDesk = true
       }
       Button(tr("刷新设备", "Refresh devices"), systemImage: "arrow.clockwise") { session.refresh() }
+    }
+  }
+}
+
+/// A saved output preference is not proof that this app is reaching a device.
+/// Resolve the pinned connection against the latest device snapshot only.
+enum PlaybackPath3 {
+  case idle, starting, stopping, interrupted, unverified
+  case playing(AudioPort3, Int, AppPlayback3.OutputInfo)
+
+  static func resolve(state: PlaybackDesk3.State?, uid: String?, pair: Int?,
+                      info: AppPlayback3.OutputInfo?, ports: [AudioPort3]) -> Self {
+    switch state {
+    case nil: return .idle
+    case .starting: return .starting
+    case .stopping: return .stopping
+    case .interrupted: return .interrupted
+    case .playing:
+      guard let uid, !uid.isEmpty, let pair, let info, info.device != 0,
+        let port = LoopEndpoints3.unique(uid, in: ports), port.objectID == info.device,
+        info.sampleRate.isFinite, info.sampleRate > 0, info.sampleRate == port.sampleRate,
+        pair >= 0, pair < port.channels / 2 else { return .unverified }
+      return .playing(port, pair, info)
+    }
+  }
+
+  enum Signal: Equatable {
+    case appMuted, masterMuted, excludedBySolo, unknown, quiet, peak(Double)
+  }
+
+  static func signal(profile: PlaybackProfile3, masterMuted: Bool, excludedBySolo: Bool, peak: Double?) -> Signal {
+    if profile.muted || profile.gain <= 0 { return .appMuted }
+    if masterMuted { return .masterMuted }
+    if excludedBySolo { return .excludedBySolo }
+    guard let peak, peak.isFinite, peak >= 0 else { return .unknown }
+    return peak < 0.001 ? .quiet : .peak(20 * log10(peak))
+  }
+
+  static func effects(_ profile: PlaybackProfile3) -> String {
+    guard let nodes = profile.editableGraph.ordered else { return tr("配置无效", "Invalid graph") }
+    guard !nodes.isEmpty else { return tr("直通", "Dry") }
+    let branched = nodes.contains { $0.kind == .blend }
+    let labels = nodes.map { $0.kind.label + ($0.bypassed ? tr("（旁通）", " (off)") : "") }
+    let prefix = profile.bypassed ? tr("全部旁通 · ", "Bypassed · ") : ""
+    return prefix + (branched ? tr("含并联 · ", "Branched · ") : "") + labels.joined(separator: branched ? " · " : " → ")
+  }
+}
+
+struct PlaybackPathInspection3: Identifiable {
+  let id = UUID()
+  let rack: PlaybackRack3
+}
+
+struct PlaybackPathSheet3: View {
+  @ObservedObject var session: LoopSession3
+  @ObservedObject var rack: PlaybackRack3
+  @Environment(\.studioSkin) private var skin
+  @Environment(\.dismiss) private var dismiss
+  private var desk: PlaybackDesk3 { session.playback }
+  private var id: String { rack.bundleID }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      HStack {
+        Label(tr("音频路径", "Audio path"), systemImage: "waveform.path.ecg")
+          .font(.system(size: 18, weight: .bold, design: .rounded))
+        Spacer()
+        Button(tr("完成", "Done")) { dismiss() }.buttonStyle(AudioAction3(color: skin.audioTint))
+          .keyboardShortcut(.defaultAction)
+      }
+      Divider()
+      ScrollView {
+        VStack(alignment: .leading, spacing: 12) {
+          if desk.rack(id) === rack {
+            row(tr("来源", "Source"), desk.name(id))
+            route(PlaybackPath3.resolve(state: desk.states[id], uid: desk.activeUID(id), pair: desk.activePair(id),
+              info: desk.outputInfo(id), ports: session.outputs))
+            Divider()
+            row(tr("效果配置", "FX settings"), PlaybackPath3.effects(rack.profile))
+            row(tr("主控限幅器", "Master limiter"), desk.limiterEnabled ? tr("开启", "On") : tr("关闭", "Off"))
+            if !rack.error.isEmpty { Text(rack.error).foregroundStyle(skin.accent) }
+          } else {
+            Text(tr("此应用已移除，请重新选择。", "This app was removed. Select it again."))
+          }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
+    .padding(18).frame(width: 456, height: 362)
+    .foregroundStyle(skin.text).background(skin.audioSurface).tint(skin.audioTint)
+    .onExitCommand { dismiss() }
+  }
+
+  private func row(_ label: String, _ value: String) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 12) {
+      Text(label).foregroundStyle(skin.audioHint)
+      Spacer(minLength: 0)
+      Text(value).multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+    }.accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder private func route(_ path: PlaybackPath3) -> some View {
+    switch path {
+    case .idle:
+      row(tr("所选输出", "Selected output"), session.outputLabel3(rack))
+      Text(desk.canRoute(id)
+        ? tr("未接管。确认输出后点按接管。", "Not routed. Check the output and start routing.")
+        : tr("未接管。请先在应用中播放声音。", "Not routed. Start playback in the app."))
+    case .starting: Text(tr("正在连接，等待设备确认。", "Connecting. Waiting for the device."))
+    case .stopping: Text(tr("正在还原应用播放。", "Restoring app playback."))
+    case .interrupted:
+      Text(tr("路径中断。请先暂停播放，再还原并检查输出。", "Interrupted. Pause playback before restoring and checking the output."))
+        .foregroundStyle(skin.accent)
+    case .unverified:
+      Text(tr("暂时无法核对输出。请刷新设备并检查声道。", "Output unverified. Refresh devices and check the channel pair."))
+        .foregroundStyle(skin.accent)
+    case .playing(let port, let pair, let info):
+      row(tr("接管输出", "Routed output"), session.outputName3(port) + " · " + outputPairTitle3(pair))
+      let tap = info.tapRate.flatMap { $0.isFinite && $0 > 0 ? String(format: "%.0f Hz", $0) : nil }
+      row(tr("采集 → 输出", "Tap → Output"), (tap ?? tr("未知", "Unknown")) + String(format: " → %.0f Hz", info.sampleRate))
+      row(tr("时钟", "Clock"), info.sameClock ? tr("设备原生时钟", "Device clock") : tr("跨设备补偿", "Clock compensation"))
+      TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+        let peak = desk.meter(id)?.read(includeSpectrum: false)
+        let signal = PlaybackPath3.signal(profile: rack.profile, masterMuted: desk.masterMuted || desk.masterGain <= 0,
+          excludedBySolo: !desk.soloIDs.isEmpty && !desk.soloIDs.contains(id), peak: peak.map { max($0.left, $0.right) })
+        Text(signalText(signal)).monospacedDigit().foregroundStyle(skin.audioTint)
+      }
+    }
+  }
+
+  private func signalText(_ signal: PlaybackPath3.Signal) -> String {
+    switch signal {
+    case .appMuted: return tr("应用静音或增益为零，请检查应用推子。", "App muted or at zero gain. Check its fader.")
+    case .masterMuted: return tr("主控静音或增益为零，请检查主控。", "Master muted or at zero gain. Check the master.")
+    case .excludedBySolo: return tr("其他应用正在独奏，请检查独奏开关。", "Another app is soloed. Check Solo.")
+    case .unknown: return tr("应用电平未知。", "App level unavailable.")
+    case .quiet: return tr("近期无明显信号，请检查应用播放和推子。", "No recent signal above −60 dBFS. Check playback and gain.")
+    case .peak(let db):
+      return tr("推子后峰值（输出微调前）", "Post-fader peak (before trims)") + String(format: "  %.1f dBFS", db)
     }
   }
 }

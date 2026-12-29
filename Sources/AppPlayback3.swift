@@ -71,6 +71,8 @@ final class AppPlayback3: @unchecked Sendable {
     let device: UInt32
     let sampleRate: Double
     let sameClock: Bool
+    // Negotiated tap format, not the original media file's sample rate.
+    var tapRate: Double? = nil
   }
 
   var outputInfo: OutputInfo? {
@@ -512,7 +514,8 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
   private var uid = ""
   private var rate: Double = 0
   var outputInfo: AppPlayback3.OutputInfo {
-    .init(device: device, sampleRate: rate, sameClock: nativeStream != nil)
+    let tapRate = speaker?.inputRate ?? routedInputs.first.flatMap { formats[$0]?.mSampleRate }
+    return .init(device: device, sampleRate: rate, sameClock: nativeStream != nil, tapRate: tapRate)
   }
   private var aggregate = AudioDeviceID(kAudioObjectUnknown)
   private var separatedTap: String?

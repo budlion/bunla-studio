@@ -61,7 +61,7 @@ private struct AudioScenes3: Scene {
       if let updates { MacUpdateCommands3(updates: updates) }
       CommandGroup(replacing: .appSettings) {
         Button(tr("输出设置…", "Output settings…")) { session.showOutputDesk = true }
-          .keyboardShortcut(",").disabled(!session.canAdjustPlayback || session.showOutputDesk)
+          .keyboardShortcut(",").disabled(!session.canAdjustPlayback || session.showOutputDesk || session.pathInspection != nil)
       }
       CommandGroup(after: .toolbar) {
         Button(tr("音频路由", "Audio routing")) { session.pane = .canvas }
