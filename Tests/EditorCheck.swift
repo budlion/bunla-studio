@@ -71,12 +71,25 @@ import SwiftUI
       StudyResume3.sanitized(resume.replacingOccurrences(of: "unit-test", with: "../bad")) == nil &&
       StudyResume3.sanitized(String(repeating: " ", count: 513) + resume) == nil,
       "Local practice preferences retain only bounded repertoire settings")
+    func recalled(_ bar: Int, _ loop: Int) -> StudyResume3? {
+      let value = #"{"v":1,"id":"twinkle","inst":"guitar","bar":\#(bar),"loop":\#(loop),"speed":0.75}"#
+      guard let clean = StudyResume3.sanitized(value) else { return nil }
+      return try? JSONDecoder().decode(StudyResume3.self, from: Data(clean.utf8))
+    }
+    let phrase = recalled(2, 6)
+    try check(phrase?.bar == 2 && phrase?.loop == 6 && phrase?.speed == 0.75 && phrase?.inst == "guitar" &&
+      recalled(0, 512)?.loop == 512 && recalled(511, 1)?.loop == 1 && recalled(511, 0)?.loop == 0,
+      "A–B bookmarks retain the first bar and count, including the final host bar")
+    try check(recalled(1, 512) == nil && recalled(511, 2) == nil && recalled(512, 0) == nil &&
+      recalled(0, -1) == nil && recalled(Int.min, 1) == nil && recalled(1, Int.max) == nil,
+      "Reject invalid practice bounds without overflow or clamping")
     func bookmarks(_ count: Int) -> String {
       let rows = (1...count).map { resume.replacingOccurrences(of: "unit-test", with: "piece-\($0)") }
       return #"{"v":2,"items":[\#(rows.joined(separator: ","))]}"#
     }
     let stored = StudyResume3.sanitized(bookmarks(200))
     try check(stored?.contains("piece-200") == true && stored?.contains("blocked") == false &&
+      StudyResume3.sanitized(bookmarks(2).replacingOccurrences(of: #""loop":1"#, with: #""loop":6"#)) != nil &&
       StudyResume3.sanitized(bookmarks(201)) == nil &&
       StudyResume3.sanitized(bookmarks(2).replacingOccurrences(of: "piece-2", with: "piece-1")) == nil &&
       StudyResume3.sanitized(bookmarks(2).replacingOccurrences(of: "piece-2", with: "../bad")) == nil,

@@ -28,8 +28,10 @@ struct StudyResume3: Codable {
   }
 
   private var valid: Bool {
+    // The reader checks the catalog's written measures. Bound the zero-based
+    // start before subtraction so an untrusted count cannot overflow.
     v == 1 && Self.validID(id) && ["piano", "guitar"].contains(inst) &&
-      (0..<512).contains(bar) && (0...2).contains(loop) &&
+      (0..<512).contains(bar) && (0...(512 - bar)).contains(loop) &&
       [0.5, 0.75, 1, 1.25, 1.5].contains(speed)
   }
 
