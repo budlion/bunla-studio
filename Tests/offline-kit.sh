@@ -9,6 +9,12 @@ trap 'rm -rf -- "$root"' EXIT
 kit="$root/Offline guide"
 bash scripts/stage-docs.sh "$kit"
 python3 -I Tests/CanonSessions.py
+for file in website/public/assets/{rabbit,audio}.png website/play/icon.png \
+    docs/images/companions/suite-{en-picker-1280,zh-picker-1024}.png docs/{Studio-Workspaces,Set-Sketch}.md \
+    Products/{README,使用说明,sketch/README}.md Products/screens/{Sketch,Sessions,Remote,Reel,Review}.png; do
+  cmp "$file" "$kit/$file"
+done
+[[ ! -e "$kit/Products/StudioRemote.html" && ! -L "$kit/Products/StudioRemote.html" ]]
 for file in Examples/Practice-room.bunla.json docs/Play-Performance-Design.md docs/images/{Play,Studio}-Pedalboard.png Play/Evidence/{keyboard,effects,library-mac,library-ipad}.png; do
   cmp "$file" "$kit/$file"
 done

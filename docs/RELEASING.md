@@ -119,7 +119,7 @@ For the isolated, locally signed menu-bar preview, use `bash scripts/package-aud
 
 The merge gate checks the standalone companion bundle before the app tests. Each test suite uses a private Swift module cache. It discards completed build products and keeps screenshots and live logs for review.
 
-The offline kit includes the Bunla Studio guides, the three Canon projects and their score scripts, excerpt audio, feature coverage and verification cases. Check a score export with the packaged executable before releasing a new recording.
+The offline kit includes the Bunla Studio guides, the three Canon projects and their score scripts, excerpt audio, feature coverage and verification cases. Open the README offline and follow the nine-workspace picker to the workspace notes. Check the English and Chinese companion guides, icons and screen captures in the extracted kit. The six applications ship separately from the guides. Check a score export with the packaged executable before releasing a new recording.
 
 Open the Bunla Audio verification report inside the staged folder. Check the Start button screenshot with networking disabled. The offline kit test compares its bytes to the original.
 

@@ -14,6 +14,15 @@ cp Art/*.txt "$docs/Art/"
 mkdir -p "$docs/docs"/{pdf,audio,images} "$docs/bunla-studio"/{agents,references,scripts} "$docs/Examples"
 mkdir -p "$docs/website/studio" "$docs/website/public/assets"
 cp website/public/assets/audio-overview.png "$docs/website/public/assets/"
+# Keep the suite guide usable without including application bundles or source trees.
+mkdir -p "$docs"/{website/play,docs/images/companions,Products/sketch,Products/screens}
+cp website/public/assets/{rabbit,audio}.png "$docs/website/public/assets/"
+cp website/play/icon.png "$docs/website/play/"
+cp docs/images/companions/suite-{en-picker-1280,zh-picker-1024}.png "$docs/docs/images/companions/"
+cp docs/{Studio-Workspaces,Set-Sketch}.md "$docs/docs/"
+cp Products/{README,使用说明}.md "$docs/Products/"
+cp Products/sketch/README.md "$docs/Products/sketch/"
+cp Products/screens/{Sketch,Sessions,Remote,Reel,Review}.png "$docs/Products/screens/"
 cp website/studio/Formats.md "$docs/website/studio/"
 cp README.md CONTRIBUTING.md RELEASE_NOTES.md "$docs/"
 mkdir -p "$docs/Play"/{Apple,Evidence}
