@@ -49,6 +49,43 @@ function remote() {
   const note = (msg) => ($('#remNotice').textContent = msg)
   const status = (msg) => ($('#remPairInfo').textContent = msg)
   const scope = () => (phase === 'rec' ? Math.max(0, (now() - started) / 1000) : elapsed)
+  // The bundled Studio page is only a controller. No audio leaves Recorder3.
+  const studio = window.webkit?.messageHandlers?.studioCapture
+  let permit = '', starting = false
+  const post = op => studio?.postMessage({op, permit})
+  if (studio) {
+    host = true
+    transport.idle = '等待本机授权'
+    names.idle = 'Studio 待授权'
+    names.ready = 'Studio 已准备'
+    names.asking = '等待 Studio'
+    names.saving = '等待 Studio 确认'
+    window.setStudioState = (state, id, seconds) => {
+      if (state === 'ready') {
+        if (!session?.approved || phase !== 'idle') return
+        takeId = unique()
+        permit = id
+        phase = 'ready'
+        note('已授权一次开录，60 秒有效。')
+      } else if (state === 'rec' && id === permit && id) {
+        starting = false
+        if (phase !== 'rec') started = now() - seconds * 1000
+        phase = 'rec'
+        note('Studio 录音中 · 点旗子标记')
+      } else if (state === 'idle') {
+        clearTimeout(phaseTimer)
+        if (phase === 'rec') elapsed = scope()
+        permit = ''
+        phase = 'idle'
+        starting = false
+        note('请在 Studio 核对录音与本机授权。')
+      } else return
+      updateLog()
+      paint()
+      broadcast()
+    }
+  }
+
   $main.innerHTML = `
  <div id="remMode" class="bar">
    <div><h1 id="remTitle"></h1><small id="remDesc"></small></div>
@@ -192,6 +229,7 @@ function remote() {
     return {
       take,
       takeId,
+      studio: Boolean(studio),
       phase,
       t: scope(),
       wait: phase === 'count' ? Math.max(1, Math.ceil((started - now()) / 1000)) : 0,
@@ -206,6 +244,9 @@ function remote() {
     const state = s?.phase || 'idle',
       recording = state === 'rec',
       counting = state === 'count'
+    const stateLabel = s?.studio ? ({
+      idle: 'Studio 未授权', ready:'Studio 已准备', asking:'等待 Studio', saving:'等待 Studio 确认',
+    }[state] || names[state]) : names[state]
     const order = recording ? 'stop' : counting ? 'cancel' : state === 'ready' ? 'start' : null
     const canRequest = offline && s && (recording || counting)
     const button = $('#remTransport')
@@ -225,6 +266,14 @@ function remote() {
     }
     button.classList.toggle('remStart', !offline && state === 'idle' && host)
     button.disabled = host ? phase === 'saving' : offline ? !canRequest || !!pending : !order || !!command
+    if (studio) {
+      $('#remRoles').hidden = $('#remTab').hidden = true
+      $('#remTitle').textContent = 'Studio · 录音主机'
+      $('#remDesc').textContent = '在手机的 Bunla Remote 中选择遥控端，通过配对交换邀请与应答。'
+      $('#remTip').textContent = '输入、录音和授权由 Mac Studio 管理'
+      $('.remTrack canvas').setAttribute('aria-label','标记时间轴')
+      if (phase === 'idle' || phase === 'asking') button.disabled = true
+    }
     $('#remFlag').disabled = offline || !recording || !!command
     $('#remQuickUndo').hidden = offline || !recording || !s.count
     $('#remQuickUndo').disabled = !!command
@@ -234,6 +283,7 @@ function remote() {
       ic('wifi') +
       (linked ? '已连接' : session ? '配对中' : host ? localConnection : unk ? '连接中断' : '未配对')
     $('#remStatus').className = 'row ' + (offline ? 'gold' : 'mint')
+    $('#remLink').disabled = Boolean(studio && !session && phase !== 'idle')
     $('#remLink').textContent = session ? '断开' : '配对'
     $('#remPosition').textContent = offline
       ? s
@@ -244,7 +294,7 @@ function remote() {
         : s.count + ' 个标记'
     $('#remPhoneTime').textContent = counting && !offline ? s.wait : time(s?.t || 0)
     $('#remTake').textContent =
-      (s?.take ? '第 ' + s.take + ' 遍 · ' : '') + (offline ? '状态未知' : names[state])
+      (s?.take ? '第 ' + s.take + ' 遍 · ' : '') + (offline ? '状态未知' : stateLabel)
     $('#remTake').className = recording ? 'red' : 'sub'
     all('.remBeat i').forEach((el, i) =>
       el.classList.toggle(
@@ -351,10 +401,10 @@ function remote() {
     $('#remArchive').hidden = false
   }
   function countdown() {
-    if (!stream?.active || phase !== 'ready') return
+    if ((studio ? !permit || !session?.approved : !stream?.active) || phase !== 'ready') return
     clearTimeout(phaseTimer)
     take++
-    takeId = unique()
+    if (!studio) takeId = unique()
     marks = []
     elapsed = 0
     history = []
@@ -368,6 +418,17 @@ function remote() {
     paint()
     phaseTimer = setTimeout(() => {
       if (phase !== 'count') return
+      if (studio) {
+        if (!session?.approved || now() - session.received > 1300 || now() - started > 1300) {
+          post('cancel')
+          return
+        }
+        phase = 'asking'
+        starting = true
+        paint()
+        post('start')
+        return
+      }
       if (now() - started > 1300) {
         safeIdle('倒数被打断，未开始录音。')
         return
@@ -403,6 +464,17 @@ function remote() {
     }, 3000)
   }
   function stop(reason) {
+    if (studio) {
+      if (!permit) return
+      clearTimeout(phaseTimer)
+      if (phase === 'rec') {
+        elapsed = scope()
+        phase = 'saving'
+        post('stop')
+      } else if (!starting) post('cancel')
+      paint()
+      return
+    }
     if (phase === 'rec') {
       elapsed = scope()
       phase = 'saving'
@@ -420,9 +492,11 @@ function remote() {
       const t = scope()
       if (t - (marks.at(-1) ?? -1) < 0.4 || marks.length >= 999) return false
       marks.push(t)
+      post('flag')
       note('已添加标记 ' + marks.length + ' · ' + time(t))
     } else if (op === 'undo' && phase === 'rec' && marks.length) {
       const t = marks.pop()
+      post('undo')
       note('已撤销 ' + time(t) + ' 的标记。')
     } else return false
     updateLog()
@@ -472,6 +546,7 @@ function remote() {
   }
   click('#remTransport', () => {
     if (host) {
+      if (studio && phase === 'idle') return
       if (phase === 'idle') enable()
       else if (phase === 'ready') countdown()
       else stop()
@@ -608,7 +683,7 @@ function remote() {
             ? '录音中，轻点旗子添加标记。'
             : x.phase === 'ready'
               ? '可以开始倒数。'
-              : names[x.phase],
+              : x.studio && x.phase==='idle' ? '在 Mac 确认录音状态并授权。' : names[x.phase],
         )
       if (command && data.ack >= command.seq) {
         note(
@@ -626,6 +701,15 @@ function remote() {
   function disconnect(message, notify = true) {
     const s = session
     session = null
+    if (studio && s?.approved) {
+      const localOnly = ['rec','saving','asking'].includes(phase)
+      clearTimeout(phaseTimer)
+      post('drop')
+      permit = ''
+      phase = localOnly ? 'asking' : 'idle'
+      if (localOnly) note('已断开。请在 Mac 核对录音并在本机停止。')
+      starting = false
+    }
     if (s) {
       if (notify) {
         try {
@@ -676,6 +760,7 @@ function remote() {
     if (!host || !s?.seen || s.approved || now() - s.created >= 180000) return
     s.approved = true
     s.received = now()
+    post('paired')
     $('#remPanel').hidden = true
     clearFields()
     broadcast()
@@ -833,7 +918,12 @@ function remote() {
     showRoles()
   })
   showRoles()
-  if (tabMatch) tabPair(tabMatch[1])
+  if (studio) {
+    hostMessage('配对后在本机授权。断线不会停止正在录制的音轨。')
+    note('请先配对，再在上方启用单次录音。')
+    panel()
+  }
+  if (tabMatch && !studio) tabPair(tabMatch[1])
   const pulse = setInterval(() => {
     const s = session
     if (s?.approved) {
@@ -858,7 +948,7 @@ function remote() {
   })
   addEventListener('pagehide', () => {
     disconnect('页面已关闭。')
-    stop()
+    if (!studio) stop()
     release()
   })
   dispose = () => clearInterval(pulse)

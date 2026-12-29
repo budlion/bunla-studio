@@ -64,6 +64,13 @@
   function translate() {
     const copy = {
       open: t('添加录音', 'Add audio'),
+      record: t('录一遍', 'Record'),
+      stopRecording: t('停止', 'Stop'),
+      cancelRecording: t('取消录音', 'Cancel take'),
+      captureHelp: t(
+        '最多录 2 分钟。切到后台会停止录音，取消会丢弃这一遍。',
+        'Up to 2 minutes. Leaving stops recording. Cancel discards this take.',
+      ),
       library: t('我的录音', 'Recordings'),
       hint: t(
         '每遍单独保留选区。切换时会暂停试听，原声不变。',
@@ -71,8 +78,8 @@
       ),
       heading: t('留下喜欢的那几秒', 'Keep the best few seconds'),
       intro: t(
-        '打开录音，拖动两端圈选一段，再送进 Studio。',
-        'Choose a take, mark a range, then bring the clip into Studio.',
+        '录一遍或打开录音，拖动两端圈选一段，再送进 Studio。',
+        'Record or choose a take, mark a range, then bring the clip into Studio.',
       ),
       choose: t('选择本地录音', 'Choose recordings'),
       limits: t(
@@ -135,8 +142,8 @@
         ) +
         '</p><p>' +
         t(
-          '录音只在本页内存中。若浏览器允许，刷新后在同一标签页重选同一文件可恢复选区。',
-          'Audio stays in memory. When supported, reselect the same file in this tab after reload to restore the selection.',
+          '关闭前请保存新录音的选区。若浏览器允许，刷新后在同一标签页重选同一文件可恢复选区。',
+          'Save your new clip before closing. When supported, reselect the same file in this tab after reload to restore the selection.',
         ) +
         '</p>',
     )
@@ -217,25 +224,53 @@
       audio.src = src
     })
   }
-  async function addFiles(files) {
-    if (!files.length || busy || dialog.open) return
-    if (takes.length + files.length > 3) {
-      status(
-        t(
-          '最多同时保留 3 遍，请先从菜单移除录音。',
-          'Keep up to three takes. Remove one from the menu first.',
-        ),
-      )
-      return
+  function hasRoom(count) {
+    if (takes.length + count <= 3) return true
+    status(
+      t('最多同时保留 3 遍，请先从菜单移除录音。', 'Keep up to three takes. Remove one from the menu first.'),
+    )
+    return false
+  }
+  function setBusy(value) {
+    busy = value
+    $('.layout').inert = value
+    for (const el of all('#add, #pick, #record, #info, #language')) el.disabled = value
+    $('#menu').disabled = value || !active
+  }
+  function appendTake(audio, key, recorded = false) {
+    if (audio.duration < 0.1 || audio.duration > 120 || audio.numberOfChannels > 2) throw new Error('limits')
+    do {
+      serial = (serial % 99) + 1
+    } while (takes.some((r) => r.n === serial))
+    const row = {
+      key,
+      recorded,
+      n: serial,
+      a: 0,
+      b: Math.min(audio.duration, recorded ? 90 : 8),
+      bar: 1,
+      length: audio.duration,
+      audio,
+      peaks: SketchPCM.peaks(audio, 320),
+      thumb: SketchPCM.peaks(audio, 64),
     }
+    takes.push(row)
+    return row
+  }
+  function selectTake(row) {
+    active = row
+    rangeOnly = true
+    cursor = row.a
+    render()
+  }
+  async function addFiles(files) {
+    if (!files.length || busy || dialog.open || !hasRoom(files.length)) return
     cancelDrag()
     pause()
-    busy = true
-    $('.layout').inert = true
+    setBusy(true)
     let rejected = 0,
       restored = false,
       last
-    $('#add').disabled = $('#pick').disabled = $('#menu').disabled = true
     status(t('正在本机读取…', 'Reading on device…'))
     try {
       for (const file of files) {
@@ -248,41 +283,16 @@
           const bytes = await file.arrayBuffer(),
             key = await selectionKey(bytes)
           const audio = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes)
-          if (audio.duration < 0.1 || audio.duration > 120 || audio.numberOfChannels > 2)
-            throw new Error('limits')
-          do {
-            serial = (serial % 99) + 1
-          } while (takes.some((r) => r.n === serial))
-          const row = {
-            key,
-            n: serial,
-            a: 0,
-            b: Math.min(audio.duration, 8),
-            bar: 1,
-            length: audio.duration,
-            audio,
-            peaks: SketchPCM.peaks(audio, 320),
-            thumb: SketchPCM.peaks(audio, 64),
-          }
+          const row = appendTake(audio, key)
           if (restore(row)) restored = true
-          takes.push(row)
           last = row
         } catch {
           rejected++
         }
       }
     } finally {
-      busy = false
-      $('#add').disabled = $('#pick').disabled = false
-      $('#menu').disabled = !active
-      $('.layout').inert = false
-      if (last) {
-        pause()
-        active = last
-        rangeOnly = true
-        cursor = last.a
-        render()
-      }
+      setBusy(false)
+      if (last) selectTake(last)
       status(
         rejected
           ? t(
@@ -294,6 +304,213 @@
             : '',
       )
     }
+  }
+
+  // The iOS host records PCM in the foreground. Browsers use their own audio-only
+  // MediaRecorder codec. Both paths decode locally and join the same take library.
+  const native = window.webkit?.messageHandlers?.bunlaSketch
+  const recorderPanel = $('#capturing')
+  let capture,
+    captureID = 0
+
+  function releaseStream(stream) {
+    stream?.getTracks().forEach((track) => track.stop())
+  }
+
+  function endCapture(job, message, take) {
+    if (capture !== job) return
+    capture = null
+    clearInterval(job.clock)
+    clearTimeout(job.timeout)
+    releaseStream(job.stream)
+    setBusy(false)
+    if (take) selectTake(take)
+    recorderPanel.close()
+    status(message)
+    $(take ? '#listen' : '#record').focus({ preventScroll: true })
+  }
+
+  function failed(job, error) {
+    endCapture(
+      job,
+      error?.name === 'NotAllowedError' || error?.name === 'SecurityError'
+        ? t(
+            '未获麦克风权限。请在设置中允许麦克风后重试，或添加本地录音。',
+            'Allow microphone access in settings and retry, or add a local recording.',
+          )
+        : t(
+            '未能录下这一遍。请检查输入设备，录满 0.1 秒后再停止，或添加本地录音。',
+            'No take added. Check your input and record at least 0.1 s, or add a local recording.',
+          ),
+    )
+  }
+
+  function cancelCapture() {
+    const job = capture
+    if (!job) return
+    if (native) native.postMessage({ command: 'cancel', id: job.id }).catch(() => {})
+    if (job.recorder?.state === 'recording') job.recorder.stop()
+    endCapture(job, t('已取消录音。', 'Recording cancelled.'))
+  }
+
+  function finishing(job) {
+    clearInterval(job.clock)
+    clearTimeout(job.timeout)
+    releaseStream(job.stream)
+    job.phase = 'finishing'
+    $('#stopRecording').disabled = true
+    $('#captureState').textContent = t('正在读取录音…', 'Preparing take…')
+    job.timeout = setTimeout(() => failed(job), 15000)
+  }
+
+  function stopCapture(reason) {
+    const job = capture
+    if (!job || job.phase === 'finishing') return
+    if (job.phase !== 'recording') return cancelCapture()
+    job.reason = reason
+    if (native) {
+      native.postMessage({ command: 'stop', id: job.id }).catch((error) => failed(job, error))
+    } else if (job.recorder.state === 'recording') {
+      job.recorder.stop()
+    }
+    finishing(job)
+  }
+
+  function began(job) {
+    if (capture !== job || job.phase !== 'requesting') return
+    job.phase = 'recording'
+    $('#captureState').textContent = t('正在录音', 'Recording')
+    $('#stopRecording').disabled = false
+    $('#stopRecording').focus()
+    const start = performance.now()
+    job.clock = setInterval(() => {
+      $('#captureTime').textContent = clock(Math.min(120, (performance.now() - start) / 1000))
+    }, 100)
+    job.timeout = setTimeout(() => stopCapture('limit'), 120000)
+    if (document.hidden) stopCapture('interrupted')
+  }
+
+  async function finishTake(job, blob) {
+    if (job !== capture) return
+    finishing(job)
+    try {
+      if (!blob.size || blob.size > 24000000) throw new Error('size')
+      // Some browser recordings have no finite duration metadata. Decode only
+      // this bounded, locally captured blob without passing through the file probe.
+      let audio = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await blob.arrayBuffer())
+      if (capture !== job) return
+      if (audio.duration > 120) {
+        const cut = new AudioBuffer({
+          sampleRate: audio.sampleRate,
+          length: audio.sampleRate * 120,
+          numberOfChannels: audio.numberOfChannels,
+        })
+        for (let c = 0; c < audio.numberOfChannels; c++) cut.copyToChannel(audio.getChannelData(c), c)
+        audio = cut
+        job.reason = 'limit'
+      }
+      const row = appendTake(audio, null, true)
+      const message =
+        job.reason === 'interrupted'
+          ? t('录音中断，已保留录到的部分。', 'Interrupted. Kept the recorded portion.')
+          : job.reason === 'limit'
+            ? t('录满两分钟，已自动停止。', 'Stopped at the two-minute limit.')
+            : t(
+                '新录音仅在本次使用中保留。关闭前请保存选区。',
+                'New take held in this session. Save your clip before closing.',
+              )
+      const selection =
+        row.length > 90
+          ? t(' 已选前 90 秒。可拖动两端改选。', ' First 90 s selected. Drag the handles to adjust.')
+          : ''
+      endCapture(job, message + selection, row)
+    } catch (error) {
+      failed(job, error)
+    }
+  }
+
+  async function recordBrowser(job) {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+    if (job !== capture) return releaseStream(stream)
+    job.stream = stream
+    if (document.hidden) return cancelCapture()
+    const track = stream.getAudioTracks()[0]
+    if (!track || track.muted || track.readyState !== 'live') throw new Error('no input')
+    track.onended = track.onmute = () => {
+      if (job === capture) stopCapture('interrupted')
+    }
+    const recorder = new MediaRecorder(stream)
+    job.recorder = recorder
+    const parts = []
+    recorder.ondataavailable = (event) => {
+      if (capture === job && event.data.size) parts.push(event.data)
+    }
+    recorder.onerror = (event) => failed(job, event.error)
+    recorder.onstop = () => {
+      if (capture !== job) return
+      if (!job.reason) job.reason = 'interrupted'
+      finishTake(job, new Blob(parts, { type: recorder.mimeType }))
+    }
+    recorder.start()
+    began(job)
+  }
+
+  if (native) {
+    addEventListener('bunlaRecording', (event) => {
+      if (capture && capture.id === event.detail) began(capture)
+    })
+  }
+  async function recordNative(job) {
+    const result = await native.postMessage({ command: 'record', id: job.id })
+    if (job !== capture) return
+    if (result.status === 'denied') throw new DOMException('Microphone', 'NotAllowedError')
+    if (result.status === 'cancelled') return endCapture(job, t('已取消录音。', 'Recording cancelled.'))
+    if (!result.wav || result.wav.length > 32000000) throw new Error('no take')
+    if (result.status !== 'stopped') job.reason = result.status
+    const data = atob(result.wav)
+    const bytes = new Uint8Array(data.length)
+    for (let i = 0; i < data.length; ++i) bytes[i] = data.charCodeAt(i)
+    await finishTake(job, new Blob([bytes], { type: 'audio/wav' }))
+  }
+
+  $('#record').onclick = async () => {
+    if (busy || dialog.open || document.hidden) return
+    if (!hasRoom(1)) return
+    if (
+      !native &&
+      (!navigator.mediaDevices?.getUserMedia ||
+        !window.MediaRecorder ||
+        document.featurePolicy?.allowsFeature('microphone') === false)
+    ) {
+      return status(
+        t(
+          '此处无法录音。请在支持录音的安全页面重试，或添加本地录音。',
+          'Recording unavailable. Try a supported secure page or add a local recording.',
+        ),
+      )
+    }
+    cancelDrag()
+    pause()
+    setBusy(true)
+    status('')
+    const job = { id: ++captureID, phase: 'requesting' }
+    capture = job
+    $('#captureState').textContent = t('等待麦克风权限…', 'Waiting for microphone…')
+    $('#captureTime').textContent = clock(0)
+    $('#stopRecording').disabled = true
+    recorderPanel.showModal()
+    try {
+      if (native) await recordNative(job)
+      else await recordBrowser(job)
+    } catch (error) {
+      failed(job, error)
+    }
+  }
+  $('#stopRecording').onclick = () => stopCapture('stopped')
+  $('#cancelRecording').onclick = cancelCapture
+  recorderPanel.oncancel = (event) => {
+    event.preventDefault()
+    cancelCapture()
   }
 
   function wave(bins) {
@@ -621,10 +838,14 @@
     cancelDrag()
     pause()
   }
-  addEventListener('pagehide', interrupt)
+  function background() {
+    interrupt()
+    if (capture) stopCapture('interrupted')
+  }
+  addEventListener('pagehide', background)
   addEventListener('blur', interrupt)
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) interrupt()
+    if (document.hidden) background()
   })
 
   $('#menu').onclick = () => {
@@ -632,10 +853,15 @@
     panel(
       number(active.n),
       '<p>' +
-        t(
-          '只移除本页的录音和选区。原始文件不受影响。',
-          'Remove this take and its selection from this page. The original stays unchanged.',
-        ) +
+        (active.recorded
+          ? t(
+              '移除后无法恢复这一遍。请先保存需要的选区。',
+              'This take cannot be recovered. Save your clip before removing it.',
+            )
+          : t(
+              '只移除本页的录音和选区。原始文件不受影响。',
+              'Remove this take and its selection from this page. The original stays unchanged.',
+            )) +
         '</p><div class="actions"><button id="cancel" class="glass">' +
         t('取消', 'Cancel') +
         '</button><button id="remove" class="glass">' +
@@ -664,7 +890,7 @@
     if (!active || busy || drag) return
     const row = active,
       { audio, a, b, n } = row
-    const canShare = !!navigator.canShare && !!navigator.share
+    const canShare = !!native || (!!navigator.canShare && !!navigator.share)
     panel(
       t('送入 Studio', 'Send to Studio'),
       '<div class="strip gold"><b>' +
@@ -733,7 +959,22 @@
         const file = new File([SketchPCM.wav(audio, a, b)], 'Bunla-Sketch-T' + n + '-B' + bar + '.wav', {
           type: 'audio/wav',
         })
-        if (share) {
+        if (native) {
+          const wav = await new Promise((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve(reader.result.split(',')[1])
+            reader.onerror = () => reject(reader.error)
+            reader.readAsDataURL(file)
+          })
+          if (!dialog.open || !dest.isConnected) return
+          const outcome = await native.postMessage({
+            command: share ? 'share' : 'save',
+            name: file.name,
+            wav,
+          })
+          if (outcome === 'cancelled') throw new DOMException('Cancelled', 'AbortError')
+          if (outcome !== 'completed') throw new Error('handoff failed')
+        } else if (share) {
           if (!navigator.canShare({ files: [file] })) throw new Error('unsupported')
           await navigator.share({ files: [file] })
         } else {

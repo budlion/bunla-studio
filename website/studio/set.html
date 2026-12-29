@@ -6,6 +6,7 @@
     <title>Bunla Set · 排练单</title>
     <link rel="stylesheet" href="suite.css" />
     <link rel="stylesheet" href="set.css" />
+    <script src="set-feedback.js" defer></script>
     <script src="set.js" defer></script>
   </head>
   <body>
@@ -76,6 +77,7 @@
         <button id="openSet" class="glass"><i data-icon="tray"></i>打开排练单</button>
         <input id="setFile" type="file" accept=".bunlaset,.json,application/json" hidden />
         <button id="organize" class="ghost">准备排练单</button>
+        <button id="inbox" class="ghost">收集反馈</button>
       </div>
       <small id="localState"></small>
     </footer>
@@ -106,6 +108,17 @@
             <small id="scoreStatus" role="status"></small>
           </div>
         </div>
+        <div id="responses" hidden>
+          <p id="replyContext" class="mint"></p>
+          <small>收集当前排练单的乐手回复。版本、声部和进场位置须一致，重复的回复只保留一次。</small>
+          <input id="responseFiles" type="file" multiple accept=".bunlareply,.json" hidden />
+          <div class="row wrap">
+            <button id="readReplies" class="primary">导入反馈</button>
+            <button id="saveReplies" class="glass">保存汇总</button>
+          </div>
+          <p id="replyMessage" role="status"></p>
+          <div id="replyItems"></div>
+        </div>
         <div id="feedback" hidden>
           <p id="noteTag"></p>
           <label
@@ -116,7 +129,12 @@
               placeholder="这一处需要什么提示？"
             ></textarea>
           </label>
-          <div class="bottom"><button class="primary" id="makeNote">生成文字</button></div>
+          <label>署名<input id="replyAuthor" maxlength="40" placeholder="仅随反馈文件保存" /></label>
+          <p role="status" id="replyHint"></p>
+          <div class="row wrap">
+            <button class="glass" id="makeNote">生成文字</button>
+            <button class="primary" id="saveReply">导出反馈文件</button>
+          </div>
         </div>
         <div id="reply" hidden>
           <textarea readonly rows="5" id="feedbackText" aria-label="可复制的反馈"></textarea>

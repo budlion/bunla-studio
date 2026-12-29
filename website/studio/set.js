@@ -481,6 +481,7 @@
     (button) =>
       (button.onclick = () => {
         panel('feedback', '排练反馈')
+        setText('#replyHint', '')
         setText(
           '#noteTag',
           [
@@ -495,6 +496,87 @@
       }),
   )
   $('#memo').oninput = (e) => (notes[role] = e.target.value)
+  // Replies travel independently of the audio, cue sheet and other players.
+  const collected = new Map()
+  const groupID = s => JSON.stringify([s.title, s.revision, s.timed, s.bpm, s.bars, s.change, s.sections])
+  const currentCue = () => checkedSheet({ ...view, role: part() })
+  const cueID = async s => {
+    const data = new TextEncoder().encode(JSON.stringify(checkedSheet(s)))
+    const bytes = await crypto.subtle.digest('SHA-256', data)
+    return Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('')
+  }
+  function exportData(name, value) {
+    const link = element('a')
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(value)], { type: 'application/json' }))
+    link.download = name
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+  }
+  $('#saveReply').onclick = async () => {
+    try {
+      const s = currentCue()
+      const data = SetFeedback.create(s, $('#replyAuthor').value, $('#memo').value)
+      data.cue = await cueID(s)
+      exportData('Set-v' + s.revision + '.bunlareply', data)
+      setText('#replyHint', '请将反馈文件交给编曲者。仅包含署名、留言和定位信息。')
+    } catch (e) {
+      setText('#replyHint', e.message || '无法生成文件。可改用文字反馈。')
+    }
+  }
+  const replies = () => collected.get(groupID(view)) || []
+  function renderInbox() {
+    const rows = replies()
+    setText('#replyContext', [view.title, '第 ' + view.revision + ' 版', part().name, rows.length + ' 条'].join(' · '))
+    $('#saveReplies').disabled = !rows.length
+    $('#replyItems').replaceChildren(...rows.map(r => {
+      const node = element('div')
+      node.className = 'strip'
+      node.append(element('b', r.author + ' · ' + r.role + ' · ' + label(r.timed, r.position)), element('p', r.text))
+      return node
+    }))
+  }
+  $('#inbox').onclick = () => {
+    panel('responses', '收集反馈')
+    setText('#replyMessage', '反馈仅在本页保留。离开前可保存汇总。')
+    renderInbox()
+  }
+  $('#readReplies').onclick = () => $('#responseFiles').click()
+  $('#saveReplies').onclick = () => exportData('Set-notes-v' + view.revision + '.json', {
+    format:'bunla-set-report/1', replies:replies(),
+  })
+  $('#responseFiles').onchange = async e => {
+    const files = Array.from(e.target.files)
+    e.target.value = ''
+    if (!files.length) return
+    const source = view, player = part()
+    $('#readReplies').disabled = true
+    try {
+      if (files.length > 100 || files.some(f => f.size > 8192)) throw Error('一次最多 100 份，每份 8 KB。')
+      const items = await Promise.all(files.map(async f => JSON.parse(await f.text())))
+      const cues = await Promise.all((source.roles || [player]).map(async r => {
+        const s = checkedSheet({...source, role:r})
+        return [await cueID(s), s]
+      }))
+      if (source !== view || player !== part() || !dialog.open || $('#responses').hidden) return
+      const start = replies().length
+      let next = replies()
+      for (const item of items) {
+        const match = cues.find(([id]) => id === item?.cue)
+        if (!match) throw Error('请打开对应版本、声部和进场位置的排练单。')
+        next = SetFeedback.combine(match[1], next, [item])
+      }
+      collected.set(groupID(view), next)
+      renderInbox()
+      setText('#replyMessage', '新增 ' + (next.length - start) + ' 条，跳过重复 ' + (items.length + start - next.length) + ' 条。')
+    } catch (err) {
+      setText('#replyMessage', '未导入任何反馈。' + (err instanceof SyntaxError ? '文件格式无效。' : err.message))
+    } finally {
+      $('#readReplies').disabled = false
+    }
+  }
+
   $('#makeNote').onclick = () => {
     panel('reply', '反馈文字')
     $('#feedbackText').value = $('#noteTag').textContent + '\n' + $('#memo').value

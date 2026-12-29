@@ -370,6 +370,7 @@ struct CapturePanel3: View {
   @State private var channels: Set<Int> = [0]
   @State private var stereo = false
   @State private var routing = false
+  @State private var remoteOpen = false
   @State private var page = 0
   @State private var selection: PhraseSelection3?
   @State private var phraseBusy = false
@@ -451,6 +452,12 @@ struct CapturePanel3: View {
     .tint(skin.accent)
     .interactiveDismissDisabled(engaged || changed || phraseBusy)
     #if os(macOS)
+      .sheet(isPresented: $remoteOpen) {
+        StudioRemotePanel3(recorder: recorder, available: canRecord,
+          restriction: blocked, start: {
+          if canRecord && !recorder.busy { recordAudio() }
+        })
+      }
       .sheet(isPresented: $routing) {
         if let desk { EmbeddedAudio3(desk: desk, accept: { dismiss() }) }
       }
@@ -670,6 +677,12 @@ struct CapturePanel3: View {
               stopPreview()
               routing = true
             }.disabled(changed).accessibilityIdentifier("capture.routing")
+            Button {
+              stopPreview()
+              remoteOpen = true
+            } label: {
+              Label(tr("遥控", "Remote"), systemImage: "iphone.radiowaves.left.and.right")
+            }.disabled(recorder.busy).accessibilityIdentifier("capture.remote")
             Text(changed ? tr("请先处理本次录音。", "Finish this take first.") :
               tr("为声卡和应用声音接线。", "Route interface and app audio.")).font(.caption).foregroundStyle(.secondary)
           }

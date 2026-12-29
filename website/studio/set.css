@@ -226,3 +226,6 @@ dialog.wide {
     padding-block: 10px 14px;
   }
 }
+
+#replyItems .strip, #replyContext { overflow-wrap: anywhere; }
+#responses .row, #feedback .row { margin-block: 14px; }

@@ -5,6 +5,9 @@ function sessions() {
   const lessons = ['跟着亮键练一遍', '给自己留出旋律', '对照立体声位置', '提前两小节准备']
   const white = [60, 62, 64, 65, 67, 69, 71],
     letters = 'ASDFGHJ'
+  const bookmarks = new Map()
+  let piece = sessionStudies[0],
+    local = false
   let bar = 21,
     tempo = 76,
     mode = 0,
@@ -17,25 +20,25 @@ function sessions() {
     epoch = 0,
     correct = 0,
     practice = false
-  const from = () => ((bar - 21) * 8) % study.length
-  const phrase = () => study.slice(from(), from() + 8)
-  const note = () => study[from() + step]
+  const from = () => (bar - piece.first) * 8
+  const phrase = () => piece.notes.slice(from(), from() + 8)
+  const note = () => piece.notes[from() + step]
   const status = (text) => {
     $('#status').textContent = text
   }
-  const spec = 'bunla.sessions.fog.1'
 
+  $('.brand').insertAdjacentHTML('afterend', chips('sesSource', ['练习册', '本地分轨']))
   $main.innerHTML = `<section class="ses" aria-label="成套练习">
   <div class="sesLeft">
-    <div class="sesAlbum"><figure>${harbor('lesson')}<div class="sesPrint"><span>BUNLA SESSIONS</span><span>VOL. 01</span></div></figure>
-    <div class="sesTitle"><h1>雾港来信</h1><small>原速 92 BPM　·　4/4 拍</small></div></div>
-    <div class="sesPosition"><div class="row apart"><h3>副歌</h3><small>选择小节</small></div>
+    <div class="sesAlbum"><figure>${harbor('lesson')}<div class="sesPrint"><span>BUNLA SESSIONS</span><span><b id="sesVol"></b></span></div></figure>
+    <div class="sesTitle"><h1></h1><small></small></div>
+    ${btn('sesLibrary', '换练习', 'sessions')}</div>
+    <div class="sesPosition"><div class="row apart"><h3 id="sesSection"></h3><small id="sesRange"></small></div>
       ${chips('sesBars', ['21', '22', '23', '24'])}</div>
     <div class="sesPace row apart"><div><h3>练习速度</h3><small>每次调整 4 BPM</small></div>
       <div class="row">${btn('sesSlower', '慢 4 BPM', 'minus', 'round glass')}<output class="num mint" id="sesBpm" aria-live="polite"></output>${btn('sesFaster', '快 4 BPM', 'plus', 'round glass')}</div>
     </div>
-    <div class="row wrap book">${btn('openStudy', '打开进度', null, 'pill glass')}${btn('saveStudy', '保存进度', 'send', 'pill glass')}
-    <input type="file" accept=".bunlasession,.json" id="studyFile" hidden></div>
+
   </div>
   <div class="sesDesk">
    ${chips(
@@ -55,8 +58,25 @@ function sessions() {
     <p class="sub" id="status" role="status"></p>
    </article>
   </div>
- </section>`
-  $('#sesBars').setAttribute('aria-label', '副歌小节')
+     <div class="row wrap book">${btn('openStudy', '打开进度', null, 'pill glass')}${btn('saveStudy', '保存进度')}${btn('sesExport', '导出', 'send')}
+    <input type="file" accept=".bunlasession,.json" id="studyFile" hidden></div>
+ </section>
+ <section id="sesLocal" aria-label="本地分轨" hidden></section>`
+  $('#sesSource').setAttribute('aria-label', '练习来源')
+  $('#sesBars').setAttribute('aria-label', '选择小节')
+  const mixer = sessionStems(() => {
+    audio()
+    return ctx
+  }, keyboard('stemKeyboard'))
+  bindKeyboard('#stemKeyboard')
+  onChoice('#sesSource', (i) => {
+    if (!!i === local) return
+    pauseView()
+    $('#msg').hidden = true
+    local = !!i
+    $('#sesLocal').hidden = !local
+    $('.ses').hidden = local
+  })
   $('#sesTools').setAttribute('aria-label', '练习方式')
   function audio() {
     if (!clock) {
@@ -65,7 +85,8 @@ function sessions() {
       ctx = new Context()
       clock = new SessionClock(ctx)
       ctx.onstatechange = () => {
-        if (ctx.state === 'interrupted' || (ctx.state === 'suspended' && playing)) {
+        if (ctx.state !== 'running' && local) mixer.interrupt()
+        else if (ctx.state !== 'running' && playing) {
           stop()
           status('播放已中断。检查声音输出后再点播放。')
         }
@@ -76,7 +97,8 @@ function sessions() {
   function failed(err, token) {
     if (token !== epoch) return
     stop()
-    status('无法播放。请检查浏览器音频权限，也可以照谱练习。')
+    if (local) tell('无法演奏。请检查浏览器音频权限。')
+    else status('无法播放。请检查浏览器音频权限，也可以照谱练习。')
   }
   function indicator() {
     const transport = $('#sesRun')
@@ -87,7 +109,12 @@ function sessions() {
     $('#readout').textContent = `第 ${Math.floor(step / 2) + 1} 拍 · ${pitches[note()]}`
     all('.beatDots i').forEach((el, i) => el.classList.toggle('lit', i === step))
     if (mode === 0) {
-      $('#sesScore').innerHTML = staff(from(), step, 0)
+      $('#sesScore').innerHTML = staff(from(), step, 0, piece.notes)
+      const svg = $('#sesScore svg')
+      phrase().forEach((n, i) => {
+        if (n === 0)
+          svg.insertAdjacentHTML('afterbegin', `<path d="M${65 + 38 * i} 108h26" stroke="#e2dfff"/>`)
+      })
       all('#sesKeyboard button').forEach((el) =>
         el.classList.toggle('pressed', +el.dataset.midi === white[note()]),
       )
@@ -101,6 +128,7 @@ function sessions() {
     }
   }
   function stop() {
+    if (playing) status('播放已停止。')
     epoch++
     playing = false
     clock?.stop()
@@ -173,7 +201,7 @@ function sessions() {
     const token = epoch
     try {
       audio()
-        .note(midi, mode === 2 && spread)
+        .note(midi, !local && mode === 2 && spread)
         .catch((e) => failed(e, token))
     } catch (err) {
       failed(err, token)
@@ -193,8 +221,8 @@ function sessions() {
     } else status('再试一次，目标是 ' + pitches[note()] + '。')
     paint()
   }
-  function keyboard() {
-    return `<div id="sesKeyboard"><div class="piano" aria-label="演奏键盘">
+  function keyboard(id = 'sesKeyboard') {
+    return `<div class="sesKeys" id="${id}"><div class="piano" aria-label="演奏键盘">
      ${white.map((m, i) => `<button data-midi="${m}" class="white" aria-label="${pitches[i]}，按 ${letters[i]}"><b>${pitches[i]}</b></button>`).join('')}
      ${[1, 2, 4, 5, 6].map((i) => `<button data-midi="${white[i] - 1}" aria-label="升${pitches[i - 1]}" class="black" style="left:${(100 * i) / 7}%"></button>`).join('')}
     </div></div>`
@@ -217,14 +245,14 @@ function sessions() {
         status('单音试听 · 跟弹从第一音开始。')
         key(white[note()], false)
       })
-    status('从第一个音开始，按高亮的琴键。电脑键盘用 A S D F G H J。')
+    status(piece.tip + ' 电脑键盘用 A S D F G H J。')
   }
   function tracks() {
     $('#sesStage').innerHTML = `<div class="sesTracks well">
     ${['旋律', '鼓点']
       .map(
         (name, i) => `<div class="sesLane"><span>${name}</span><div>
-    ${times(8, (k) => `<i style="--y:${i === 0 ? 66 - study[from() + k] * 8 : k % 2 ? 54 : 26}%"></i>`)}
+    ${times(8, (k) => `<i style="--y:${i === 0 ? 66 - piece.notes[from() + k] * 8 : k % 2 ? 54 : 26}%"></i>`)}
     </div></div>`,
       )
       .join('')}</div>
@@ -264,24 +292,38 @@ function sessions() {
     status('建议戴耳机对比。只改变本次练习的左右位置。')
   }
   function entrance() {
+    const countBar = (n) => (n > 0 ? n : '–')
     $('#sesStage').innerHTML = `<div class="sesCount well">
-   ${times(3, (i) => `<div><small>${i === 2 ? '进场' : '预备'}</small><strong class="num">${bar - 2 + i}</strong><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>`)}
-   </div><p>从第 ${bar - 2} 小节数两小节，第 ${bar} 小节第一拍进场。</p>`
+   ${times(3, (i) => `<div><small>${i === 2 ? '进场' : '预备'}</small><strong class="num">${countBar(bar - 2 + i)}</strong><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>`)}
+   </div><p>${bar > 2 ? '从第 ' + (bar - 2) + ' 小节数两小节' : '先数两小节'}，第 ${bar} 小节第一拍进场。</p>`
     status('点播放听 8 拍预备，然后旋律和鼓点一起进入。')
   }
   function update() {
     stop()
+    $('#sesVol').textContent = 'VOL. ' + pad(sessionStudies.indexOf(piece) + 1)
+    $('.sesAlbum .cover').style.filter = 'hue-rotate(' + piece.tint + 'deg)'
+    $('.sesTitle h1').textContent = piece.title
+    $('.sesTitle small').textContent = '原速 ' + piece.bpm + ' BPM  ·  4/4 拍'
+    $('#sesSection').textContent = piece.skill
+    $('#sesRange').textContent = '第 ' + piece.first + '–' + (piece.first + 3) + ' 小节'
+    all('#sesBars button').forEach((el, i) => (el.textContent = piece.first + i))
     $('#sesBpm').innerHTML = tempo + '<small>BPM</small>'
     $('#sesSlower').disabled = tempo === 48
     $('#sesFaster').disabled = tempo === 120
     $('#sesHere').textContent = `第 ${bar} 小节 · ${tempo} BPM`
     $('#sesLesson').textContent = lessons[mode]
-    $('#sesNext').innerHTML = (mode === 3 ? '回到跟弹' : modes[mode + 1]) + ic(mode === 3 ? 'repeat' : 'arrow')
-    choose('#sesBars', bar - 21)
+    $('#sesNext').title = $('#sesNext').ariaLabel = mode === 3 ? '回到跟弹' : modes[mode + 1]
+    $('#sesNext').innerHTML =
+      (mode === 3 ? '回到跟弹' : modes[mode + 1]) + ic(mode === 3 ? 'repeat' : 'arrow')
+    choose('#sesBars', bar - piece.first)
     choose('#sesTools', mode)
     ;[playPage, tracks, stereo, entrance][mode]()
-    all('#sesKeyboard button').forEach((el) => {
-      const fire = () => key(+el.dataset.midi, mode === 0)
+    bindKeyboard('#sesKeyboard')
+    paint()
+  }
+  function bindKeyboard(selector) {
+    all(selector + ' button').forEach((el) => {
+      const fire = () => key(+el.dataset.midi, !local && mode === 0)
       el.onpointerdown = (e) => {
         if (e.button === 0) fire()
       }
@@ -289,10 +331,9 @@ function sessions() {
         if (e.detail === 0) fire()
       }
     })
-    paint()
   }
   onChoice('#sesBars', (i) => {
-    bar = 21 + i
+    bar = piece.first + i
     resetStep()
     update()
   })
@@ -319,14 +360,51 @@ function sessions() {
     resetStep()
     update()
   })
-  click('#saveStudy', () => {
-    const data = { spec, bar, mode, tempo, minus, spread, step, correct, practice }
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
-    a.download = 'Sessions-' + bar + '-' + tempo + '.bunlasession'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+  const snapshot = () => ({ spec: piece.spec, bar, mode, tempo, minus, spread, step, correct, practice })
+  function selectStudy(next, data) {
+    if (piece !== next) bookmarks.set(piece.spec, snapshot())
+    piece = next
+    ;({ bar, mode, tempo, minus, spread, step, correct, practice } = data ||
+      bookmarks.get(piece.spec) || {
+        bar: piece.first,
+        mode: 0,
+        tempo: piece.bpm - 16,
+        minus: false,
+        spread: true,
+        step: 0,
+        correct: 0,
+        practice: false,
+      })
+    $dlg.close()
+    update()
+  }
+  click('#sesLibrary', () => {
+    sheet(
+      '选择练习',
+      `<div class="sesList">${sessionStudies
+        .map(
+          (item, i) => `
+      <button aria-pressed="${item === piece}" data-study="${item.id}">
+      <span class="num">${pad(i + 1)}</span>
+      <span><b>${item.title}</b><small>${item.skill} · ${item.bpm} BPM</small></span>
+      <svg viewBox="0 0 78 36" aria-hidden="true">${times(8, (k) => `<rect x="${k * 10}" y="${27 - item.notes[k] * 4}" width="7" height="5" rx="2"/>`)}</svg>
+      ${item === piece ? ic('check') : ''}</button>`,
+        )
+        .join('')}</div>
+      <small>切换时保留各自的进度。关页前请分别保存。</small>`,
+    )
+    all('[data-study]').forEach(
+      (el, i) =>
+        (el.onclick = () => {
+          if (piece === sessionStudies[i]) $dlg.close()
+          else selectStudy(sessionStudies[i])
+        }),
+    )
   })
+  click('#sesExport', () => sessionExports(piece, bar, tempo, white))
+  click('#saveStudy', () =>
+    sessionDownload(piece.title + '-' + bar + '-' + tempo + '.bunlasession', snapshot()),
+  )
   click('#openStudy', () => {
     stop()
     $('#studyFile').click()
@@ -335,14 +413,15 @@ function sessions() {
     const file = e.target.files[0]
     e.target.value = ''
     if (!file) return
-    const id = epoch
+    const id = ++epoch
     try {
       if (file.size > 4096) throw Error()
       const data = JSON.parse(await file.text())
+      const next = sessionStudies.find((s) => s.spec === data.spec)
       const int = (k, a, b) => Number.isInteger(data[k]) && data[k] >= a && data[k] <= b
       if (
-        data.spec !== spec ||
-        !int('bar', 21, 24) ||
+        !next ||
+        !int('bar', next.first, next.first + 3) ||
         !int('tempo', 48, 120) ||
         data.tempo % 4 ||
         !int('mode', 0, 3) ||
@@ -355,36 +434,40 @@ function sessions() {
       if (id !== epoch) return
       sheet(
         '打开练习进度',
-        `<p>雾港来信 · 第 ${data.bar} 小节 · ${data.tempo} BPM · ${modes[data.mode]}</p>
-       <p class="sub">将替换本页进度。关闭窗口可保留当前练习。</p>${btn('restoreStudy', '从这里继续', 'play', 'pill fill')}`,
+        `<p>${next.title} · 第 ${data.bar} 小节 · ${data.tempo} BPM · ${modes[data.mode]}</p>
+       <p class="sub">将替换这首练习的进度。关闭窗口可保留当前练习。</p>${btn('restoreStudy', '从这里继续', 'play', 'pill fill')}`,
       )
       click('#restoreStudy', () => {
-        ;({ bar, mode, tempo, minus, spread, step, correct, practice } = data)
-        $dlg.close()
-        update()
+        selectStudy(next, data)
         status('进度已恢复。点播放可从本小节开头试听。')
       })
     } catch {
       tell('无法打开这份进度，原练习已保留。')
     }
   }
-  pauseView = stop
+  pauseView = () => {
+    stop()
+    paint()
+    mixer.pause()
+  }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      stop()
-      paint()
-    }
+    if (document.hidden) pauseView()
   })
-  addEventListener('pagehide', stop)
+  addEventListener('pagehide', pauseView)
   shortcut = (e) => {
     if (e.code === 'Space') {
       e.preventDefault()
-      run()
+      if (local) $('#stemPlay').click()
+      else run()
+    }
+    if (e.code === 'Escape') {
+      if (local) $('#stemStop').click()
+      else pauseView()
     }
     const i = letters.indexOf(e.code.slice(3))
-    if (e.code.startsWith('Key') && i >= 0 && mode < 2) {
+    if (e.code.startsWith('Key') && i >= 0 && (local ? !$('#stemDesk').hidden : mode < 2)) {
       e.preventDefault()
-      key(white[i], mode === 0)
+      key(white[i], !local && mode === 0)
     }
   }
   update()
