@@ -1,0 +1,418 @@
+.rev {
+  max-width: 1000px;
+  margin: auto;
+}
+.rev h1 span {
+  color: var(--mut);
+  font-weight: 500;
+}
+#match[aria-pressed='true'] {
+  color: var(--mint);
+}
+#match i {
+  width: 34px;
+  height: 20px;
+  position: relative;
+  display: inline-block;
+  border-radius: 12px;
+  background: #777097;
+}
+#match i:after {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: white;
+}
+#match[aria-pressed='true'] i {
+  background: var(--mint);
+}
+#match[aria-pressed='true'] i:after {
+  left: auto;
+  right: 2px;
+  background: #222043;
+}
+.comparison {
+  padding: 24px 26px;
+}
+.compGrid {
+  --height: 116px;
+  display: grid;
+  grid-template-columns: 174px 1fr;
+  gap: 16px;
+  margin-block: 15px 20px;
+}
+.revLabels,
+.timeline {
+  display: grid;
+  grid-template-rows: 26px repeat(2, var(--height));
+  gap: 10px;
+  position: relative;
+}
+.revLabels:before {
+  content: '';
+}
+.revChoice {
+  justify-content: start;
+  text-align: left;
+  background: #1c1b3980;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  gap: 13px;
+}
+.revChoice b,
+.noteBadge {
+  display: grid;
+  place-items: center;
+  background: #8af1d519;
+  border: 1px solid #8af1d555;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  font-size: 20px;
+  color: var(--mint);
+  flex: none;
+}
+.revChoice[data-side='1'] b,
+.noteBadge {
+  background: #d2abff1c;
+  border-color: #c19aef88;
+  color: var(--violet);
+}
+.revChoice small,
+.noteView small {
+  display: block;
+  margin-top: 7px;
+  font-size: 13px;
+}
+.revChoice[aria-pressed='true'] {
+  border-color: var(--mint);
+  background: #8af1d51a;
+}
+.revChoice[data-side='1'][aria-pressed='true'] {
+  border-color: var(--violet);
+  background: #cda5fd29;
+}
+.timeline {
+  min-width: 0;
+  cursor: crosshair;
+}
+.mixLane {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  overflow: hidden;
+  opacity: 0.62;
+  color: var(--mint);
+}
+.mixLane > svg {
+  width: 100%;
+  height: 100%;
+}
+.mixLane:nth-child(3) {
+  color: var(--violet);
+}
+.mixLane.focus {
+  border-color: currentColor;
+  opacity: 1;
+}
+.mixLane {
+  background: #1a0f33;
+}
+.ticks,
+.pins,
+#vLine,
+#seek {
+  position: absolute;
+  inset: 0;
+}
+.ticks {
+  background-image:
+    repeating-linear-gradient(to right, #eeeaff16 0 1px, transparent 1px 6.25%),
+    repeating-linear-gradient(90deg, #eeeaff26 0 1px, transparent 1px 25%);
+  top: 24px;
+}
+.pins i {
+  position: absolute;
+  top: 13px;
+  width: 12px;
+  height: 14px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+  background: var(--gold);
+}
+.ruler {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  font: 550 14px var(--num);
+  color: var(--mut);
+}
+#vLine {
+  width: 2px;
+  background: var(--gold);
+  top: 19px;
+  box-shadow: 0 0 10px #ffdd806b;
+}
+#vLine:before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: -11px;
+  width: 16px;
+  height: 15px;
+  border-radius: 4px;
+  background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, 100% 54%, 50% 100%, 0 54%);
+}
+#seek {
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.timeline:has(#seek:focus-visible) {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
+.revActions {
+  border-top: 1px solid var(--line);
+  padding-top: 21px;
+}
+.revActions > div:first-child {
+  width: 242px;
+}
+#abSwitch button {
+  min-width: 74px;
+  font-family: var(--num);
+  font-size: 18px;
+}
+.noteRow {
+  margin-block: 20px 8px;
+}
+.noteRow h2 {
+  font-size: 18px;
+}
+.noteView {
+  padding: 16px;
+  gap: 15px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.noteView b {
+  font-weight: 520;
+}
+.revFoot {
+  display: block;
+  padding-block: 15px;
+}
+.quote {
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .comparison {
+    padding: 17px;
+  }
+  .compGrid {
+    grid-template-columns: 74px 1fr;
+    gap: 8px;
+    --height: 100px;
+  }
+  .revChoice {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 0;
+  }
+  .revChoice b {
+    width: 29px;
+    height: 29px;
+    font-size: 16px;
+  }
+  .revChoice strong {
+    font-size: 13px;
+  }
+  .revChoice small {
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  .revActions {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .revActions > div:first-child {
+    width: 100%;
+    justify-content: center;
+  }
+  .revActions .round {
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+  }
+  #abSwitch button {
+    min-width: 45px;
+  }
+  .revLegend {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .revLegend small {
+    font-size: 12px;
+  }
+  .noteView {
+    padding: 13px 4px;
+    gap: 9px;
+  }
+  .noteView b {
+    font-size: 15px;
+  }
+  .noteView .noteBadge {
+    width: 33px;
+    height: 33px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 366px) {
+  .comparison {
+    padding: 12px;
+  }
+  .revChoice small {
+    font-size: 10px;
+  }
+  #write {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .rev .bar > .row {
+    gap: 6px;
+  }
+  .rev .bar button {
+    font-size: 14px;
+  }
+}
+
+.noteView[aria-current='true']:not(:only-child) {
+  background: #8af1d511;
+  box-shadow: inset 3px 0 var(--mint);
+}
+@media (min-width: 940px) and (max-height: 880px) {
+  .compGrid {
+    --height: 96px;
+    margin-block: 12px;
+  }
+  .comparison {
+    padding-block: 16px;
+  }
+  .revFoot {
+    margin-top: 8px;
+  }
+  .rev .bar {
+    margin-bottom: 15px;
+  }
+}
+
+.revField {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.revField input {
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--well);
+  min-width: 0;
+  width: 100%;
+}
+.revStatus {
+  margin-top: 12px;
+}
+.revStatus small {
+  overflow-wrap: anywhere;
+}
+.revChoice {
+  min-width: 0;
+  max-width: 100%;
+}
+.revChoice > span {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.revChoice strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mixLane {
+  position: relative;
+}
+.mixLane:has(.pickLane:not([hidden])) {
+  opacity: 1;
+  border: 1px dashed currentColor;
+}
+.pickLane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  min-width: 0;
+  color: inherit;
+  z-index: 1;
+}
+.rev .ruler span {
+  font-size: clamp(10px, 2vw, 13px);
+  font-variant-numeric: tabular-nums;
+}
+.rev #vLine {
+  top: 27px;
+}
+.rev .pins i {
+  transform: translateX(-50%);
+}
+.rev .noteView {
+  white-space: pre-wrap;
+}
+.rev .noteView b {
+  word-break: break-word;
+}
+.rev .noteView small {
+  white-space: normal;
+}
+.rev .bar,
+.revLegend {
+  flex-wrap: wrap;
+}
+.rev .noteRow button {
+  font-size: 14px;
+}
+#gridOpen {
+  padding: 0 4px;
+}
+@media (max-width: 720px) {
+  .rev .noteRow > .row {
+    gap: 8px;
+  }
+  .rev .noteRow .pill {
+    padding: 0 12px;
+  }
+  .rev .ruler span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) {
+  .rev .noteRow > .row {
+    gap: 3px;
+  }
+  .rev .ruler span {
+    font-size: 10px;
+  }
+}
