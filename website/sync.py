@@ -28,6 +28,8 @@ AUDIO_FILES = ('/audio.html','/bunla-audio.js','/bunla-audio.css','/navigation.j
 FAMILY_FILES = ('/night.css','/night.js','/product.css','/product.js','/assets/night/room.webp',
                 '/assets/night/cover.webp', '/assets/night/night.mp3', '/music.js',
                 *('/assets/night/'+name.lower()+'.webp' for name in GUIDES if name!='Studio'),
+                *('/studio/'+name.lower()+ext for name in GUIDES if name!='Studio' for ext in ('.html','.css','.js')),
+                '/studio/suite.css','/studio/suite-child.js','/studio/set-feedback.js','/studio/sketch-pcm.js',
                 '/site.css','/site.js','/downloads.js','/score-view.js','/assets/audio.png','/assets/rabbit.png','/play/icon.png',
                 '/family.css','/bunla-play.js','/assets/family-studio.webp','/assets/family-audio.webp',
                 '/assets/family-play.webp','/assets/play-library.webp','/assets/play-score.webp',
@@ -370,6 +372,8 @@ def build_studio(out):
                     '--esbuild', str(ROOT/'node_modules/.bin/esbuild'), str(portable)], check=True)
     (packages/'SHA256SUMS').write_text(''.join(
         sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in [portable,archive]))
+    # Set and Sketch already ship with Studio. Add the four hosted products beside them.
+    subprocess.run([sys.executable, '-B', str(ROOT.parent/'Products/build.py'), '--web', str(out/'studio')], check=True)
 
 def build_play(out):
     """Verify the checked-in Play worker against the bytes the website will serve."""

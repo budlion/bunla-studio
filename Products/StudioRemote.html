@@ -1125,6 +1125,35 @@ body > header .brand {
   <div id="msg" role="status" hidden></div>
   <dialog aria-labelledby="heading"></dialog>
   <script>
+// The host receives one bit of state, never the document, media or commands.
+(() => {
+  'use strict'
+  const active = new Set()
+  const embedded = parent !== window && location.origin !== 'null'
+  function set(key, busy) {
+    if (typeof key !== 'string' || !key || typeof busy !== 'boolean') return
+    const before = active.size > 0
+    if (busy) active.add(key)
+    else active.delete(key)
+    const after = active.size > 0
+    if (after === before) return
+    const handler = window.webkit?.messageHandlers?.suiteBusy
+    if (handler) handler.postMessage(after)
+    else if (embedded) parent.postMessage({ type: 'bunla-suite-busy', busy: after }, location.origin)
+  }
+  Object.defineProperty(window, 'BunlaSuiteActivity', {
+    value: Object.freeze({ set, get busy() { return active.size > 0 } }),
+  })
+  // Resume only makes the UI available again. Never resume capture or playback.
+  if (embedded) addEventListener('message', (event) => {
+    if (event.origin !== location.origin || event.source !== parent) return
+    if (event.data?.type === 'bunla-suite-pause' && !active.size)
+      dispatchEvent(new Event('bunla-suite-pause'))
+  })
+})()
+
+</script>
+  <script>
   ;(() => {
     'use strict'
 const $ = (s) => document.querySelector(s),
@@ -1456,6 +1485,9 @@ function remote() {
     const state = s?.phase || 'idle',
       recording = state === 'rec',
       counting = state === 'count'
+    // A disconnected controller must not trap the player in a stale snapshot.
+    window.BunlaSuiteActivity?.set('remote', (host || linked) &&
+      (recording || counting || state === 'asking' || state === 'saving'))
     const stateLabel = s?.studio ? ({
       idle: 'Studio 未授权', ready:'Studio 已准备', asking:'等待 Studio', saving:'等待 Studio 确认',
     }[state] || names[state]) : names[state]
@@ -2157,6 +2189,9 @@ function remote() {
       e.preventDefault()
       e.returnValue = true
     }
+  })
+  addEventListener('bunla-suite-pause', () => {
+    if (host && phase === 'ready' && stream) safeIdle('已释放麦克风，再次录音前请重新准备。')
   })
   addEventListener('pagehide', () => {
     disconnect('页面已关闭。')

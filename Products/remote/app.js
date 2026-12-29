@@ -244,6 +244,9 @@ function remote() {
     const state = s?.phase || 'idle',
       recording = state === 'rec',
       counting = state === 'count'
+    // A disconnected controller must not trap the player in a stale snapshot.
+    window.BunlaSuiteActivity?.set('remote', (host || linked) &&
+      (recording || counting || state === 'asking' || state === 'saving'))
     const stateLabel = s?.studio ? ({
       idle: 'Studio 未授权', ready:'Studio 已准备', asking:'等待 Studio', saving:'等待 Studio 确认',
     }[state] || names[state]) : names[state]
@@ -945,6 +948,9 @@ function remote() {
       e.preventDefault()
       e.returnValue = true
     }
+  })
+  addEventListener('bunla-suite-pause', () => {
+    if (host && phase === 'ready' && stream) safeIdle('已释放麦克风，再次录音前请重新准备。')
   })
   addEventListener('pagehide', () => {
     disconnect('页面已关闭。')

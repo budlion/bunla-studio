@@ -12,9 +12,13 @@
       "灵感快录",
       "Capture ideas"
     ],
+    "limits": [
+      "录音需要麦克风权限，也可导入本地音频。最多保留三遍，每遍两分钟。",
+      "Record with microphone access or open a local file. Keep up to three takes of two minutes each."
+    ],
     "bridge": [
-      "把选区保存为 WAV，在 Studio 里导入到副歌开头。录音会保留原声，音符需要另外写。",
-      "Save the selection as a WAV and import it at the start of the chorus in Studio. Write the notes separately."
+      "把选区保存为 WAV，在支持音频导入的 Mac 或 iOS 版 Studio 里放到副歌开头。想写成音符，也可以先用 Play 找到第一个音。",
+      "Save your clip as a WAV. In a Mac or iOS version of Studio that supports audio import, place it at the chorus. To write out the tune, try finding the first note in Play."
     ],
     "next": [
       "Studio",
@@ -35,16 +39,20 @@
       "Give each part its place."
     ],
     "why": [
-      "让钢琴先走八小节，再让吉他接住尾音。把录音和乐器声部摆在同一条时间线上，听听它们怎么合在一起。",
-      "Leave eight bars for the piano, then bring in the guitar as the last chord fades. Arrange your recordings and instrument parts on one timeline."
+      "让钢琴先走八小节，再让吉他接住尾音。把不同声部摆在同一条时间线上，听听它们怎么合在一起。",
+      "Leave eight bars for the piano, then bring in the guitar as the last chord fades. Arrange the parts on one timeline and hear how they fit together."
     ],
     "role": [
       "多轨编曲",
       "Arrange tracks"
     ],
+    "limits": [
+      "网页版支持 4/4 拍，最多 64 小节、24 轨。录音文件请用支持音频导入的原生版打开。",
+      "Web Studio supports up to 64 bars in 4/4 and 24 tracks. Use a native version with audio import for recorded clips."
+    ],
     "bridge": [
-      "将 Sketch 的 WAV 放在指定小节。写好的音符可导出为 MIDI，交给 Reel 做成演奏短片。",
-      "Import a WAV from Sketch at the right bar. Export the notes you write as MIDI for a Reel video."
+      "把两版混音分别导出为 WAV，交给 Review 对比。也可以把写好的音符导出为 MIDI，用 Reel 做成演奏短片。",
+      "Export both mixes as WAV files to compare them in Review. Or export the notes as MIDI for a performance clip in Reel."
     ],
     "next": [
       "Sketch",
@@ -65,6 +73,10 @@
     "role": [
       "分轨跟练",
       "Stem practice"
+    ],
+    "limits": [
+      "可以从六首练习开始，或导入 2–8 份起点对齐的 WAV，合计最多 96 MiB。",
+      "Chinese interface. Try six exercises or import 2–8 aligned WAV files, up to 96 MiB in total."
     ],
     "bridge": [
       "用自己的分轨练习时，把进场小节记到 Set。使用内置练习时，可直接导出 Set 排练单或供 Play 打开的 MIDI。",
@@ -88,6 +100,10 @@
     "role": [
       "排练单",
       "Rehearsal cues"
+    ],
+    "limits": [
+      "排练单和反馈通过文件传递。关闭页面前，请保存要带走的版本。",
+      "Chinese interface. Exchange handouts and replies as files. Save your copy before closing."
     ],
     "bridge": [
       "在 Set 里整理进场提示，或导入 Sessions 内置练习的排练单。收回同一版本的反馈文件，排练前一起检查。",
@@ -119,9 +135,13 @@
       "遥控录音",
       "Remote takes"
     ],
+    "limits": [
+      "录音主机需要麦克风权限。跨设备配对需要网络支持 WebRTC 直连。",
+      "Chinese interface. The host needs microphone access. Pairing devices requires a direct WebRTC connection."
+    ],
     "bridge": [
-      "与 Mac 上的 Studio 配对，在电脑上单独授权这一遍。录音留在 Mac，连接中断时回到电脑确认状态。",
-      "Pair with Studio on Mac and arm one take on the computer. The recording stays on the Mac. If the connection drops, check it there."
+      "在电脑和手机上分别打开 Remote，配对后在电脑上授权录音。断线时请回电脑确认并停止录音，关闭页面前分别下载音频和标记。",
+      "Open Remote on both devices, pair them and arm the take on your computer. If you lose the connection, check and stop recording there. Download audio and markers separately before closing."
     ],
     "next": [
       "Studio",
@@ -141,6 +161,10 @@
     "role": [
       "版本试听",
       "Compare mixes"
+    ],
+    "limits": [
+      "请选两份起点相同的混音，每份最长三分钟、最大 24 MiB。导出的批注不含音频。",
+      "Chinese interface. Use two aligned mixes, up to three minutes and 24 MiB each. Exported notes exclude audio."
     ],
     "bridge": [
       "先关联同版工程，再导出批注。在网页版 Studio 的对应工程里打开批注，就能回到要改的位置。",
@@ -164,6 +188,10 @@
     "role": [
       "演奏短片",
       "Make videos"
+    ],
+    "limits": [
+      "导出视频需要浏览器支持编码。请保持页面可见，切到后台会取消导出。",
+      "Chinese interface. Export requires a supported video encoder. Keep this tab visible until it finishes."
     ],
     "bridge": [
       "导入 Studio 的 MIDI 或工程文件。Reel 用音符合成示范音，视频不包含原录音和混音效果。",

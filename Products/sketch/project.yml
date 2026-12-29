@@ -19,6 +19,8 @@ targets:
     platform: iOS
     sources:
       - Sketch.swift
+      - path: ../../website/studio/suite-child.js
+        buildPhase: resources
       - path: ../../website/studio/sketch.html
         buildPhase: resources
       - path: ../../website/studio/sketch.js

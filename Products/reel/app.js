@@ -797,6 +797,7 @@ function reel() {
   async function produce(mimeType) {
     if (inFlight) return
     inFlight = true
+    window.BunlaSuiteActivity?.set('export', true)
     const saved = position,
       chunks = []
     let stream,
@@ -818,6 +819,7 @@ function reel() {
       clearTimeout(timeout)
       stop()
       inFlight = false
+      window.BunlaSuiteActivity?.set('export', false)
       cancellation = null
       $dlg.onclose = null
       if (recorder?.state === 'recording') recorder.stop()
@@ -907,6 +909,7 @@ function reel() {
       $('#rVideo')?.pause()
     }
   })
+  addEventListener('bunla-suite-pause', pause)
   addEventListener('pagehide', (e) => {
     if (!e.persisted) dispose()
     else pauseView()

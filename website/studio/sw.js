@@ -50,12 +50,12 @@ const build = {
     "score.js": "f604896e9d6c686128bec4fb74c848e98ee82804e6541619078a0745cb1eb567",
     "set-feedback.js": "c98b2456efff092e96a093f0ab2d80d6a0298ae0771baa594e2da13025ff5a4e",
     "set.css": "0c74a4fe6c753af14a936781017b5c8fcec51b00557036bba7b36b68ed6f1c1d",
-    "set.html": "1d8d987ba1a5a386f48692bda68b2cf067706d67a0851cc3ec0a9d7946431ac8",
-    "set.js": "651ebdbf64f3f104c9d9d3865def6d1e6970140a584bb39f9429f6eac497d52f",
+    "set.html": "378fa83f3d93beb6b2a0292f5b558d4ca8b0e25fb62e71df1c1af39419edb608",
+    "set.js": "57e60a350dfb28535edaa94877c51dca391ceaaa1070fc8129616d2dbd7a4dc4",
     "sketch-pcm.js": "710955d63608fdd66e943d5284d6e4679050ed856566bf0ccc5cb287863ba684",
     "sketch.css": "c34cd2169e0f934342ab410d19cd192a0a688ae9b3d8ce08d897aba2f866fa8e",
-    "sketch.html": "aebcac7f5a710caafe8e27cdd7b0eca477debd9f7b03cb381ae3350e57fa74b1",
-    "sketch.js": "5399ad37c879e7a45f2dddb078821ced7b58060d07dc097937cd3bea590fda23",
+    "sketch.html": "e966fdff492fe55a845cf7d4cdcdf316760e5f622ba5916049f8fa6e61834f2a",
+    "sketch.js": "eeb92300f90c7d660f780171afe6a7fe8ad837dbdee4500c3affc114ad095179",
     "stage-drums.js": "97807e1cd71ddbd2170d1993f144f994415ae378ae00798e91b83f713be1e9d4",
     "stage-keys.js": "7544efa2dda20f5f64d0d26f81db74ea396df3dad431dee094e18ef74991b4b2",
     "stage-midi.js": "a6135dcab8d0e8869550e0264456b355d56be72af7e1e1792950347414ca9723",
@@ -63,12 +63,13 @@ const build = {
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
     "style.css": "53938c8833023f7b72b766471a33ccb5fc55c0aae7212bf20f943f4552beed95",
+    "suite-child.js": "defe217f067f1250eb236a49db03fbf56e16d0e1aee793642d7c36d3e8ed9b58",
     "suite.css": "7f035eef0cf2822525788c735d503e72fb3b4f7593a1b351fe717c64790119e7",
     "takes.js": "16c6ebdf7db25a9f098566c822f1294c8e43b48adaa9adefe57d5157753459d7",
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "b04e5be88218614f64f439ab"
+  "version": "4e520eb51cd0b72dfc6ea563"
 };
 // END GENERATED
 

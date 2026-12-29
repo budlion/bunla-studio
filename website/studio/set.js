@@ -733,6 +733,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) halt()
   })
+  window.addEventListener('bunla-suite-pause', () => halt())
   window.addEventListener('pagehide', () => halt())
 
   // The in-memory leader draft is separate from every read-only recipient copy.
