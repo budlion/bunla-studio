@@ -9,6 +9,8 @@ final class IsolatedPlaybackBuffer3: @unchecked Sendable {
   private struct Head: Sendable {
     var end = 0
     var block = 0
+    var generation: UInt64 = 0
+    var floor = 0
   }
 
   private let head = OSAllocatedUnfairLock(initialState: Head())
@@ -23,6 +25,8 @@ final class IsolatedPlaybackBuffer3: @unchecked Sendable {
   // Producer-owned.
   private var written = 0
   private var freeBefore = 0
+  private var generation: UInt64 = 0
+  private var floor = 0
   // Consumer-owned.
   private var seen = Head()
   private var read = 0
@@ -73,25 +77,47 @@ final class IsolatedPlaybackBuffer3: @unchecked Sendable {
   }
 
   /// Overflow is terminal. The owner must retire this route on false.
-  func push(_ l: UnsafeMutableBufferPointer<Float>, _ r: UnsafeMutableBufferPointer<Float>) -> Bool {
+  func push(_ l: UnsafeMutableBufferPointer<Float>, _ r: UnsafeMutableBufferPointer<Float>,
+            generation: UInt64 = 0) -> Bool {
     guard l.count == r.count, (1...8192).contains(l.count) else { return false }
     if let cursor = tail.withLockIfAvailable({ $0 }) { freeBefore = cursor }
     guard written - freeBefore + l.count <= mask + 1 else { return false }
+    if generation != self.generation {
+      self.generation = generation
+      floor = written
+    }
     for i in l.indices {
       data[(written + i) & mask] = SIMD2(l[i].isFinite ? l[i] : 0, r[i].isFinite ? r[i] : 0)
     }
     written += l.count
-    let publication = Head(end: written, block: l.count)
+    let publication = Head(end: written, block: l.count, generation: generation, floor: floor)
     _ = head.withLockIfAvailable { $0 = publication }
     return true
   }
 
   /// Startup or a lost input produces a silent block. Re-prime with new data.
-  func pull(_ l: UnsafeMutableBufferPointer<Float>, _ r: UnsafeMutableBufferPointer<Float>) -> Bool {
+  func pull(_ l: UnsafeMutableBufferPointer<Float>, _ r: UnsafeMutableBufferPointer<Float>,
+            generation: UInt64 = 0) -> Bool {
     guard l.count == r.count, (1...8192).contains(l.count) else { return false }
     let nominal = Double(l.count) * ratio
     let last = seen.end
     if let latest = head.withLockIfAvailable({ $0 }) { seen = latest }
+    // Neither an old queue nor its interpolation history may replay across
+    // a mute edge. The writer publishes the new floor along with its cursor.
+    if seen.generation != generation || historyStart < seen.floor {
+      read = seen.generation == generation ? seen.floor : seen.end
+      historyStart = read
+      running = false
+      phase = 0
+      deviation = 0
+      idle = 0
+      _ = tail.withLockIfAvailable { $0 = read }
+      if seen.generation != generation {
+        l.update(repeating: 0)
+        r.update(repeating: 0)
+        return true
+      }
+    }
     idle = last == seen.end ? idle + nominal : 0
     let available = Double(seen.end - read)
     let quantum = max(nominal, Double(seen.block))
