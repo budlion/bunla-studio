@@ -58,7 +58,7 @@ module.exports = async function audioPage(browser, base, output) {
       }
       if (file === "./") {
         assert.equal(await page.locator("[data-audio-page]").count(),1);
-        await click("#main-nav [data-audio-page]");
+        await click("#products [data-audio-page]");
         await state("idle");
         assert.ok(page.url().endsWith("audio.html?lang="+lang));
       }
@@ -104,7 +104,8 @@ module.exports = async function audioPage(browser, base, output) {
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#nav-toggle").getAttribute("aria-expanded"),"false");
   await page.tap("#nav-toggle");
-  await page.tap("#main-nav [data-audio-page]");
+  await page.tap('#main-nav a[href="#journey"]');
+  await page.tap('#journey [data-app="Audio"]');
   await state("idle");
   assert.ok(page.url().endsWith("audio.html?lang=en"));
   await page.tap("#nav-toggle");

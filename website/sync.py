@@ -12,6 +12,8 @@ import time
 import urllib.error
 import urllib.request
 
+from suite import GUIDES, product_pages
+
 ROOT = Path(__file__).resolve().parent
 REPO = 'budlion/bunla-studio'
 SITE = 'https://bunla-studio.app'
@@ -23,7 +25,8 @@ NOTARIZATION = 'macOS-notarization.json'
 AUDIO_TEMPLATE = 'audio-v3.2.4-beta.1'
 AUDIO_FILES = ('/audio.html','/bunla-audio.js','/bunla-audio.css','/navigation.js',
                '/assets/BunlaAudio.svg','/assets/audio-console.png','/assets/audio-overview.png')
-FAMILY_FILES = ('/site.css','/site.js','/downloads.js','/score-view.js','/assets/audio.png','/assets/rabbit.png','/play/icon.png',
+FAMILY_FILES = ('/night.css','/night.js','/product.css','/product.js','/assets/night/room.webp',
+                '/site.css','/site.js','/downloads.js','/score-view.js','/assets/audio.png','/assets/rabbit.png','/play/icon.png',
                 '/family.css','/bunla-play.js','/assets/family-studio.webp','/assets/family-audio.webp',
                 '/assets/family-play.webp','/assets/play-library.webp','/assets/play-score.webp',
                 '/assets/play-board.webp','/assets/audio-board.webp')
@@ -462,7 +465,8 @@ def build(channels,blobs,audio=None,play=None,installers=()):
         shutil.copyfile(path,out/'audio'/path.name)
     shutil.copyfile(ROOT.parent/'scripts/BunlaAudio.svg',out/'assets/BunlaAudio.svg')
     home, page = out/'index.html', out/'audio.html'
-    for entry in (home, page, out/'play.html'):
+    product_pages(out)
+    for entry in (home, page, out/'play.html', *(out/item['path'] for item in GUIDES.values())):
         entry.write_text(render(entry.read_text(),release,audio,play,installers))
     validate_audio_pages(home.read_text(),page.read_text(),audio)
     write_checksums(out,'SHA256SUMS.txt',release,installers)
@@ -540,7 +544,7 @@ def live_pages_match(plan):
     """Check product entry points and their assets while KV propagates."""
     files = plan['files']
     paths = [('/index.html','/?lang='+lang) for lang in ('en','zh')]
-    for page in ('/audio.html','/play.html'):
+    for page in ('/audio.html','/play.html', *('/'+item['path'] for item in GUIDES.values())):
         paths.extend((page,page+'?lang='+lang) for lang in ('en','zh'))
     paths.extend((path,path) for path in FAMILY_FILES)
     paths.extend((path,path) for path in AUDIO_FILES if path!='/audio.html')

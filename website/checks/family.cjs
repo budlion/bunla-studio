@@ -52,16 +52,16 @@ module.exports = async function checkFamily(browser, base, output) {
           if (route==='/') {
             const headings=page.locator('.family-product h2');
             assert.deepEqual(await headings.allTextContents(),labels);
-            for (const selector of ['.family-product h2','.family-primary']) {
+            for (const selector of ['#products a','.family-primary']) {
               const boxes=await page.locator(selector).evaluateAll(items=>items.map(el=>{
                 const {left,right,top,bottom,height}=el.getBoundingClientRect();
                 return {left,right,top,bottom,height};
               }));
-              assert.equal(boxes.length,3);
+              assert.equal(boxes.length,selector==='#products a'?9:3);
               for (const b of boxes) {
-                assert.ok(b.left>=0 && b.right<=width && b.top>=0 && b.bottom<=height,
+                assert.ok(b.left>=0 && b.right<=width && b.top>=0 && (selector==='.family-primary' || b.bottom<=height),
                   [width,lang,selector,JSON.stringify(b)].join(' '));
-                if (selector==='.family-primary') assert.ok(b.height>=44);
+                assert.ok(b.height>=44);
               }
             }
           }

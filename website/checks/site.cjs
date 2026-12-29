@@ -104,6 +104,7 @@ async function run() {
     console.log("Testing", base, "in Chromium", browser.version());
     if (process.env.DESIGN_ONLY) {
       await require("./family.cjs")(browser,base,output);
+      await require("./journey.cjs")(browser,base);
       return await require("./design.cjs")(browser,base,output);
     }
     await require("./audio-page.cjs")(browser, base, output);

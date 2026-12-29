@@ -1,8 +1,8 @@
 # Bunla website
 
-Edit the bilingual product pages in `public/`. The homepage introduces Studio, Audio and Play together. Existing listening links with `?side=B` or `?take=full` still open at the player. A new track selection uses `#listen` so shared links return to the player.
+Edit the bilingual product pages in `public/`. The homepage follows Night Crossing through nine products. Both the opening links and the three stages at `#journey` lead to the same product pages. Edit `products.json` and `product.html` for the seven pages rendered by `suite.py` during sync. The six previews explain the workflow with screenshots and do not offer downloads. Existing listening links with `?side=B` or `?take=full` still open at the player. A new track selection uses `#listen` so shared links return to the player.
 
-- Studio opens the arranger at `/studio.html`.
+- `/studio-guide.html` introduces Studio and opens the arranger at `/studio.html`.
 - `/audio.html` shows the Mac mixer, routing, overview and effects supported by the verified release.
 - `/play.html` introduces the instruments, Live Score and pedalboard. Keep `/play/` for direct entry into the instrument. The home and Play pages share a lazy-loaded Live Score view. The silent animation runs only while visible. Playback follows the existing player clock.
 
@@ -29,7 +29,7 @@ Open `/audio.html` from the home navigation or the Audio section. Both links and
 
 The two-track demo waits for a gesture, then renders a 16-second guitar and piano loop in the browser. Drag a dial or use the arrow keys. Double-click a dial to restore it or choose **Reset** for all three. Starting the tour video or leaving the tab pauses the demo. The browser never taps Mac apps or asks for input access.
 
-All three landing pages have one #download entry each. The build renders the same links in the HTML and enhances them into a dialog when JavaScript is available. Each product keeps its own version. The Studio and Audio installers are optional. Include their checksums in SHA256SUMS for new releases. The two 3.4.0 installer hashes are pinned because the original checksum files cover only the ZIPs and metadata. The site checks each installer against GitHub and includes the verified digest in the corresponding product checksum file. The updater continues to use the ZIPs.
+All nine product pages and the homepage have one #download entry each. The build renders the same links in the HTML and enhances them into a dialog when JavaScript is available. Each product keeps its own version. The Studio and Audio installers are optional. Include their checksums in SHA256SUMS for new releases. The two 3.4.0 installer hashes are pinned because the original checksum files cover only the ZIPs and metadata. The site checks each installer against GitHub and includes the verified digest in the corresponding product checksum file. The updater continues to use the ZIPs.
 
 The product pages prefer the verified stable Audio release, even when a newer beta exists. The Audio download button links to the matching notarized ZIP on GitHub. The release notes link uses the same tag. When only previews are available, the checked 3.2.4-beta.1 release links to its r2 Installer. Other previews open their GitHub release. The Console screenshot uses simulated sources. The Overview tour and native screenshot appear for stable Audio 3.3.0 and later.
 

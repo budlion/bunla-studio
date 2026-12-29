@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#232044">
   <title>Bunla · 编曲、混音与乐器演奏</title>
-  <meta name="description" content="用 Bunla Studio 编曲，用 Audio 在 Mac 上为每个应用混音，或打开 Play 在线演奏、跟谱练习。">
+  <meta name="description" content="听《夜航》的吉他从第九小节进来。认识 Bunla 的九款音乐工具，从记录旋律、编曲与排练，到录音、混音和分享。">
   <meta property="og:title" content="Bunla · Arrange, mix and play">
-  <meta property="og:description" content="Arrange in Bunla Studio, mix Mac apps with Bunla Audio or play instruments and follow a score in Bunla Play.">
+  <meta property="og:description" content="Hear the guitar enter in bar nine of Night Crossing. Follow one song through nine Bunla tools, from the first idea to a performance clip.">
   <meta property="og:url" content="https://bunla-studio.app/">
-  <meta property="og:image" content="https://bunla-studio.app/assets/family-studio.webp">
+  <meta property="og:image" content="https://bunla-studio.app/assets/night/room.webp">
   <meta property="og:site_name" content="Bunla">
   <link rel="canonical" href="https://bunla-studio.app/">
   <meta property="og:type" content="website">
@@ -22,11 +22,13 @@
   <link rel="stylesheet" href="web-studio.css?v=6">
   <link rel="stylesheet" href="collection.css?v=1">
   <link rel="stylesheet" href="family.css?v=1">
-  <script type="module" src="room.js?v=17"></script>
-  <link rel="stylesheet" href="site.css?v=1">
+  <script type="module" src="room.js?v=18"></script>
+  <link rel="stylesheet" href="site.css?v=2">
   <script type="module" src="site.js?v=1"></script>
+  <link rel="stylesheet" href="night.css?v=1">
 </head>
-<body>
+<body class="crossing">
+<div class="film" aria-hidden="true"><img src="assets/night/room.webp" alt="" fetchpriority="high"></div>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
   <symbol id="piano" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 13v7m6-7v7"/><path stroke-width="3.4" d="M9 5v7m6-7v7"/></symbol>
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.6" ry="10"/><path d="M2 12h20"/></symbol>
@@ -40,6 +42,19 @@
   <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></symbol>
   <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
   <symbol id="bars" viewBox="0 0 40 24"><path stroke-width="2.8" d="M2 11v2m6-6v10M14 2v20m6-16v12m6-14v16m6-12v8m6-5v2"/></symbol>
+<symbol id="mark-Studio" viewBox="0 0 32 32"><path d="M4 7h10m4 0h9M4 13h4m6 0h8M4 19h12m6 0h6M4 25h5m6 0h11" stroke-width="3"/><path d="M12 3v25" opacity=".8"/></symbol>
+<symbol id="mark-Sketch" viewBox="0 0 32 32"><path d="M2 15v3m4-6v10m4-14v15m4-20v26m4-17v10m4-14v17m4-14v9m4-5v3"/></symbol>
+<symbol id="mark-Play" viewBox="0 0 32 32"><rect x="2" y="6" width="28" height="20" rx="4"/><path d="M9 16v10m7-10v10m7-10v10"/><path stroke-width="3.6" d="M9 6v9m7-9v9m7-9v9"/></symbol>
+<symbol id="mark-Sessions" viewBox="0 0 32 32"><path d="M4 20v-5a12 12 0 0124 0v5M8 16h-2a3 3 0 00-3 3v4a4 4 0 004 4h2V16Zm16 0h2a3 3 0 013 3v4a4 4 0 01-4 4h-2V16ZM13 15v6m3-10v13m3-9v5"/></symbol>
+<symbol id="mark-Set" viewBox="0 0 32 32"><path d="M3 9h12M3 15h9m-9 6h7M22 23V5l7 4v4l-7-4"/><ellipse cx="18" cy="24.5" rx="4.2" ry="3.4" transform="rotate(-20 18 24.5)"/></symbol>
+<symbol id="mark-Audio" viewBox="0 0 32 32"><path d="M5 4v10m0 7v7M16 4v4m0 7v13M27 4v14m0 7v3"/><rect x="2" y="14" width="6" height="7" rx="2"/><rect x="13" y="8" width="6" height="7" rx="2"/><rect x="24" y="18" width="6" height="7" rx="2"/></symbol>
+<symbol id="mark-Remote" viewBox="0 0 32 32"><rect x="9" y="3" width="14" height="26" rx="4"/><path d="M14 25h4M4.5 10a10 10 0 000 12M27.5 10a10 10 0 010 12"/><circle cx="16" cy="14" r="3" fill="currentColor"/></symbol>
+<symbol id="mark-Review" viewBox="0 0 32 32"><path d="M7 4h18a4 4 0 014 4v12a4 4 0 01-4 4H13l-7 5v-5a4 4 0 01-3-4V8a4 4 0 014-4ZM9 13v2m3.5-5v8M16 8v12m3.5-9v6M23 13v2"/></symbol>
+<symbol id="mark-Reel" viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="4"/><path d="M3 12h26M8 5l-4 6m13-6-5 7m14-7-5 7"/><path d="M14 16v7l6-3.5Z" fill="currentColor" stroke-width="1.4"/></symbol>
+
+  <symbol id="guitar-cue" viewBox="0 0 24 24"><path d="M5 5v14M10 5l10 7-10 7Z"/></symbol>
+  <symbol id="story-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="night-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 </svg>
 <a class="skip" href="#listen"><span data-en="Skip to music">跳至试听</span></a>
 <header class="wrap masthead">
@@ -48,9 +63,8 @@
     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
   </button>
   <nav id="main-nav" aria-label="页面导航">
-    <a href="#studio">Studio</a>
-    <a data-audio-page href="audio.html?lang=zh">Audio</a>
-    <a data-product href="play.html?lang=zh">Play</a>
+    <a href="#journey"><span data-en="Product guide">产品路线图</span><sup>9</sup></a>
+    <a href="#story"><span data-en="Journal">创作手记</span></a>
     <a href="#listen"><span data-en="Live Score">灵动乐谱</span></a>
     <a href="#features"><span data-en="Features">功能索引</span></a>
     <a class="compact-link" href="#screens"><span data-en="Screens">界面</span></a>
@@ -65,29 +79,95 @@
   </div>
 </header>
 <main>
-  <section class="wrap family" aria-labelledby="family-title">
-    <h1 id="family-title"><span data-en="Arrange, mix,">编曲、混音，</span><span data-en="or just play.">还是先弹两句？</span></h1>
+<section id="opening" aria-labelledby="headline-night">
+      <div class="wrap verse">
+        <p class="overture"><span><svg class="icon" aria-hidden="true"><use href="#bars"/></svg><span data-en="Studio journal">创作手记</span></span><i></i> 01</p>
+        <h1 id="headline-night"><span data-en="Bar nine.">第九小节，</span><br><span data-en="Enter the guitar.">吉他进来。</span></h1>
+        <p class="liner"><span data-en="At 2 a.m. I hummed into my phone. That was the start of Night Crossing.">凌晨两点，手机里的一句哼唱，后来成了《夜航》。</span></p>
+        <div class="take">
+      <button id="play-take" class="turn" data-toggle><svg class="icon" aria-hidden="true"><use href="#play"/></svg><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
+      <div class="night-wave">
+       <svg viewBox="0 0 368 40" preserveAspectRatio="none" aria-hidden="true">
+         <defs><linearGradient id="night-played"><stop stop-color="#a2f0dd"/><stop stop-color="#eee9f2" stop-opacity=".64"/></linearGradient></defs>
+         <path d="M2 11.0v18M6 8.5v23M10 8.5v23M14 14.5v11M18 17.0v6M22 17.0v6M26 17.5v5M30 18.5v3M34 19.0v2M38 19.0v2M42 19.0v2M46 12.5v15M50 10.0v20M54 7.5v25M58 10.5v19M62 13.0v14M66 15.0v10M70 15.5v9M74 17.5v5M78 18.5v3M82 19.0v2M86 19.0v2M90 19.0v2M94 12.0v16M98 8.0v24M102 8.0v24M106 11.0v18M110 12.5v15M114 14.0v12M118 16.0v8M122 18.5v3M126 19.0v2M130 19.0v2M134 19.0v2M138 12.5v15M142 11.0v18M146 7.0v26M150 11.0v18M154 13.5v13M158 15.0v10M162 11.5v17M166 12.0v16M170 14.5v11M174 13.5v13M178 14.0v12M182 11.5v17M186 2.0v36M190 3.5v33M194 4.5v31M198 4.5v31M202 6.0v28M206 6.0v28M210 4.5v31M214 2.5v35M218 2.5v35M222 2.0v36M226 9.5v21M230 6.0v28M234 3.5v33M238 6.0v28M242 4.5v31M246 7.0v26M250 10.5v19M254 6.0v28M258 2.5v35M262 3.5v33M266 5.0v30M270 5.0v30M274 8.0v24M278 8.5v23M282 8.0v24M286 4.0v32M290 3.0v34M294 5.0v30M298 6.0v28M302 3.0v34M306 2.0v36M310 2.5v35M314 2.0v36M318 7.5v25M322 6.0v28M326 6.5v27M330 6.0v28M334 7.0v26M338 9.5v21M342 11.5v17M346 11.0v18M350 11.5v17M354 13.5v13M358 12.5v15M362 14.5v11M366 17.0v6" stroke-linecap="round" stroke-width="2" stroke="url(#night-played)"/>
+       </svg>
+       <input id="needle" type="range" min="0" max="48" step="0.1" value="0">
+       <i></i>
+      </div>
+      <span class="duration"><time id="clock">0:00</time><em>/</em>0:48</span>
+      <audio id="night-song" preload="none" src="assets/night/night.mp3"></audio>
+    </div><div class="cue-line">
+      <button id="cue"><svg class="icon" aria-hidden="true"><use href="#guitar-cue"/></svg><span data-en="Start at bar nine">从第九小节听起</span> <time>0:24</time></button>
+      <span id="audio-error" hidden role="status"><span data-en="Playback interrupted. Press play to retry.">播放中断，点播放重试。</span></span>
+    </div>
+      </div>
+      <a class="signature" href="#story"><em>Night Crossing</em><svg class="icon" aria-hidden="true"><use href="#story-down"/></svg></a>
+    </section>
+<section class="wrap" id="products"><h2 class="sr-copy"><span data-en="All nine apps">九款产品</span></h2>
+<a data-product data-app="Sketch" href="sketch.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Sketch"/></svg><strong>Sketch</strong><span class="hint"><span data-en="Capture ideas">灵感快录</span> · <span data-en="In development">开发中</span></span></a>
+<a data-product data-app="Play" href="play.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Play"/></svg><strong>Play</strong><span class="hint"><span data-en="Instruments">乐器演奏</span> · <span data-en="Available">已上线</span></span></a>
+<a data-product data-app="Studio" href="studio-guide.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Studio"/></svg><strong>Studio</strong><span class="hint"><span data-en="Arrange tracks">多轨编曲</span> · <span data-en="Available">已上线</span></span></a>
+<a data-product data-app="Sessions" href="sessions.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Sessions"/></svg><strong>Sessions</strong><span class="hint"><span data-en="Stem practice">分轨跟练</span> · <span data-en="In development">开发中</span></span></a>
+<a data-product data-app="Set" href="set.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Set"/></svg><strong>Set</strong><span class="hint"><span data-en="Rehearsal cues">排练单</span> · <span data-en="In development">开发中</span></span></a>
+<a data-product data-audio-page data-app="Audio" href="audio.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Audio"/></svg><strong>Audio</strong><span class="hint"><span data-en="Mix Mac apps">应用混音</span> · <span data-en="Available">已上线</span></span></a>
+<a data-product data-app="Remote" href="remote.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Remote"/></svg><strong>Remote</strong><span class="hint"><span data-en="Remote takes">遥控录音</span> · <span data-en="In development">开发中</span></span></a>
+<a data-product data-app="Review" href="review.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Review"/></svg><strong>Review</strong><span class="hint"><span data-en="Compare mixes">版本试听</span> · <span data-en="In development">开发中</span></span></a>
+<a data-product data-app="Reel" href="reel.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Reel"/></svg><strong>Reel</strong><span class="hint"><span data-en="Make videos">演奏短片</span> · <span data-en="In development">开发中</span></span></a>
+</section>
+<section class="wrap atlas" id="journey" aria-labelledby="journey-title">
+      <p class="hour"><span data-en="Creative journey">创作路线</span><i></i> BUNLA</p>
+      <h2 id="journey-title"><span data-en="From a hum to a full band.">从一句哼唱，到一场合奏。</span></h2>
+      <p class="need"><span data-en="Writing calls for the whole arrangement. Practising might take just bass and drums. Pick the tool for the part you’re working on.">写歌时想听见全曲，排练时却想只听鼓和贝斯。从你手上的事开始，选一款工具就好。</span></p>
+      <ol class="route"><li class="leg"><span class="waypoint">01</span><h3><span data-en="Write a song">写一首歌</span></h3><p><span data-en="Catch the melody, try a few chords and arrange the take you like.">先录下旋律，再试和弦。把喜欢的那一遍放进多轨工程。</span></p>
+<a data-product data-app="Sketch" href="sketch.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Sketch"/></svg><strong>Sketch</strong><span data-en="Capture the hum">录下哼唱</span></a>
+<a data-product data-app="Play" href="play.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Play"/></svg><strong>Play</strong><span data-en="Try the chords">试出和弦</span></a>
+<a data-product data-app="Studio" href="studio-guide.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Studio"/></svg><strong>Studio</strong><span data-en="Write the parts">写下声部</span></a>
+</li><li class="leg"><span class="waypoint">02</span><h3><span data-en="Rehearse together">和乐队排练</span></h3><p><span data-en="Practise your entrance, agree on cues and balance your headphones.">一个人练准进拍，合奏前对齐提示，戴上耳机调好伴奏。</span></p>
+<a data-product data-app="Sessions" href="sessions.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Sessions"/></svg><strong>Sessions</strong><span data-en="Drill the entrance">跟练进拍</span></a>
+<a data-product data-app="Set" href="set.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Set"/></svg><strong>Set</strong><span data-en="Cue the entrances">排好进场</span></a>
+<a data-product data-app="Audio" href="audio.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Audio"/></svg><strong>Audio</strong><span data-en="Set the monitoring">调好监听</span></a>
+</li><li class="leg"><span class="waypoint">03</span><h3><span data-en="Record and share">录下来，发出去</span></h3><p><span data-en="Record from the mic, compare takes and turn a phrase into a performance clip.">从话筒旁开录，比较混音，把喜欢的乐句做成短片。</span></p>
+<a data-product data-app="Remote" href="remote.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Remote"/></svg><strong>Remote</strong><span data-en="Record from phone">手机开录</span></a>
+<a data-product data-app="Review" href="review.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Review"/></svg><strong>Review</strong><span data-en="Compare the mixes">对比混音</span></a>
+<a data-product data-app="Reel" href="reel.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#mark-Reel"/></svg><strong>Reel</strong><span data-en="Make the clip">做成短片</span></a>
+</li></ol>
+    </section>
+<section id="story" class="wrap">
+      <div class="shelf"><div class="art">
+       <button data-toggle class="platter">
+        <span class="disc"><span class="centre"></span></span>
+        <span class="jacket"><img alt="" src="assets/night/cover.webp" width="1024" height="1024" loading="lazy"><span class="ink"><span data-en="Night Crossing">夜 航</span></span>
+        <span class="edition">BUNLA　/　01</span></span>
+       </button>
+       <div class="caption"><button data-toggle class="turn"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
+        <h2><span data-en="Night Crossing">夜航</span> <small><span data-en="Studio demo">创作小样</span>　/　00:48</small></h2>
+       </div>
+      </div></div>
+      <div class="journal"><article id="part-0" tabindex="-1"><p class="hour">02:13<i></i><span data-en="Home">卧室</span></p>
+          <h3><span data-en="Before I forget.">怕睡醒就忘了。</span></h3><p class="paragraph"><span data-en="Lights out. I reached for my phone again and hummed for a few seconds. The next day I tried a few chords at the piano, then cut half the notes out of the first eight bars.">已经关了灯，又摸回手机，哼了十几秒。第二天坐到琴前，试了几个和弦，又把前八小节的音符删掉一半。</span></p>
+          <div class="credits"><a data-product data-app="Sketch" href="sketch.html?lang=zh">Sketch<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Play" href="play.html?lang=zh">Play<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Studio" href="studio-guide.html?lang=zh">Studio<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a></div></article><article id="part-1" tabindex="-1"><p class="hour">19:40<i></i><span data-en="Rehearsal">排练室</span></p>
+          <h3><span data-en="Wait for my nod.">等我点头，再进。</span></h3><p class="paragraph"><span data-en="Our drummer circled a 9 on the cue sheet. We looped the entrance a few times. A little less backing in my headphones, and I could finally hear the piano ring out under the guitar.">鼓手在排练单上圈了个 9。我们把那几小节来回练了几遍。耳机里的伴奏调轻一点，第一声吉他终于没盖住钢琴的尾音。</span></p>
+          <div class="credits"><a data-product data-app="Sessions" href="sessions.html?lang=zh">Sessions<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Set" href="set.html?lang=zh">Set<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Audio" href="audio.html?lang=zh">Audio<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a></div></article><article id="part-2" tabindex="-1"><p class="hour">05:26<i></i><span data-en="Studio">录音室</span></p>
+          <h3><span data-en="Take one, after all.">还是第一遍。</span></h3><p class="paragraph"><span data-en="I started another take from my phone at the mic. By dawn, after switching back and forth, I knew I wanted that little hesitation in the first take. I sent the band a fretboard clip of the phrase.">站在话筒前，我用手机按下录音键，又来了一遍。天快亮了，两版来回听，还是舍不得第一遍里那一点迟疑。我把这句做成指板短片，发进了乐队群。</span></p>
+          <div class="credits"><a data-product data-app="Remote" href="remote.html?lang=zh">Remote<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Review" href="review.html?lang=zh">Review<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Reel" href="reel.html?lang=zh">Reel<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a></div></article></div>
+    </section>
+  <section class="wrap family" aria-labelledby="try-now">
+    <h2 id="try-now"><span data-en="Try it in your browser.">打开浏览器，试一段。</span></h2>
     <div class="family-row">
       <article class="family-product arrange">
-        <h2><img src="assets/rabbit.png" width="48" height="48" alt="">Bunla Studio</h2>
-        <p data-en="Record an idea, layer instruments and shape a full arrangement.">录下旋律，为每件乐器写下自己的声部。</p>
-        <div class="product-view"><img src="assets/family-studio.webp" width="1200" height="760" alt="多轨编曲时间线" data-alt="Multitrack arrangement"></div>
+        <h2>Bunla Studio</h2>
         <div class="product-actions">
           <a class="family-primary web-link" data-studio href="./studio.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#piano"/></svg><span data-en="Web Studio">网页编曲</span><span aria-hidden="true">↗</span></a>
         </div>
       </article>
       <article id="bunla-audio" class="family-product mix">
-        <h2><img src="assets/audio.png" width="48" height="48" alt="">Bunla Audio</h2>
-        <p data-en="Balance Mac apps in your headphones and record just your guitar.">单独调节每个应用的音量，听着伴奏只录吉他。</p>
-        <div class="product-view"><img src="assets/family-audio.webp" width="1220" height="708" alt="应用推子与主控" data-alt="Individual app faders and master strip"></div>
+        <h2>Bunla Audio</h2>
         <div class="product-actions">
           <a class="family-primary" data-product href="audio.html?lang=zh#mixer"><span data-en="Try the mixer">试试混音</span><span aria-hidden="true">→</span></a>
         </div>
       </article>
       <article class="family-product perform">
-        <h2><img src="play/icon.png" width="48" height="48" alt="">Bunla Play</h2>
-        <p data-en="Choose from 40 sounds. Follow the score by touch or MIDI.">选好音色，用触屏或 MIDI 键盘跟着乐谱弹。</p>
-        <div class="product-view"><img src="assets/family-play.webp" width="1200" height="760" alt="演奏键盘和打击垫" data-alt="Playable keys and drum pads"></div>
+        <h2>Bunla Play</h2>
         <div class="product-actions">
           <a class="family-primary studio-badge" data-play-page href="./play/?lang=zh"><svg viewBox="0 0 28 22" width="28" height="22" aria-hidden="true">
         <rect width="28" height="22" rx="5" fill="currentColor"/>

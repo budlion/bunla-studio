@@ -1,3 +1,4 @@
+import { mountNight } from "./night.js?v=1";
 import { navigation } from "./navigation.js?v=2";
 import { initialLanguage, setLanguage, getSprite, notes, syllables, firstBar } from "./music.js?v=1";
 import { waves } from "./waveforms.js?v=3";
@@ -84,6 +85,12 @@ function drawTrack() {
   updateTransport();
 }
 
+const night = mountNight(() => {
+  pauseSong();
+  film.pause();
+  stopKeys();
+});
+
 function pauseSong() {
   ++songRequest;
   song.pause();
@@ -91,6 +98,7 @@ function pauseSong() {
 }
 
 async function playSong() {
+  night.pause();
   film.pause();
   stopKeys();
   const request = ++songRequest;
@@ -165,6 +173,7 @@ function updateCue() {
 }
 film.onplay = () => {
   if (film.paused) return;
+  night.pause();
   pauseSong();
   stopKeys();
   filmError.hidden = true;
@@ -273,6 +282,7 @@ function later(delay, fn) {
 
 // Web Audio schedules sound. Timers only animate the visible keys.
 async function perform(part, wholeBar) {
+  night.pause();
   film.pause();
   pauseSong();
   stopKeys();
@@ -524,6 +534,7 @@ cassette.onclick=async()=>{
   const wasPlaying=spinning;
   stopKeys();
   if(wasPlaying)return;
+  night.pause();
   pauseSong();
   film.pause();
   spinning=true;
@@ -644,8 +655,8 @@ for (const link of all("[data-jump]")) {
 function translate() {
   document.documentElement.lang = t("zh-CN", "en");
   one('meta[name="description"]').content = t(
-    "用 Bunla Studio 编曲，用 Audio 在 Mac 上为每个应用混音，或打开 Play 在线演奏、跟谱练习。",
-    "Arrange in Bunla Studio, mix Mac apps with Bunla Audio or play instruments and follow a score in Bunla Play."
+    "听《夜航》的吉他从第九小节进来。认识 Bunla 的九款音乐工具，从记录旋律、编曲与排练，到录音、混音和分享。",
+    "Hear the guitar enter at bar nine of Night Crossing. Explore nine Bunla tools for writing, rehearsal, recording and sharing."
   );
   document.title = "Bunla · " + t("编曲、混音与乐器演奏", "Arrange, mix and play");
   one("#lang span").textContent = t("EN", "中文");
@@ -660,6 +671,7 @@ function translate() {
     link.href = t("Bunla-Studio-Guide-zh-CN.pdf", "Bunla-Studio-Guide-en.pdf");
   }
   refreshMenu();
+  night.render();
   for (const link of all("[data-audio-page]")) link.href = "audio.html?lang=" + t("zh", "en");
   label(lookup, t("查找功能", "Find features"));
   lookup.placeholder = t("查找功能，例如「混响」", "Search features, e.g. reverb");
