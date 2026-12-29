@@ -165,19 +165,21 @@ final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandl
       }
       return
     }
-    guard message.name == "playMidi",
-      let request = MIDIRequest(message.body), active || request == .disconnect else { return }
+    guard message.name == "playMidi", let request = MIDIRequest(message.body) else { return }
+    // A tap may already have changed the page when the scene deactivates.
+    // Preserve the request, but leave the port suspended until setActive(true).
     switch request {
     case .list:
+      guard active || pageReady else { return }
       requested = true
-      update(requestList: true)
     case .connect(let id):
       guard requested, id != selected else { return }
       selected = id
-      update(requestList: true)
     case .disconnect:
       disconnect()
+      return
     }
+    if active { update(requestList: true) }
   }
 
   func setActive(_ value: Bool) {

@@ -6,11 +6,11 @@ Choosing a study starts **Wait for me** on the selected surface. Switch to Liste
 
 ## Continue and arrange
 
-**Continue** recalls one study per app on this device. It resumes at the start of the bar or loop and waits for you. The × beside the bookmark clears it. If local storage is unavailable, the bookmark lasts only until the reader closes.
+Each app remembers one position per work on this device. **Continue** opens the most recent study. Use the resume control beside another work to recall its instrument, bar, speed and loop, paused. Select the title to start from the beginning. The × removes only that work’s position. Existing single bookmarks still work. If local storage is unavailable, positions last until the reader closes.
 
 In Play, choose **Options → Open in Studio**. Copy the code into Studio’s Repertoire search and select the result. The hosted web player also offers a direct link. A code such as `BP1.twinkle.G3.2.75` refers to a local catalog entry, Guitar, bar 3, a two-bar loop and 75% practice speed. It carries no project, imported file, MIDI performance, effects or account data. Both apps need the corresponding catalog entry.
 
-In Studio, choose **Add loop as new track** for one or two written bars. With the loop off, **Add study as new track** adds the whole catalog melody, including only the excerpt for an excerpt entry. Review the confirmation. The part starts at the beginning of the project, uses project tempo and keeps the timing inside the passage. A pickup uses its written length. The host can extend the project within its limits. Cancel leaves the study open. Undo removes the track and any added bars.
+In Studio, choose **Add loop as new track** for one or two written bars. With the loop off, **Add study as new track** adds the catalog melody, including only the excerpt for an excerpt entry. Choose a project bar (default 1) or the first bar after the project. Check the extension before confirming. The new part follows project tempo and keeps the timing inside the passage, including pickups. Two 2/4 source bars fit in one 4/4 project bar. Cancel leaves the study open. One undo removes the track and any added bars. If another browser tab has saved a newer version, reopen the project before retrying.
 
 ## What is included
 

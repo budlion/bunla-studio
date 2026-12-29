@@ -608,9 +608,9 @@ The original code, documentation and artwork are licensed under the [Apache Lice
 
 Open PDF, MIDI or MusicXML in Play’s **Score** or Studio’s **Live score** (web transport or All Tools). Studio follows your arrangement. Opening a file leaves it intact. Only Web Studio can add an imported file part after confirmation.
 
-Search **Repertoire** for 200 offline melodies in English or Chinese, graded for piano and guitar. **Continue** restores the last bar, instrument, speed and loop, paused. × clears it. Back restores your score.
+Search **Repertoire** for 200 offline melodies, graded for piano and guitar. **Continue** recalls each piece’s bar, instrument, speed and loop, paused. × clears just that piece.
 
-In Play, choose **Options → Open in Studio**. Follow the link or paste the code into Studio’s Repertoire search. Confirm **Add study** or **Add loop** in Options for a new track at beat one, using project tempo. Undo removes it.
+In Play, choose **Options → Open in Studio**. Follow the link or paste the code into Studio’s Repertoire search. Add the study or loop to a new track. Pick a start bar (default 1) and confirm. Undo removes it.
 
 ### Playback and practice
 

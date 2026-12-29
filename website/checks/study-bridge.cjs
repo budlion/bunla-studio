@@ -64,15 +64,37 @@ async function check(context) {
   assert.equal(new URL(studio.url()).hash, '')
   assert.deepEqual(await snapshot(studio), before)
 
-  async function add(accept) {
+  async function add(accept, target = 1) {
     await reader.locator('#settings').click()
-    const dialog = studio.waitForEvent('dialog').then(async d => {
-      const message = d.message()
-      await (accept ? d.accept() : d.dismiss())
-      assert.equal(d.type(), 'confirm')
-      assert.match(message, /3–4/)
-    })
-    await Promise.all([dialog, reader.locator('[data-option=add-study]').click()])
+    await reader.locator('[data-option=add-study]').click()
+    const dialog = reader.locator('.study-insert')
+    const field = dialog.locator('input[type=number]')
+    const submit = dialog.locator('button[type=submit]')
+    assert.equal(await field.inputValue(), '1')
+    assert.match(await dialog.innerText(), /3–4/)
+    if (!accept) {
+      await studio.setViewportSize({ width: 320, height: 570 })
+      assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth))
+      await dialog.locator('.bar-step button').last().tap()
+      assert.equal(await field.inputValue(), '2')
+      await dialog.locator('.bar-step button').first().tap()
+      assert.equal(await field.inputValue(), '1')
+      for (const bad of ['0', '2.5', String(before.bars + 2)]) {
+        await field.fill(bad)
+        assert.ok(await submit.isDisabled())
+      }
+      await field.fill('3')
+      await dialog.locator('.study-actions button').first().tap()
+      await studio.setViewportSize({ width: 1200, height: 810 })
+    } else {
+      await field.fill(String(target))
+      if (target > before.bars) assert.match(await dialog.innerText(), /延长|Extend/)
+      if (process.env.QA && target === 3) await dialog.screenshot({
+        path: path.join(process.env.QA, 'Study-Insert.png'), animations: 'disabled',
+      })
+      await submit.click()
+    }
+    await dialog.waitFor({ state: 'hidden' })
   }
   await add(false)
   assert.ok(await reader.isVisible())
@@ -90,21 +112,65 @@ async function check(context) {
 
   // Manual entry is also the offline path on Apple devices.
   await context.setOffline(true)
-  await studio.locator('[data-act="live-score"]').first().click()
-  await reader.locator('#library').click()
-  if (process.env.QA) await reader.locator('.repertoire').screenshot({
-    path: path.join(process.env.QA, 'Studio-Resume.png'), animations: 'disabled',
-  })
-  const search = reader.locator('.rp-input')
-  await search.fill('BP1.unknown.G3.2.75')
-  assert.equal(await reader.locator('[data-work]').count(), 0)
-  await search.fill(code)
-  await reader.locator('[data-work=twinkle]').click()
-  await reader.locator('[data-repertoire=twinkle]').waitFor()
+  async function paste() {
+    await studio.locator('[data-act="live-score"]').first().click()
+    await reader.locator('#library').click()
+    if (process.env.QA) await reader.locator('.repertoire').screenshot({
+      path: path.join(process.env.QA, 'Studio-Resume.png'), animations: 'disabled',
+    })
+    const search = reader.locator('.rp-input')
+    await search.fill('BP1.unknown.G3.2.75')
+    assert.equal(await reader.locator('[data-work]').count(), 0)
+    await search.fill(code)
+    await reader.locator('[data-work=twinkle]').click()
+    await reader.locator('[data-repertoire=twinkle]').waitFor()
+  }
+  const clock = studio.locator('#clock')
+  await studio.locator('[data-act="bar:' + (before.bars - 1) + '"]').first().click()
+  const previous = await clock.innerText()
+  await paste()
   await add(false)
   assert.deepEqual(await snapshot(studio), before)
+  await add(true, 3)
+  await reader.waitFor({ state: 'hidden' })
+  const placed = await snapshot(studio)
+  assert.equal(await clock.innerText(), '03.1.1')
+  assert.deepEqual(placed.tracks.slice(0, -1), before.tracks)
+  assert.deepEqual(placed.tracks.at(-1).notes, notes.map(n => ({ ...n, start: n.start + 8 })))
+  async function undo() {
+    await studio.locator('[data-act=undo]').first().click()
+    assert.deepEqual(await snapshot(studio), before)
+    assert.equal(await clock.innerText(), previous)
+  }
+  await undo()
+  await studio.locator('[data-act=redo]').first().click()
+  assert.deepEqual(await snapshot(studio), placed)
+  await undo()
+  await paste()
+  await add(true, before.bars + 1)
+  await reader.waitFor({ state: 'hidden' })
+  const extended = await snapshot(studio)
+  // Two 2/4 source bars occupy exactly one 4/4 project bar.
+  assert.equal(extended.bars, before.bars + 1)
+  assert.equal(extended.tracks.at(-1).notes[0].start, before.bars * 4)
+  await undo()
+
+  await paste()
+  await context.setOffline(false)
+  const other = await context.newPage()
+  await other.goto(origin + '/studio/?lang=en')
+  await other.locator('#title').click()
+  await other.locator('#name').fill('Other tab ahead')
+  await other.locator('[data-act=rename]').click()
+  const latest = await snapshot(other)
+  assert.equal(latest.title, 'Other tab ahead')
+  await studio.bringToFront()
+  await add(true)
+  await reader.locator('#msg').filter({ hasText: /Another tab|其他页面/ }).waitFor()
+  assert.ok(await reader.isVisible())
+  assert.deepEqual(await snapshot(other), latest)
   assert.deepEqual(errors, [])
-  console.log('PASS Play → Studio, practice code, offline paste, cancellation, track transfer and undo')
+  console.log('PASS Play → Studio, offline placement, cancellation, extension, undo, redo and stale tab refusal')
 }
 
 async function main() {

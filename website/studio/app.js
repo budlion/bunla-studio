@@ -546,37 +546,54 @@ function openLiveScore(studyCode){
     if(down)keyDown(key,pitch,1,velocity);else keyUp(key);
   },
   silence:releaseLive,
-  addStudy(take){
-    const {title,voice,startBar,endBar,notes}=take;
-    const span=startBar===endBar?String(startBar):startBar+'–'+endBar;
-    const instrument=voice==='guitar'?t('Guitar','吉他'):t('Piano','钢琴');
-    const prompt=t('Add “'+title+'” · bars '+span+' · '+instrument+' as a new track?\nStarts at beat 1 at the project tempo. You can undo this edit.',
-      '将「'+title+'」第 '+span+' 小节作为'+instrument+'新轨加入？\n从工程第 1 拍开始，使用工程速度。可以撤销。');
-    return insertPart({name:title,voice,notes},prompt);
+  studyPlacement({notes}){
+    const length=notes.reduce((end,n)=>Math.max(end,n.start+n.duration),0);
+    return {bars:project.bars,limit:64,span:Math.ceil((length-1e-6)/4),temporary:!lib.db};
+  },
+  addStudy({title,voice,notes},destination){
+    if(!Number.isInteger(destination)||destination<1||destination>Math.min(64,project.bars+1))
+      throw Error(explain('bars'));
+    return insertPart({name:title,voice,notes},destination-1);
   },
   addTrack(track){return insertPart(track);},
   onClose(){liveScore=null;releaseLive();}
 });
 liveScore=controller;
 
-function insertPart(track,prompt){
+async function insertPart(track,studyBar){
     if(liveScore!==controller||state.score!==project||state.recording||state.playing||exporting)
       throw Error(t('Pause and reopen the current project.','请暂停并重新打开当前工程。'));
     if(!track.notes?.length)throw Error(explain('noNotes'));
     if(project.tracks.length>=MAX_TRACKS)throw Error(explain('tracks'));
     const voice=Object.hasOwn(instruments,track.voice)?track.voice:'piano';
     const next=structuredClone(project);
-    const notes=track.notes.map(n=>({...n,velocity:n.velocity??state.velocity}));
+    const offset=(studyBar??0)*4;
+    const notes=track.notes.map(n=>({...n,start:n.start+offset,velocity:n.velocity??state.velocity}));
     const last=notes.reduce((end,n)=>Math.max(end,n.start+n.duration),0);
     const bars=Math.ceil((last-1e-6)/4);
     if(bars>64)throw Error(explain('bars'));
     if(bars>next.bars)resizeTempo(next,bars);
     next.tracks.push({...makeTrack(voice),name:track.name,notes});
-    try{validate(next);}catch(e){throw Error(explain(e));}
-    if(!window.confirm(prompt||t(
+    let result;
+    try{result=validate(next);}catch(e){throw Error(explain(e));}
+    if(studyBar===undefined&&!window.confirm(t(
       'Add “'+track.name+'” as a new track at the project tempo? You can undo this edit.',
       '按工程速度将「'+track.name+'」加入新音轨？可撤销此操作。')))return false;
-    if(!change(next,{sel:next.tracks.length-1,octave:octaveFor(voice),center:true}))return false;
+    const focus={sel:result.tracks.length-1,octave:octaveFor(voice),center:true};
+    if(studyBar!==undefined)Object.assign(focus,{bar:studyBar,rewind:true});
+    if(studyBar!==undefined&&lib.db){
+      // Another tab may have saved while the practice sheet was open.
+      // Keep the sheet, project and undo stack intact on a failed write.
+      const prior=focused();
+      try{await lib.write(result);}
+      catch(e){
+        throw Error(e.message==='conflict'
+          ?t('Another tab saved this project. Reopen it before adding the track.','其他页面已保存此工程。请重新打开工程后再加入音轨。')
+          :t('Could not save. Your practice is still here.','保存失败，已保留当前练习。'));
+      }
+      history.push(prior);
+      install({...prior,score:result,...focus},{persisted:true});
+    }else if(!change(result,focus))return false;
     project=state.score;clock=clockFor(project,1);
     return true;
   }

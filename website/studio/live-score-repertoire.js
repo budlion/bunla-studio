@@ -676,7 +676,7 @@
       title: 'Repertoire', search: 'Search title, composer or alias', clear: 'Clear search',
       close: 'Close', grading: 'Grading instrument', piano: 'Piano', guitar: 'Guitar',
       stage: 'Stage', all: 'All', whole: 'Full melody', excerpt: 'Excerpt',
-      resume: 'Continue', forget: 'Clear last practice',
+      resume: 'Continue', again: 'Continue', forget: 'Clear progress', restart: 'Start from the beginning',
       position: (bar, loop) => loop ? 'Loop ' + (loop === 2 ? bar + '–' + (bar + 1) : bar) : 'Bar ' + bar,
       none: 'No matching works. Try another stage or search.',
       count: (n, total) => (n === total ? `${total} works` : `${n} of ${total}`),
@@ -685,7 +685,7 @@
       title: '曲库', search: '搜索曲名、作曲家或别名', clear: '清除搜索',
       close: '关闭', grading: '分级乐器', piano: '钢琴', guitar: '吉他',
       stage: '阶段', all: '全部', whole: '完整旋律', excerpt: '选段',
-      resume: '继续上次', forget: '清除上次练习记录',
+      resume: '继续上次', again: '继续', forget: '清除练习记录', restart: '从头开始',
       position: (bar, loop) => (loop ? '循环 ' : '第 ') + bar + (loop === 2 ? '–' + (bar + 1) : '') + ' 小节',
       none: '没有匹配的曲目，请更换阶段或关键词。',
       count: (n, total) => (n === total ? `共 ${total} 首` : `${n} / ${total} 首`),
@@ -697,7 +697,7 @@
 
   let active = null; // cleanup of the picker that is currently open, if any
 
-  function open({ panel, zh = false, instrument, resume, onForget, onChoose, onClose, readCode } = {}) {
+  function open({ panel, zh = false, instrument, resume, history, onForget, onChoose, onClose, readCode } = {}) {
     if (active) active();
     const doc = panel.ownerDocument;
     const t = zh ? STR.zh : STR.en;
@@ -713,6 +713,7 @@
       e, key: fold([e.zh, e.en, e.composer, e.composerZh, ...(e.aliases || [])].join(' ')),
     }));
     const state = { inst: resume?.inst ?? (instrument === 'guitar' ? 'guitar' : 'piano'), stage: 0, q: '' };
+    const records = new Map((history ?? (resume ? [resume] : [])).map(item => [item.id, item]));
 
     const dlg = el('dialog', 'repertoire', null, { 'aria-label': t.title, lang: zh ? 'zh' : 'en', tabindex: '-1' });
     const count = el('p', 'rp-count', '', { role: 'status' });
@@ -740,28 +741,26 @@
     const list = el('ul', 'rp-list', null, { role: 'list' });
     const empty = el('p', 'rp-empty', t.none);
     const body = el('div', 'rp-body');
-    // The bookmark scrolls away with the list. It is not another catalog row.
-    const last = rows.find(({ e }) => e.id === resume?.id)?.e;
     const bookmark = el('div', 'rp-bookmark');
-    if (last) {
-      const name = zh ? last.zh : last.en;
-      const tempo = Math.round(globalThis.BunlaRepertoire.score(last.id).bpm * resume.speed);
-      const detail = [t[resume.inst], t.position(resume.bar + 1, resume.loop), tempo + ' BPM'].join(' · ');
-      const choose = btn('rp-resume', null, { 'aria-label': [t.resume, name, detail].join(', ') });
-      const text = el('span', 'rp-text');
-      text.append(el('span', 'rp-name', name), el('span', 'rp-sub', detail));
-      choose.append(el('span', 'rp-continue', t.resume), text);
-      const forget = btn('rp-icon rp-forget', '×', { 'aria-label': t.forget, title: t.forget });
-      choose.addEventListener('click', () => finish(last.id, resume));
-      forget.addEventListener('click', () => {
-        bookmark.remove();
-        onForget?.();
-        closeBtn.focus();
+    function progressActions(item, name, featured) {
+      const position = t.position(item.bar + 1, item.loop);
+      const label = [t[item.inst], position];
+      const choose = btn(featured ? 'rp-resume' : 'rp-again', null, { 'data-resume': item.id });
+      if (featured) {
+        label.push(Math.round(globalThis.BunlaRepertoire.score(item.id).bpm * item.speed) + ' BPM');
+        const text = el('span', 'rp-text');
+        text.append(el('span', 'rp-name', name), el('span', 'rp-sub', label.join(' · ')));
+        choose.append(el('span', 'rp-continue', t.resume), text);
+      } else {
+        choose.append(el('span', 'rp-continue', t.again), el('span', 'rp-position', position));
+      }
+      choose.setAttribute('aria-label', [featured ? t.resume : t.again, name, ...label].join(', '));
+      const forget = btn(featured ? 'rp-icon rp-forget' : 'rp-icon', '×', {
+        'aria-label': t.forget + ', ' + name, title: t.forget, 'data-forget': item.id,
       });
-      bookmark.append(choose, forget);
-      body.append(bookmark);
+      return [choose, forget];
     }
-    body.append(list, empty);
+    body.append(bookmark, list, empty);
     dlg.append(head, tools, body);
 
     let invitation = null;
@@ -771,7 +770,12 @@
       empty.textContent = readCode && /^bp1\./i.test(state.q.trim()) ?
         (zh ? '练习码无效，请重新从 Play 复制。' : 'Invalid practice code. Copy it from Play again.') : t.none;
       const terms = fold(state.q).split(/\s+/).filter(Boolean);
-      bookmark.hidden = !!terms.length || !!state.stage || state.inst !== resume?.inst;
+      // Filters keep each action with its matching row. A pasted code takes
+      // precedence even if its work already has local practice progress.
+      const recent = !invitation && !terms.length && !state.stage &&
+        [...records.values()].find(item => item.inst === state.inst);
+      bookmark.hidden = !recent;
+      bookmark.replaceChildren();
       const hits = rows
         .filter(({ e, key }) => invitation ? e.id === invitation.id :
           (!state.stage || e[state.inst] === state.stage) && terms.every((w) => key.includes(w)))
@@ -803,7 +807,20 @@
           text,
           el('span', 'rp-kind', kind, { 'data-kind': e.excerpt ? 'excerpt' : 'whole' }),
         );
-        frag.appendChild(el('li')).appendChild(row);
+        const li = frag.appendChild(el('li'));
+        li.append(row);
+        const item = records.get(e.id);
+        if (!invitation && item?.inst === inst) {
+          row.title = t.restart;
+          row.setAttribute('aria-label', row.getAttribute('aria-label') + ', ' + t.restart);
+          if (item === recent) bookmark.append(...progressActions(item, title, true));
+          else {
+            li.className = 'rp-saved';
+            const actions = el('div', 'rp-actions');
+            actions.append(...progressActions(item, title, false));
+            li.append(actions);
+          }
+        }
       }
       list.replaceChildren(frag);
       empty.hidden = hits.length > 0;
@@ -853,15 +870,28 @@
 
     // A touch scroll cancels the native click. Do not time-gate taps: focusing
     // an item or moving the soft keyboard can scroll this list by a few pixels.
-    list.addEventListener('click', (ev) => {
-      const row = ev.target.closest('[data-work]');
-      if (row) finish(row.dataset.work, invitation);
+    body.addEventListener('click', (ev) => {
+      const button = ev.target.closest('button');
+      if (!button) return;
+      const { work, resume: id, forget } = button.dataset;
+      if (work) finish(work, invitation);
+      else if (id) finish(id, records.get(id));
+      else if (forget && records.delete(forget)) {
+        const top = body.scrollTop;
+        const featured = bookmark.contains(button);
+        onForget?.(forget);
+        render();
+        body.scrollTop = top;
+        const next = featured ? bookmark.querySelector('.rp-resume')
+          : list.querySelector(`[data-work="${forget}"]`);
+        (next ?? closeBtn).focus();
+      }
     });
 
     dlg.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
       if (ev.isComposing || ev.altKey || ev.ctrlKey || ev.metaKey) return;
-      const items = [...list.querySelectorAll('[data-work]')];
+      const items = [...list.querySelectorAll('[data-work], [data-resume]')];
       if (bookmark.isConnected && !bookmark.hidden) items.unshift(bookmark.querySelector('.rp-resume'));
       const i = items.indexOf(ev.target);
       const inSearch = ev.target === input;

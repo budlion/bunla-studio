@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "c7e8056ecc99d292ec1d955f434c722e9033294ed8771774636825c2f4489fba",
+    "app.js": "c5e44e4e4526b988c8326b3b951b461b911fe6931e06115e61e3d6d9a336c02e",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "board-editor.js": "950d3ace52c6da082d125b30069feb880802de42b21af30c84fb43e70174bf27",
@@ -32,9 +32,9 @@ const build = {
     "live-score-follow.js": "7fc950100d48e11045b26c126071b44c0da39f0c4d2f18ac1948ab8f25bf066b",
     "live-score-import.js": "67c0c13a89f28464549e018b1c117720548824e2b6e89114397ae0464a87d620",
     "live-score-pdf.js": "49f2312874b51bae9ea78e6a32669174df80ed49965936b4704cce5f85d5cd4e",
-    "live-score-repertoire.js": "169e0bc2e66a6913c1393b82fa4a951cdcfab09f595ed5fd7c9293f7ae6f1cce",
-    "live-score.css": "8ab4f221a9e35365454d00b8796290367971b4c93c9a8854a58433966ffa617d",
-    "live-score.js": "2dd3120061daa7669b70d8eed8742234db90c89a8f3f83c3ffce3ea9a251adb8",
+    "live-score-repertoire.js": "f6cffeb4ff730d6cede4b201dcfade40f5634dd070d13500ff71654ce0f4c242",
+    "live-score.css": "2f375b305df18986466416e94437de9e64a00559ca9cc22a6cae3d99ab8bec36",
+    "live-score.js": "45d23fb0439394c0a01157cb17cd7efe1f638a38559787aef1aed03f790f97b4",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
     "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
@@ -59,7 +59,7 @@ const build = {
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "d3b9034d4547eddd7b43b656"
+  "version": "b5b8ebb91bd39d0e39790cd5"
 };
 // END GENERATED
 

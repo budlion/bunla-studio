@@ -64,12 +64,86 @@ import SwiftUI
       "Single undo restores the study source project and invalidates the draft")
     desk.history(true)
     try check(desk.score == changed, "Redo recreates the confirmed study")
+    try studyPlacement(baseline, wire)
     let resume = #"{"v":1,"id":"unit-test","inst":"piano","bar":0,"loop":1,"speed":0.75,"private":"blocked"}"#
     try check(StudyResume3.sanitized(resume)?.contains("blocked") == false &&
       StudyResume3.sanitized(resume.replacingOccurrences(of: "0.75", with: "9")) == nil &&
       StudyResume3.sanitized(resume.replacingOccurrences(of: "unit-test", with: "../bad")) == nil &&
       StudyResume3.sanitized(String(repeating: " ", count: 513) + resume) == nil,
       "Local practice preferences retain only bounded repertoire settings")
+    func bookmarks(_ count: Int) -> String {
+      let rows = (1...count).map { resume.replacingOccurrences(of: "unit-test", with: "piece-\($0)") }
+      return #"{"v":2,"items":[\#(rows.joined(separator: ","))]}"#
+    }
+    let stored = StudyResume3.sanitized(bookmarks(200))
+    try check(stored?.contains("piece-200") == true && stored?.contains("blocked") == false &&
+      StudyResume3.sanitized(bookmarks(201)) == nil &&
+      StudyResume3.sanitized(bookmarks(2).replacingOccurrences(of: "piece-2", with: "piece-1")) == nil &&
+      StudyResume3.sanitized(bookmarks(2).replacingOccurrences(of: "piece-2", with: "../bad")) == nil,
+      "Studio keeps one validated position per work for the entire offline catalog")
+  }
+
+  private static func studyPlacement(_ original: Opus, _ wire: String) throws {
+    var mixed = original
+    mixed.bars.append(Bar3(n: 5, d: 8, bpm: 105, endBPM: 113, label: "Ramp"))
+    func preview(_ desk: Desk3) throws -> StudyDraft3 {
+      desk.sheet = .liveScore
+      return try StudyDraft3(wire, desk: desk, revision: desk.revision, stageReady: true)
+    }
+    let desk = Desk3(exercise: mixed)
+    desk.at = 0.25
+    let draft = try preview(desk)
+    let inside = try draft.placement(atBar: 2)
+    let appended = try draft.placement(atBar: 3)
+    try check(draft.targets == 1...3 && inside.beat == 1.5 && inside.extra == 0 &&
+      appended.beat == 4 && appended.extra == 1 && desk.score == mixed && !desk.canUndo && desk.at == 0.25,
+      "Previewing mixed meters and cancelling never extends the arrangement")
+    for bar in [Int.min, 0, 4, Int.max] {
+      try check((try? draft.apply(to: desk, stageReady: true, atBar: bar)) == nil &&
+        desk.score == mixed && desk.at == 0.25 && !desk.canUndo,
+        "Never clamp an invalid destination to a real bar: \(bar)")
+    }
+    desk.playing = true
+    try check((try? draft.apply(to: desk, stageReady: true, atBar: 2)) == nil && desk.playing &&
+      !desk.canUndo, "Playback starting during confirmation prevents insertion")
+    desk.playing = false
+    try draft.apply(to: desk, stageReady: true, atBar: 2)
+    try check(desk.score.bars == mixed.bars && desk.score.parts.first == mixed.parts.first &&
+      desk.part.notes.map(\.start) == [1.75, 2.75] && desk.at == 1.5 && desk.focus == desk.score.parts.last?.id,
+      "An in-project study starts after the actual 3/8 bar and keeps the pickup")
+    desk.history(false)
+    let fresh = try preview(desk)
+    try fresh.apply(to: desk, stageReady: true, atBar: 3)
+    let inserted = desk.score
+    try check(inserted.bars == mixed.bars + [Bar3(n: 5, d: 8, bpm: 113, endBPM: 113)] &&
+      desk.part.notes.map(\.start) == [4.25, 5.25] && desk.at == 4 && desk.focus == inserted.parts.last?.id &&
+      (try? fresh.apply(to: desk, stageReady: true, atBar: 3)) == nil,
+      "Append once, continuing the last meter and its final tempo without copying the label")
+    desk.history(false)
+    try check(desk.score == mixed && desk.focus == mixed.parts[0].id && desk.at == 0.25 &&
+      !desk.canUndo && desk.canRedo, "One undo restores the original tracks, bars, focus and playhead")
+    desk.history(true)
+    try check(desk.score == inserted && desk.focus == inserted.parts.last?.id && desk.at == 4,
+      "Redo restores the appended study and its destination")
+    let stale = try preview(desk)
+    try desk.commit(.loop(BarLoop3(first: 1, count: 1)))
+    try check((try? stale.apply(to: desk, stageReady: true, atBar: 2)) == nil && desk.score == inserted,
+      "A transport edit invalidates the destination even if the score is unchanged")
+
+    var full = original
+    full.bars = Array(repeating: Bar3(n: 3, d: 8, bpm: 120, endBPM: 120), count: 512)
+    let capped = Desk3(exercise: full)
+    let limit = try preview(capped)
+    try check(limit.targets.upperBound == 512 && (try? limit.placement(atBar: 511))?.extra == 0 &&
+      (try? limit.placement(atBar: 512)) == nil && (try? limit.placement(atBar: 513)) == nil &&
+      (try? limit.apply(to: capped, stageReady: true, atBar: 512)) == nil &&
+      capped.score == full && !capped.canUndo, "A full timeline permits only placements that fit in 512 bars")
+    full.bars = Array(repeating: Bar3(n: 4, d: 4, bpm: 60, endBPM: 60), count: 225)
+    let timed = Desk3(exercise: full)
+    let duration = try preview(timed)
+    try check((try? duration.placement(atBar: 225))?.extra == 0 &&
+      (try? duration.placement(atBar: 226)) == nil && !timed.canUndo,
+      "Reject a 15-minute overflow before confirming")
   }
 
   static func compareRigs() throws {

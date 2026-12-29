@@ -53,7 +53,7 @@ struct HostChecks {
       // The sandbox probe has its own persistent store. Start its first page
       // without a remembered device even on consecutive runs of this check.
       view.configuration.userContentController.addUserScript(WKUserScript(
-        source: "localStorage.removeItem('bunla.play.port')",
+        source: "localStorage.removeItem('bunla.play.port'); localStorage.removeItem('bunla.liveScore.study.1.Play')",
         injectionTime: .atDocumentStart, forMainFrameOnly: true))
       view.frame = NSRect(x: 0, y: 0, width: 1024, height: 768)
       coordinator.setActive(true)
@@ -129,8 +129,19 @@ struct HostChecks {
             reopened.querySelector('.rp-resume').click()
             if (reopened.querySelector('#app').dataset.repertoire !== 'twinkle' ||
                 Number(reopened.querySelector('.range input').value) <= 0) return 'missing position'
+            reopened.querySelector('#library').click()
+            reopened.querySelector('[data-work=ode]').click()
+            reopened.querySelector('#next').click()
             reopened.querySelector('#back').click()
             reopened.querySelector('#back').click()
+            const again = launch()
+            again.querySelector('#open-library').click()
+            if (!again.querySelector('.rp-resume[data-resume=ode]')) return 'wrong recent work'
+            again.querySelector('.rp-list [data-resume=twinkle]').click()
+            if (again.querySelector('#app').dataset.repertoire !== 'twinkle' ||
+                Number(again.querySelector('.range input').value) <= 0) return 'lost older position'
+            again.querySelector('#back').click()
+            again.querySelector('#back').click()
             return code
           })()
           """) as? String
@@ -138,7 +149,7 @@ struct HostChecks {
           print("FAIL WebKit offline practice code or resume")
           exit(21)
         }
-        print("PASS WebKit offline practice code and resume without an external link")
+        print("PASS WebKit offline practice code and per-work resume without an external link")
         // Exercise the actual WK message boundary. Substitute only the picker,
         // never open a panel or read a user's file.
         var savedBoard: String?
@@ -280,9 +291,24 @@ struct HostChecks {
           print("FAIL returning to a manually disconnected panel restarted discovery")
           exit(10)
         }
-        _ = try await view.evaluateJavaScript("document.getElementById('connect').click(); true")
+        // A tap can reach the page just before the scene deactivates. Its IPC
+        // message arrives later, while the native port is suspended.
+        @MainActor func tapAndSuspend(_ control: String) {
+          view.evaluateJavaScript("document.getElementById('\(control)').click()")
+          coordinator.setActive(false)
+        }
+        tapAndSuspend("connect")
+        guard try await view.evaluateJavaScript("document.getElementById('connect').disabled") as? Bool == true,
+          !device.enabled, device.version == disconnectedVersion else {
+          print("FAIL discovery must not start in the background")
+          exit(25)
+        }
+        coordinator.setActive(true)
         for _ in 0..<50 where !device.enabled { try await Task.sleep(for: .milliseconds(20)) }
-        precondition(device.enabled)
+        guard device.enabled else {
+          print("FAIL foreground dropped the pending discovery request")
+          exit(26)
+        }
         device.output?(device.version, .devices([twin, source]))
         for _ in 0..<50 where device.id.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
         precondition(device.id == source.id, "Remember the chosen keyboard across reconnects")
@@ -293,6 +319,32 @@ struct HostChecks {
           """)
         for _ in 0..<50 where device.id != twin.id { try await Task.sleep(for: .milliseconds(20)) }
         precondition(device.id == twin.id, "Explicit switching must select the other keyboard by ID")
+        let previous = device.version
+        _ = try await view.evaluateJavaScript("got.length = 0")
+        tapAndSuspend("nextInput")
+        let suspended = device.version
+        guard try await view.evaluateJavaScript(connected) as? Bool == true,
+          !device.enabled, device.version == suspended else {
+          print("FAIL a pending keyboard switch must not open a port in the background")
+          exit(22)
+        }
+        coordinator.setActive(true)
+        guard device.enabled, device.id == source.id else {
+          print("FAIL foreground resumed the old port after a pending keyboard switch")
+          exit(23)
+        }
+        device.output?(previous, .input(source.id, [[144, 60, 88]]))
+        device.output?(device.version, .input(twin.id, [[144, 60, 88]]))
+        device.output?(device.version, .input(source.id, [[144, 62, 98], [128, 62, 0]]))
+        guard try await view.evaluateJavaScript("""
+          JSON.stringify(got) === JSON.stringify([
+            ['midi:-42',[144,62,98]], ['midi:-42',[128,62,0]]
+          ])
+          """) as? Bool == true else {
+          print("FAIL the foreground session accepted stale input or lost the first note")
+          exit(24)
+        }
+        print("PASS suspended keyboard switch, stale input rejection and foreground first note")
         // Exercise the termination callback and the same fresh-host lifecycle as Try again.
         simulateTermination = true
         coordinator.webViewWebContentProcessDidTerminate(view)
@@ -316,9 +368,9 @@ struct HostChecks {
         retry.setActive(true)
         for _ in 0..<50 where !device.enabled { try await Task.sleep(for: .milliseconds(20)) }
         precondition(device.enabled && device.id.isEmpty)
-        device.output?(device.version, .devices([source, twin]))
+        device.output?(device.version, .devices([twin, source]))
         for _ in 0..<50 where device.id.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
-        precondition(device.id == twin.id, "Retry after activation must restore the remembered input")
+        precondition(device.id == source.id, "Retry after activation must restore the remembered input")
         retry.stop()
         precondition(!device.enabled)
         print("PASS active-only discovery, empty scan, hotplug and retry, sandbox store: \(sandboxed)")
