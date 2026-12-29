@@ -1,6 +1,6 @@
 # Bunla Set and Sketch
 
-These two local tools have separate jobs. Set gives a player one entrance to rehearse. Sketch prepares an excerpt for an arrangement. Both use the Bunla UI purple surface, mint controls, gold position cues and explicit text for state. The shared stylesheet lives in `website/studio/suite.css`. Neither tool asks for microphone access or sends its files to a server.
+These two local tools have separate jobs. Set gives a player one entrance to rehearse. Sketch prepares an excerpt for an arrangement. Both use the Bunla UI purple surface, mint controls, gold position cues and explicit text for state. The shared stylesheet lives in `website/studio/suite.css`. Set has no microphone access. Sketch requests it only when the user starts recording. Both process files locally. See the [six-product guide](../Products/使用说明.md) for the v2 handoffs.
 
 ## Set · #71
 
@@ -10,10 +10,12 @@ Choose a player, set the revision, action and entry, then preview that player's 
 
 - A `.bunlaset` file is UTF-8 JSON with `format` equal to `bunla-set`, `version` 1, title, positive revision, change, savedAt, timed, bpm, bars, sections and **one** role with name, position, old, action and prompt. Set uses a bounded projection on both sides. Unrecognized versions fail without replacing the current copy.
 - Fixed 4/4 uses 40–220 BPM and one-based entry bars. Start two bars early, loop the four-bar window, or jump to entry. Without a supported map use elapsed seconds and a five-second lead-in where possible. Switching roles stops the old guide. Compare the previous cue without changing playback source.
-- Optional mix data comes from a 16-bit PCM WAV up to 32 MiB. Only sample bytes, channel count and rate are serialized. There is no stem subtraction. Feedback is copyable text with title, revision, player and position. When these change, compare before applying it. Feedback never edits a project.
+- Optional mix data comes from a 16-bit PCM WAV up to 32 MiB. Only sample bytes, channel count and rate are serialized. There is no stem subtraction. Feedback is available as text and as a named reply file. Collect up to 100 distinct replies. The title, revision, player and entrance must match. A stale reply rejects the whole batch. Sender names are self-reported. Feedback never edits a project.
 - Authoring and unsent feedback live in this page. Download each wanted copy and copy any feedback before closing it. Web Play links to the tool. The sample opens in Chinese. No native Play integration is required to open the standalone page.
 
 ## Sketch · #72
+
+Use the foreground recorder in a supported secure browser context or the [iOS development target](../Products/sketch/README.md). Cancel, denial or interruption leaves earlier takes intact. Download any unsaved takes before leaving the page. The site permits same-origin microphone access on the Sketch page only.
 
 Open **Bunla Sketch** in Web Studio or Web Play, or open the standalone copy. Choose up to three supported mono or stereo files (0.1–120 seconds and 24 MB each). Select a take, drag either end, use the arrow keys, or adjust by 0.1 seconds. A new batch opens the last successful take. Whole-take audition does not change the export bounds. Loss of focus stops audition.
 

@@ -10,7 +10,9 @@ function headersFor(path,etag){
     "Content-Type":mime+(mime.startsWith("text/")?"; charset=utf-8":""),
     "ETag":etag, "Accept-Ranges":"bytes","Cache-Control":"public, max-age=0, must-revalidate, no-transform",
     "X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin",
-    "X-Frame-Options":"SAMEORIGIN","Permissions-Policy":"camera=(), microphone=(), geolocation=()",
+    "X-Frame-Options":"SAMEORIGIN","Permissions-Policy":path==="/studio/sketch.html"
+      ? "camera=(), microphone=(self), geolocation=()"
+      : "camera=(), microphone=(), geolocation=()",
     "Content-Security-Policy":"default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; "+scripts+"; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'"
   })
 }

@@ -55,9 +55,9 @@ function fret(pitch) {
  <rect x="${x * 42}" y="${13 + y * 19}" width="33" height="26" rx="12" fill="#8af1d5"/><text x="${16 + x * 42}" y="${31 + 19 * y}" font-weight="700" text-anchor="middle" font-size="14" fill="#171735">${pitches[pitch]}</text>
  </svg></div>`
 }
-function staff(from, index, phase) {
+function staff(from, index, phase, notes = study) {
   const x = (i) => 78 + i * 38
-  const y = (i) => 108 - study[from + i] * 9
+  const y = (i) => 108 - notes[from + i] * 9
   return `<svg class="staff" aria-hidden="true" viewBox="0 0 380 142">
  <defs><linearGradient id="frost" x1="0" x2=".4" y2="1"><stop stop-color="#fff"/><stop offset=".83" stop-color="#c9bcf3" stop-opacity=".68"/><stop offset="1" stop-color="#f2ddff"/></linearGradient><linearGradient id="halo" x2="0" y2="1"><stop stop-color="#ffce91" stop-opacity="0"/><stop offset=".5" stop-color="#ffce91" stop-opacity=".3"/><stop offset="1" stop-color="#ffce91" stop-opacity="0"/></linearGradient></defs>
  ${times(5, (i) => `<path d="M4 ${18 + 18 * i}H376" stroke="#ccc8e4" stroke-width="1.05" opacity=".62"/>`)}
