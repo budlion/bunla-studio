@@ -484,7 +484,7 @@
         .join('') +
       '</nav><div class="cluster">' +
       buttons('library', 'book', tr('名曲练习', 'Repertoire')) +
-      buttons('import', 'file', tr('导入乐谱', 'Import score')) +
+      buttons('import', 'file', opts.addTake ? tr('导入乐谱或 Play 演奏', 'Import score or Play take') : tr('导入乐谱', 'Import score')) +
       buttons('pace', 'tempo', tr('播放速度', 'Tempo'), 'BPM') +
       buttons('settings', 'tune', tr('外观和选项', 'Options')) +
       '</div></header>' +
@@ -1279,6 +1279,13 @@
           }
         }
         const raw = parsed || (await globalThis.BunlaScoreFiles.read(file, zh))
+        if (raw?.kind === 'bunla.play.take' && opts.addTake) {
+          if (closed || ticket !== loadToken) return
+          if (file.size > 1048576) throw Error(tr('演奏文件不能超过 1 MB。', 'Choose a take up to 1 MB.'))
+          pause()
+          if (await opts.addTake(raw)) close()
+          return
+        }
         const value = normalized(raw)
         if (closed || ticket !== loadToken) return
         pause()
