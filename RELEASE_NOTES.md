@@ -8,6 +8,10 @@
 
 ## Unreleased
 
+- Play and Studio can repeat a custom range of bars, edit imported notes in place and undo corrections. A practice code shares a repertoire position and settings.
+- Record a single instrument in Play and save the performance with velocity, sustain and the applied effects board. In Studio, choose a starting bar for a take or an imported part. Undo removes the new track in one step.
+- On Mac, Audio and Studio can play one app through several fixed stereo outputs. In shared mode, Master limits the combined signal of each output pair.
+
 ## Studio and Audio 3.4.1 · Play 1.1.1
 
 - Play and Studio remember progress for each repertoire piece locally. Open a passage in Studio with a practice code or a web link. Choose where a new track starts and undo the insertion in one step.

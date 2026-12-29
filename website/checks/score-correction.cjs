@@ -1,4 +1,4 @@
-// node website/checks/study-resume.cjs. All responses come from this checkout.
+// node website/checks/score-correction.cjs. All responses come from this checkout.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const path = require('node:path')
@@ -30,8 +30,13 @@ async function check(page) {
   }
   const original = Buffer.from(JSON.stringify(data))
   for (const product of ['Studio', 'Play']) {
+    await page.setViewportSize(product === 'Studio' ? { width: 1024, height: 768 } : { width: 390, height: 765 })
     await page.evaluate(product => {
-      globalThis.reader = BunlaLiveScore.open({ lang: 'en', product, addTrack: async part => {
+      window.received = null
+      globalThis.reader = BunlaLiveScore.open({ lang: 'en', product,
+        studyPlacement: product === 'Studio' ? () => ({ bars: 3, limit: 64, span: 1, solo: true }) : undefined,
+        addTrack: async (part, score, destination) => {
+        window.destination = destination
         window.received = part.notes
         return false
       } })
@@ -46,6 +51,7 @@ async function check(page) {
     await tool('down')
     assert.match(await selected(), /F4/)
     await tool('shorter')
+    if (process.env.QA) await page.screenshot({ path: path.join(process.env.QA, 'score-edit-' + product + '.png') })
     await tool('rest')
     await page.keyboard.press('Control+z')
     assert.match(await selected(), /F4.*0.5/)
@@ -54,6 +60,19 @@ async function check(page) {
     await tool('done')
     await tap('#settings')
     await tap('[data-option="add-track"]')
+    if (product === 'Studio') {
+      const sheet = get('.study-insert')
+      assert.match(await sheet.innerText(), /solo/)
+      await sheet.locator('.study-actions button').first().tap()
+      await sheet.waitFor({ state: 'detached' })
+      assert.equal(await page.evaluate(() => window.received), null)
+      await tap('#settings')
+      await tap('[data-option="add-track"]')
+      await sheet.locator('input').fill('4')
+      await sheet.locator('button[type=submit]').tap()
+      await sheet.waitFor({ state: 'detached' })
+      assert.equal(await page.evaluate(() => window.destination), 4)
+    }
     const result = await page.evaluate(() => window.received)
     assert.deepEqual(result, [{...data.tracks[0].notes[0], pitch:61},
       {...data.tracks[0].notes[1], pitch:65, duration:0.5}, data.tracks[0].notes[2]])
@@ -65,6 +84,46 @@ async function check(page) {
     await reader.waitFor({state:'detached'})
     assert.deepEqual(JSON.parse(original), data)
   }
+  await page.setViewportSize({ width: 820, height: 740 })
+  await page.evaluate(() => {
+    window.received = null
+    BunlaLiveScore.open({ lang: 'en', product: 'Studio',
+      addTrack: async part => { window.received = part.name; return false },
+      addStudy: async () => { window.received = 'study'; return false },
+      parseFile: file => file.name === 'delayed.json'
+        ? new Promise(resolve => { window.readDone = () => file.text().then(text => resolve(JSON.parse(text))) })
+        : null,
+    })
+  })
+  const multi = { ...data, tracks: [...data.tracks, { ...data.tracks[0], name: 'Other' }] }
+  await get('#file').setInputFiles({ name: 'two.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(multi)) })
+  await tap('#settings')
+  await tap('[data-option=edit-score]')
+  await get('#file').setInputFiles({ name: 'delayed.json', mimeType: 'application/json', buffer: original })
+  await page.waitForFunction(() => !!window.readDone)
+  await tap('[data-edit=up]')
+  await page.evaluate(() => window.readDone())
+  await get('.voice').nth(1).tap()
+  await tap('#settings')
+  await tap('[data-option=add-track]')
+  await tap('.score-discard button:first-of-type')
+  assert.equal(await page.evaluate(() => window.received), null)
+  await tap('#settings')
+  await tap('[data-option=library]')
+  await tap('[data-work=twinkle]')
+  await tap('#settings')
+  await tap('[data-option=add-study]')
+  await tap('.score-discard button:first-of-type')
+  assert.equal(await page.evaluate(() => window.received), null)
+  await tap('#back')
+  await get('.voice').nth(0).tap()
+  await tap('#settings')
+  await tap('[data-option=edit-score]')
+  assert.match(await get('.score-edit output').textContent(), /C[♯#]4/)
+  await tap('[data-edit=undo]')
+  await tap('#back')
+  await reader.waitFor({state:'detached'})
   assert.deepEqual(errors, [])
 }
 async function main() {

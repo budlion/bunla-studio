@@ -548,6 +548,7 @@
       invalidate() {
         loadToken++
       },
+      beforePair: () => confirmLeaving(),
       onOpen() {
         pause()
         clearReturnPoint()
@@ -640,6 +641,9 @@
       else render()
     }
     function refreshEdits() {
+      // A late file read must not replace a more recent edit or undo.
+      loadToken++
+      pdf?.cancel()
       editing.track.notes = editing.model.notes
       fit()
       step(0)
@@ -694,31 +698,44 @@
       return true
     }
     function replacingScore(proceed) {
-      if (!imported || !score?.tracks.some(t => drafts.get(t)?.dirty)) return proceed()
-      if (discardPrompt) return
+      // WebKit can reopen the reader in the same input turn. Retire the old
+      // dialog synchronously unless an actual discard decision is pending.
+      const decision = confirmLeaving()
+      if (decision === true) return proceed()
+      if (decision) return decision.then(accepted => { if (accepted && !closed) proceed() })
+    }
+    function confirmLeaving(keptTrack = null, inserting = false) {
+      if (closed || discardPrompt) return false
+      const pending = [score, returnPoint?.score].some(value =>
+        value?.tracks.some(track => track !== keptTrack && drafts.get(track)?.dirty))
+      if (!pending) return true
       pause()
       const prompt = document.createElement('dialog')
       discardPrompt = prompt
       prompt.className = 'score-discard'
       const question = document.createElement('p')
-      question.textContent = tr('当前改动仅用于本次预览。放弃改动并离开？', 'Discard the edits to this preview and leave?')
+      question.textContent = inserting
+        ? tr('加入新轨后将关闭乐谱，其他声部的改动不会保留。继续？',
+          'Adding this track closes the score and discards edits to other parts. Continue?')
+        : tr('当前改动仅用于本次预览。放弃改动并离开？', 'Discard the edits to this preview and leave?')
       prompt.append(question)
-      for (const [text, result] of [[tr('继续编辑', 'Keep editing'), 'keep'], [tr('放弃改动', 'Discard edits'), 'discard']]) {
+      for (const [text, result] of [[tr('继续编辑', 'Keep editing'), 'keep'], [inserting ? tr('继续加入', 'Continue') : tr('放弃改动', 'Discard edits'), 'discard']]) {
         const button = document.createElement('button')
         button.textContent = text
         button.onclick = () => prompt.close(result)
         prompt.append(button)
       }
-      prompt.onclose = () => {
-        discardPrompt = null
-        prompt.remove()
-        if (prompt.returnValue === 'discard' && !closed) {
-          if (remembered === score) remembered = null
-          proceed()
+      return new Promise(resolve => {
+        prompt.onclose = () => {
+          discardPrompt = null
+          prompt.remove()
+          const discard = prompt.returnValue === 'discard' && !closed
+          if (discard && !inserting && (remembered === score || remembered === returnPoint?.score)) remembered = null
+          resolve(discard)
         }
-      }
-      panel.append(prompt)
-      prompt.showModal()
+        panel.append(prompt)
+        prompt.showModal()
+      })
     }
 
     function refresh() {
@@ -1417,7 +1434,7 @@
       const ticket = ++loadToken
       pdf?.cancel()
       if (pdf && /\.pdf$/i.test(file.name)) return pdf.open(file)
-      if (!returnPoint && pdf?.file && /\.(mxl|xml|musicxml)$/i.test(file.name)) return pdf.pair(file)
+      if (!returnPoint && pdf?.file && /\.(mxl|xml|musicxml)$/i.test(file.name)) return pdf.pair(file, true)
       try {
         if (file.size > 8388608) throw Error(tr('请选择 8 MB 以内的乐谱。', 'Choose a score up to 8 MB.'))
         let parsed = await opts.parseFile?.(file)
@@ -2121,10 +2138,15 @@
             try {
               // Fretboard annotations belong to the reader, not the project file.
               const track = score.tracks[Math.max(focus, 0)]
+              if (!await confirmLeaving(track, true)) return
               const notes = track.notes.map(({ pitch, start, duration, velocity }) => ({
                 pitch, start, duration, velocity,
               }))
-              if ((await opts.addTrack({ ...track, notes }, score)) !== false) close()
+              const part = { ...track, notes }
+              const added = opts.studyPlacement
+                ? await placeStudy(part, destination => opts.addTrack(part, score, destination))
+                : await opts.addTrack(part, score)
+              if (added) close()
             } catch (e) {
               fail(e)
             }
@@ -2203,6 +2225,7 @@
       pause()
       addingStudy = true
       try {
+        if (!await confirmLeaving(null, true)) return
         const take = globalThis.BunlaRepertoire.studyTake(panel.dataset.repertoire, kind, zh, practiceLoop)
         // Apple presents its own sheet using the project's variable meter.
         const added = opts.studyPlacement ? await placeStudy(take) : await opts.addStudy(take)
@@ -2213,8 +2236,8 @@
         addingStudy = false
       }
     }
-    function placeStudy(take) {
-      const { bars, span, limit, temporary } = opts.studyPlacement(take)
+    function placeStudy(take, addPart) {
+      const { bars, span, limit, temporary, solo } = opts.studyPlacement(take)
       const max = Math.min(limit, bars + 1)
       const sheet = document.createElement('dialog')
       sheet.className = 'repertoire study-share study-insert'
@@ -2229,7 +2252,9 @@
       const field = get('input'), [less, more, cancel, submit] = sheet.querySelectorAll('button')
       get('h2').textContent = tr('加入新轨', 'Add as new track')
       const range = take.startBar === take.endBar ? take.startBar : take.startBar + '–' + take.endBar
-      get('.source').textContent = take.title + tr(' · 原谱第 ' + range + ' 小节',
+      get('.source').textContent = addPart
+        ? take.name + ' · ' + take.notes.length + tr(' 个音符', ' notes')
+        : take.title + tr(' · 原谱第 ' + range + ' 小节',
         (take.startBar === take.endBar ? ' · Source bar ' : ' · Source bars ') + range)
       get('label').textContent = tr('工程起始小节', 'Start at project bar') + '  (1–' + max + ')'
       field.max = max
@@ -2237,6 +2262,11 @@
       more.setAttribute('aria-label', tr('下一小节', 'Next bar'))
       cancel.textContent = tr('取消', 'Cancel')
       submit.textContent = tr('加入音轨', 'Add track')
+      if (solo) {
+        const warning = document.createElement('p')
+        warning.textContent = tr('已有独奏，新轨暂时无声。', 'Existing solo will mute the new track.')
+        get('.source').after(warning)
+      }
       if (temporary) {
         const warning = document.createElement('p')
         warning.textContent = tr('当前无法保存到本机，加入后请导出工程。', 'Local saving is unavailable. Export the project after adding.')
@@ -2269,7 +2299,7 @@
         if (pending || submit.disabled) return
         pending = true
         for (const control of get('form').elements) control.disabled = true
-        try { added = await opts.addStudy(take, field.valueAsNumber) }
+        try { added = await (addPart ? addPart(field.valueAsNumber) : opts.addStudy(take, field.valueAsNumber)) }
         catch (error) { failure = error }
         finally { sheet.close() }
       }
@@ -2508,6 +2538,7 @@
       if (playing) saveStudy()
       closed = true
       handoff?.close()
+      discardPrompt?.close()
       closePicker?.()
       operation++
       loadToken++
@@ -2526,6 +2557,7 @@
     $('#back').onclick = () => returnPoint ? restoreScore() : replacingScore(close)
     dialog.oncancel = (e) => {
       e.preventDefault()
+      if (discardPrompt) return
       if (!popup.hidden) dismiss()
       else if (returnPoint) restoreScore()
       else if (editing) { finishEdit(); refresh() }

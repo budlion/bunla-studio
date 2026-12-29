@@ -257,6 +257,14 @@ import SwiftUI
       """
     try check((try? preview(kit.replacingOccurrences(of: "36", with: "0"))) == nil,
       "Reject an internal drum index on the MIDI wire")
+    let pads = kit.replacingOccurrences(of: #""pitch":36"#, with: #""pitch":45"#)
+      .replacingOccurrences(of: #""pitch":42"#, with: #""pitch":48"#)
+    let drumsDraft = try preview(pads)
+    try check(drumsDraft.summary.contains("鼓位") || drumsDraft.summary.contains("pads"),
+      "Warn when Play drum pads map to the nearest available native sounds")
+    try drumsDraft.apply(to: desk, stageReady: true)
+    try check(desk.part.notes.map(\.pitch) == [7, 3], "Play low and high tom pads enter native Studio")
+    desk.history(false)
     try preview(kit).apply(to: desk, stageReady: true)
     try check(desk.part.instrument == 3 && desk.part.notes.map(\.pitch) == [0, 2] &&
       desk.part.board == nil && desk.score.version == 3, "Translate drum MIDI pitches exactly once")

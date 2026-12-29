@@ -183,9 +183,16 @@ struct StudyResume3: Codable {
     }
     var part = Part3(name: title, instrument: instrument)
     if payload.voice == "epiano" { part.piano = .tines }
+    var mappedDrums = false
     var end = 0.0, previous = 0.0
     for note in payload.notes {
-      let pitch = instrument == 3 ? drums.firstIndex(of: note.pitch) ?? -1 : note.pitch
+      var pitch = note.pitch
+      if instrument == 3 {
+        // Play pads and GM kits use MIDI numbers. Translate once, just like MIDI import.
+        guard (35...81).contains(note.pitch) else { throw invalid }
+        mappedDrums = mappedDrums || !drums.contains(note.pitch)
+        pitch = Exchange3.drumIndex(note.pitch)
+      }
       guard (low[instrument]...high[instrument]).contains(pitch) else {
         throw OpusError(tr("音符超出乐器音域，请先调整音高。", "A note is outside this instrument’s range. Edit the pitch first."))
       }
@@ -229,7 +236,8 @@ struct StudyResume3: Codable {
     let warning = desk.score.parts.contains(where: \.solo)
       ? tr("已有独奏，新轨暂时无声。", "Existing solo will mute this track. ") : ""
     let instrumentName = payload.voice == "epiano" ? tr("电钢琴", "Electric piano") : tr(cn[instrument], en[instrument])
-    summary = warning + "\(title) · \(instrumentName) · " + tr("\(events.count) 个音符", "\(events.count) notes")
+    let kitWarning = mappedDrums ? tr("部分鼓音使用相近鼓位。", "Some drum sounds use nearby pads. ") : ""
+    summary = warning + kitWarning + "\(title) · \(instrumentName) · " + tr("\(events.count) 个音符", "\(events.count) notes")
       + (part.board.map { " · " + $0.name } ?? "")
     _ = try placement(atBar: 1)
   }

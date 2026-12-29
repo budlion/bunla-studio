@@ -99,11 +99,19 @@ The menu now shows the output name or the number of outputs in use. Pause the pl
 
 Drag a vertical fader to adjust volume. Double-click it for unity gain (0 dB). Double-click the pan knob to center it. **M** mutes an app. **S** lets you hear one or more routed apps together while silencing the other routes. Restoring a route clears its solo.
 
-**Master** changes gain or mutes all routed apps for this session. Its **Limiter** processes each route separately. These controls affect linked recordings and sends. Independent inputs and hardware volume keep their own levels. Undo and redo apply to the selected app or Master. One fader drag counts as one edit.
+**Master** changes gain or mutes all routed apps for this session. In the default mode, its **Limiter** processes each route separately. These controls affect linked recordings and sends. Independent inputs and hardware volume keep their own levels. Undo and redo apply to the selected app or Master. One fader drag counts as one edit.
 
 Each channel meter shows the level after processing. The Master meter summarizes route peaks. Check the output device itself for the combined level of everything playing through it.
 
 App playback requires macOS 14.2 or later and a matching Core Audio process. Some browsers, helpers, protected media and devices may be unavailable. Refresh after restarting a source. The previous settings belong to its bundle identifier. No playback route starts from a saved profile, login or undo. If permission is denied, check Privacy & Security, then retry. Use the original player if a source cannot be identified.
+
+### Listen through headphones and speakers at the same time
+
+Pause playback and choose **Restore** for all routed apps. Open an app’s output menu and enable **Shared outputs · This session**. Choose a fixed primary device and stereo pair. Open **Also play through…** and check another pair. Start routing the app and play at a low listening level. You can send each of up to eight apps to four stereo pairs including the primary.
+
+In this mode, apps sharing a physical output pair feed one mix. Each device uses its own clock. The mixer resamples the sources, adds them, applies the output trims, then limits both channels together. **Limiter** sets the peak ceiling to −1 dBFS. With it off, a full-scale safety ceiling remains. The Master meter summarizes route peaks, so it cannot measure the final sum at the device. Different devices can have different latency.
+
+Restore an app before editing its destinations. If an output disappears, pause playback and check **Audio path** before routing again. To return to automatic selection, restore all apps and switch off shared outputs. Extra destinations clear when you leave shared mode or end the session. Primary device preferences remain available.
 
 ## Record dry and listen through effects
 

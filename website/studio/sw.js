@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "c5e44e4e4526b988c8326b3b951b461b911fe6931e06115e61e3d6d9a336c02e",
+    "app.js": "5e6903162d8491806cbc28a8c1e6eb680ec1c8157617001f494a00dd86d12d5f",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "board-editor.js": "950d3ace52c6da082d125b30069feb880802de42b21af30c84fb43e70174bf27",
@@ -30,11 +30,11 @@ const build = {
     "lessons.js": "76e224ac312d2cbaca2d93f6d5b4420ba5b226c4dca4ca664c3c958b4b58ba54",
     "library.js": "22c9353932fe3cbf17baf86e167b4932e71c2ca01f6d20ad956d85857f673659",
     "live-score-follow.js": "7fc950100d48e11045b26c126071b44c0da39f0c4d2f18ac1948ab8f25bf066b",
-    "live-score-import.js": "67c0c13a89f28464549e018b1c117720548824e2b6e89114397ae0464a87d620",
-    "live-score-pdf.js": "49f2312874b51bae9ea78e6a32669174df80ed49965936b4704cce5f85d5cd4e",
-    "live-score-repertoire.js": "f6cffeb4ff730d6cede4b201dcfade40f5634dd070d13500ff71654ce0f4c242",
-    "live-score.css": "2f375b305df18986466416e94437de9e64a00559ca9cc22a6cae3d99ab8bec36",
-    "live-score.js": "45d23fb0439394c0a01157cb17cd7efe1f638a38559787aef1aed03f790f97b4",
+    "live-score-import.js": "73f79e1c74ac200b7cb784ee3e49fe6e78e4ea01a8b633bb7dbbb2fa8f6f71e7",
+    "live-score-pdf.js": "27671a53ac3f97f264494c1aa269cd4c994fc4073b91488405b55be06a8f0545",
+    "live-score-repertoire.js": "213e688755143b30716c96cccbf1e045d2bf4843b2c50fc91391a0eb82be3972",
+    "live-score.css": "f93884be06719095faa8c5c5a4086203f00ad3c613cb309c747cc8ac10616922",
+    "live-score.js": "650de815de1ab59c7c6703045d922f94fe42f8df0068d7080b297765f2b9e465",
     "manifest.webmanifest": "aa54b26b82fe68d1cc2d7ac0c4536e153ed6881740ca0948e21c72438dbe0d46",
     "meter.js": "027c740514b0fb730b432880b9e63f6e3d1e2d7c6c76699c06d69e5f00ba6a02",
     "mix-desk.js": "3b987c709ebd602a7b068d57d020b4f692f2987039669ac9ffe064701c7925e0",
@@ -55,11 +55,11 @@ const build = {
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
     "style.css": "53938c8833023f7b72b766471a33ccb5fc55c0aae7212bf20f943f4552beed95",
-    "takes.js": "16c6ebdf7db25a9f098566c822f1294c8e43b48adaa9adefe57d5157753459d7",
+    "takes.js": "615aa656ba3aadb34d91c07bdc0213778db02bd3f259561d58e84dcf3e82ad08",
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
   },
-  "version": "b5b8ebb91bd39d0e39790cd5"
+  "version": "f3c3220d9a6d3d048f950863"
 };
 // END GENERATED
 
