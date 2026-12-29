@@ -1,0 +1,4 @@
+/* Offline proof only. All production styles are taken from the existing public site. */
+.continuation {display:flex;align-items:center;gap:6px 30px;flex-wrap:wrap;padding-block:22px}
+.continuation a {display:inline-flex;align-items:center;font-weight:640;min-height:44px}
+#suite-view[open] {z-index:20}

@@ -1,0 +1,32 @@
+  <section id="suite" class="gallery" aria-labelledby="suite-title">
+    <div class="wrap">
+      <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg>Bunla Suite <i></i><span data-en="Six products in development">六款新品开发中</span></p>
+      <h2 id="suite-title" data-en="From the first take to the final cut">从录下灵感到分享演奏</h2>
+      <p class="lead" data-en="Each will work on its own or open inside Studio with your current song.">六款新品都将支持独立使用，也能在 Studio 里打开，接着同一首歌继续创作。</p>
+      <div class="suite-layout">
+        <div class="gallery-choices" role="group" aria-labelledby="suite-title">
+          <!-- CHOICES -->
+        </div>
+        <figure id="suite-panel" aria-labelledby="suite-name">
+          <button type="button" id="suite-expand" aria-haspopup="dialog" aria-labelledby="suite-zoom suite-name">
+            <img id="suite-img" src="assets/suite/Sketch.png" alt="Bunla Sketch" loading="lazy" decoding="async">
+            <span id="suite-retry" data-missing hidden data-en="Screenshot unavailable. Tap to retry.">截图未载入，点按重试。</span>
+            <span class="suite-expand-icon"><svg aria-hidden="true" class="icon"><use href="#expand"/></svg></span>
+            <span id="suite-zoom" hidden data-en="Enlarge screenshot">放大截图</span>
+          </button>
+          <figcaption aria-live="polite" aria-atomic="true">
+            <strong id="suite-name">Bunla Sketch</strong>
+            <!-- DESCRIPTIONS -->
+          </figcaption>
+        </figure>
+      </div>
+      <dialog id="suite-view" aria-labelledby="suite-caption">
+        <div>
+          <strong id="suite-caption"></strong>
+          <button type="button" id="suite-size" aria-pressed="false"><span data-en="Actual size">原尺寸</span><span hidden data-en="Fit">适合窗口</span></button>
+          <button type="button" id="suite-close" autofocus aria-labelledby="suite-dismiss"><svg class="icon" aria-hidden="true"><use href="#close"/></svg><span id="suite-dismiss" hidden data-en="Close">关闭</span></button>
+        </div>
+        <div id="suite-pan" tabindex="0"><img alt="" draggable="false"></div>
+      </dialog>
+    </div>
+  </section>

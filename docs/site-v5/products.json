@@ -1,0 +1,8 @@
+[
+  ["Sketch", "灵感快录", "Capture a phrase", "用手机多录几遍。挑出最喜欢的一句，剪好后放进 Studio 音轨。", "Record a few takes on your phone. Trim your favourite phrase and bring it into a Studio track.", "docs/images/companions/sketch1180.png"],
+  ["Remote", "遥控录音", "Control a take", "先在 Mac 上授权这一遍录音。站到话筒前，用手机开录、打点和停止。", "Arm one take on your Mac. Start, mark and stop the recording from your phone at the mic.", "Products/screens/Remote.png"],
+  ["Sessions", "分轨跟练", "Practise with stems", "把吉他声部静音，跟着贝斯和鼓，反复练习最难的那几小节。", "Mute the guitar and loop the tricky bars with just the bass and drums.", "Products/screens/Sessions.png"],
+  ["Set", "排练提示", "Plan a rehearsal", "把每位乐手从哪一小节进、哪里要停，标在同一张排练单上。", "Mark each player’s entrances and stops on one rehearsal sheet.", "docs/images/companions/set1180.png"],
+  ["Review", "版本对比", "Compare mixes", "在同一拍切换两版混音，听听人声和鼓的变化。把意见留在听到问题的那一刻。", "Compare two mixes on the same beat. Leave a note at the exact moment you hear a difference.", "Products/screens/Review.png"],
+  ["Reel", "演奏短片", "Make a video", "选一段 MIDI 或 Studio 工程，让琴键或指板随演奏亮起，导出竖屏短片。", "Turn a MIDI passage or Studio project into a vertical video with keys or frets that light up as you play.", "Products/screens/Reel.png"]
+]
