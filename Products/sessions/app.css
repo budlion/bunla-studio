@@ -1,7 +1,7 @@
 .ses {
   display: grid;
   grid-template-columns: minmax(260px, 34%) minmax(0, 1fr);
-  gap: clamp(26px, 4vw, 56px);
+  gap: 16px clamp(26px, 4vw, 56px);
   align-items: start;
 }
 .ses .sesAlbum {
@@ -145,11 +145,11 @@
   display: block;
   max-height: 155px;
 }
-.ses #sesKeyboard {
+.sesKeys {
   width: min(100%, 394px);
   margin: -3px auto 0;
 }
-.ses #sesKeyboard .piano {
+.sesKeys .piano {
   height: 94px;
   width: 100%;
   margin: 0;
@@ -295,15 +295,12 @@
   }
   .ses .sesLeft {
     display: grid;
-    grid-template-columns: 32% 1fr;
+    grid-template-columns: 32% minmax(0, 1fr);
     align-items: center;
     gap: 14px;
   }
   .ses .sesAlbum {
     grid-row: span 2;
-  }
-  .ses .sesPrint {
-    font-size: 8px;
   }
   .ses .sesPosition,
   .ses .sesPace {
@@ -330,16 +327,10 @@
   }
 }
 @media (max-width: 560px) {
-  .ses .sesLeft {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px 4px;
-  }
   .ses .sesAlbum {
-    grid-row: auto;
     grid-column: 1/-1;
     display: flex;
     align-items: center;
-    gap: 15px;
     padding: 0;
   }
   .ses .sesAlbum::before,
@@ -347,10 +338,6 @@
   .ses #sesTools .ic,
   .ses .sesPace > div > small {
     display: none;
-  }
-  .ses figure {
-    width: 68px;
-    flex: none;
   }
   .ses .sesAlbum .cover {
     height: 100%;
@@ -360,9 +347,6 @@
   }
   .ses .sesTitle h1 {
     font-size: 23px;
-  }
-  .ses .sesTitle small {
-    font-size: 13px;
   }
   .ses .sesPosition {
     display: contents;
@@ -376,13 +360,6 @@
   }
   .ses .sesPosition h3 {
     width: 100%;
-  }
-  .ses .sesPosition small {
-    font-size: 0;
-  }
-  .ses .sesPosition small:after {
-    content: '第 21–24 小节';
-    font-size: 13px;
   }
   .ses #sesBars {
     grid-column: 1/-1;
@@ -430,7 +407,7 @@
   .ses #sesStage {
     min-height: 0;
   }
-  .ses #sesKeyboard .piano {
+  .sesKeys .piano {
     height: 78px;
   }
 }
@@ -441,7 +418,7 @@
   .ses .sesPlayTools b {
     font-size: 13px;
   }
-  .ses .sesBottom .ic {
+  .ses .sesBottom #sesNext .ic {
     display: none;
   }
   .ses .sesBottom button {
@@ -452,7 +429,6 @@
   }
 }
 .ses .book {
-  margin-top: 16px;
   gap: 8px;
 }
 .ses .book button {
@@ -474,21 +450,21 @@
 .ses .beatDots i.lit {
   background: var(--mint);
 }
-.ses #sesKeyboard button {
+.sesKeys button {
   touch-action: none;
   min-width: 0;
   padding-inline: 0;
   transition: none;
 }
-.ses #sesKeyboard button:active {
+.sesKeys button:active {
   transform: none;
   background: #82ead7;
   color: #242346;
 }
-.ses #sesKeyboard button.black:active {
+.sesKeys button.black:active {
   transform: translateX(-50%);
 }
-.ses #sesKeyboard button:focus-visible {
+.sesKeys button:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: -5px;
 }
@@ -514,15 +490,6 @@
 .ses #sesNext {
   white-space: nowrap;
 }
-@media (max-width: 780px) {
-  .ses .sesLeft .book {
-    grid-column: 1/-1;
-    display: flex;
-  }
-  .ses .sesLeft .book button {
-    max-width: 160px;
-  }
-}
 @media (max-width: 365px) {
   .ses .sesBottom > .row {
     gap: 7px;
@@ -540,5 +507,417 @@
   }
   .ses #sesTools .ic {
     display: none;
+  }
+}
+#sesSource {
+  width: min(300px, 100%);
+  margin: auto;
+}
+@media (min-width: 761px) {
+  body > header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  #sesSource {
+    width: 278px;
+  }
+  .ses {
+    grid-template-rows: auto 1fr;
+  }
+  .sesDesk {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+@media (max-width: 760px) {
+  body > header {
+    display: grid;
+  }
+  #sesSource {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+}
+.ses .seg button,
+#sesSource button {
+  min-height: 44px;
+}
+#sesLibrary {
+  position: absolute;
+  right: 10%;
+  bottom: 5%;
+  padding: 0 12px;
+  font-size: 14px;
+  gap: 6px;
+  background-color: #36315b;
+}
+.ses .book button {
+  padding-inline: 8px;
+}
+.ses .sesTitle small {
+  font-size: 13px;
+}
+.sesList {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.sesList button {
+  display: grid;
+  grid-template-columns: 28px 1fr 78px 20px;
+  text-align: left;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: #231e4144;
+}
+.sesList [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--mint);
+  background: var(--raise);
+}
+.sesList .num,
+.sesList .ic {
+  color: var(--mint);
+}
+.sesList small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.sesList svg:not(.ic) {
+  width: 100%;
+  fill: var(--violet);
+}
+.sesList [aria-pressed='true'] svg:not(.ic) {
+  fill: var(--mint);
+}
+.sesExports button {
+  flex: 1;
+  white-space: nowrap;
+}
+#sesLocal {
+  max-width: 940px;
+  margin: auto;
+}
+.stemHead {
+  margin: 0 0 12px;
+}
+#stemIntro {
+  margin: 24px 0 16px;
+  padding: clamp(24px, 6vw, 72px) 20px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  border: 1px dashed #b0a5ec69;
+  text-align: center;
+  background: radial-gradient(ellipse at center top, #49427588, transparent), var(--well);
+}
+#stemDropIcon {
+  display: grid;
+  place-content: center;
+  width: 78px;
+  aspect-ratio: 1;
+  border-radius: 24px;
+  border: 1px solid #a79dd366;
+  box-shadow:
+    inset 0 1px 1px #fff3,
+    0 7px 18px #100e2b55;
+  background: linear-gradient(150deg, #635588, #35305c);
+}
+#stemDropIcon svg {
+  width: 46px;
+  height: 46px;
+  color: var(--mint);
+}
+#sesLocal.dropping {
+  outline: 2px dashed var(--mint);
+  outline-offset: 6px;
+  border-radius: 12px;
+}
+#stemLimits {
+  max-width: 48ch;
+}
+#stemIntro:not([hidden]) + #stemStatus {
+  text-align: center;
+  font-size: 14px;
+}
+#stemStatus {
+  margin: 10px 0 18px;
+}
+#stemMix {
+  font-size: 14px;
+}
+.stemDeck {
+  padding: 16px 22px;
+  position: sticky;
+  top: 8px;
+  z-index: 1;
+  box-shadow: 0 7px 18px #14113480;
+}
+#stemClock {
+  margin-left: auto;
+  font-size: 20px;
+}
+#stemRows {
+  margin-bottom: 14px;
+}
+.stemRow {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(120px, 2fr) minmax(294px, 1.6fr);
+  gap: 20px;
+  padding: 18px 8px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  --track: var(--mint);
+}
+.stemName {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 3px;
+  align-items: baseline;
+}
+.stemName .num {
+  color: var(--track);
+  font-size: 13px;
+}
+.stemName bdi {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-weight: 620;
+}
+.stemName small {
+  grid-column: 2;
+}
+.stemWave {
+  background:
+    linear-gradient(transparent calc(50% - 0.5px), var(--line) 50%, transparent calc(50% + 0.5px)),
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 25%), var(--well);
+  border-radius: 8px;
+  position: relative;
+}
+.stemWave svg {
+  width: 100%;
+  height: 56px;
+  stroke: var(--track);
+  stroke-width: 0.7;
+  fill: none;
+}
+.stemWave::after {
+  content: '';
+  position: absolute;
+  left: var(--playhead);
+  inset-block: -2px;
+  width: 2px;
+  background: var(--gold);
+}
+.stemRow:nth-child(3n + 2) {
+  --track: var(--violet);
+}
+.stemRow:nth-child(3n + 3) {
+  --track: #ffc89e;
+}
+.quiet .stemWave svg {
+  opacity: 0.25;
+}
+.stemStrip {
+  gap: 8px;
+}
+.stemStrip output {
+  width: 42px;
+  text-align: right;
+  font-size: 14px;
+}
+.stemStrip button {
+  padding: 0 12px;
+  font-size: 14px;
+}
+.stemStrip [aria-pressed='true'],
+#stemLoop[aria-pressed='true'] {
+  color: var(--well);
+  background: var(--gold);
+  box-shadow: inset 0 0 0 2px white;
+}
+.stemStrip .mute[aria-pressed='true'] {
+  background: var(--red);
+}
+#stemDesk input {
+  height: 44px;
+  min-width: 0;
+}
+#stemPreview,
+#stemProgress {
+  overflow-wrap: anywhere;
+}
+#stemPreview p {
+  font-size: 14px;
+}
+@media (max-width: 946px) {
+  #sesLibrary .ic,
+  .ses .book .ic {
+    display: none;
+  }
+  #sesLibrary {
+    padding-inline: 9px;
+  }
+  .ses .sesTitle small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .ses .sesPrint {
+    display: none;
+  }
+  #sesLibrary {
+    position: static;
+    margin: 6px 0 0;
+    width: 100%;
+  }
+  .ses .sesTitle {
+    bottom: calc(6% + 50px);
+  }
+  .stemRow {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr);
+    gap: 10px 18px;
+    padding: 15px 0;
+  }
+  .stemWave {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 560px) {
+  .ses .sesLeft {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 4px;
+  }
+  .ses .sesAlbum {
+    grid-row: 1;
+    gap: 10px;
+  }
+  .ses figure {
+    flex: none;
+    width: 58px;
+  }
+  #sesLibrary {
+    width: auto;
+    margin: 0 0 0 auto;
+    padding-inline: 14px;
+  }
+  .ses #sesBars {
+    grid-row: 3;
+  }
+  .ses .sesPace {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .ses .sesPosition h3 {
+    font-size: 14px;
+  }
+  .sesList button {
+    grid-template-columns: 24px 1fr 60px 20px;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .sesList small {
+    font-size: 12px;
+  }
+  .stemRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .stemName {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .stemName small {
+    grid-column: 3;
+  }
+  .stemDeck {
+    padding: 12px 14px;
+    border-radius: 18px;
+  }
+  .stemDeck .row {
+    gap: 7px;
+  }
+  #stemPlay {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  #stemClock {
+    font-size: 15px;
+  }
+  .stemHead h1 {
+    font-size: 21px;
+  }
+  .stemHead .eyebrow {
+    display: none;
+  }
+  .stemWave svg {
+    height: 44px;
+  }
+  .stemStrip button {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 380px) {
+  #sesLibrary {
+    padding-inline: 10px;
+  }
+  .ses .sesTitle h1 {
+    font-size: 20px;
+  }
+  .ses figure {
+    width: 46px;
+  }
+  .sesList button {
+    grid-template-columns: 20px 1fr 20px;
+  }
+  .sesList button svg:not(.ic) {
+    display: none;
+  }
+  #stemClock {
+    font-size: 13px;
+  }
+  .stemDeck {
+    padding: 10px 8px;
+  }
+  .stemDeck .row {
+    gap: 4px;
+  }
+  .stemHead h1 {
+    font-size: 18px;
+  }
+}
+@media (max-height: 420px) {
+  .stemDeck {
+    position: static;
+  }
+}
+
+.stemKeys {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  padding: 18px;
+  margin-top: 14px;
+}
+.stemKeys .sesKeys {
+  margin: 0;
+}
+#stemRows :is(button, input),
+.stemKeys button {
+  scroll-margin-top: 176px;
+}
+#stemProgress,
+#stemPreview {
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .stemKeys {
+    text-align: center;
+    padding: 14px;
   }
 }
