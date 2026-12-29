@@ -576,7 +576,153 @@
       opts.onPreference?.(preference)
     }
     let returnPoint = null, closePicker = null
+    // Editing is local to imported copies. Keep stable indices for chords and undo.
+    const drafts = new WeakMap()
+    let editing = null, discardPrompt = null
+    const editBar = document.createElement('div')
+    editBar.className = 'score-edit'
+    editBar.hidden = true
+    $('footer').prepend(editBar)
+    const selection = document.createElement('output')
+    selection.setAttribute('aria-live', 'polite')
+    function editButton(id, text, hint, handler) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.dataset.edit = id
+      button.textContent = text
+      button.title = hint
+      button.setAttribute('aria-label', hint)
+      button.onclick = handler
+      editBar.append(button)
+      return button
+    }
+    const earlier = editButton('earlier', '‹', tr('上一个音符', 'Previous note'), () => step(-1))
+    editBar.append(selection)
+    const later = editButton('later', '›', tr('下一个音符', 'Next note'), () => step(1))
+    editButton('down', '−1', tr('降半音', 'Down a semitone'), () => amend('pitch', n => n.pitch - 1))
+    editButton('up', '+1', tr('升半音', 'Up a semitone'), () => amend('pitch', n => n.pitch + 1))
+    editButton('shorter', '½', tr('时值减半', 'Halve duration'), () => amend('duration', n => n.duration / 2))
+    editButton('longer', '×2', tr('时值加倍', 'Double duration'), () => amend('duration', n => n.duration * 2))
+    const rest = editButton('rest', tr('休止', 'Rest'), tr('切换休止', 'Toggle rest'), () => amend('rest', n => !n.rest))
+    const undoEdit = editButton('undo', '↶', tr('撤销', 'Undo'), undoNote)
+    editButton('done', tr('完成', 'Done'), tr('完成编辑', 'Finish editing'), () => { finishEdit(); refresh() })
+
+    function startEditing() {
+      pause()
+      switchMode('read')
+      if (focus < 0) focus = page
+      const track = score.tracks[focus]
+      if (!drafts.has(track)) drafts.set(track, createScoreEdits(track.notes))
+      const model = drafts.get(track)
+      const index = model.items.findIndex(n => n.start >= beat - 1e-6)
+      editing = { track, model, index: index < 0 ? model.items.length - 1 : index, hits: [] }
+      editBar.hidden = false
+      refresh()
+      step(0)
+    }
+    function finishEdit() {
+      editing = null
+      editBar.hidden = true
+    }
+    function step(delta, seek = true) {
+      const { model } = editing
+      const index = clip(editing.index + delta, 0, model.items.length - 1)
+      editing.index = index
+      const item = model.items[index]
+      earlier.disabled = index === 0
+      later.disabled = index === model.items.length - 1
+      rest.setAttribute('aria-pressed', String(item.rest))
+      undoEdit.disabled = !model.canUndo
+      selection.textContent = (item.rest ? tr('休止', 'Rest') : noteName(item.pitch)) +
+        ' · ' + Number(item.duration.toFixed(4)) + tr(' 拍', ' beats')
+      selection.title = (index + 1) + ' / ' + model.items.length
+      if (seek) locate(item.start)
+      else render()
+    }
+    function refreshEdits() {
+      editing.track.notes = editing.model.notes
+      fit()
+      step(0)
+    }
+    function amend(key, value) {
+      pause()
+      const { model, index } = editing
+      const item = model.items[index]
+      const next = value(item)
+      if ((key === 'duration' && item.start + next > end + 1e-6) || !model.change(index, { [key]: next })) {
+        notify(tr('请保留一个音符，避免同音重叠或超出谱面。', 'Keep one note. Avoid same-pitch overlaps and out-of-range edits.'))
+        return
+      }
+      refreshEdits()
+    }
+    function undoNote() {
+      pause()
+      const { model } = editing
+      const before = model.items
+      if (!model.undo()) return
+      editing.index = model.items.findIndex((item, i) => item !== before[i])
+      refreshEdits()
+    }
+    function markEdits(row, y, size, color) {
+      const { index, hits } = editing
+      hits.length = 0
+      const from = lowerBound(row.starts, clipStart - S / unit)
+      for (let k = from; k < row.notes.length; k++) {
+        const note = row.notes[k], x = coordinate(note.start)
+        if (x > W - R * 0.43) break
+        const cy = y + note.dy * size / 2
+        hits.push({ x, y: cy, index: note.editIndex })
+        if (note.rest) label('𝄽', x, cy, Math.max(18, size * 2), color)
+        if (note.editIndex !== index) continue
+        ctx.strokeStyle = color
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.arc(x, cy, Math.max(11, size * 0.94), 0, TAU)
+        ctx.stroke()
+      }
+    }
+    function selectHead(e) {
+      const bounds = cv.getBoundingClientRect()
+      const x = e.clientX - bounds.left, y = e.clientY - bounds.top
+      const hits = editing.hits.map(h => ({ ...h, distance: Math.hypot(h.x - x, h.y - y) }))
+        .filter(h => h.distance < Math.max(22, S)).sort((a, b) => a.distance - b.distance)
+      if (!hits.length) return false
+      pause()
+      const nearest = hits.filter(h => h.distance === hits[0].distance)
+      editing.index = nearest[(nearest.findIndex(h => h.index === editing.index) + 1) % nearest.length].index
+      step(0, false)
+      return true
+    }
+    function replacingScore(proceed) {
+      if (!imported || !score?.tracks.some(t => drafts.get(t)?.dirty)) return proceed()
+      if (discardPrompt) return
+      pause()
+      const prompt = document.createElement('dialog')
+      discardPrompt = prompt
+      prompt.className = 'score-discard'
+      const question = document.createElement('p')
+      question.textContent = tr('当前改动仅用于本次预览。放弃改动并离开？', 'Discard the edits to this preview and leave?')
+      prompt.append(question)
+      for (const [text, result] of [[tr('继续编辑', 'Keep editing'), 'keep'], [tr('放弃改动', 'Discard edits'), 'discard']]) {
+        const button = document.createElement('button')
+        button.textContent = text
+        button.onclick = () => prompt.close(result)
+        prompt.append(button)
+      }
+      prompt.onclose = () => {
+        discardPrompt = null
+        prompt.remove()
+        if (prompt.returnValue === 'discard' && !closed) {
+          if (remembered === score) remembered = null
+          proceed()
+        }
+      }
+      panel.append(prompt)
+      prompt.showModal()
+    }
+
     function refresh() {
+      if (!score || panel.dataset.pdfView === 'original') finishEdit()
       panel.classList.toggle('ink', ink)
       panel.dataset.motion = motion
       panel.dataset.mode = mode
@@ -680,11 +826,16 @@
         button.innerHTML = violin(v) + '<span class="roman">' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][v] + '</span>'
         button.onclick = () => choosePart(page + v)
         $('#parts').append(button)
+        if (editing?.track === track) {
+          const notes = editing.model.items.map((n, editIndex) => ({ ...n, editIndex }))
+          return rowLayout({ notes }, v, spacing)
+        }
         return rowLayout(track, v, spacing)
       })
       render()
     }
     function choosePart(index) {
+      finishEdit()
       stopKeys()
       focus = focus === index && mode !== 'play' ? -1 : index
       page = Math.floor(index / 3) * 3
@@ -740,7 +891,7 @@
     // Beam adjacent, equal short values within a beat. Do not group across a
     // rest, chord, beat or bar. Durations may be slightly shortened for phrasing.
     function beamGroups(notes) {
-      const level = (n) => (n.duration < 0.19 ? 3 : n.duration < 0.37 ? 2 : n.duration < 0.74 ? 1 : 0)
+      const level = (n) => n.rest ? 0 : (n.duration < 0.19 ? 3 : n.duration < 0.37 ? 2 : n.duration < 0.74 ? 1 : 0)
       for (let i = 0; i < notes.length; ) {
         const n = notes[i],
           flags = level(n)
@@ -1035,7 +1186,8 @@
         }
         const a = Math.max(0, lowerBound(starts, clipStart - S / unit) - 1),
           b = lowerBound(starts, clipStart + span() + (2 * S) / unit)
-        for (let k = a; k < b; k++) drawNote(notes[k], v, coordinate(notes[k].start), y, s, active)
+        for (let k = a; k < b; k++) if (!notes[k].rest) drawNote(notes[k], v, coordinate(notes[k].start), y, s, active)
+        if (editing && focused === v) markEdits(row, y, s, glyph)
         if (scene && guide === 'jump') trail(row, v, x)
         ctx.restore()
       })
@@ -1236,6 +1388,7 @@
       fr = requestAnimationFrame(tick)
     }
     function mount(value, isImport) {
+      finishEdit()
       practiceLoop = null
       score = value
       imported = isImport
@@ -1289,6 +1442,7 @@
     }
     function switchMode(next) {
       if (!score || next === mode) return
+      finishEdit()
       if (next === 'play' || mode === 'play') {
         pause()
         if (next === 'play') {
@@ -1942,12 +2096,13 @@
             key,
           )
         }
+        if (!returnPoint && imported && score && panel.dataset.pdfView !== 'original')
+          item('tune', tr('编辑导入谱', 'Edit imported score'), startEditing, null, 'edit-score')
         if (!returnPoint && imported && original)
           item('back', tr('返回当前工程', 'Current project'), () => {
             pause()
             loadToken++
-            pdf?.close()
-            mount(original, false)
+            replacingScore(() => { pdf?.close(); mount(original, false) })
           })
         if (!returnPoint && imported && score && opts.addTrack)
           item('group', tr('将所选声部加入新轨', 'Add selected part as new track'), async () => {
@@ -1966,7 +2121,7 @@
             } catch (e) {
               fail(e)
             }
-          })
+          }, null, 'add-track')
       }
       popup.querySelector('button')?.focus()
     }
@@ -2286,7 +2441,7 @@
     $('#file').onchange = (e) => {
       const file = e.target.files[0]
       e.target.value = ''
-      if (file) importScore(file)
+      if (file) replacingScore(() => importScore(file))
     }
     $('#toggle').onclick = toggle
     $('#loop').onclick = () => {
@@ -2324,6 +2479,7 @@
       locate(next)
     }
     cv.onpointerdown = (e) => {
+      if (editing && !drag && e.button === 0 && selectHead(e)) return
       beginDrag(e)
       moveDrag(e)
     }
@@ -2360,18 +2516,30 @@
       current = null
       opts.onClose?.()
     }
-    $('#back').onclick = () => returnPoint ? restoreScore() : close()
+    $('#back').onclick = () => returnPoint ? restoreScore() : replacingScore(close)
     dialog.oncancel = (e) => {
       e.preventDefault()
       if (!popup.hidden) dismiss()
       else if (returnPoint) restoreScore()
-      else close()
+      else if (editing) { finishEdit(); refresh() }
+      else replacingScore(close)
     }
     dialog.onclose = close
     root.addEventListener(
       'keydown',
       (e) => {
         if (e.defaultPrevented || e.target.closest?.('#pdf-viewer')) return
+        if (discardPrompt || e.isComposing) return
+        if (editing && popup.hidden && e.target !== range && !e.altKey) {
+          const action = e.metaKey || e.ctrlKey
+            ? (!e.shiftKey && e.code === 'KeyZ' ? 'undo' : null)
+            : ({ ArrowLeft: 'earlier', ArrowRight: 'later', ArrowUp: 'up', ArrowDown: 'down' })[e.code]
+          if (action) {
+            e.preventDefault()
+            editBar.querySelector('[data-edit="' + action + '"]').click()
+            return
+          }
+        }
         if (e.metaKey || e.ctrlKey || e.altKey || !score || !popup.hidden) return
         if (mode === 'play' && e.code === 'KeyN' && !e.repeat && !e.isComposing) {
           e.preventDefault()
@@ -2434,5 +2602,79 @@
       throw error
     }
   }
-  globalThis.BunlaLiveScore = { open }
+  // Edits pitch, duration and rest over a fixed note list; start and velocity never change.
+  // An item that returns to its original pitch regains its original string/fret, so edits
+  // that land back on the source values leave the score clean. Rested items stay editable;
+  // overlap is checked whenever the edited item sounds.
+  function createScoreEdits(notes) {
+    const UNDO_LIMIT = 64, MIN_DURATION = 1 / 3840, MAX_END = 4096;
+    const build = (src, pitch, duration, rest) => {
+      const item = { pitch, start: src.start, duration, velocity: src.velocity };
+      if (pitch === src.pitch && src.string != null) item.string = src.string;
+      if (pitch === src.pitch && src.fret != null) item.fret = src.fret;
+      item.rest = rest;
+      return Object.freeze(item);
+    };
+    const original = notes.map((note) => build(note, note.pitch, note.duration, false));
+    const checks = {
+      pitch: (value) => Number.isInteger(value) && value >= 0 && value <= 127,
+      duration: (value, item) => Number.isFinite(value) && value >= MIN_DURATION
+        && item.start + value <= MAX_END,
+      rest: (value) => typeof value === 'boolean',
+    };
+    let items, view, history, changed, active;
+
+    const reset = () => {
+      items = original.slice();
+      view = null;
+      history = [];
+      changed = 0;
+      active = items.length;
+    };
+    const put = (index, next) => {
+      const prev = items[index];
+      changed += (next !== original[index]) - (prev !== original[index]);
+      active += prev.rest - next.rest;
+      items[index] = next;
+      view = null;
+      return prev;
+    };
+    const collides = (index, next) => items.some((other, i) => i !== index && !other.rest
+      && other.pitch === next.pitch
+      && other.start < next.start + next.duration && next.start < other.start + other.duration);
+    const change = (index, patch) => {
+      if (!Number.isInteger(index) || index < 0 || index >= items.length) return false;
+      if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) return false;
+      const keys = Reflect.ownKeys(patch), key = keys[0];
+      if (keys.length !== 1 || !Object.hasOwn(checks, key)) return false;
+      const value = patch[key], current = items[index], base = original[index];
+      if (!checks[key](value, current) || value === current[key]) return false;
+      const { pitch, duration, rest } = { ...current, [key]: value };
+      const clean = pitch === base.pitch && duration === base.duration && !rest;
+      const next = clean ? base : build(base, pitch, duration, rest);
+      if (key === 'rest' && value && active === 1) return false;
+      if (!next.rest && collides(index, next)) return false;
+      history.push([index, put(index, next)]);
+      if (history.length > UNDO_LIMIT) history.shift();
+      return true;
+    };
+    const undo = () => {
+      if (!history.length) return false;
+      put(...history.pop());
+      return true;
+    };
+
+    reset();
+    return Object.freeze({
+      get items() { return view || (view = Object.freeze(items.slice())); },
+      get notes() {
+        return items.filter((item) => !item.rest).map(({ rest, ...note }) => note)
+          .sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+      },
+      get dirty() { return changed > 0; },
+      get canUndo() { return history.length > 0; },
+      change, undo, reset,
+    });
+  }
+  globalThis.BunlaLiveScore = { open, createScoreEdits }
 })()
