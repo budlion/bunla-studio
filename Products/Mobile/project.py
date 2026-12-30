@@ -12,7 +12,7 @@ TOOLS = ("Sketch", "Set", "Sessions", "Reel", "Review", "Remote")
 PREFIX = "app.bunla-studio.dev."
 
 
-def target(name, out):
+def target(name, out, renderer):
     slug = name.lower()
     folder = out / name
     icon = folder / "Assets.xcassets" / "AppIcon.appiconset"
@@ -23,14 +23,13 @@ def target(name, out):
     catalog["images"] = [{"idiom": "universal", "platform": "ios",
                           "size": "1024x1024", "filename": "AppIcon.png"}]
     (icon / "Contents.json").write_text(json.dumps(catalog))
-    # Reuse the individual Mac icons. These are local development bundles.
-    subprocess.run(["sips", "-s", "format", "png", "-z", "1024", "1024",
-                    ROOT / f"website/public/assets/night/{slug}.webp",
-                    "--out", icon / "AppIcon.png"], stdout=subprocess.DEVNULL, check=True)
+    subprocess.run([renderer, "mobile", ROOT / f"website/public/assets/night/{slug}.webp",
+                    icon / "AppIcon.png"], check=True)
     properties = {
         "CFBundleName": "Bunla " + name,
-        "CFBundleDisplayName": f"Bunla {name} Dev",
-        "CFBundleShortVersionString": "1.0.0", "CFBundleVersion": "1",
+        # Nonbreaking spaces keep the Home Screen label readable under compression.
+        "CFBundleDisplayName": f"Bunla\u00a0{name}\u00a0Dev",
+        "CFBundleShortVersionString": "1.0.0", "CFBundleVersion": "3",
         "UILaunchScreen": {},
         "UIUserInterfaceStyle": "Dark",
         "UIApplicationSceneManifest": {
@@ -56,7 +55,11 @@ def target(name, out):
         "sources": ["Companion.swift", "PrivacyInfo.xcprivacy", "LICENSE", "NOTICE",
                     "THIRD_PARTY_NOTICES.md", f"{name}/Assets.xcassets", f"{name}/index.html"],
         "info": {"path": f"{name}/Info.plist", "properties": properties},
-        "settings": {"base": {"PRODUCT_BUNDLE_IDENTIFIER": PREFIX + slug}},
+        "settings": {"base": {
+            "PRODUCT_BUNDLE_IDENTIFIER": PREFIX + slug,
+            "PRODUCT_NAME": f"Bunla {name}",
+            "PRODUCT_MODULE_NAME": f"Bunla{name}",
+        }},
     }
 
 
@@ -66,13 +69,15 @@ def generate(out):
     shutil.copy(HERE.parent / "Mac/PrivacyInfo.xcprivacy", out)
     for doc in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"):
         shutil.copy(ROOT / doc, out)
+    renderer = out / "ToolIcon"
+    subprocess.run(["xcrun", "swiftc", ROOT / "Products/ToolIcon.swift", "-o", renderer], check=True)
     spec = {
         "name": "BunlaTools",
         "options": {"deploymentTarget": {"iOS": "17.0"}},
         "settings": {"base": {"SWIFT_VERSION": "5.0", "TARGETED_DEVICE_FAMILY": "1,2",
                               "SUPPORTS_MACCATALYST": False,
                               "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon"}},
-        "targets": {"Bunla" + name: target(name, out) for name in TOOLS},
+        "targets": {"Bunla" + name: target(name, out, renderer) for name in TOOLS},
     }
     (out / "project.json").write_text(json.dumps(spec, indent=2))
     subprocess.run(["xcodegen", "generate", "--spec", "project.json"], cwd=out, check=True)
@@ -80,11 +85,12 @@ def generate(out):
 
 def verify(products):
     for name in TOOLS:
-        app = products / f"Bunla{name}.app"
+        app = products / f"Bunla {name}.app"
         info = plistlib.loads((app / "Info.plist").read_bytes())
         assert info["CFBundleIdentifier"] == PREFIX + name.lower()
+        assert info["CFBundleExecutable"] == f"Bunla {name}"
         assert info["CFBundleName"] == "Bunla " + name
-        assert info["CFBundleDisplayName"] == f"Bunla {name} Dev"
+        assert info["CFBundleDisplayName"] == f"Bunla\u00a0{name}\u00a0Dev"
         assert info["MinimumOSVersion"] == "17.0" and set(info["UIDeviceFamily"]) == {1, 2}
         assert info["UIApplicationSceneManifest"]["UISceneConfigurations"][
             "UIWindowSceneSessionRoleApplication"][0]["UISceneDelegateClassName"] == f"Bunla{name}.SceneDelegate"

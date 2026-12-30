@@ -24,6 +24,7 @@ for path in "$stage" "$out"; do
 done
 python3 Products/build.py "$stage/pages" "$@"
 mac=Products/Mac
+xcrun swiftc -module-cache-path "$stage/modules" Products/ToolIcon.swift -o "$stage/ToolIcon"
 xcrun swiftc -target arm64-apple-macos14.0 -module-cache-path "$stage/modules" \
   -O -whole-module-optimization -warnings-as-errors -parse-as-library \
   "$mac/Companion.swift" "$mac/LaunchCheck.swift" -o "$stage/Companion"
@@ -52,15 +53,7 @@ for slug in "$@"; do
   fi
   iconset="$stage/$slug.iconset"
   mkdir "$iconset"
-  for size in 16 32 128 256 512; do
-    for scale in 1 2; do
-      pixels=$((size*scale))
-      suffix=""
-      if [[ $scale == 2 ]]; then suffix="@2x"; fi
-      sips -s format png -z "$pixels" "$pixels" "website/public/assets/night/$slug.webp" \
-        --out "$iconset/icon_${size}x${size}${suffix}.png" >/dev/null
-    done
-  done
+  "$stage/ToolIcon" mac "website/public/assets/night/$slug.webp" "$iconset"
   iconutil -c icns "$iconset" -o "$resources/AppIcon.icns"
   plutil -lint "$info"
   codesign --force --sign - --options runtime --entitlements "$policy" "$app"

@@ -91,19 +91,17 @@ let backgrounds: [(String, [Int])] = [
 func icon(_ size: Int, mac: Bool, badge: Bool = false, colors: [Int] = purple) {
   c.scaleBy(x: D(size) / 1024, y: D(size) / 1024)
   if mac {
-    c.translateBy(x: 100, y: 100)
-    c.scaleBy(x: 824 / 1024, y: 824 / 1024)
+    c.translateBy(x: 98, y: 98)
+    c.scaleBy(x: 828 / 1024, y: 828 / 1024)
   }
-  let bg = box(0, 0, 1024, 1024, mac || badge ? 225 : 0)
+  let bg = box(0, 0, 1024, 1024, mac ? 188 * 1024 / 828 : (badge ? 225 : 0))
   let unit = D(size) / 1024
-  if mac {
-    group {
-      c.setShadow(offset: CGSize(width: 0, height: -17 * unit), blur: 34 * unit, color: color(0, 0.46))
-      draw(bg, 0x062427)
-    }
-  }
+  // One tile mask. A baked-in outer shadow changes the lower corner outline.
   shade(bg, colors, p(225, 40), p(340, 330), 820)
-  if mac || badge { draw(box(7, 7, 1010, 1010, 218), 0xcaffeb, 12, 0.18) }
+  if mac || badge {
+    let insetRadius: D = mac ? (188 * 1024 / 828 - 7) : 218
+    draw(box(7, 7, 1010, 1010, insetRadius), 0xcaffeb, 12, 0.18)
+  }
   // Match the headphone rabbit on the Candy desk. Everything is drawn in the
   // same 1024-point space. Simplify the silhouette at menu and small Dock sizes.
   let compact = size <= 64
