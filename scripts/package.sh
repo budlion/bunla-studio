@@ -59,9 +59,9 @@ bash scripts/stage-docs.sh "$scratch/$kit"
 archive "$kit"
 cp -R Bunla.xcodeproj Sources Art Config Icons.xcassets "$scratch/src/"
 mkdir -p "$scratch/src/Products"
-cp Products/StudioRemote.html "$scratch/src/Products/"
+cp Products/Studio{Sketch,Set,Review,Reel,Sessions,Remote}.html "$scratch/src/Products/"
 mkdir -p "$scratch/src/website/studio"
-cp website/studio/{live-score.css,live-score.js,live-score-import.js,live-score-pdf.js,live-score-follow.js,pdf-engine.js} "$scratch/src/website/studio/"
+cp website/studio/{live-score.css,live-score.js,live-score-import.js,live-score-pdf.js,live-score-follow.js,live-score-repertoire.js,pdf-engine.js} "$scratch/src/website/studio/"
 cd "$scratch/src"
 xcodebuild -version
 build_release Bunla macOS arm64
@@ -78,7 +78,7 @@ bash "$repo/Tests/native-mac.sh" --sealed "$scratch/$mac/Bunla.app"
 [[ $(plutil -extract BunlaReleaseVersion raw "$scratch/$mac/Bunla.app/Contents/Info.plist") == "$version" ]] || invalid "Mac updater version mismatch"
 [[ $(plutil -extract CFBundleDisplayName raw "$scratch/$ios/BunlaMobile.app/Info.plist") == "Bunla Studio" ]] || invalid "Incorrect mobile display name"
 [[ $(xcrun lipo -archs "$scratch/$ios/BunlaMobile.app/BunlaMobile") == arm64 ]] || invalid "Expected arm64 simulator"
-for asset in Art/*; do
+for asset in Art/* Products/Studio*.html; do
   for target in "$scratch/$mac/Bunla.app/Contents/Resources" "$scratch/$ios/BunlaMobile.app"; do
     resource="$target/${asset##*/}"
     [[ -s $resource ]] || { echo "Missing packaged resource: $resource" >&2; exit 1; }

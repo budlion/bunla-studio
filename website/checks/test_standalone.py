@@ -21,6 +21,7 @@ class Standalone(unittest.TestCase):
             for app in ("Sketch", "Set", "Remote", "Review", "Sessions", "Reel"):
                 with self.subTest(app=app):
                     local = (out / (app + ".html")).read_text()
+                    self.assertEqual((PRODUCTS / ("Studio" + app + ".html")).read_bytes(), (out / (app + ".html")).read_bytes())
                     self.assertNotIn('<script src=', local)
                     self.assertNotIn('rel="stylesheet"', local)
                     self.assertEqual(local.count(child), 1)
@@ -38,4 +39,3 @@ class Standalone(unittest.TestCase):
                     if generated:
                         self.assertIn("script-src 'self';", page)
                         self.assertNotIn("script-src 'unsafe-inline'", page)
-            self.assertEqual((out / "Remote.html").read_bytes(), (PRODUCTS / "StudioRemote.html").read_bytes())

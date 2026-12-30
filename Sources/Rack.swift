@@ -1227,7 +1227,13 @@ struct Rack: View {
   }
   var backToStudio: some View {
     HStack(spacing: 5) {
-      pad(s.l("制作台", "Studio"), "chevron.left", false, 32) { s.returnToStudio() }
+      #if os(iOS)
+        SuiteSwitchButton3()
+        let label = ""
+      #else
+        let label = s.l("制作台", "Studio")
+      #endif
+      pad(label, "chevron.left", false, 32) { s.returnToStudio() }
         .accessibilityLabel(s.l("返回制作台", "Return to Studio"))
         .accessibilityIdentifier("stage.studio")
         .accessibilityHint(s.l("自动保存演奏草稿，不改动制作台工程", "Save the draft and leave the Studio project unchanged"))

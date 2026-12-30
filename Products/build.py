@@ -84,7 +84,7 @@ def standalone_page(name, out):
         scripts.append(inline_script(root / match[1]))
         return ''
     page = re.sub(r'<link rel="stylesheet" href="([a-z-]+\.css)"\s*/?>', style, page)
-    page = re.sub(r'<script src="([a-z-]+\.js)"(?: defer)?></script>', script, page)
+    page = re.sub(r'[ \t]*<script src="([a-z-]+\.js)"(?: defer)?></script>', script, page)
     if len(scripts) != 3 or ' src="' in page:
         raise ValueError('Check the standalone page dependencies')
     out.mkdir(parents=True, exist_ok=True)

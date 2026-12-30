@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the scope-specific Studio worker manifest and offline ZIP."""
 import argparse
+from base64 import b64encode
 import hashlib
 import json
 from pathlib import Path
@@ -14,7 +15,7 @@ WORKER = STUDIO / "sw.js"
 EXT = {".html", ".css", ".js", ".mjs", ".json", ".wasm", ".webmanifest", ".png",
        ".svg", ".webp", ".ico", ".woff", ".woff2", ".mp3", ".ogg", ".wav", ".bin", ".txt"}
 REQUIRED = {"index.html", "manifest.webmanifest", "offline.js", "app.js", "style.css",
-            "live-score.js", "pdf-engine.js", "live-score-import.js", "live-score-pdf.js", "live-score-follow.js", "live-score.css",
+            "live-score.js", "pdf-engine.js", "live-score-import.js", "live-score-pdf.js", "live-score-follow.js", "live-score-repertoire.js", "live-score.css",
             "icons/192.png", "icons/512.png", "rabbit.png", "score.js", "presets.js", "canon-data.js", "engine/tempo.js",
             "ui.js", "views.js", "pattern.js", "library.js", "engine/engine.wasm",
             "engine/engine.js", "engine/core.js", "engine/processor.js", "engine/export.js",
@@ -70,6 +71,23 @@ def package(destination, files):
         raise SystemExit("Place the ZIP outside studio/ with a .zip extension")
     payload = {"studio/" + key: data for key, data in files.items()}
     payload["studio/sw.js"] = WORKER.read_bytes()
+    # The local HTTP launch exposes the same grid as the hosted app. Sketch
+    # and Set are already in Studio. Reuse the four self-contained native
+    # resources and only the flat, versioned set of Play runtime assets.
+    for slug in ("remote", "sessions", "review", "reel"):
+        page = ROOT.parent / "Products" / ("Studio" + slug.title() + ".html")
+        payload["studio/" + slug + ".html"] = page.read_bytes()
+    play = ROOT / "play"
+    worker_text = (play / "sw.js").read_text(encoding="utf-8")
+    entries = re.findall(r"^  '([a-zA-Z0-9_-]+[.](?:js|css|png|html))': 'sha256-([^']+)',", worker_text, re.M)
+    if not {"index.html", "performance.js", "play.css"} <= {name for name, _ in entries}:
+        raise ValueError("Incomplete Play offline assets")
+    payload["play/sw.js"] = worker_text.encode()
+    for name, digest in entries:
+        data = (play / name).read_bytes()
+        if b64encode(hashlib.sha256(data).digest()).decode() != digest:
+            raise ValueError("Play offline asset mismatch: " + name)
+        payload["play/" + name] = data
     payload["Files.json"] = encoded({name: sha(data) for name, data in payload.items()})
     payload["run.py"] = (ROOT / "scripts/offline-serve.py").read_bytes()
     payload["Start.command"] = b'#!/bin/sh\ncd "$(dirname "$0")" || exit 1\nexec python3 run.py\n'

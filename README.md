@@ -7,17 +7,33 @@
   <a href="https://bunla-studio.app/duet.html?lang=en">Try&nbsp;a&nbsp;duet</a>
 </p>
 
-Bunla Studio is an open-source music workstation for Mac, iPad and iPhone. Play an instrument, record a take and arrange the parts on a timeline. Your recordings, lessons and mixes stay on your device.
+Bunla is an open-source suite for playing, recording and arranging music. Start with a passage you like. Take one instrument out of the mix, play the part yourself, then hear your take with the band.
 
-[Bunla Play](https://bunla-studio.app/play.html?lang=en) turns your computer keyboard or MIDI controller into an instrument. [Play in your browser](https://bunla-studio.app/play/?lang=en), choose from 40 sounds or follow a score. [Explore the controls](Play/README.md).
+## Try Bunla today
 
-[Bunla Audio](https://bunla-studio.app/audio.html?lang=en) lets you mix Mac apps and microphones. Listen to the band in headphones while recording just your guitar, or build parallel effects paths on the pedalboard.
+| App | Where to start |
+| --- | --- |
+| <img src="website/public/assets/rabbit.png" width="36" alt=""> **[Studio](https://bunla-studio.app/studio.html?lang=en)** | Arrange in a browser, on Mac, iPad or iPhone. In **Twin Echoes**, solo the first guitar, then bring back the second to hear its reply. |
+| <img src="website/play/icon.png" width="36" alt=""> **[Play](https://bunla-studio.app/play.html?lang=en)** | [Play in your browser](https://bunla-studio.app/play/?lang=en) with a computer keyboard or MIDI controller. Try 40 sounds and follow the moving notes in **Live Score**. [Playing guide](Play/README.md) |
+| <img src="website/public/assets/audio.png" width="36" alt=""> **[Audio](https://bunla-studio.app/audio.html?lang=en)** | Mix Mac apps and microphones. Keep the band in your headphones while recording only the guitar. [Routing and effects](docs/Bunla-Audio.md) |
 
-In [Web Studio](https://bunla-studio.app/studio.html?lang=en), a new session opens with 17 tracks of rock guitar and orchestra. Solo the lead in **Twin Echoes**, then listen for the reply. Open **Project** to switch to **Jiangyue** or **Three Violins**. Open [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) to sweep across 21 strings, pick out a chord on the guitar or tap a beat on the kit. Connect a keyboard with **Stage → MIDI** in Chrome or Edge, record an answer and export your mix. All 40 sounds work offline once **Offline ready** appears.
+## In development · Nine workspaces in Studio
 
-[Listen to the guitar in the mix](https://bunla-studio.app/studio/?lang=en&fx=1). In **Project → Parallel Canon in D**, one cable takes the lead through an amp. Another passes through chorus and delay. Mute one cable, bring it back and draw a pan curve. The [mixer](https://bunla-studio.app/studio/?lang=en&mix=1) lets you hear the result against piano, bass and drums.
+Open the grid in Studio’s title bar to switch tools without closing the arrangement. The development build keeps your project, edit history and tool state in the current session. Finish recording before switching and save your work before closing the window.
 
-[Hear four guitar sounds in eight bars](https://bunla-studio.app/studio/?lang=en&scenes=1). The melody moves from nylon strings to muted funk, then crunch. The last two bars bring back the parallel rig. Move the changes to different beats in **FX → Scenes**.
+[![Studio on the web with the nine-workspace picker open above an arrangement](docs/images/companions/suite-en-picker-1280.png)](docs/Studio-Workspaces.md)
+
+The six new tools also run independently in a browser. Here’s one way to use them together.
+
+| During a session | What you can do |
+| --- | --- |
+| Find a part | Capture up to three ideas in **Sketch** and keep the best as a WAV. Practice against individual backing tracks in **Sessions**. |
+| Rehearse and record | Share the running order and cues with **Set**. Pair **Remote** to mark a take or start recording after the host gives permission. |
+| Compare and share | Switch between two mixes at the same moment in **Review** and leave a timed note. Turn a Studio score or MIDI file into a video with **Reel**. |
+
+[Build the six web apps](Products/README.md#build) · [Workspace behavior on web, Mac and iPad](docs/Studio-Workspaces.md) · [Tablet preview](docs/images/companions/suite-zh-picker-1024.png)
+
+System audio routing requires a Mac. Web Studio opens the project mixer instead. Sketch supports English and Chinese. The other five new tools currently have Chinese controls.
 
 ## One canon, three ensembles
 
@@ -33,7 +49,9 @@ Pick a cover to open the listening room. Listen for the eight bass notes that ke
 - **[Twin Echoes](https://bunla-studio.app/?lang=en&side=B&take=full)** · 1:26 &nbsp; Two electric guitars trade lines, then leave the strings alone. [17 tracks](Examples/Canon-Twin.json)
 - **[Three Violins](https://bunla-studio.app/?lang=en&side=C&take=full)** · 4:09 &nbsp; The violins enter at bars 3, 5 and 7. [5 tracks](Examples/Canon-Classical.json)
 
-Download a score and choose **All tools → Open project**. [Session notes](docs/Canon-Sessions.md) · [Offline recordings](docs/audio)
+Select a track count above to download the project file, then choose **All tools → Open project**. Studio also exchanges scores via MIDI and MusicXML. [Session notes](docs/Canon-Sessions.md) · [Offline recordings](docs/audio)
+
+**Take the third violin** · Open [Web Studio](https://bunla-studio.app/studio.html?lang=en) and choose **Learn → Three Violins**. Listen to the first two entrances, then join at bar seven. Keep your favorite answer and export **Last take · v3**. Use **Project → Insert part from JSON** in Studio to try it over a different backing.
 
 ## Your first eight beats
 
@@ -50,11 +68,10 @@ Download a score and choose **All tools → Open project**. [Session notes](docs
   <a href="https://bunla-studio.app/?lang=en#instruments"><img width="53.5%" src="docs/images/Guitar.webp" alt="Electric guitar strings and fretboard"></a>
 </p>
 
-**Play** a concert harp, bend a guzheng note or plug in a MIDI keyboard. [Watch the strings](https://bunla-studio.app/?lang=en#string-film) · [Explore instruments](https://bunla-studio.app/?lang=en#instruments)
-
-**Record** from a mic or interface. [Turn a solo into notes](docs/Studio-Guide.md#turn-a-recorded-melody-into-notes) and correct the pitches against the original take. On Mac, [capture app audio alongside an interface](docs/Studio-Guide.md#patch-an-app-and-an-interface-on-mac).
-
-**Mix** a clean guitar with an overdriven amp in the [pedal graph](docs/Studio-Guide.md#edit-a-pedal-blueprint). Draw automation, blend two reverbs and export a stereo WAV or stems. Exchange scores via MIDI or MusicXML.
+- **Perform** · Open [Stage](https://bunla-studio.app/studio/?lang=en&stage=1) to sweep across 21 strings, pick out a chord or tap a beat. Connect a keyboard with **Stage → MIDI** in Chrome or Edge. All 40 sounds work offline once **Offline ready** appears.
+- **Record** · [Turn a solo into notes](docs/Studio-Guide.md#turn-a-recorded-melody-into-notes) and correct pitches against the original take. On Mac, [capture app audio alongside an interface](docs/Studio-Guide.md#patch-an-app-and-an-interface-on-mac).
+- **Mix** · Open [Parallel Canon in D](https://bunla-studio.app/studio/?lang=en&fx=1). One cable takes the lead through an amp. Another passes through chorus and delay. Mute either path in the [pedal graph](docs/Studio-Guide.md#edit-a-pedal-blueprint), then listen in the [mixer](https://bunla-studio.app/studio/?lang=en&mix=1). Export a stereo WAV or stems.
+- **Change tone** · [Hear four guitar sounds in eight bars](https://bunla-studio.app/studio/?lang=en&scenes=1). Move the changes to different beats in **FX → Scenes**. [Watch the strings](https://bunla-studio.app/?lang=en#string-film) · [Explore instruments](https://bunla-studio.app/?lang=en#instruments)
 
 <details>
 <summary><strong>Patterns, arrangement tools and scripting</strong></summary>
@@ -68,8 +85,6 @@ Download a score and choose **All tools → Open project**. [Session notes](docs
 ## Build and run
 
 [Mac download and offline kit](https://bunla-studio.app/?lang=en#download) · [All releases](https://github.com/budlion/bunla-studio/releases) · [Verify a download](docs/RELEASING.md#verify-a-preview)
-
-**Take the third violin** · Open [Web Studio](https://bunla-studio.app/studio.html?lang=en) and choose **Learn → Three Violins**. Listen to the first two entrances, then join at bar seven. Keep your favorite answer and export **Last take · v3**. Use **Project → Insert part from JSON** in Studio to try it over a different backing.
 
 **On Mac** · Keep the click in your headphones and record just the guitar. In [Bunla Audio](docs/Bunla-Audio.md), press **⌘1** to wire the input, **⌘2** to set the backing track and **⌘3** to [see both paths](website/public/assets/audio-overview.png). In Studio, start with [Record → Audio → Audio routing](docs/Studio-Guide.md#patch-an-app-and-an-interface-on-mac).
 

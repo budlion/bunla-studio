@@ -8,12 +8,23 @@
 
 ## Unreleased
 
+- Use the title bar grid in Studio on Mac, iPad or the web. Switch between nine workspaces and return to the same arrangement. Studio keeps open companion drafts during this session. Finish active recordings and exports before switching. System routing requires a Mac.
+
 - Launch Sketch, Set, Sessions, Reel, Remote and Review from their individual website pages. Work in one browser tab per tool. Save a local copy of each take, export or handout before closing it.
 
 - Open Bunla Set from Web Studio or Web Play. Prepare a Chinese rehearsal handout for one part with a revision, personal cue and optional reference mix. Practice from two bars before entry or use elapsed time.
 - In Bunla Sketch, compare up to three local recordings and export only the selected frames as PCM WAV. The matching Mac and iOS Studio builds preview named Sketch files under **Import audio** and insert one new track with one-step undo.
 
-## Studio 3.4.1 · Play 1.1.1
+## Studio and Audio 3.4.1 · Play 1.1.1
+
+- Play and Studio remember progress for each repertoire piece locally. Open a passage in Studio with a practice code or a web link. Choose where a new track starts and undo the insertion in one step.
+- On Apple devices, Play waits for the foreground before opening a newly selected MIDI keyboard. Disconnecting cancels the pending switch.
+
+- Play and Studio share 200 offline single-line studies in Live Score. Search in Chinese or English, choose a piano or guitar level and return to your original score after practicing. The [catalog notes](docs/Repertoire.md) explain excerpts and editions.
+
+- A late route start now checks the latest outputs before reporting playback. If a device disappears, is replaced or changes rate, check the interruption notice before restoring.
+
+- On Mac, open **Audio path…** on a player's output in Audio or Studio. Check the active device and channels, clock, sample rates, mute and solo state, recent level and effects without changing playback.
 
 - Live Score practice in Play and Studio now pairs a wrapping score with a playable guitar neck or piano. Switch surfaces at the same beat, reveal note names, or loop a short passage with fewer hints on each pass.
 

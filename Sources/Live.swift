@@ -267,6 +267,9 @@
     private func perform(_ msg: Message, _ incoming: Song?, _ s: Studio) throws -> (Message, Song?)
     {
       guard let action = msg["action"] as? String else { throw Problem("Missing action") }
+      if s.suite.overlay != nil && !["status", "project", "studioStatus", "studioProposalContext"].contains(action) {
+        throw Problem("Return to Studio before using live control")
+      }
       if proposalsOnly {
         guard AgentCapabilities3.invitationActions.contains(action), let desk = s.desk
         else { throw Problem("Action unavailable in a proposal session") }

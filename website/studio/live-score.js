@@ -4,6 +4,7 @@
   'use strict'
   let current, remembered, preference
   const prefKey = 'bunla.liveScore.appearance.1'
+  const tempoSteps = [0.5, 0.75, 1, 1.25, 1.5]
   const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v))
   const sequence = (track) =>
     track.notes
@@ -482,6 +483,7 @@
         .map((k, i) => '<button id="' + k + '">' + ic(['spark', 'book', 'keys'][i]) + labels[k] + '</button>')
         .join('') +
       '</nav><div class="cluster">' +
+      buttons('library', 'book', tr('名曲练习', 'Repertoire')) +
       buttons('import', 'file', tr('导入乐谱', 'Import score')) +
       buttons('pace', 'tempo', tr('播放速度', 'Tempo'), 'BPM') +
       buttons('settings', 'tune', tr('外观和选项', 'Options')) +
@@ -490,7 +492,9 @@
       ic('book') +
       '<strong>' +
       tr('打开一份乐谱', 'Open a score') +
-      '</strong><p>PDF · MusicXML · MXL · MIDI</p><button id="browse">' +
+      '</strong><p>PDF · MusicXML · MXL · MIDI</p><button id="open-library">' +
+      tr('名曲练习', 'Repertoire') + ' · ' + globalThis.BunlaRepertoire.entries.length +
+      '</button><button id="browse">' +
       tr('选择本机文件', 'Choose a local file') +
       '</button></div><div id="keyboard" hidden><div id="tools">' +
       buttons('instrument', 'keys', tr('切换乐器', 'Instrument'), '…') +
@@ -546,6 +550,7 @@
       },
       onOpen() {
         pause()
+        clearReturnPoint()
         score = null
         imported = true
         mode = 'listen'
@@ -570,6 +575,7 @@
       } catch {}
       opts.onPreference?.(preference)
     }
+    let returnPoint = null, closePicker = null
     function refresh() {
       panel.classList.toggle('ink', ink)
       panel.dataset.motion = motion
@@ -589,6 +595,10 @@
               )
             : 'Bunla ' + opts.product
       $('#empty').hidden = !!score || readingPDF
+      $('#library').hidden = !score && !readingPDF
+      const backLabel = returnPoint ? tr('返回原谱', 'Back to score') : tr('返回', 'Back')
+      $('#back').title = backLabel
+      $('#back').setAttribute('aria-label', backLabel)
       $('footer').hidden = !score
       $('#pace').hidden = !score || readingPDF
       $('#pace').disabled = usesTransport()
@@ -635,14 +645,10 @@
     function fit() {
       heads.clear()
       W = stage.clientWidth
-      H = stage.clientHeight
-      const keyboard = $('#keyboard')
-      if (mode === 'play') H -= keyboard.offsetHeight
-      H = Math.max(1, H)
+      H = Math.max(1, cv.clientHeight)
       D = Math.min(devicePixelRatio || 1, 2)
       cv.width = Math.round(W * D)
       cv.height = Math.round(H * D)
-      cv.style.height = H + 'px'
       ctx.setTransform(D, 0, 0, D, 0, 0)
       cv.removeAttribute('aria-label')
       const parts = visible()
@@ -1147,6 +1153,7 @@
     let operation = 0
     function pause() {
       operation++
+      if (playing) saveStudy()
       if (usesTransport()) {
         clock.playing = false
         opts.transport.pause()
@@ -1172,6 +1179,7 @@
         if (isWaiting()) readyGroup()
         else if (playing) restartSound()
       }
+      saveStudy()
       render()
     }
     async function toggle() {
@@ -1259,7 +1267,7 @@
       const ticket = ++loadToken
       pdf?.cancel()
       if (pdf && /\.pdf$/i.test(file.name)) return pdf.open(file)
-      if (pdf?.file && /\.(mxl|xml|musicxml)$/i.test(file.name)) return pdf.pair(file)
+      if (!returnPoint && pdf?.file && /\.(mxl|xml|musicxml)$/i.test(file.name)) return pdf.pair(file)
       try {
         if (file.size > 8388608) throw Error(tr('请选择 8 MB 以内的乐谱。', 'Choose a score up to 8 MB.'))
         let parsed = await opts.parseFile?.(file)
@@ -1274,6 +1282,7 @@
         const value = normalized(raw)
         if (closed || ticket !== loadToken) return
         pause()
+        clearReturnPoint()
         pdf?.close()
         if (opts.product === 'Play') remembered = value
         mount(value, true)
@@ -1360,6 +1369,7 @@
       releasePointers()
       kind = value
       expanded = true
+      saveStudy()
       updateTools()
       fit()
     }
@@ -1446,14 +1456,14 @@
     function releasePointers() {
       for (const id of pointers.keys()) keyUp(id)
     }
-    function setSection(count) {
+    function setSection(count, first = barIndex(beat)) {
       if (!count) {
         practiceLoop = null
         lap = 0
+        saveStudy()
         refresh()
         return
       }
-      const first = barIndex(beat)
       const start = bars[first],
         stop = bars[first + count] ?? end
       const index = lowerBound(groupStarts, start)
@@ -1632,7 +1642,7 @@
       return pattern[closest]?.bar === b ? groupStarts[closest] : t
     }
     function input(pitch, down = true) {
-      if (closed || mode !== 'play') return
+      if (closed || closePicker || handoff?.open || addingStudy || mode !== 'play') return
       if (!down) {
         held.delete(pitch)
         showKeys()
@@ -1658,6 +1668,7 @@
             beat = end
             notify(tr('本轮完成 · 点上一小节再练', 'Complete · Go back a bar to repeat'))
           }
+          saveStudy()
           render()
         }
       }
@@ -1788,19 +1799,28 @@
         )
       } else if (anchor.id === 'pace') {
         section(tr('播放速度', 'Tempo'))
-        for (const speed of [0.5, 0.75, 1, 1.25, 1.5]) {
+        for (const speed of tempoSteps) {
           const target = score.bpm * speed
           item(
             'tempo',
             speed + '× · ' + Math.round(target) + ' BPM',
             () => {
               bpm = target
+              saveStudy()
               render()
             },
             target === bpm,
           )
         }
       } else {
+        item('book', tr('名曲练习', 'Repertoire'), openLibrary, null, 'library')
+        if (returnPoint && opts.addStudy) {
+          item('layers', practiceLoop ? tr('将循环乐段加入新轨', 'Add loop as new track')
+            : tr('将这首练习加入新轨', 'Add study as new track'), addStudy, null, 'add-study')
+        } else if (returnPoint && opts.product === 'Play') {
+          item('layers', tr('带到 Studio…', 'Open in Studio…'), shareStudy, null, 'share-study')
+        }
+        if (returnPoint) item('back', tr('返回原谱', 'Back to score'), restoreScore, null, 'return-score')
         section(tr('播放指引', 'Playback guide'))
         for (const key of ['line', 'jump'])
           item(key, labels[key], () => changeMotion(key), key === motion, key)
@@ -1821,14 +1841,14 @@
             key,
           )
         }
-        if (imported && original)
+        if (!returnPoint && imported && original)
           item('back', tr('返回当前工程', 'Current project'), () => {
             pause()
             loadToken++
             pdf?.close()
             mount(original, false)
           })
-        if (imported && score && opts.addTrack)
+        if (!returnPoint && imported && score && opts.addTrack)
           item('group', tr('将所选声部加入新轨', 'Add selected part as new track'), async () => {
             if (focus === -1 && score.tracks.length > 1) {
               notify(tr('请先点左侧声部图标', 'Select a part on the left first'))
@@ -1861,6 +1881,306 @@
         refresh()
       } else changeMotion(motion === 'line' ? 'jump' : 'line')
     }
+    // Store only a catalog reference. Host projects, private imports and
+    // transient MIDI state must never appear in a practice bookmark.
+    const studyKey = 'bunla.liveScore.study.1.' + opts.product
+    function decodeStudy(value) {
+      try {
+        const { v, id, inst, bar, loop, speed } = value
+        if (v !== 1 || !['guitar', 'piano'].includes(inst) || !tempoSteps.includes(speed) ||
+            !Number.isInteger(bar) || bar < 0 || ![0, 1, 2].includes(loop)) return null
+        const { barStarts, tracks } = globalThis.BunlaRepertoire.score(id)
+        const endBar = bar + Math.max(1, loop)
+        if (endBar >= barStarts.length || !tracks[0].notes.some(
+          n => n.start >= barStarts[bar] && n.start < barStarts[endBar],
+        )) return null
+        return { v, id, inst, bar, loop, speed }
+      } catch {
+        return null
+      }
+    }
+    // Most recent first, one record per work. Keep the original single-entry
+    // representation until a second work needs storing, including on Apple.
+    function decodeHistory(json) {
+      if (typeof json !== 'string' || json.length > 49152) return []
+      try {
+        const value = JSON.parse(json)
+        const items = value?.v === 2 ? value.items : [value]
+        if (!Array.isArray(items) || items.length > 200) return []
+        const unique = new Map()
+        for (const item of items) {
+          const entry = decodeStudy(item)
+          if (entry && !unique.has(entry.id)) unique.set(entry.id, entry)
+        }
+        return [...unique.values()]
+      } catch {
+        return []
+      }
+    }
+    let studyJSON = opts.studyResume ?? null
+    let history = decodeHistory(studyJSON)
+    let memoryOnly = false
+    function syncHistory() {
+      if (opts.onStudyResume || memoryOnly) return
+      try {
+        const json = localStorage.getItem(studyKey)
+        if (json !== studyJSON) {
+          studyJSON = json
+          history = decodeHistory(json)
+        }
+      } catch { memoryOnly = true }
+    }
+    let addingStudy = false, handoff = null
+    function readCode(text) {
+      const data = globalThis.BunlaRepertoire.fromCode(text)
+      return data && decodeStudy(data)
+    }
+    async function addStudy() {
+      if (!returnPoint || addingStudy || !opts.addStudy) return
+      pause()
+      addingStudy = true
+      try {
+        const take = globalThis.BunlaRepertoire.studyTake(panel.dataset.repertoire, kind, zh, practiceLoop)
+        // Apple presents its own sheet using the project's variable meter.
+        const added = opts.studyPlacement ? await placeStudy(take) : await opts.addStudy(take)
+        if (added) close()
+      } catch (error) {
+        if (!closed) fail(error)
+      } finally {
+        addingStudy = false
+      }
+    }
+    function placeStudy(take) {
+      const { bars, span, limit, temporary } = opts.studyPlacement(take)
+      const max = Math.min(limit, bars + 1)
+      const sheet = document.createElement('dialog')
+      sheet.className = 'repertoire study-share study-insert'
+      sheet.setAttribute('aria-labelledby', 'study-insert-title')
+      sheet.innerHTML = '<div class="rp-head"><h2 class="rp-title" id="study-insert-title"></h2></div>' +
+        '<p class="source"></p><form><label for="study-bar"></label><div class="bar-step">' +
+        '<button type="button">−</button><input class="rp-input" id="study-bar" type="number" ' +
+        'value="1" step="1" min="1" required inputmode="numeric" aria-describedby="study-target">' +
+        '<button type="button">+</button></div><p id="study-target" aria-live="polite"></p>' +
+        '<div class="study-actions"><button type="button"></button><button type="submit"></button></div></form>'
+      const get = selector => sheet.querySelector(selector)
+      const field = get('input'), [less, more, cancel, submit] = sheet.querySelectorAll('button')
+      get('h2').textContent = tr('加入新轨', 'Add as new track')
+      const range = take.startBar === take.endBar ? take.startBar : take.startBar + '–' + take.endBar
+      get('.source').textContent = take.title + tr(' · 原谱第 ' + range + ' 小节',
+        (take.startBar === take.endBar ? ' · Source bar ' : ' · Source bars ') + range)
+      get('label').textContent = tr('工程起始小节', 'Start at project bar') + '  (1–' + max + ')'
+      field.max = max
+      less.setAttribute('aria-label', tr('上一小节', 'Previous bar'))
+      more.setAttribute('aria-label', tr('下一小节', 'Next bar'))
+      cancel.textContent = tr('取消', 'Cancel')
+      submit.textContent = tr('加入音轨', 'Add track')
+      if (temporary) {
+        const warning = document.createElement('p')
+        warning.textContent = tr('当前无法保存到本机，加入后请导出工程。', 'Local saving is unavailable. Export the project after adding.')
+        get('form').insertBefore(warning, get('.study-actions'))
+      }
+      let pending = false, added = false, failure
+      function preview() {
+        const start = field.valueAsNumber, end = start + span - 1
+        const extra = end - bars
+        const destination = start === end ? tr('工程第 ' + start + ' 小节', 'Project bar ' + start)
+          : tr('工程第 ' + start + '–' + end + ' 小节', 'Project bars ' + start + '–' + end)
+        less.disabled = !field.validity.valid || start <= 1
+        more.disabled = !field.validity.valid || start >= max
+        submit.disabled = !field.validity.valid || end > limit
+        get('#study-target').textContent = !field.validity.valid
+          ? tr('请输入范围内的整数。', 'Enter a whole number in range.')
+          : end > limit ? tr('乐段将超出 ' + limit + ' 小节上限。', 'Passage exceeds the ' + limit + '-bar limit.')
+          : destination +
+            (extra > 0 ? tr(' · 延长 ' + extra + ' 小节', ' · Extend by ' + extra + (extra === 1 ? ' bar' : ' bars')) : '') +
+            tr(' · 按工程速度，可一步撤销', ' · Uses project tempo. Undo removes the track.')
+      }
+      field.oninput = preview
+      less.onclick = () => { field.stepDown(); preview() }
+      more.onclick = () => { field.stepUp(); preview() }
+      cancel.onclick = () => sheet.close()
+      sheet.onkeydown = event => event.stopPropagation()
+      sheet.oncancel = event => { if (pending) event.preventDefault() }
+      get('form').onsubmit = async event => {
+        event.preventDefault()
+        if (pending || submit.disabled) return
+        pending = true
+        for (const control of get('form').elements) control.disabled = true
+        try { added = await opts.addStudy(take, field.valueAsNumber) }
+        catch (error) { failure = error }
+        finally { sheet.close() }
+      }
+      preview()
+      return new Promise((resolve, reject) => {
+        sheet.onclose = () => {
+          handoff = null
+          sheet.remove()
+          if (!closed && !added) $('#settings').focus()
+          if (failure) reject(failure)
+          else resolve(added)
+        }
+        panel.append(sheet)
+        handoff = sheet
+        sheet.showModal()
+      })
+    }
+    function shareStudy() {
+      if (!returnPoint || handoff) return
+      pause()
+      const code = globalThis.BunlaRepertoire.practiceCode(currentStudy())
+      const sheet = document.createElement('dialog')
+      sheet.className = 'repertoire study-share'
+      sheet.setAttribute('aria-labelledby', 'study-share-title')
+      sheet.innerHTML = '<div class="rp-head"><h2 class="rp-title" id="study-share-title"></h2>' +
+        '<button class="rp-icon" type="button">×</button></div><p></p>' +
+        '<input readonly class="rp-input" dir="ltr"><div class="study-actions"><button type="button"></button></div>'
+      const get = selector => sheet.querySelector(selector)
+      get('h2').textContent = tr('带到 Studio', 'Open in Studio')
+      get('.rp-icon').setAttribute('aria-label', tr('关闭', 'Close'))
+      get('.rp-icon').onclick = () => sheet.close()
+      get('p').textContent = tr('在 Studio 的「名曲练习」搜索框粘贴练习码，即可打开同一乐段。',
+        'Paste this code into Repertoire search in Studio to open the same passage.')
+      const field = get('input')
+      field.value = code
+      field.setAttribute('aria-label', tr('练习码', 'Practice code'))
+      field.onclick = () => field.select()
+      const copy = get('.study-actions button')
+      copy.textContent = tr('复制练习码', 'Copy code')
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(code)
+          copy.textContent = tr('已复制', 'Copied')
+        } catch {
+          field.focus()
+          field.select()
+          copy.textContent = tr('请手动复制', 'Copy manually')
+        }
+      }
+      // File bundles and Apple shells stay offline. Web sends only a public
+      // catalog reference in the fragment, never the open score or project.
+      if (/^https?:$/.test(location.protocol) && /\/play\/(index\.html)?$/.test(location.pathname)) {
+        const link = document.createElement('a')
+        link.textContent = tr('打开 Studio', 'Open Studio')
+        link.href = '../studio/?lang=' + (zh ? 'zh' : 'en') + '#practice=' + code
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        get('.study-actions').append(link)
+      }
+      sheet.onkeydown = event => event.stopPropagation()
+      sheet.onclose = () => {
+        handoff = null
+        sheet.remove()
+        if (!closed) $('#settings').focus()
+      }
+      panel.append(sheet)
+      handoff = sheet
+      sheet.showModal()
+    }
+    function currentStudy() {
+      const id = panel.dataset.repertoire
+      if (!returnPoint || !id || !score) return null
+      const speed = tempoSteps.find(step => score.bpm * step === bpm) ?? 1
+      // Resume a loop at its start. After completing a piece, start again.
+      // For a silent bar, wait at the next possible onset.
+      const bar = practiceLoop ? barIndex(practiceLoop.start)
+        : beat >= end ? 0 : pattern[lowerBound(groupStarts, bars[barIndex(beat)])]?.bar ?? 0
+      return { v: 1, id, inst: kind, bar, loop: practiceLoop?.count ?? 0, speed }
+    }
+    function updateHistory(id, entry) {
+      syncHistory()
+      const items = history.filter(item => item.id !== id)
+      if (entry) items.unshift(entry)
+      const json = !items.length ? null : JSON.stringify(items.length === 1 ? items[0] : { v: 2, items })
+      if (json === studyJSON) return
+      history = items
+      studyJSON = json
+      if (memoryOnly) return
+      try {
+        if (opts.onStudyResume) opts.onStudyResume(json)
+        else if (json == null) localStorage.removeItem(studyKey)
+        else localStorage.setItem(studyKey, json)
+      } catch { memoryOnly = true }
+    }
+    function saveStudy() {
+      if (drag || !returnPoint) return
+      const study = currentStudy()
+      if (!study) return
+      const last = history[0]
+      // MIDI events at the same written bar need no storage access.
+      if (last && last.id === study.id && last.inst === study.inst && last.bar === study.bar &&
+          last.loop === study.loop && last.speed === study.speed) return
+      updateHistory(study.id, study)
+    }
+    function chooseStudy(id, instrument, resume = null) {
+      const value = normalized(globalThis.BunlaRepertoire.score(id, zh))
+      const progress = [...received]
+      pause()
+      loadToken++
+      pdf?.cancel()
+      // Keep the first return point even after switching studies.
+      returnPoint ??= {
+        score, imported, focus, page, mode, bpm, beat, waiting, loop, kind, hint,
+        layer, expanded, fade, practiceLoop, practiceIndex, progress, lap, restorePDF: pdf?.suspend(),
+      }
+      panel.dataset.repertoire = id
+      kind = instrument
+      loop = false
+      expanded = true
+      mount(value, true)
+      if (resume) {
+        beat = bars[resume.bar]
+        bpm = score.bpm * resume.speed
+      }
+      switchMode('play')
+      if (resume?.loop) setSection(resume.loop, resume.bar)
+      // Browsing from the beginning must not erase a previous session.
+      if (resume || !history.some(item => item.id === id)) saveStudy()
+      ;($('#library').offsetWidth ? $('#library') : $('#settings')).focus()
+    }
+    function openLibrary() {
+      if (closed || closePicker) return
+      const progress = [...received]
+      pause()
+      // Release sounding keys, but keep pitches already accepted in a chord.
+      for (const pitch of progress) received.add(pitch)
+      showKeys()
+      syncHistory()
+      closePicker = globalThis.BunlaScorePicker.open({
+        panel, zh, instrument: kind || opts.instrument,
+        resume: history[0] ?? null, history,
+        readCode: opts.product === 'Studio' ? readCode : null,
+        onForget(id) { updateHistory(id, null) },
+        onClose() { closePicker = null },
+        onChoose: chooseStudy,
+      })
+    }
+    function clearReturnPoint() {
+      returnPoint = null
+      delete panel.dataset.repertoire
+    }
+    function restoreScore() {
+      if (!returnPoint) return
+      pause()
+      loadToken++
+      pdf?.cancel()
+      const saved = returnPoint
+      clearReturnPoint()
+      if (saved.score) mount(saved.score, saved.imported)
+      else {
+        score = null
+        opts.onPractice?.(false)
+      }
+      ;({ imported, focus, page, mode, bpm, beat, waiting, loop, kind, hint, layer, expanded, fade } = saved)
+      saved.restorePDF?.()
+      if (mode === 'play') {
+        preparePractice()
+        ;({ practiceLoop, practiceIndex, lap, beat } = saved)
+        for (const pitch of saved.progress) received.add(pitch)
+        opts.onPractice?.(true)
+      }
+      refresh()
+    }
+    $('#library').onclick = $('#open-library').onclick = openLibrary
     $('#import').onclick = $('#browse').onclick = () => $('#file').click()
     $('#file').onchange = (e) => {
       const file = e.target.files[0]
@@ -1921,7 +2241,10 @@
       control.onpointerup = control.onpointercancel = control.onlostpointercapture = endDrag
     function close() {
       if (closed) return
+      if (playing) saveStudy()
       closed = true
+      handoff?.close()
+      closePicker?.()
       operation++
       loadToken++
       clearTimeout(noticeTimer)
@@ -1936,10 +2259,11 @@
       current = null
       opts.onClose?.()
     }
-    $('#back').onclick = close
+    $('#back').onclick = () => returnPoint ? restoreScore() : close()
     dialog.oncancel = (e) => {
       e.preventDefault()
       if (!popup.hidden) dismiss()
+      else if (returnPoint) restoreScore()
       else close()
     }
     dialog.onclose = close
@@ -1963,6 +2287,9 @@
       },
       eventOptions,
     )
+    window.addEventListener('bunla-suite-pause', () => {
+      if (!usesTransport()) pause()
+    }, eventOptions)
     document.addEventListener(
       'visibilitychange',
       () => {
@@ -1989,12 +2316,18 @@
       dialog.showModal()
       current = controller
       resize.observe(stage)
+      resize.observe(keyboard)
       if (opts.score) {
         original = normalized(opts.score)
         if (opts.transport?.initial) Object.assign(clock, opts.transport.initial)
         mount(original, false)
       } else if (opts.product === 'Play' && remembered) mount(remembered, true)
       else refresh()
+      if (opts.product === 'Studio' && opts.studyCode) {
+        const invitation = readCode(opts.studyCode)
+        if (invitation) chooseStudy(invitation.id, invitation.inst, invitation)
+        else notify(tr('练习码无效。', 'Invalid practice code.'))
+      }
       if (!score) $('#browse').focus()
       fr = requestAnimationFrame(tick)
       return controller

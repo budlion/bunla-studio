@@ -32,6 +32,8 @@ Open `Bunla-Studio-Web.html` in a recent desktop browser with local audio workle
 
 ### Run the local server from the ZIP
 
+Use the ZIP for the full workspace grid. The single HTML file opens the arrangement only. Keep the ZIP server running while you use the other tools. System audio routing requires Studio for Mac.
+
 Extract the whole archive on a computer with Python 3.9 or later already installed. Open a terminal in the folder containing `run.py`.
 
 - macOS or Linux — run `python3 run.py`.
@@ -66,6 +68,8 @@ The ZIP includes licensing and recording credits in `LICENSE`, `NOTICE`, `THIRD_
 ### 目标电脑无法联网
 
 提前将下载的 HTML 文件或 ZIP 压缩包复制到目标电脑。使用支持本地音频处理的桌面浏览器打开 `Bunla-Studio-Web.html`。如果浏览器限制本地文件，请改用以下方法。
+
+使用九宫格时请选择 ZIP，并保持本地服务运行。单文件 HTML 只提供编曲，系统音频路由需要 Mac 原生版。
 
 1. 在已装有 Python 3.9 或更高版本的电脑上完整解压 ZIP。打开终端，进入包含 `run.py` 的文件夹。
 2. 在 macOS 或 Linux 上运行 `python3 run.py`。在 Windows 上运行 `py -3 run.py`，也可以打开 `Start.cmd`。

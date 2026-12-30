@@ -28,7 +28,7 @@ def bundle(command, name):
 
 def portable(command):
     source = (STUDIO / "index.html").read_text(encoding="utf-8")
-    for asset in ("live-score.css", "pdf-engine.js", "live-score-import.js", "live-score-pdf.js", "live-score-follow.js", "live-score.js"):
+    for asset in ("live-score.css", "pdf-engine.js", "live-score-import.js", "live-score-pdf.js", "live-score-follow.js", "live-score-repertoire.js", "live-score.js"):
         data = (STUDIO / asset).read_text(encoding="utf-8")
         if asset.endswith(".css"):
             tag = f'<link rel="stylesheet" href="./{asset}" media="not all">'
@@ -41,7 +41,7 @@ def portable(command):
         source = source.replace(tag, inline)
     page = bundle(command, "app.js").decode("utf-8")
     css = (STUDIO / "style.css").read_text(encoding="utf-8")
-    for name in ("mixer.css", "fx-graph.css", "automation.css"):
+    for name in ("mixer.css", "fx-graph.css", "automation.css", "suite-hub.css"):
         link = f'<link rel="stylesheet" href="./{name}">'
         if source.count(link) != 1:
             raise ValueError("Missing local stylesheet " + name)

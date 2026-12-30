@@ -1,5 +1,7 @@
 # 实时控制
 
+工作区保护在现有授权检查之外生效。Studio 处于 Audio 或六个伴随工作区时，只有原会话已授权的 status、project、studioStatus 和 studioProposalContext 可以读取。写入返回 `Return to Studio before using live control`。切回编曲后先调用 `"$BR" live '{"action":"studioStatus"}'` 重新取得工程标识和修订号。此接口不能切换工作区，也不提供伴随工具的录音权限。
+
 Mac 应用中点“工程 → 进阶工具 → 开启本机 Agent 控制”。默认关闭，退出后失效。只开放给本机同一用户进程，不接受网络请求、文件路径或脚本执行命令，不传输原始人声。消息上限 2 MiB。用户未开启时可先离线渲染。
 
 ```sh

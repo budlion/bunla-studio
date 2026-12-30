@@ -8,6 +8,8 @@ When changing the shared pedalboard, run `node website/checks/board-engine.mjs` 
 
 Run `bash Play/Apple/Tests/check.sh` from a Mac desktop session. Its sandboxed test app uses a dedicated test identifier and the Play entitlements. Check both the first load and recovery after a simulated WebKit termination.
 
+For the [practice repertoire](docs/Repertoire.md), run `node --test Tests/score-repertoire.cjs` and rebuild both offline manifests. Run `node website/checks/study-resume.cjs` and `node website/checks/study-bridge.cjs` with a local Chromium browser. Verify that the two portable documents open a study without network access and that Back restores the previous score. Include the source edition for every new tune. Keep `docs/Repertoire.md` in `scripts/stage-docs.sh` so the offline handbook includes the edition register. Run `bash Tests/offline-kit.sh` to compare the staged register with the original.
+
 For [Live Score](docs/Live-Score.md) changes, run the shared reader and PDF checks on the web entries and portable bundles. Run `node Tests/score-follow.cjs` for the mapping and pagination fixtures. The reader check includes `website/checks/score-follow.cjs` for touch, input lifetimes, looping and string annotations. The pinned PDF.js runtime is checked in. To reproduce it, use the npm tarball named in `website/scripts/build-score-pdf.py` and run `python3 website/scripts/build-score-pdf.py /path/to/pdfjs-dist-6.5.438.tgz --esbuild /path/to/esbuild` with esbuild 0.27.2. The script verifies the tarball before reading the selected entries. Rebuild both offline manifests after asset changes. Run `node website/scripts/guides.cjs --manuals-only` to refresh the two handbooks.
 
 ## Reproduce an issue
@@ -30,7 +32,7 @@ Use an Apple silicon Mac, a native arm64 terminal, full Xcode selected for comma
 
 Run the macOS checks from the repository root. If you change the family activities, update the printable page and run `bash Tests/offline-kit.sh` to compare both files against the staged kit.
 
-When a guide or verification report links to a new local image, include it in `scripts/stage-docs.sh` and check the staged copy with `bash Tests/offline-kit.sh`. An image can resolve on GitHub and still be missing from a download. The Audio guide uses `docs/images/FX-Rig.png` for the pedalboard. When refreshing that view, compare the native capture with the copy in the offline kit and keep the same filename in the guide and staging list.
+When a guide or verification report links to a new local image, include it in `scripts/stage-docs.sh` and check the staged copy with `bash Tests/offline-kit.sh`. An image can resolve on GitHub and still be missing from a download. Follow links from the README through the workspace and companion guides. Stage only the guides and their referenced images, including both picker sizes. Keep executable browser apps out of the documentation ZIP. The Audio guide uses `docs/images/FX-Rig.png` for the pedalboard. When refreshing that view, compare the native capture with the copy in the offline kit and keep the same filename in the guide and staging list.
 
 For Mac audio changes, follow the links from [the combined workflow report](docs/Validation-Audio-Workflows.md) in a freshly staged kit. Keep the two supporting reports and five native captures in the allowlist. The offline test compares each staged copy with its source.
 

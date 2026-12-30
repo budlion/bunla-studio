@@ -1,3 +1,4 @@
+import {suiteHub} from './suite-hub.js';
 import {reviewLocations} from './review-notes.js';
 import {btn,icon,escape as esc,t,noteName,lang,setLanguage,$,$$,clamp,color,label,groups} from './ui.js';
 import {appFrame,offlineText,arrangement,editor,tabs,drumName,trackName,keyShortcut,highlight,timingButton} from './views.js';
@@ -187,6 +188,7 @@ function render(full=false,center=false){
     desk.detach();closeStage();
     document.documentElement.lang=lang==='zh'?'zh-CN':'en';
     workspace.innerHTML=appFrame();
+    suite?.mount();
   }
   renderTracks(center);renderEditor(center);drawStatus();updateClock();
 }
@@ -516,7 +518,7 @@ async function readScoreFile(file){
     throw Error(explain(e));
   }
 }
-function openLiveScore(){
+function openLiveScore(studyCode){
   if(liveScore||modal.open||rollDrag||state.recording||preview||exporting)return;
   if(!globalThis.BunlaLiveScore)return toast(t('Reload to open Live score.','请刷新页面后打开灵动乐谱。'));
   releaseLive();
@@ -537,7 +539,7 @@ function openLiveScore(){
     return {beat,playing:state.playing,bpm:bpm+(end-bpm)*(beat/4-bar)};
   }
   const controller=globalThis.BunlaLiveScore.open({
-    product:'Studio',lang,score:hasNotes?structuredClone(project):undefined,parseFile:readScoreFile,
+    product:'Studio',lang,studyCode,score:hasNotes?structuredClone(project):undefined,parseFile:readScoreFile,
     transport:hasNotes?{
       read,play:()=>{if(!state.playing)return start();},
       pause(){if(state.playing){state.beat=read().beat;stop();}},
@@ -545,35 +547,62 @@ function openLiveScore(){
     }:undefined,
     ready:()=>audio.connect(),
     sound(pitch,down,velocity){
-      if(liveScore!==controller)return;
-      const key='score:'+pitch;
-      if(down)keyDown(key,pitch,1,velocity);else keyUp(key);
-    },
-    silence:releaseLive,
-    async addTrack(track){
-      if(liveScore!==controller||state.score!==project||state.recording||state.playing||exporting)
-        throw Error(t('Pause and reopen the current project.','请暂停并重新打开当前工程。'));
-      if(!track.notes?.length)throw Error(explain('noNotes'));
-      if(project.tracks.length>=MAX_TRACKS)throw Error(explain('tracks'));
-      const voice=Object.hasOwn(instruments,track.voice)?track.voice:'piano';
-      const next=structuredClone(project);
-      const notes=track.notes.map(n=>({...n,velocity:n.velocity??state.velocity}));
-      const last=notes.reduce((end,n)=>Math.max(end,n.start+n.duration),0);
-      const bars=Math.ceil((last-1e-6)/4);
-      if(bars>64)throw Error(explain('bars'));
-      if(bars>next.bars)resizeTempo(next,bars);
-      next.tracks.push({...makeTrack(voice),name:track.name,notes});
-      try{validate(next);}catch(e){throw Error(explain(e));}
-      if(!window.confirm(t(
-        'Add “'+track.name+'” as a new track at the project tempo? You can undo this edit.',
-        '按工程速度将「'+track.name+'」加入新音轨？可撤销此操作。')))return false;
-      if(!change(next,{sel:next.tracks.length-1,octave:octaveFor(voice),center:true}))return false;
-      project=state.score;clock=clockFor(project,1);
-      return true;
-    },
-    onClose(){liveScore=null;releaseLive();}
-  });
-  liveScore=controller;
+    if(liveScore!==controller)return;
+    const key='score:'+pitch;
+    if(down)keyDown(key,pitch,1,velocity);else keyUp(key);
+  },
+  silence:releaseLive,
+  studyPlacement({notes}){
+    const length=notes.reduce((end,n)=>Math.max(end,n.start+n.duration),0);
+    return {bars:project.bars,limit:64,span:Math.ceil((length-1e-6)/4),temporary:!lib.db};
+  },
+  addStudy({title,voice,notes},destination){
+    if(!Number.isInteger(destination)||destination<1||destination>Math.min(64,project.bars+1))
+      throw Error(explain('bars'));
+    return insertPart({name:title,voice,notes},destination-1);
+  },
+  addTrack(track){return insertPart(track);},
+  onClose(){liveScore=null;releaseLive();}
+});
+liveScore=controller;
+
+async function insertPart(track,studyBar){
+    if(liveScore!==controller||state.score!==project||state.recording||state.playing||exporting)
+      throw Error(t('Pause and reopen the current project.','请暂停并重新打开当前工程。'));
+    if(!track.notes?.length)throw Error(explain('noNotes'));
+    if(project.tracks.length>=MAX_TRACKS)throw Error(explain('tracks'));
+    const voice=Object.hasOwn(instruments,track.voice)?track.voice:'piano';
+    const next=structuredClone(project);
+    const offset=(studyBar??0)*4;
+    const notes=track.notes.map(n=>({...n,start:n.start+offset,velocity:n.velocity??state.velocity}));
+    const last=notes.reduce((end,n)=>Math.max(end,n.start+n.duration),0);
+    const bars=Math.ceil((last-1e-6)/4);
+    if(bars>64)throw Error(explain('bars'));
+    if(bars>next.bars)resizeTempo(next,bars);
+    next.tracks.push({...makeTrack(voice),name:track.name,notes});
+    let result;
+    try{result=validate(next);}catch(e){throw Error(explain(e));}
+    if(studyBar===undefined&&!window.confirm(t(
+      'Add “'+track.name+'” as a new track at the project tempo? You can undo this edit.',
+      '按工程速度将「'+track.name+'」加入新音轨？可撤销此操作。')))return false;
+    const focus={sel:result.tracks.length-1,octave:octaveFor(voice),center:true};
+    if(studyBar!==undefined)Object.assign(focus,{bar:studyBar,rewind:true});
+    if(studyBar!==undefined&&lib.db){
+      // Another tab may have saved while the practice sheet was open.
+      // Keep the sheet, project and undo stack intact on a failed write.
+      const prior=focused();
+      try{await lib.write(result);}
+      catch(e){
+        throw Error(e.message==='conflict'
+          ?t('Another tab saved this project. Reopen it before adding the track.','其他页面已保存此工程。请重新打开工程后再加入音轨。')
+          :t('Could not save. Your practice is still here.','保存失败，已保留当前练习。'));
+      }
+      history.push(prior);
+      install({...prior,score:result,...focus},{persisted:true});
+    }else if(!change(result,focus))return false;
+    project=state.score;clock=clockFor(project,1);
+    return true;
+  }
 }
 async function readFile(file){
   if(!file)return;
@@ -702,6 +731,17 @@ async function analyze(){
   }finally{exporting=false;}
 }
 const hostedTools=/^https?:$/.test(location.protocol)&&!globalThis.BUNLA_ASSETS&&!globalThis.bunlaPlatform;
+const suite=hostedTools&&window.top===window?suiteHub({
+  workspace,toast,
+  canLeave(){
+    if(state.recording)toast(t('Stop recording before switching workspaces.','请先停止录音，再切换工作区。'));
+    else if(rollDrag||exporting)toast(t('Finish the edit or export before switching workspaces.','请先完成编辑或导出，再切换工作区。'));
+    else return true;
+    return false;
+  },
+  pause(){stop();midi.close();audio.releaseKeys();},
+  mix(){if(state.tab!=='mix')tab('mix');}
+}):null;
 let reviewSession
 function inspectReview(){
   if(state.recording || preview || exporting) return toast(t('Finish recording or preview first.', '请先完成录音或试听。'))
@@ -1234,7 +1274,7 @@ document.addEventListener('change',({target:el})=>{
 let keyboardFocus=false;
 document.addEventListener('pointerdown',()=>keyboardFocus=false);
 document.addEventListener('keydown',e=>{
-  if(liveScore||e.target.id==='bunla-live-score')return;
+  if(liveScore||e.target.id==='bunla-live-score'||suite?.ownsKeys(e))return;
   if(e.key==='Tab')keyboardFocus=true;
   if(e.isComposing||e.defaultPrevented||desk.key(e))return;
   if(modal.open){
@@ -1305,11 +1345,17 @@ async function boot(){
     state.octave=octaveFor(tr().voice);
   }
   render(true,true);observe();prepareAudio();
+  let duet;
+  try{duet=sessionStorage.getItem('bunla.web.handoff');}catch{}
   try{
-    const duet=sessionStorage.getItem('bunla.web.handoff');
     if(duet){loadScore(fromJSON(duet));sessionStorage.removeItem('bunla.web.handoff');}
     else if(requested&&state.save!=='ready')loadScore({score:demo(requested)},state.tab);
     else if(params.get('fx')==='1')desk.fx(state.sel);
+    else if(!requested&&!scenes&&state.tab!=='stage'&&location.hash.startsWith('#practice=')){
+      const code=location.hash.slice(10,91);
+      try{window.history.replaceState(null,'',location.pathname+location.search);}catch{}
+      openLiveScore(code);
+    }
   }catch{}
 }
 boot();
