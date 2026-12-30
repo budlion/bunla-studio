@@ -25,7 +25,7 @@
   <script type="module" src="room.js?v=18"></script>
   <link rel="stylesheet" href="site.css?v=2">
   <script type="module" src="site.js?v=1"></script>
-  <link rel="stylesheet" href="night.css?v=1">
+  <link rel="stylesheet" href="night.css?v=2">
 </head>
 <body class="crossing">
 <div class="film" aria-hidden="true"><img src="assets/night/room.webp" alt="" fetchpriority="high"></div>
@@ -163,31 +163,31 @@
           <div class="credits"><a data-product data-app="Remote" href="/products/remote.html?lang=zh">Remote<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Review" href="/products/review.html?lang=zh">Review<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Reel" href="/products/reel.html?lang=zh">Reel<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a></div></article></div>
     </section>
   <section class="wrap family" aria-labelledby="try-now">
-    <h2 id="try-now"><span data-en="Try it in your browser.">打开浏览器，试一段。</span></h2>
-    <div class="family-row">
-      <article class="family-product arrange">
-        <h2>Bunla Studio</h2>
-        <div class="product-actions">
-          <a class="family-primary web-link" data-studio href="./studio.html?lang=zh"><svg class="icon" aria-hidden="true"><use href="#piano"/></svg><span data-en="Web Studio">网页编曲</span><span aria-hidden="true">↗</span></a>
-        </div>
+    <h2 id="try-now"><span data-en="Your turn.">换你来一段。</span></h2>
+    <div class="desk-choices">
+      <article>
+        <a class="family-primary web-link" data-studio href="./studio.html?lang=zh">
+          <img src="assets/desk-studio.svg" width="340" height="112" alt="">
+          <h2>Bunla Studio</h2>
+          <span class="desk-action" data-en="Open Web Studio">网页编曲</span>
+          <i aria-hidden="true"></i>
+        </a>
       </article>
-      <article id="bunla-audio" class="family-product mix">
-        <h2>Bunla Audio</h2>
-        <div class="product-actions">
-          <a class="family-primary" data-product href="/products/audio.html?lang=zh#mixer"><span data-en="Try the mixer">试试混音</span><span aria-hidden="true">→</span></a>
-        </div>
+      <article id="bunla-audio">
+        <a class="family-primary" data-product href="/products/audio.html?lang=zh#mixer">
+          <img src="assets/desk-audio.svg" width="340" height="112" alt="">
+          <h2>Bunla Audio</h2>
+          <span class="desk-action" data-en="Try the mixer">试试混音</span>
+          <i aria-hidden="true"></i>
+        </a>
       </article>
-      <article class="family-product perform">
-        <h2>Bunla Play</h2>
-        <div class="product-actions">
-          <a class="family-primary studio-badge" data-play-page href="./play/?lang=zh"><svg viewBox="0 0 28 22" width="28" height="22" aria-hidden="true">
-        <rect width="28" height="22" rx="5" fill="currentColor"/>
-        <rect x="3" y="4" width="6" height="15" rx="1.4" fill="#ffda78"/>
-        <rect x="11" y="4" width="6" height="15" rx="1.4" fill="#ffabc7"/>
-        <rect x="19" y="4" width="6" height="15" rx="1.4" fill="#fff"/>
-        <path d="M10 4v8M18 4v8" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
-      </svg><span data-en="Play now">立即演奏</span><span aria-hidden="true">↗</span></a>
-        </div>
+      <article>
+        <a class="family-primary studio-badge" data-play-page href="./play/?lang=zh">
+          <img src="assets/desk-play.svg" width="340" height="112" alt="">
+          <h2>Bunla Play</h2>
+          <span class="desk-action" data-en="Play now">立即演奏</span>
+          <i aria-hidden="true"></i>
+        </a>
       </article>
     </div>
   </section>
@@ -374,12 +374,38 @@
       </nav>
     </dialog>
     <div class="afterword">
-      <h3><span data-en="When you finish">写完以后</span></h3>
-      <p><span data-en="Send a WAV to a friend, or keep editing the score with MIDI or MusicXML. To arrange together, share a project file. It includes the original recordings, even the parts you trimmed.">把整曲导出为 WAV 送给朋友，或用 MIDI、MusicXML 继续改谱。想一起编曲，可以分享工程文件。工程里包含录音原件，连剪掉的部分也在。</span></p>
+      <h3><span data-en="Share your music.">把这首歌带走。</span></h3>
+      <dl class="formats">
+        <div>
+          <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-10v6"/></svg>WAV</dt>
+          <dd><span data-en="Send the finished mix to a friend.">把混好的整首歌发给朋友听。</span></dd>
+        </div>
+        <div>
+          <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16V6l12-3v10M8 10l12-3"/><ellipse cx="5" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="14.5" rx="3" ry="2.5"/></svg>MIDI · MusicXML</dt>
+          <dd><span data-en="Edit the performance in another app or continue working on the score.">在其他软件里调整演奏，或接着改谱。</span></dd>
+        </div>
+        <div>
+          <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span data-en="Studio project">Studio 工程</span></dt>
+          <dd><span data-en="Share the tracks with a collaborator.">把分轨交给搭档，一起编曲。</span>
+            <small data-en="Project files include the original recordings, even the parts you trimmed.">工程包含原始录音，剪掉的片段也会一并分享。</small>
+          </dd>
+        </div>
+      </dl>
     </div>
   </section>
 
-  <details class="more"><summary class="wrap"><span data-en="Studio screenshots and feature index">Studio 界面与功能索引</span></summary>
+  <details class="more studio-index">
+    <summary class="wrap">
+      <span class="index-strip" aria-hidden="true">
+        <img src="assets/studio-mix.webp" alt="" loading="lazy" width="94" height="64">
+        <img src="assets/studio-harp.webp" alt="" loading="lazy" width="94" height="64">
+        <img src="assets/studio-keys.webp" alt="" loading="lazy" width="94" height="64">
+      </span>
+      <span class="index-label">
+        <span data-en="Studio feature guide">Studio 功能索引</span>
+        <small data-en="5 screenshots">5 张实机截图</small>
+      </span>
+    </summary>
   <section class="gallery" id="screens" aria-labelledby="gallery-title">
     <div class="wrap showcase">
       <div class="gallery-copy">

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 112" width="340" height="112" aria-hidden="true" focusable="false">
+<defs>
+<linearGradient id="bp-fx"><stop offset="0"/><stop offset=".14" stop-color="#fff"/><stop offset=".86" stop-color="#fff"/><stop offset="1"/></linearGradient>
+<linearGradient id="bp-fy" x2="0" y2="1"><stop offset="0"/><stop offset=".18" stop-color="#fff"/><stop offset=".82" stop-color="#fff"/><stop offset="1"/></linearGradient>
+<mask id="bp-mx" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="112"><rect width="340" height="112" fill="url(#bp-fx)"/></mask>
+<mask id="bp-my" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="112"><rect width="340" height="112" fill="url(#bp-fy)"/></mask>
+<linearGradient id="bp-i" x2="0" y2="1"><stop offset="0" stop-color="#aaa7c6"/><stop offset=".22" stop-color="#e9e5f9"/><stop offset="1" stop-color="#f8f5ff"/></linearGradient>
+<linearGradient id="bp-e" x2="0" y2="1"><stop offset="0" stop-color="#2b2752"/><stop offset="1" stop-color="#0c0a1f"/></linearGradient>
+<linearGradient id="bp-s" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient>
+<linearGradient id="bp-g" x2="0" y2="1"><stop offset="0" stop-color="#8af1d5" stop-opacity=".4"/><stop offset=".6" stop-color="#8af1d5"/><stop offset="1" stop-color="#d8fff3"/></linearGradient>
+<filter id="bp-b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+<g id="bp-w"><rect width="33" height="120" rx="2.5" fill="url(#bp-i)"/><rect x="31.6" width="1.4" height="120" fill="#6d6488" opacity=".35"/><rect x="1" width="1" height="120" fill="#fff" opacity=".6"/></g>
+<g id="bp-k"><rect x="3" y="2" width="22" height="56" rx="3" fill="#07061a" opacity=".45" filter="url(#bp-b)"/><rect width="20" height="54" rx="2.5" fill="url(#bp-e)"/><rect x="3.5" width="13" height="46" rx="2" fill="url(#bp-s)"/><rect x="3.5" y="46.5" width="13" height="5" rx="1.5" fill="#fff" opacity=".1"/></g>
+<g id="bp-l"><rect x="-4" y="26" width="41" height="100" fill="#8af1d5" opacity=".5" filter="url(#bp-b)"/><rect width="33" height="120" rx="2.5" fill="url(#bp-g)"/></g>
+</defs>
+<g mask="url(#bp-mx)"><g mask="url(#bp-my)"><g transform="rotate(-4 170 56)">
+<g opacity=".88"><use href="#bp-w" x="-17" y="30"/><use href="#bp-w" x="17" y="30"/><use href="#bp-w" x="289" y="30"/><use href="#bp-w" x="323" y="30"/><use href="#bp-k" x="7" y="30"/></g>
+<use href="#bp-w" x="51" y="30"/><use href="#bp-w" x="85" y="30"/><use href="#bp-w" x="119" y="30"/><use href="#bp-w" x="153" y="30"/><use href="#bp-w" x="187" y="30"/><use href="#bp-w" x="221" y="30"/><use href="#bp-w" x="255" y="30"/>
+<use href="#bp-l" x="119" y="30"/><use href="#bp-l" x="221" y="30"/>
+<use href="#bp-k" x="41" y="30"/><use href="#bp-k" x="109" y="30"/><use href="#bp-k" x="143" y="30"/><use href="#bp-k" x="177" y="30"/><use href="#bp-k" x="245" y="30"/><use href="#bp-k" x="279" y="30"/>
+<path d="M120 30v76M221 30v76" stroke="#8af1d5" stroke-opacity=".75" stroke-width="1"/>
+<rect x="-20" y="-20" width="380" height="47" fill="#100e26"/>
+<rect x="-20" y="27" width="380" height="3" fill="#a56371"/>
+<path d="M-20 26.6h380" stroke="#fff" stroke-opacity=".12" stroke-width=".6"/>
+<circle cx="136" cy="19" r="5" fill="#f2a66b" opacity=".55" filter="url(#bp-b)"/><circle cx="136" cy="19" r="1.8" fill="#ffd2a1"/>
+</g></g></g>
+</svg>

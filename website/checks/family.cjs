@@ -50,7 +50,7 @@ module.exports = async function checkFamily(browser, base, output) {
           const fit=await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1);
           assert.ok(fit, route+' overflow '+width+' '+lang);
           if (route==='/') {
-            const headings=page.locator('.family-product h2');
+            const headings=page.locator('.family-primary h2');
             assert.deepEqual(await headings.allTextContents(),labels);
             for (const selector of ['#products a','.family-primary']) {
               const boxes=await page.locator(selector).evaluateAll(items=>items.map(el=>{
