@@ -62,6 +62,44 @@ async function inspectMac(name, dir, page) {
   assert(error <= 1, name + ' silhouette deviated by ' + error + ' px')
 }
 
+// Compare corresponding 3×3 patches in the exposed tile around both glyphs.
+// Sampling the sides separately catches a gray radial fill or a reversed ramp.
+async function checkViolet(page, dir, platform, paths) {
+  const urls = paths.map((file, index) => {
+    let png = fs.readFileSync(file)
+    if (png.toString('ascii', 12, 16) === 'CgBI') {
+      const decoded = path.join(dir, platform + index + '.png')
+      execFileSync('xcrun', ['pngcrush', '-q', '-revert-iphone-optimizations', file, decoded],
+        { stdio: 'pipe' })
+      png = fs.readFileSync(decoded)
+    }
+    return 'data:image/png;base64,' + png.toString('base64')
+  })
+  const errors = await page.evaluate(async ({ urls, inset }) => {
+    const colors = await Promise.all(urls.map(async url => {
+      const img = new Image()
+      img.src = url
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      const size = canvas.width = canvas.height = img.width
+      const ctx = canvas.getContext('2d', { colorSpace: 'srgb' })
+      ctx.drawImage(img, 0, 0)
+      const coordinate = t => Math.floor(size * (inset + (1 - 2 * inset) * t))
+      const patches = [[.5, .085], [.07, .24], [.055, .425], [.945, .46], [.11, .79], [.5, .94]]
+      return patches.map(([x, y]) => {
+        const { data } = ctx.getImageData(coordinate(x) - 1, coordinate(y) - 1, 3, 3)
+        return [0, 1, 2].map(channel => {
+          const values = Array.from({ length: 9 }, (_, i) => data[i * 4 + channel])
+          return values.sort((a, b) => a - b)[4]
+        })
+      })
+    }))
+    return colors[0].map((rgb, i) => Math.max(...rgb.map((v, c) => Math.abs(v - colors[1][i][c]))))
+  }, { urls, inset: platform === 'Mac' ? 98 / 1024 : 0 })
+  assert(Math.max(...errors) <= 6, platform + ' Studio/Tempo RGB deviation by patch: ' + errors.join(', '))
+  console.log('PASS ' + platform + ' Studio/Tempo, max sRGB channel difference ' + Math.max(...errors))
+}
+
 async function main() {
   const browser = await chromium.launch({
     executablePath: process.env.BROWSER_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -73,6 +111,12 @@ async function main() {
     for (const name of names) {
       if (name !== 'Audio') inspectMobile(name)
       await inspectMac(name, dir, page)
+    }
+    const pair = ['Studio', 'Tempo']
+    await checkViolet(page, dir, 'Mac', pair.map(name =>
+      path.join(dir, name + '.iconset', 'icon_128x128.png')))
+    for (const [platform, file] of [['iPhone', 'AppIcon60x60@2x.png'], ['iPad', 'AppIcon76x76@2x~ipad.png']]) {
+      await checkViolet(page, dir, platform, pair.map(name => path.join(mobile, 'Bunla ' + name + '.app', file)))
     }
     console.log('PASS 10 Mac contours and 18 opaque iPhone/iPad RGB icons')
   } finally {
