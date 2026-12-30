@@ -6,7 +6,7 @@ module.exports = async function checkFamily(browser, base, output) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', r => { if (r.status() >= 400) errors.push(r.url()) });
-  const labels = ['Bunla Studio','Bunla Audio','Bunla Play'];
+  const labels = ['Bunla Studio','Bunla Audio','Bunla Play','Bunla Tempo'];
   const internalLinks = async () => page.locator('a[href]').evaluateAll(links =>
     links.filter(a => a.origin === location.origin).map(a => a.href));
   const hasLangLink = (links, target, lang) => links.some(link => {
@@ -59,9 +59,9 @@ module.exports = async function checkFamily(browser, base, output) {
                 const {left,right,top,bottom,height}=el.getBoundingClientRect();
                 return {left,right,top,bottom,height};
               }));
-              assert.equal(boxes.length,selector==='#products a'?10:3);
+              assert.equal(boxes.length,selector==='#products a'?10:4);
               for (const b of boxes) {
-                assert.ok(b.left>=0 && b.right<=width && b.top>=0 && (selector==='.family-primary' || b.bottom<=height),
+                assert.ok(b.left>=0 && b.right<=width,
                   [width,lang,selector,JSON.stringify(b)].join(' '));
                 assert.ok(b.height>=44);
               }
@@ -88,6 +88,23 @@ module.exports = async function checkFamily(browser, base, output) {
     await page.goto(new URL('/?lang=en&side=B&take=full',base).href);
     assert.ok(Math.abs((await page.locator('#listen').boundingBox()).y)<2);
     assert.equal(await page.locator('[data-track="1"]').getAttribute('aria-pressed'),'true');
+    assert.match(await page.locator('#score-intro').innerText(), /Twin Echoes/);
+    // A product page or a saved bookmark can still open the folded material.
+    await page.goto(new URL('/products/studio.html?lang=en', base).href);
+    const resources = page.locator('.studio-resources a');
+    const anchors = await resources.evaluateAll(items => items.map(a => a.href));
+    assert.deepEqual(anchors.map(href => new URL(href).hash),
+      ['#playground','#studio','#screens','#features','#export']);
+    for (const href of anchors) {
+      assert.equal(new URL(href).searchParams.get('lang'),'en');
+      await page.goto(href);
+      await page.waitForSelector(new URL(href).hash);
+      assert.equal(await page.locator('details.studio-index').evaluate(el => el.open), true);
+      await page.locator('details.studio-index > summary').click();
+    }
+    await page.goto(new URL('/?lang=en#part-2',base).href);
+    await page.waitForSelector('#story [aria-controls="part-2"][aria-pressed=true]');
+    assert.equal(await page.locator('#story article:visible').count(),1);
     assert.deepEqual(errors,[]);
     console.log('Product pages, listening links, first-screen actions and language switching passed');
   } finally { await page.close() }

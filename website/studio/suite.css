@@ -142,9 +142,10 @@ footer {
   font-weight: 430;
   color: var(--soft);
 }
-.brand > svg {
+.brand > img {
+  border-radius: calc(100% * 188 / 828);
   width: 41px;
-  height: 41px;
+  height: auto;
   filter: drop-shadow(0 3px 3px #12102a60);
 }
 .bar {
@@ -945,9 +946,8 @@ dialog form {
     font-size: 21px;
     gap: 7px;
   }
-  .brand > svg {
+  .brand > img {
     width: 34px;
-    height: 34px;
   }
   .bar .seg {
     order: 3;
@@ -1332,7 +1332,7 @@ button {
   .bar {
     gap: 5px;
   }
-  .brand > svg {
+  .brand > img {
     width: 30px;
   }
   #version .ico {

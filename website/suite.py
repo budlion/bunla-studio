@@ -14,6 +14,20 @@ def localized(pair):
     return f'<span data-en="{en}">{zh}</span>'
 
 
+def studio_resources():
+    entries = [
+        ("playground", ("四拍练习", "Play a bar")),
+        ("studio", ("编曲导览", "Studio tour")),
+        ("screens", ("实机截图", "Screenshots")),
+        ("features", ("功能索引", "Feature index")),
+        ("export", ("导出与分享", "Export and share")),
+    ]
+    links = "".join(f'<a data-product href="/?lang=zh#{key}">{localized(label)} →</a>'
+                    for key, label in entries)
+    return ('<section class="wrap together studio-resources"><h2 data-en="Studio guide">Studio 使用指南</h2>'
+            f'<div class="partners">{links}</div></section>')
+
+
 def product_pages(out):
     (out / "products").mkdir(exist_ok=True)
     template = Template((HERE / "product.html").read_text())
@@ -38,6 +52,7 @@ def product_pages(out):
             action=localized(label), limits=localized(item["limits"]),
             title=localized(item["title"]), purpose=localized(item["why"]),
             role=localized(item["role"]), bridge=localized(item["bridge"]),
+            resources=studio_resources() if studio else "",
             links="".join(together), zh=escape(item["role"][0]), en=escape(item["role"][1]),
             description=escape(item["why"][0]), english=escape(item["why"][1]),
         )

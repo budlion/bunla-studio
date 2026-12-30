@@ -1,4 +1,4 @@
-import { mountNight } from "./night.js?v=2";
+import { mountNight } from "./night.js?v=5";
 import { navigation } from "./navigation.js?v=2";
 import { initialLanguage, setLanguage, getSprite, notes, syllables, firstBar } from "./music.js?v=1";
 import { waves } from "./waveforms.js?v=3";
@@ -64,12 +64,17 @@ function displayTime(seconds) {
 
 function drawTrack() {
   all("[data-track]").forEach((button, i) => press(button, i === side));
-  all(".sleeve img").forEach((image, i) => { image.hidden = i !== side; });
+  all(".sleeve img").forEach((image, i) => {
+    if (i === side && image.dataset.src && !image.hasAttribute("src")) image.src = image.dataset.src;
+    image.hidden = i !== side;
+  });
   requestAnimationFrame(positionIndicator);
   one("#playError a").href = recording();
   one("#score-file").href = "examples/Canon-" + tracks[side].name + ".json";
   one("#edit-score").href = "./studio.html?lang=" + t("zh","en") + "&canon=" + tracks[side].name.toLowerCase();
   label(one("#edit-score"), t("在网页版编辑","Edit in Web Studio · ") + t(...tracks[side].title));
+  const title = t(...tracks[side].title);
+  one("#score-intro").textContent = t("听《" + title + "》，看三个声部交织。", "Follow three voices in " + title + ".");
   const parts = tracks[side].parts;
   one("#score-file span").textContent = t("下载 " + parts + " 轨工程", parts + "-track project");
   label(one("#score-file"), t(...tracks[side].title) + " · " + t("", "Get the ") + one("#score-file span").textContent);

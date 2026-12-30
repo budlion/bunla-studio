@@ -75,7 +75,7 @@ async function run(browser) {
         const c = document.createElement('canvas')
         c.height = size
         c.width = left === null ? size : 512
-        const ctx = c.getContext('2d', { alpha: mac || left !== null })
+        const ctx = c.getContext('2d')
         ctx.imageSmoothingQuality = 'high'
         if (left !== null) {
           if (image.width !== 1536 || image.height !== 1024) throw Error('Check atlas dimensions')
@@ -122,7 +122,7 @@ async function run(browser) {
               }
             }
             ctx.putImageData(result, 0, 0)
-          } else ctx.drawImage(image, 0, 0, size, size)
+          } else ctx.drawImage(image, 98, 98, 828, 828, 0, 0, size, size)
         }
         return c.toDataURL().split(',')[1]
       },
@@ -151,7 +151,8 @@ async function run(browser) {
   }
   await mobileIcon(page, src, directory + '/mobile.png')
   images.push({ idiom: 'universal', platform: 'ios', size: '1024x1024', filename: 'mobile.png' })
-  await write(src, 'Web/icon.png', 128)
+  // Preserve the Mac rim on the Web tile, without the Finder margin.
+  await write(directory + '/mac-512@2x.png', 'Web/icon.png', 128)
   const info = { author: 'xcode', version: 1 }
   fs.writeFileSync(`${directory}/Contents.json`, JSON.stringify({ images, info }, null, 2) + '\n')
   fs.writeFileSync('Assets.xcassets/Contents.json', JSON.stringify({ info }, null, 2) + '\n')

@@ -21,11 +21,11 @@
   <link rel="stylesheet" href="room.css?v=13">
   <link rel="stylesheet" href="web-studio.css?v=6">
   <link rel="stylesheet" href="collection.css?v=1">
-  <link rel="stylesheet" href="family.css?v=3">
-  <script type="module" src="room.js?v=19"></script>
-  <link rel="stylesheet" href="site.css?v=3">
-  <script type="module" src="site.js?v=1"></script>
-  <link rel="stylesheet" href="night.css?v=4">
+  <link rel="stylesheet" href="family.css?v=4">
+  <script type="module" src="room.js?v=22"></script>
+  <link rel="stylesheet" href="site.css?v=4">
+  <script type="module" src="site.js?v=2"></script>
+  <link rel="stylesheet" href="night.css?v=8">
 </head>
 <body class="crossing">
 <div class="film" aria-hidden="true"><img src="assets/night/room.webp" alt="" fetchpriority="high"></div>
@@ -54,25 +54,22 @@
     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
   </button>
   <nav id="main-nav" aria-label="页面导航">
-    <a href="#journey"><span data-en="Product guide">产品路线图</span><sup>10</sup></a>
-    <a href="#story"><span data-en="Journal">创作手记</span></a>
+    <a href="#try-now"><span data-en="Try online">在线试玩</span></a>
+    <a href="#journey"><span data-en="All products">全部产品</span><sup>10</sup></a>
     <a href="#listen"><span data-en="Live Score">灵动乐谱</span></a>
-    <a href="#features"><span data-en="Features">功能索引</span></a>
-    <a class="compact-link" href="#screens"><span data-en="Screens">界面</span></a>
-    <a class="compact-link play-link" href="#playground"><span data-en="Play a bar">四拍练习</span></a>
-    <a class="compact-link guide" href="Bunla-Studio-Guide-zh-CN.pdf"><span data-en="Guide">使用手册</span></a>
+    <a href="#story"><span data-en="Journal">创作手记</span></a>
   </nav>
   <div class="tools">
     <button type="button" id="lang" aria-label="Switch to English"><svg class="icon" aria-hidden="true"><use href="#globe"/></svg> <span>EN</span></button>
     <a class="get-small" href="#download" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-    <span data-en="Download">下载</span></a>
+    <span data-en="Mac apps">Mac 版</span></a>
   </div>
 </header>
 <main>
 <section id="opening" aria-labelledby="headline-night">
       <div class="wrap verse">
-        <p class="overture"><span><svg class="icon" aria-hidden="true"><use href="#bars"/></svg><span data-en="Studio journal">创作手记</span></span><i></i> 01</p>
+        <p class="overture"><span><svg class="icon" aria-hidden="true"><use href="#bars"/></svg><span data-en="Bunla music suite">Bunla 音乐创作套件</span></span><i></i> 01</p>
         <h1 id="headline-night"><span data-en="Bar nine.">第九小节，</span><br><span data-en="Enter the guitar.">吉他进来。</span></h1>
         <p class="liner"><span data-en="At 2 a.m. I hummed into my phone. That was the start of Night Crossing.">凌晨两点，手机里的一句哼唱，后来成了《夜航》。</span></p>
         <div class="take">
@@ -89,81 +86,73 @@
       <audio id="night-song" preload="none" src="assets/night/night.mp3"></audio>
     </div><div class="cue-line">
       <button id="cue"><svg class="icon" aria-hidden="true"><use href="#guitar-cue"/></svg><span data-en="Start at bar nine">从第九小节听起</span> <time>0:24</time></button>
+      <a id="try-link" href="#try-now"><span data-en="Try online">在线试玩</span> <span aria-hidden="true">↓</span></a>
       <span id="audio-error" hidden role="status"><span data-en="Playback interrupted. Press play to retry.">播放中断，点播放重试。</span></span>
     </div>
       </div>
       <a class="signature" href="#story"><em>Night Crossing</em><svg class="icon" aria-hidden="true"><use href="#story-down"/></svg></a>
     </section>
-<section class="wrap" id="products"><h2 class="sr-copy"><span data-en="All ten apps">十款产品</span></h2>
-<a data-product data-app="Sketch" href="/products/sketch.html?lang=zh"><img src="/assets/night/sketch.webp" width="64" height="64" alt=""><strong>Sketch</strong><span class="hint"><span data-en="Capture ideas">灵感快录</span> · <span data-en="Web app">网页版</span></span></a>
-<a data-product data-app="Play" href="/products/play.html?lang=zh"><img src="/play/icon.png" width="64" height="64" alt=""><strong>Play</strong><span class="hint"><span data-en="Instruments">乐器演奏</span> · <span data-en="Available">已上线</span></span></a>
-<a data-product data-app="Studio" href="/products/studio.html?lang=zh"><img src="/assets/rabbit.png" width="64" height="64" alt=""><strong>Studio</strong><span class="hint"><span data-en="Arrange tracks">多轨编曲</span> · <span data-en="Available">已上线</span></span></a>
-<a data-product data-app="Tempo" href="/products/tempo.html?lang=zh"><img src="/tempo/icon.png" width="64" height="64" alt=""><strong>Tempo</strong><span class="hint"><span data-en="Metronome">节拍器</span> · <span data-en="Web app">网页版</span></span></a>
-<a data-product data-app="Sessions" href="/products/sessions.html?lang=zh"><img src="/assets/night/sessions.webp" width="64" height="64" alt=""><strong>Sessions</strong><span class="hint"><span data-en="Stem practice">分轨跟练</span> · <span data-en="Web app">网页版</span></span></a>
-<a data-product data-app="Set" href="/products/set.html?lang=zh"><img src="/assets/night/set.webp" width="64" height="64" alt=""><strong>Set</strong><span class="hint"><span data-en="Rehearsal cues">排练单</span> · <span data-en="Web app">网页版</span></span></a>
-<a data-product data-audio-page data-app="Audio" href="/products/audio.html?lang=zh"><img src="/assets/audio.png" width="64" height="64" alt=""><strong>Audio</strong><span class="hint"><span data-en="Mix Mac apps">应用混音</span> · <span data-en="Available">已上线</span></span></a>
-<a data-product data-app="Remote" href="/products/remote.html?lang=zh"><img src="/assets/night/remote.webp" width="64" height="64" alt=""><strong>Remote</strong><span class="hint"><span data-en="Remote takes">遥控录音</span> · <span data-en="Web app">网页版</span></span></a>
-<a data-product data-app="Review" href="/products/review.html?lang=zh"><img src="/assets/night/review.webp" width="64" height="64" alt=""><strong>Review</strong><span class="hint"><span data-en="Compare mixes">版本试听</span> · <span data-en="Web app">网页版</span></span></a>
-<a data-product data-app="Reel" href="/products/reel.html?lang=zh"><img src="/assets/night/reel.webp" width="64" height="64" alt=""><strong>Reel</strong><span class="hint"><span data-en="Make videos">演奏短片</span> · <span data-en="Web app">网页版</span></span></a>
-</section>
-<section class="wrap atlas" id="journey" aria-labelledby="journey-title">
-  <p class="hour"><span data-en="Creative journey">创作路线</span><i></i> NIGHT CROSSING</p>
-  <div class="map-title">
-    <h2 id="journey-title"><span data-en="One song, ten roles.">一首歌，十种分工。</span></h2>
-    <div class="paths" role="group" aria-labelledby="journey-title" hidden>
-      <button type="button" data-path="all" aria-pressed="true"><span data-en="All">全景</span></button>
-      <button type="button" data-path="write" aria-pressed="false"><span data-en="Write">写歌</span></button>
-      <button type="button" data-path="band" aria-pressed="false"><span data-en="Rehearse">排练</span></button>
-      <button type="button" data-path="record" aria-pressed="false"><span data-en="Record">录音</span></button>
-      <button type="button" data-path="share" aria-pressed="false"><span data-en="Share">分享</span></button>
+  <section id="listen" class="wrap split hero" aria-labelledby="headline">
+
+    <div class="intro">
+      <p class="kicker" id="motion-label">Bunla Play · Studio</p>
+      <h2 id="headline" data-en="Live Score">灵动乐谱</h2>
+      <p class="lead" id="score-intro">听《江月》，看三个声部交织。</p>
+      <a class="score-play" data-play-page href="./play/?lang=zh"><span data-en="Play an instrument">打开 Play 演奏</span> <span aria-hidden="true">↗</span></a>
     </div>
-  </div>
-  <p class="need" aria-live="polite" aria-atomic="true">
-    <span data-explain="all"><span data-en="Melody and chords meet in Studio. From there, rehearse with the band, record or share.">旋律和和弦在 Studio 里相遇。从这里出发，可以排练、录音，也可以分享。</span></span>
-    <span data-explain="write" hidden><span data-en="Hum a phrase into Sketch, try chords in Play and arrange the song in Studio.">在 Sketch 哼下旋律，用 Play 试和弦，再到 Studio 里写成一首歌。</span></span>
-    <span data-explain="band" hidden><span data-en="Export parts from Studio as WAVs. Find your pulse in Tempo, rehearse in Sessions and mark your entrance in Set.">从 Studio 分轨导出 WAV，用 Tempo 练稳节奏，再到 Sessions 跟伴奏合练，在 Set 标记进场。</span></span>
-    <span data-explain="record" hidden><span data-en="Balance the backing track in Audio. Pair Remote with your phone and start a take from the mic.">用 Audio 调好耳机里的伴奏。用 Remote 配对手机，站到话筒前就能开录。</span></span>
-    <span data-explain="share" hidden><span data-en="Compare two mixes in Review, or take a MIDI file from Studio into Reel for a performance clip.">把两版混音放进 Review 对比，或把 Studio 的 MIDI 交给 Reel 做成演奏短片。</span></span>
-  </p>
-  <div class="leg">
-    <svg class="wires" aria-hidden="true" focusable="false">
-      <defs>
-        <marker id="flow-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-          <path d="M1 1L8 5 1 9" stroke="#98edda" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </marker>
-      </defs>
-    </svg>
-    <a data-product data-app="Sketch" href="/products/sketch.html?lang=zh"><img src="/assets/night/sketch.webp" width="64" height="64" alt=""><strong>Sketch</strong><span data-en="Capture a tune">录下哼唱</span></a>
-    <a data-product data-app="Play" href="/products/play.html?lang=zh"><img src="/play/icon.png" width="64" height="64" alt=""><strong>Play</strong><span data-en="Try chords">试出和弦</span></a>
-    <a data-product data-app="Audio" href="/products/audio.html?lang=zh"><img src="/assets/audio.png" width="64" height="64" alt=""><strong>Audio</strong><span data-en="Set levels">调节监听</span></a>
-    <a data-product data-app="Studio" href="/products/studio.html?lang=zh"><img src="/assets/rabbit.png" width="64" height="64" alt=""><strong>Studio</strong><span data-en="Arrange & record">编曲与录音</span></a>
-    <a data-product data-app="Remote" href="/products/remote.html?lang=zh"><img src="/assets/night/remote.webp" width="64" height="64" alt=""><strong>Remote</strong><span data-en="Control takes">手机控制录音</span></a>
-    <a data-product data-app="Tempo" href="/products/tempo.html?lang=zh"><img src="/tempo/icon.png" width="64" height="64" alt=""><strong>Tempo</strong><span data-en="Keep time">练稳节奏</span></a>
-    <a data-product data-app="Sessions" href="/products/sessions.html?lang=zh"><img src="/assets/night/sessions.webp" width="64" height="64" alt=""><strong>Sessions</strong><span data-en="Practise parts">分轨跟练</span></a>
-    <a data-product data-app="Set" href="/products/set.html?lang=zh"><img src="/assets/night/set.webp" width="64" height="64" alt=""><strong>Set</strong><span data-en="Plan entrances">安排进场</span></a>
-    <a data-product data-app="Review" href="/products/review.html?lang=zh"><img src="/assets/night/review.webp" width="64" height="64" alt=""><strong>Review</strong><span data-en="Compare mixes">对比混音</span></a>
-    <a data-product data-app="Reel" href="/products/reel.html?lang=zh"><img src="/assets/night/reel.webp" width="64" height="64" alt=""><strong>Reel</strong><span data-en="Make a clip">制作演奏短片</span></a>
-  </div>
-</section>
-<section id="story" class="wrap">
-      <div class="shelf"><div class="art">
-       <button data-toggle class="platter">
-        <span class="disc"><span class="centre"></span></span>
-        <span class="jacket"><img alt="" src="assets/night/cover.webp" width="1024" height="1024" loading="lazy"><span class="ink"><span data-en="Night Crossing">夜 航</span></span>
-        <span class="edition">BUNLA　/　01</span></span>
-       </button>
-       <div class="caption"><button data-toggle class="turn"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
-        <h2><span data-en="Night Crossing">夜航</span> <small><span data-en="Studio demo">创作小样</span>　/　00:48</small></h2>
-       </div>
-      </div></div>
-      <div class="journal"><article id="part-0" tabindex="-1"><p class="hour">02:13<i></i><span data-en="Home">卧室</span></p>
-          <h3><span data-en="Before I forget.">怕睡醒就忘了。</span></h3><p class="paragraph"><span data-en="Lights out. I reached for my phone again and hummed for a few seconds. The next day I tried a few chords at the piano, then cut half the notes out of the first eight bars.">已经关了灯，又摸回手机，哼了十几秒。第二天坐到琴前，试了几个和弦，又把前八小节的音符删掉一半。</span></p>
-          <div class="credits"><a data-product data-app="Sketch" href="/products/sketch.html?lang=zh">Sketch<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Play" href="/products/play.html?lang=zh">Play<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Studio" href="/products/studio.html?lang=zh">Studio<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a></div></article><article id="part-1" tabindex="-1"><p class="hour">19:40<i></i><span data-en="Rehearsal">排练室</span></p>
-          <h3><span data-en="Wait for my nod.">等我点头，再进。</span></h3><p class="paragraph"><span data-en="Our drummer circled a 9 on the cue sheet. We looped the entrance a few times. A little less backing in my headphones, and I could finally hear the piano ring out under the guitar.">鼓手在排练单上圈了个 9。我们把那几小节来回练了几遍。耳机里的伴奏调轻一点，第一声吉他终于没盖住钢琴的尾音。</span></p>
-          <div class="credits"><a data-product data-app="Sessions" href="/products/sessions.html?lang=zh">Sessions<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Set" href="/products/set.html?lang=zh">Set<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Audio" href="/products/audio.html?lang=zh">Audio<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a></div></article><article id="part-2" tabindex="-1"><p class="hour">05:26<i></i><span data-en="Studio">录音室</span></p>
-          <h3><span data-en="Take one, after all.">还是第一遍。</span></h3><p class="paragraph"><span data-en="I started another take from my phone at the mic. By dawn, after switching back and forth, I knew I wanted that little hesitation in the first take. I sent the band a fretboard clip of the phrase.">站在话筒前，我用手机按下录音键，又来了一遍。天快亮了，两版来回听，还是舍不得第一遍里那一点迟疑。我把这句做成指板短片，发进了乐队群。</span></p>
-          <div class="credits"><a data-product data-app="Remote" href="/products/remote.html?lang=zh">Remote<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Review" href="/products/review.html?lang=zh">Review<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a><a data-product data-app="Reel" href="/products/reel.html?lang=zh">Reel<svg class="icon" aria-hidden="true"><use href="#night-next"/></svg></a></div></article></div>
-    </section>
+    <div class="live">
+      <div class="live-bar">
+        <div class="modes" role="group" aria-labelledby="motion-label">
+          <button type="button" data-mode="jump" aria-pressed="true" data-en="Three trails">三声部跳跃</button>
+          <button type="button" data-mode="line" aria-pressed="false" data-en="Playhead">匀速竖线</button>
+        </div>
+        <button type="button" id="preview-motion" hidden></button>
+      </div>
+      <canvas id="live-score" role="img"></canvas>
+      <div class="voices"></div>
+    </div>
+    <button id="record" type="button" aria-label="播放江月">
+      <span class="disc" aria-hidden="true"><span class="label"></span></span>
+      <span class="sleeve">
+        <img width="1024" height="1024" src="assets/jiangyue.webp" loading="lazy" decoding="async" alt="江月唱片封面，松树与山间的小舟" data-alt="Jiangyue sleeve with pines and a boat between blue hills">
+        <img width="1024" height="1024" data-src="assets/twin.webp" loading="lazy" decoding="async" alt="双弦回声唱片封面，夕阳中的电吉他" data-alt="Twin Echoes sleeve with a guitar at sunset" hidden>
+        <img width="544" height="624" data-src="assets/classical.webp" loading="lazy" decoding="async" alt="《三把小提琴》封面，维米尔笔下的黄衣女子在窗边为鲁特琴调弦" data-alt="Three Violins sleeve, Vermeer’s woman in a yellow jacket tuning a lute beside a window" hidden>
+      </span>
+    </button>
+    <div class="player">
+      <div class="sides">
+        <button data-track="0" aria-pressed="true"><strong>A</strong> <span data-en="Jiangyue">江月</span> <small><span data-en="Chamber">民乐与弦乐</span></small></button>
+        <button data-track="1" aria-pressed="false"><strong>B</strong> <span data-en="Twin Echoes">双弦回声</span> <small><span data-en="Rock">摇滚</span></small></button>
+        <button data-track="2" aria-pressed="false"><strong>C</strong> <span data-en="Three Violins">三把小提琴</span> <small><span data-en="Classical">古典</span></small></button>
+      </div>
+      <div class="transport">
+        <button id="toggle" aria-label="播放江月"><svg class="icon" aria-hidden="true"><use href="#play"/></svg> <svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
+        <div class="wave">
+          <svg viewBox="0 0 440 60" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="progress"><stop offset="0" stop-color="var(--mint)"/><stop offset="0" stop-color="currentColor"/></linearGradient></defs>
+            <path id="peaks" stroke="url(#progress)" stroke-width="2.55" stroke-linecap="round"/>
+          </svg>
+          <input id="seek" type="range" aria-label="播放进度" min="0" max="30" value="0" step="0.1">
+        </div>
+        <time id="elapsed">0:00</time><span class="total">/ 0:30</span>
+      </div>
+      <p id="listen-for" class="hint" aria-live="polite"><svg class="icon" aria-hidden="true"><use href="#ear"/></svg> <span></span></p>
+      <div class="session-files">
+        <button type="button" id="edition"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span></span></button>
+        <a id="edit-score" href="./studio.html?lang=zh&amp;canon=jiangyue"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg><span data-en="Edit">编曲</span></a>
+      <details class="open-help" id="open-score">
+        <summary><span data-en="Project">工程</span></summary>
+        <p>
+          <a id="score-file" download href="examples/Canon-Jiangyue.json" aria-describedby="score-tip"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span>下载 17 轨工程</span></a>
+          <span id="score-tip" data-en="Save your work first. To open the downloaded JSON file in Bunla Studio, choose All tools → Open project.">先保存当前工程，再从「全部工具 → 打开工程」选择刚下载的 JSON 文件。</span></p>
+      </details>
+      </div>
+      <p class="error" id="playError" role="status" hidden><span data-en="Playback failed.">暂时无法播放。</span> <a href="audio/Jiangyue.mp3"><span data-en="Open the audio file">打开音频文件</span></a></p>
+      <audio id="song" src="audio/Jiangyue.mp3" preload="none"></audio>
+      <noscript><p><a href="audio/Jiangyue-full.mp3">江月 · Jiangyue</a> / <a href="audio/Twin-full.mp3">双弦回声 · Twin Echoes</a> / <a href="audio/Classical-full.mp3">三把小提琴 · Three Violins</a></p></noscript>
+    </div>
+  </section>
+
   <section class="wrap family" aria-labelledby="try-now">
     <h2 id="try-now"><span data-en="Your turn.">换你来一段。</span></h2>
     <div class="desk-choices">
@@ -191,72 +180,102 @@
           <i aria-hidden="true"></i>
         </a>
       </article>
-    </div>
-    <div class="tempo-launch">
-      <a href="/tempo/index.html"><img src="/tempo/icon.png" width="44" height="44" alt=""><b>Bunla Tempo</b>
-      <span data-en="Start a steady beat">打开节拍器</span><svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+      <article>
+        <a class="family-primary" data-product href="/tempo/index.html?lang=zh">
+          <img src="assets/desk-tempo.svg" width="340" height="112" alt="">
+          <h2>Bunla Tempo</h2>
+          <span class="desk-action" data-en="Start the beat">打开节拍器</span>
+          <i aria-hidden="true"></i>
+        </a>
+      </article>
     </div>
   </section>
-  <section id="listen" class="wrap split hero" aria-labelledby="headline">
-
-    <div class="intro">
-      <p class="kicker" id="motion-label">Bunla Play · Studio</p>
-      <h2 id="headline" data-en="Live Score">灵动乐谱</h2>
-      <p class="lead" data-en="Follow three voices in Canon. Switch arrangements to hear how they fit together.">看《卡农》的三个声部轮流进入。换一种编配，听听旋律如何交织。</p>
+<section class="wrap atlas" id="journey" aria-labelledby="journey-title">
+  <p class="hour"><span data-en="Creative journey">创作路线</span><i></i> 02</p>
+  <div class="map-title">
+    <h2 id="journey-title"><span data-en="One song, ten apps.">一首歌，十种分工。</span></h2>
+    <div class="paths" role="group" aria-labelledby="journey-title" hidden>
+      <button type="button" data-path="all" aria-pressed="true"><span data-en="All">全景</span></button>
+      <button type="button" data-path="write" aria-pressed="false"><span data-en="Write">写歌</span></button>
+      <button type="button" data-path="band" aria-pressed="false"><span data-en="Rehearse">排练</span></button>
+      <button type="button" data-path="record" aria-pressed="false"><span data-en="Record">录音</span></button>
+      <button type="button" data-path="share" aria-pressed="false"><span data-en="Share">分享</span></button>
     </div>
-    <div class="live">
-      <div class="live-bar">
-        <div class="modes" role="group" aria-labelledby="motion-label">
-          <button type="button" data-mode="jump" aria-pressed="true" data-en="Three trails">三声部跳跃</button>
-          <button type="button" data-mode="line" aria-pressed="false" data-en="Playhead">匀速竖线</button>
+  </div>
+  <p class="need" aria-live="polite" aria-atomic="true">
+    <span data-explain="all"><span data-en="Start anywhere. Studio brings the parts together.">从任何一步开始，在 Studio 里合成一首歌。</span></span>
+    <span data-explain="write" hidden><span data-en="Hum a tune, find the chords, then arrange it in Studio.">哼下旋律，试出和弦，在 Studio 里编曲。</span></span>
+    <span data-explain="band" hidden><span data-en="Export stems, practise to the beat, then mark your cues.">导出分轨，跟着节拍合练，标好进场。</span></span>
+    <span data-explain="record" hidden><span data-en="Set your monitor mix. Start recording from your phone.">调好耳机里的伴奏，用手机遥控录音。</span></span>
+    <span data-explain="share" hidden><span data-en="Compare mixes or turn a MIDI part into a video.">对比两版混音，或把 MIDI 做成演奏短片。</span></span>
+  </p>
+  <div class="leg" id="products">
+    <svg class="wires" aria-hidden="true" focusable="false"></svg>
+    <a data-product data-app="Sketch" href="/products/sketch.html?lang=zh"><img src="/assets/night/sketch.webp" width="64" height="64" alt=""><strong>Sketch</strong><span data-en="Capture a tune">录下哼唱</span></a>
+    <a data-product data-app="Play" href="/products/play.html?lang=zh"><img src="/play/icon.png" width="64" height="64" alt=""><strong>Play</strong><span data-en="Try chords">试出和弦</span></a>
+    <a data-product data-audio-page data-app="Audio" href="/products/audio.html?lang=zh"><img src="/assets/audio.png" width="64" height="64" alt=""><strong>Audio</strong><span data-en="Set levels">调节监听</span></a>
+    <a data-product data-app="Studio" href="/products/studio.html?lang=zh"><img src="/assets/rabbit.png" width="64" height="64" alt=""><strong>Studio</strong><span data-en="Arrange & record">编曲与录音</span></a>
+    <a data-product data-app="Remote" href="/products/remote.html?lang=zh"><img src="/assets/night/remote.webp" width="64" height="64" alt=""><strong>Remote</strong><span data-en="Start a take">遥控录音</span></a>
+    <a data-product data-app="Tempo" href="/products/tempo.html?lang=zh"><img src="/tempo/icon.png" width="64" height="64" alt=""><strong>Tempo</strong><span data-en="Keep time">练稳节奏</span></a>
+    <a data-product data-app="Sessions" href="/products/sessions.html?lang=zh"><img src="/assets/night/sessions.webp" width="64" height="64" alt=""><strong>Sessions</strong><span data-en="Practise parts">分轨跟练</span></a>
+    <a data-product data-app="Set" href="/products/set.html?lang=zh"><img src="/assets/night/set.webp" width="64" height="64" alt=""><strong>Set</strong><span data-en="Plan entrances">安排进场</span></a>
+    <a data-product data-app="Review" href="/products/review.html?lang=zh"><img src="/assets/night/review.webp" width="64" height="64" alt=""><strong>Review</strong><span data-en="Compare mixes">对比混音</span></a>
+    <a data-product data-app="Reel" href="/products/reel.html?lang=zh"><img src="/assets/night/reel.webp" width="64" height="64" alt=""><strong>Reel</strong><span data-en="Make a clip">演奏短片</span></a>
+  </div>
+</section>
+<section id="story" class="wrap">
+      <div class="shelf"><div class="art">
+       <button data-toggle class="platter">
+        <span class="disc"><span class="centre"></span></span>
+        <span class="jacket"><img alt="" src="assets/night/cover.webp" width="1024" height="1024" loading="lazy"><span class="ink"><span data-en="Night Crossing">夜 航</span></span>
+        <span class="edition">BUNLA　/　01</span></span>
+       </button>
+       <div class="caption"><button data-toggle class="turn"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
+        <h2 id="journal-title"><span data-en="Night Crossing">夜航</span> <small><span data-en="Journal">创作手记</span>　/　00:48</small></h2>
+       </div>
+      </div></div>
+      <div class="journal">
+        <div class="moments" role="group" aria-labelledby="journal-title" hidden>
+          <button type="button" data-moment aria-controls="part-0" aria-pressed="true" data-en="Home">卧室</button>
+          <button type="button" data-moment aria-controls="part-1" aria-pressed="false" data-en="Rehearsal">排练室</button>
+          <button type="button" data-moment aria-controls="part-2" aria-pressed="false" data-en="Studio">录音室</button>
         </div>
-        <button type="button" id="preview-motion" hidden></button>
+        <article id="part-0" tabindex="-1"><p class="hour">02:13</p>
+          <h3><span data-en="Before I forget.">怕睡醒就忘了。</span></h3><p class="paragraph"><span data-en="I hummed into my phone in the dark. By morning, it had chords.">摸黑哼进手机的那一句，天亮时有了和弦。</span></p>
+        </article>
+        <article id="part-1" tabindex="-1"><p class="hour">19:40</p>
+          <h3><span data-en="Wait for my nod.">等我点头，再进。</span></h3><p class="paragraph"><span data-en="The drummer circled bar nine. This time the guitar left room for the piano.">鼓手圈出第九小节。吉他晚一点进，钢琴的尾音就留下了。</span></p>
+        </article>
+        <article id="part-2" tabindex="-1"><p class="hour">05:26</p>
+          <h3><span data-en="Take one, after all.">还是第一遍。</span></h3><p class="paragraph"><span data-en="At dawn we kept the first take. I liked that little hesitation.">天快亮了，还是舍不得第一遍里那一点迟疑。</span></p>
+        </article></div>
+    </section>
+  <section class="wrap finale" id="finish" aria-labelledby="finish-title">
+    <div>
+      <a class="studio-profile" data-product href="/products/studio.html?lang=zh">Bunla Studio <span aria-hidden="true">↗</span></a>
+      <h2 id="finish-title"><span data-en="Start with a melody.">从一句旋律开始。</span></h2>
+      <div class="finish-actions">
+        <a href="./studio.html?lang=zh" data-product class="compose"><span data-en="Open Web Studio">打开网页编曲</span> <span aria-hidden="true">↗</span></a>
+        <button type="button" data-download aria-haspopup="dialog" hidden><span data-en="Mac apps">下载 Mac 版</span> <span aria-hidden="true">↓</span></button>
       </div>
-      <canvas id="live-score" role="img"></canvas>
-      <div class="voices"></div>
     </div>
-    <button id="record" type="button" aria-label="播放江月">
-      <span class="disc" aria-hidden="true"><span class="label"></span></span>
-      <span class="sleeve">
-        <img width="1024" height="1024" src="assets/jiangyue.webp" fetchpriority="high" alt="江月唱片封面，松树与山间的小舟" data-alt="Jiangyue sleeve with pines and a boat between blue hills">
-        <img width="1024" height="1024" src="assets/twin.webp" fetchpriority="low" alt="双弦回声唱片封面，夕阳中的电吉他" data-alt="Twin Echoes sleeve with a guitar at sunset" hidden>
-        <img width="544" height="624" src="assets/classical.webp" fetchpriority="low" alt="《三把小提琴》封面，维米尔笔下的黄衣女子在窗边为鲁特琴调弦" data-alt="Three Violins sleeve, Vermeer’s woman in a yellow jacket tuning a lute beside a window" hidden>
+    <a class="studio-preview" href="#screens">
+      <img src="assets/studio-mix.webp" width="1410" height="975" loading="lazy" decoding="async"
+           alt="查看 Studio 实机截图" data-alt="See Studio screenshots">
+    </a>
+  </section>
+  <details class="more studio-index">
+    <summary class="wrap">
+      <span class="index-strip" aria-hidden="true">
+        <img src="assets/studio-mix.webp" alt="" loading="lazy" width="94" height="64">
+        <img src="assets/studio-harp.webp" alt="" loading="lazy" width="94" height="64">
+        <img src="assets/studio-keys.webp" alt="" loading="lazy" width="94" height="64">
       </span>
-    </button>
-    <div class="player">
-      <div class="sides">
-        <button data-track="0" aria-pressed="true"><strong>A</strong> <span data-en="Jiangyue">江月</span> <small><span data-en="Chamber">民乐与弦乐</span></small></button>
-        <button data-track="1" aria-pressed="false"><strong>B</strong> <span data-en="Twin Echoes">双弦回声</span> <small><span data-en="Rock">摇滚</span></small></button>
-        <button data-track="2" aria-pressed="false"><strong>C</strong> <span data-en="Three Violins">三把小提琴</span> <small><span data-en="Classical">古典</span></small></button>
-      </div>
-      <div class="transport">
-        <button id="toggle" aria-label="播放江月"><svg class="icon" aria-hidden="true"><use href="#play"/></svg> <svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
-        <div class="wave">
-          <svg viewBox="0 0 440 60" preserveAspectRatio="none" aria-hidden="true">
-            <defs><linearGradient id="progress"><stop offset="0" stop-color="var(--mint)"/><stop offset="0" stop-color="currentColor"/></linearGradient></defs>
-            <path id="peaks" stroke="url(#progress)" stroke-width="2.55" stroke-linecap="round"/>
-          </svg>
-          <input id="seek" type="range" aria-label="播放进度" min="0" max="30" value="0" step="0.1">
-        </div>
-        <time id="elapsed">0:00</time><span class="total">/ 0:30</span>
-      </div>
-      <p id="listen-for" class="hint" aria-live="polite"><svg class="icon" aria-hidden="true"><use href="#ear"/></svg> <span></span></p>
-      <div class="session-files">
-        <button type="button" id="edition"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span></span></button>
-        <a id="edit-score" href="./studio.html?lang=zh&amp;canon=jiangyue"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg><span data-en="Edit">编曲</span></a>
-        <a id="score-file" download href="examples/Canon-Jiangyue.json" aria-describedby="open-score"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span>下载 17 轨工程</span></a>
-      <details class="open-help" id="open-score">
-        <summary><b aria-hidden="true">?</b><span data-en="Open a score">打开工程</span></summary>
-        <p><span data-en="Save your work first. To open the downloaded JSON file in Bunla Studio, choose All tools → Open project.">先保存当前工程，再从「全部工具 → 打开工程」选择刚下载的 JSON 文件。</span></p>
-      </details>
-      </div>
-      <p class="error" id="playError" role="status" hidden><span data-en="Playback failed.">暂时无法播放。</span> <a href="audio/Jiangyue.mp3"><span data-en="Open the audio file">打开音频文件</span></a></p>
-      <audio id="song" src="audio/Jiangyue.mp3" preload="none"></audio>
-      <noscript><p><a href="audio/Jiangyue-full.mp3">江月 · Jiangyue</a> / <a href="audio/Twin-full.mp3">双弦回声 · Twin Echoes</a> / <a href="audio/Classical-full.mp3">三把小提琴 · Three Violins</a></p></noscript>
-    </div>
-  </section>
-
-  <details class="more"><summary class="wrap"><span data-en="Play along · Guzheng, rhythm and duets">动手试试 · 古筝、节拍和二重奏</span></summary>
+      <span class="index-label">
+        <span data-en="Studio guide">Studio 使用指南</span>
+        <small data-en="5 screenshots · Exercises · Feature index">5 张实机截图 · 互动练习 · 功能索引</small>
+      </span>
+    </summary>
   <section id="web-studio" aria-labelledby="web-title">
     <a class="wrap web-invite" data-studio href="./studio.html?lang=zh&amp;stage=1" aria-labelledby="web-title web-action" aria-describedby="web-lesson">
       <img src="assets/mini-keys.svg" width="612" height="288" loading="lazy" alt="">
@@ -278,7 +297,7 @@
       <div class="lesson">
         <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Play a bar">四拍练习</span></p>
         <h2 id="try-title"><span data-en="What goes on beat three?">第三拍，弹什么？</span></h2>
-        <p class="lead"><span data-en="Listen for the gap on beat three. Fill it with Do, then try Fa. Which one would you keep?">先听一遍，第三拍空着。试试填一个 Do，再换成 Fa。你更喜欢哪一句？</span></p>
+        <p class="lead"><span data-en="Layer a guitar over the melody. Give each part its own sound.">给旋律叠一把吉他，再调出每个声部的音色。</span></p>
         <a class="duet-link" id="start-duet" href="duet.html"><span data-en="Play a duet">一起弹二重奏</span><span aria-hidden="true">→</span></a>
         <div id="beats"></div>
         <div class="actions">
@@ -328,28 +347,27 @@
       </a> <small data-en="Studio · All tools → Open project">Bunla Studio · 全部工具 → 打开工程</small>
     </div>
   </section>
-  </details>
   <section class="wrap studio" id="studio" aria-labelledby="studio-title">
     <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#bars"/></svg> <span data-en="Bunla Studio">Bunla Studio</span></p>
-    <h2 id="studio-title"><span data-en="From a phrase to a full band">从一句旋律到一支乐队</span></h2>
+    <h2 id="studio-title"><span data-en="From solo to ensemble">从独奏到合奏</span></h2>
     <p class="lead"><span data-en="Record a melody, layer a second guitar and shape each part with effects. Open a MIDI or MusicXML file in Live Score to follow along.">录下一段旋律，叠上第二把吉他，再给各声部加上效果。也可以把 MIDI 或 MusicXML 导入灵动乐谱，边看谱边弹。</span></p>
     <div class="walk">
       <div class="chapters">
         <div class="chapter">
           <h3><button aria-expanded="true" aria-controls="part0" data-image="largekeys" data-desc="双排钢琴键与彩色唱名" data-english="Double piano keyboard with colored solfège labels"><small>01</small> <span data-en="Play a phrase by ear">跟着唱名弹一句</span></button></h3>
-          <div class="detail" id="part0"><p><span data-en="Open Play instruments → Piano → Practice. Echo three to five notes or change the ending. Move the two rows across all 88 notes and switch from grand to electric piano.">打开「乐器演奏 → 钢琴 → 练一句」，听三到五个音，照着弹或另写结尾。双排琴键能移动到全部 88 个音，试试把三角钢琴换成电钢琴。</span></p></div>
+          <div class="detail" id="part0"><p><span data-en="Echo a few notes on the piano, then try your own ending.">在钢琴上跟弹几个音，再试试自己的结尾。</span></p></div>
         </div>
         <div class="chapter">
           <h3><button aria-expanded="false" aria-controls="part1" data-image="session" data-desc="江月的多轨编曲与混音台" data-english="Jiangyue tracks above the mixer"><small>02</small> <span data-en="Build an ensemble">把独奏变成合奏</span></button></h3>
-          <div class="detail" id="part1" hidden><p><span data-en="Solo the guzheng in Jiangyue. Bring back the erhu, pipa and strings one track at a time. Record a MIDI keyboard or use an audio interface to add a live part.">在示范曲《江月》里，先独奏古筝，再逐轨加回二胡、琵琶和弦乐。想加一段自己的旋律，可以录 MIDI 键盘，也可以接声卡录一件真乐器。</span></p></div>
+          <div class="detail" id="part1" hidden><p><span data-en="Start with the guzheng in Jiangyue. Bring back the other parts one by one.">从《江月》的古筝开始，逐轨加回二胡、琵琶和弦乐。</span></p></div>
         </div>
         <div class="chapter">
           <h3><button aria-expanded="false" aria-controls="part2" data-image="graphworkspace" data-desc="吉他效果器蓝图的连线和旋钮" data-english="Pedals, cables and knobs on the guitar blueprint"><small>03</small> <span data-en="Split a guitar signal">听听吉他的两条线路</span></button></h3>
-          <div class="detail" id="part2" hidden><p><span data-en="Keep one path dry in the pedal graph. Send the other through drive and delay. Ease back the second path until you can hear the pick hitting the strings.">在效果器蓝图里把吉他分成两路，一路保留原声，另一路接过载和延迟。拉低第二路的增益，听听拨弦的细节何时重新浮现。</span></p></div>
+          <div class="detail" id="part2" hidden><p><span data-en="Keep one signal clean. Add drive and delay to the other.">一路保留吉他原声，另一路接过载和延迟。</span></p></div>
         </div>
         <div class="chapter">
           <h3><button aria-expanded="false" aria-controls="part3" data-image="automation" data-desc="分轨音量自动化曲线" data-english="Track automation curves in the editor"><small>04</small> <span data-en="Make room for a melody">给旋律留出空间</span></button></h3>
-          <div class="detail" id="part3" hidden><p><span data-en="Draw a dip in the backing track’s volume curve. Try the two reverb sends to compare close plucks with a concert hall tail. Each track can also host Audio Units.">在伴奏的音量曲线上画一道缓坡，让旋律浮出来。试试两路混响，比较近处的拨弦声和音乐厅里的余韵。每轨还可以接入 Audio Units。</span></p></div>
+          <div class="detail" id="part3" hidden><p><span data-en="Dip the backing track just as the melody enters.">旋律进来的地方，把伴奏的音量曲线拉低一点。</span></p></div>
         </div>
         <div class="chapter">
           <h3><button aria-expanded="false" aria-controls="part6" data-image="lessons" data-desc="学习中心的前两组练习" data-english="First two groups of Studio lessons"><small>05</small> <span data-en="Learning center · 16 lessons">学习中心 · 十六节小课</span></button></h3>
@@ -379,7 +397,7 @@
         <button type="button" id="shot-next"><span data-en="Next">下一张</span> →</button>
       </nav>
     </dialog>
-    <div class="afterword">
+    <div class="afterword" id="export">
       <h3><span data-en="Share your music.">把这首歌带走。</span></h3>
       <dl class="formats">
         <div>
@@ -400,18 +418,6 @@
     </div>
   </section>
 
-  <details class="more studio-index">
-    <summary class="wrap">
-      <span class="index-strip" aria-hidden="true">
-        <img src="assets/studio-mix.webp" alt="" loading="lazy" width="94" height="64">
-        <img src="assets/studio-harp.webp" alt="" loading="lazy" width="94" height="64">
-        <img src="assets/studio-keys.webp" alt="" loading="lazy" width="94" height="64">
-      </span>
-      <span class="index-label">
-        <span data-en="Studio feature guide">Studio 功能索引</span>
-        <small data-en="5 screenshots">5 张实机截图</small>
-      </span>
-    </summary>
   <section class="gallery" id="screens" aria-labelledby="gallery-title">
     <div class="wrap showcase">
       <div class="gallery-copy">
@@ -534,6 +540,7 @@
 </main>
 <footer class="wrap">
   <a class="wordmark" aria-label="Bunla" href="#top"><img src="assets/rabbit.png" alt="" width="27" height="27"><span class="letters" aria-hidden="true"><b>B</b><b>u</b><b>n</b><b>l</b><b>a</b></span></a>
+  <a class="play-link" href="#playground"><span data-en="Play a bar">四拍练习</span></a>
   <a href="https://github.com/budlion/bunla-studio">GitHub <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
   <a class="guide" href="Bunla-Studio-Guide-zh-CN.pdf"><span data-en="Studio guide">Studio 手册</span></a>
   <a href="credits.txt"><span data-en="Music and credits">音乐与素材署名</span></a>
