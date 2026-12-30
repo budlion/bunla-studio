@@ -7,8 +7,8 @@ async function studioMotion(page,lang,width){
   const targets=[
     [".studio-badge","::after","studio-note",680],
     [".web-link","::after","studio-note",2280],
-    ...[260,420,580].map((delay,i)=>[".studio-badge rect:nth-child("+(i+2)+")",null,"studio-key",delay]),
-    [".web-link .icon",null,"studio-chord",2110]
+    [".studio-badge i",null,"studio-chord",510],
+    [".web-link i",null,"studio-chord",2110]
   ];
   let activeLayout;
   await page.mouse.move(0,0);
@@ -33,7 +33,7 @@ async function studioMotion(page,lang,width){
     for(const [i,[selector,pseudo,name,delay]] of targets.entries()){
       const label=[lang,width,selector+(pseudo||""),reducedMotion].join(" ");
       const style=styles[i];
-      if(!pseudo)assert.equal(style.visible,width>355,label);
+      if(!pseudo)assert.equal(style.visible,true,label);
       if(reduced){
         assert.equal(style.name,"none",label);
         assert.equal(style.transition,"none",label);
@@ -68,8 +68,8 @@ async function studioMotion(page,lang,width){
         });
       },cycle);
       for(const frames of samples){
-        assert.deepEqual(frames[12],[1,0],"navigation note");
-        assert.deepEqual(frames[28],[0,1],"main button note");
+        assert.deepEqual(frames[12],[1,0],"Play note");
+        assert.deepEqual(frames[28],[0,1],"Studio note");
         assert.ok(frames.every(([a,b])=>a*b===0),lang+" "+width+" overlapping Studio notes");
       }
     }
@@ -101,6 +101,12 @@ module.exports=async function(browser,base,output){
         if(trial.width<44||trial.height<44||trial.right>innerWidth||trial.left<rect("#lang").right-1)bad.push("header download");
         if(rect(".family-primary[data-studio]").height<44||rect("#live-score").width<200)bad.push("primary actions");
         if(!document.querySelector("main > .family + #listen + .more #web-studio .web-invite[data-studio]"))bad.push("web studio order");
+        const desks=[...document.querySelectorAll(".desk-choices a.family-primary")];
+        if(desks.length!==3||desks.some(a=>!a.querySelector("img")||a.scrollWidth>a.clientWidth+2||a.offsetHeight<44))bad.push("trial links");
+        if(!desks.some(a=>a.hash==="#mixer"))bad.push("mixer trial");
+        const count=document.querySelectorAll(".studio-index .gallery-choices [data-panel]").length;
+        if(!count||parseInt(document.querySelector(".index-label small")?.textContent,10)!==count)bad.push("gallery count");
+        if(rect(".index-label").right>rect(".studio-index summary").right-18)bad.push("gallery summary");
         const entries=[...document.querySelectorAll("a[data-studio]")];
         if(entries.length!==2||entries.some(a=>a.href!==new URL("./studio.html?lang="+lang+(a.matches(".web-invite")?"&stage=1":""),location.href).href))bad.push("studio links");
         const play=document.querySelectorAll("a[data-play-page]");
@@ -178,7 +184,7 @@ module.exports=async function(browser,base,output){
     assert.equal(await page.locator(".sleeve img:not([hidden])").evaluate(i=>getComputedStyle(i).animationName),"reveal-cover");
     await page.emulateMedia({reducedMotion:"reduce"});
     assert.equal(await page.locator(".sleeve img:not([hidden])").evaluate(i=>getComputedStyle(i).animationName),"none");
-    for (const selector of [".studio-badge svg",".web-invite img"]) {
+    for (const selector of [".studio-badge img",".web-link img","#bunla-audio img",".web-invite img"]) {
       assert.equal(await page.locator(selector).evaluate(e=>getComputedStyle(e).transitionProperty),"none");
     }
     await page.locator(".web-invite").focus();
