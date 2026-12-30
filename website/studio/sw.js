@@ -24,8 +24,8 @@ const build = {
     "fx-graph.css": "9f15198e031bfee15f3796546e99774d59f038dc72b1e80bdd936c869ce08753",
     "fx-graph.js": "e60763aabbc25932bd2da377a5d2113789aaad49a579fadcef0b0cbaf6cd31aa",
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
-    "icons/192.png": "42289340e4179ac446a2052292887218fdb3e861c8205e4118d8d00ec9ca30ac",
-    "icons/512.png": "0097cb22c2727de9e2aa00e58d063346b13e070d031c0a1d69a8cc19957871a4",
+    "icons/192.png": "3e30650ec248ea9b5478a1b1fe5d421c938448cbc074809913723a0ca6f2d211",
+    "icons/512.png": "b31871fdd7dd8336c3e37eaed23d9b59a1738b4b083f174ff711df9ee06ed5a3",
     "index.html": "4912024142be83dc3cf2139f9e64d956fff061824a9d24e9a6e0db1a761e7e44",
     "lessons.js": "76e224ac312d2cbaca2d93f6d5b4420ba5b226c4dca4ca664c3c958b4b58ba54",
     "library.js": "22c9353932fe3cbf17baf86e167b4932e71c2ca01f6d20ad956d85857f673659",
@@ -44,7 +44,7 @@ const build = {
     "pattern.js": "426c9faee4336c60d08def2c44e23d9b2d616c874c49dc32a2776344524d7e7b",
     "pdf-engine.js": "4dbc5eb24041d8ff9e1d63154353ff52f9d36a73fed38a55d7d927f053ecc8d8",
     "presets.js": "f9a7083cc12bdefb05f1fca7f80e0c5baf3a2212e406fb96556672d521acef03",
-    "rabbit.png": "20f139f645aa25b63c6e25a76097ec4b192af02b12fab07d97baeb1a307a0898",
+    "rabbit.png": "2fe15e125cc8087732c1995b3a5a90895fba2c5d6a323dd089913480ccc4fe5d",
     "rehearsal.js": "d4f9e4ab3ced548c3bd2973231d0598aa44cee48daaa968a98b5485764074886",
     "review-notes.js": "4e3fa3c8bfa10143a0797cba95ee6ab8bbdd32035b154c3f851f6e6968b45ea2",
     "scenes.js": "428492ccd7bc046533a407a115038303f0eeef93dd9c13c4df8d5c96b76ba70f",
@@ -67,14 +67,14 @@ const build = {
     "suite-child.js": "defe217f067f1250eb236a49db03fbf56e16d0e1aee793642d7c36d3e8ed9b58",
     "suite-hub.css": "848cf948a481c31c50bc132a930e00e8d360edf5511e69b013a814bb77522a52",
     "suite-hub.js": "a9001b8b1371dbc0976063d2834e8dbc98772a48cee2d6c2acb7c0a31848fe2c",
-    "suite.css": "7f035eef0cf2822525788c735d503e72fb3b4f7593a1b351fe717c64790119e7",
+    "suite.css": "820c70adb199506bb147943909d6d1b11c2a82db651f18ed41aceb3f0055ecae",
     "takes.js": "16c6ebdf7db25a9f098566c822f1294c8e43b48adaa9adefe57d5157753459d7",
     "tempo-monitor.css": "69b2bb948744f60892dde48e453d951153b80c09c34529997c230adca007e142",
     "tempo-monitor.js": "a1e11372743592c9d7fbccd9276340e15a7b5fd5e885563a6ef91920c8330087",
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "908f55048c4cee9301c0f81ce76adf4e4d61f8f07a9aa4057223670ba95aefe4"
   },
-  "version": "54c281b561541bb2ae673ff0"
+  "version": "754244defe31b5b64ad23898"
 };
 // END GENERATED
 

@@ -22,7 +22,9 @@ module.exports = async function checkFamily(browser, base, output) {
         assert.equal(await page.locator('a[href="#download"]').count(),1);
         await page.tap('.get-small');
         const panel = page.locator('dialog.downloads[open]');
-        assert.equal(await panel.locator('h2').innerText(),lang==='zh'?'下载 Mac 版':'Download for Mac');
+        const studioTag = new URL(await panel.locator('.studio-release').getAttribute('href')).pathname.split('/').pop();
+        const title = studioTag.includes('-') ? '下载 Mac 预览版' : '下载 Mac 版';
+        assert.equal(await panel.locator('h2').innerText(),lang==='zh'?title:'Download for Mac');
         const files = await panel.locator('a').evaluateAll(items=>items.map(a=>a.href));
         assert.deepEqual(files,manifest ??= files);
         assert.equal(new Set(files).size,files.length);

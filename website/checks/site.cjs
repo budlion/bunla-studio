@@ -102,6 +102,7 @@ async function run() {
   if (output) fs.mkdirSync(output, { recursive:true });
   try {
     console.log("Testing", base, "in Chromium", browser.version());
+    if (!target) await require("./studio-icons.cjs")(browser, root);
     if (process.env.DESIGN_ONLY) {
       await require("./family.cjs")(browser,base,output);
       await require("./journey.cjs")(browser,base);

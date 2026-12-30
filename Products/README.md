@@ -110,3 +110,21 @@ These development targets are for direct installation only.
 - RE1–3 passed with editable input, keyboard and fretboard switching, cancellation, a real video download and unavailable encoding. A two-second test export contained VP8 video at 720 by 1280 and 30 fps plus a non-silent stereo 48 kHz Opus track.
 - SE1–3 passed for touch and key input, an incorrect note, audible signal at the output graph, melody mute, stereo placement, cancellation, eight count-in beats, progress recovery and unavailable audio. Each activity works without installing another product.
 - Local Chrome checked 320, 390, 820 and 1180 CSS pixels without page-width overflow. The Review capture uses synthetic signals. WebKit, actual mobile hardware, cross-device pairing, microphone quality, speaker listening, long-session drift and alternate video encoders remain unverified. The checks apply only to these local products.
+
+## Suite icon builds
+
+The Mac tile uses a 1024 px canvas, 98 px inset and a radius of 188 px on its 828 px body. The website uses the same ratio through `--app-icon-radius`. Mobile icons are square, opaque RGB images. Leave the outer mask to iOS and iPadOS.
+
+The six companion hosts build their icons with `Products/ToolIcon.swift`. Regenerate the Play Mac catalog from the repository root using the same renderer.
+
+```sh
+swift Products/ToolIcon.swift mac Play/Apple/Assets.xcassets/AppIcon.appiconset/Mobile.png Play/Apple/Assets.xcassets/AppIcon.appiconset
+```
+
+For Studio run `swift /path/to/scripts/art.swift --icons-only` in a scratch directory and compare the affected Mac assets. For Tempo run `node Tempo/Tools/assets.cjs` with Node 22.2 or later, Playwright and local Chrome. Leave the optional atlas argument out to regenerate only icons.
+
+After building the development apps, run the contour check with the two folders containing the signed bundles. The Mac path contains `Bunla <name> Dev.app` and the mobile path contains `Bunla <name>.app`. The check reads the files without opening the apps.
+
+```sh
+NODE_PATH="$PWD/website/node_modules" node Products/Mac/check-icons.cjs "$MAC_DEV_DIR" "$IOS_DEV_DIR"
+```

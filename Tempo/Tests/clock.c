@@ -174,6 +174,34 @@ static void pending_update(int rate) {
     bt_destroy(clock);
 }
 
+static void custom_meter(int rate) {
+    BTClock *clock=bt_create(rate);
+    BTConfig c=regular(120);
+    c.length=32;
+    c.count=128;
+    for (int i=0; i<c.count; ++i)
+        c.pulses[i]=(BTPulse){i/4.0, i/4, i%4 ? 3 : 2};
+    CHECK(bt_start(clock, &c));
+    BTConfig next=regular(120);
+    next.length=next.count=1;
+    next.revision=2;
+    int frames=0;
+    for (int i=0; i<c.count; ++i) {
+        if (i==64) CHECK(bt_update(clock, &next));
+        int end=(int)llround((i+1)*rate/8.0);
+        pulse(clock, end-frames, true);
+        frames=end;
+        BTStatus s=bt_status(clock);
+        CHECK(s.bar==0 && s.index==i/4 && s.revision==1);
+    }
+    for (int i=1; i<=2; ++i) {
+        pulse(clock, rate/2, true);
+        BTStatus s=bt_status(clock);
+        CHECK(s.bar==i && s.index==0 && s.revision==2);
+    }
+    bt_destroy(clock);
+}
+
 static void invalid_inputs(void) {
     CHECK(!bt_create(0) && !bt_create(7999) && !bt_create(384001));
     CHECK(!bt_create(NAN) && !bt_create(INFINITY));
@@ -193,8 +221,8 @@ static void invalid_inputs(void) {
     CHECK(!bt_adjust(clock, &bad)); \
 } while (0)
     REJECT(bpm, 39); REJECT(bpm, 209);
-    REJECT(count, 0); REJECT(count, 49);
-    REJECT(length, 0); REJECT(length, 13);
+    REJECT(count, 0); REJECT(count, 129);
+    REJECT(length, 0); REJECT(length, 33);
     REJECT(voice, -1); REJECT(voice, 4);
     REJECT(volume, NAN); REJECT(normalGain, -0.01);
     REJECT(accentGain, INFINITY); REJECT(subGain, 1.01);
@@ -202,7 +230,7 @@ static void invalid_inputs(void) {
     REJECT(rampEvery, 65); REJECT(rampEvery, 2); // missing target and step
     REJECT(pulses[0].phase, 0.25); REJECT(pulses[1].phase, NAN);
     REJECT(pulses[1].phase, 0.001); REJECT(pulses[2].phase, 1);
-    REJECT(pulses[3].phase, 4); REJECT(pulses[0].index, 12);
+    REJECT(pulses[3].phase, 4); REJECT(pulses[0].index, -1); REJECT(pulses[0].index, 32);
     REJECT(pulses[1].kind, -1); REJECT(pulses[2].kind, 4);
 #undef REJECT
     float sentinel=1;
@@ -223,6 +251,8 @@ int main(void) {
         rest_and_preview(rate);
         gap_and_ramp(rate);
         pending_update(rate);
+        custom_meter(rate);
+        printf("PASS %d Hz: 128 pulses across 32 beats, then one beat per bar\n", rate);
         printf("PASS %d Hz: rests, preview, gaps, ramp, pending edits, gain\n", rate);
         for (int j=0; j<3; ++j) long_render(rate, bpms[j]);
     }

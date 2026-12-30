@@ -1,31 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Metronome application icon">
 
 <defs>
-  <linearGradient id="bgBase" x1="50%" y1="100%" x2="50%" y2="0%">
-    <stop offset="0%" stop-color="#1D0B38"/>
-    <stop offset="36%" stop-color="#3C1778"/>
-    <stop offset="72%" stop-color="#6F37D6"/>
-    <stop offset="100%" stop-color="#965FFF"/>
+  <!-- Match the Set, Sketch and Remote backgrounds without a bright central halo. -->
+  <linearGradient id="bgBase" x1="27%" y1="0%" x2="48%" y2="100%">
+    <stop offset="0%" stop-color="#8768D6"/>
+    <stop offset="25%" stop-color="#7656C2"/>
+    <stop offset="58%" stop-color="#5B40A3"/>
+    <stop offset="100%" stop-color="#3F2B79"/>
   </linearGradient>
-  <radialGradient id="bgStudioGlow" cx="50%" cy="36%" r="58%">
-    <stop offset="0%" stop-color="#BC8EFF" stop-opacity="0.62"/>
-    <stop offset="48%" stop-color="#874BF7" stop-opacity="0.28"/>
-    <stop offset="100%" stop-color="#270E4D" stop-opacity="0"/>
-  </radialGradient>
-  <radialGradient id="bgVignette" cx="50%" cy="48%" r="72%">
-    <stop offset="52%" stop-color="#16072C" stop-opacity="0"/>
-    <stop offset="100%" stop-color="#16072C" stop-opacity="0.64"/>
-  </radialGradient>
   <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
     <stop offset="0%" stop-color="#0D0320" stop-opacity="0.64"/>
     <stop offset="60%" stop-color="#120529" stop-opacity="0.28"/>
     <stop offset="100%" stop-color="#120529" stop-opacity="0"/>
   </radialGradient>
-  <linearGradient id="earEnamel" gradientUnits="userSpaceOnUse" x1="330" y1="106" x2="670" y2="338">
-    <stop offset="0%" stop-color="#F5EEFF"/>
-    <stop offset="30%" stop-color="#D7BEFF"/>
-    <stop offset="70%" stop-color="#A679F2"/>
-    <stop offset="100%" stop-color="#7649CD"/>
+  <linearGradient id="earEnamel" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#FFF5EA"/>
+    <stop offset="30%" stop-color="#FFE8EC"/>
+    <stop offset="70%" stop-color="#D7BADA"/>
+    <stop offset="100%" stop-color="#B597BE"/>
   </linearGradient>
   <linearGradient id="earSheen" x1="12%" y1="0%" x2="88%" y2="100%">
     <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.82"/>
@@ -33,9 +25,9 @@
     <stop offset="100%" stop-color="#EADFFF" stop-opacity="0"/>
   </linearGradient>
   <linearGradient id="earInnerPink" x1="35%" y1="0%" x2="65%" y2="100%">
-    <stop offset="0%" stop-color="#DA65A1"/>
-    <stop offset="48%" stop-color="#FA98C7"/>
-    <stop offset="100%" stop-color="#FFD0E8"/>
+    <stop offset="0%" stop-color="#DC6990"/>
+    <stop offset="48%" stop-color="#FF98A6"/>
+    <stop offset="100%" stop-color="#FFC9D3"/>
   </linearGradient>
   <linearGradient id="earInnerShade" x1="50%" y1="0%" x2="50%" y2="100%">
     <stop offset="0%" stop-color="#8A2B64" stop-opacity="0.46"/>
@@ -43,11 +35,11 @@
     <stop offset="100%" stop-color="#FFCAE5" stop-opacity="0"/>
   </linearGradient>
   <linearGradient id="bodyEnamel" x1="18%" y1="8%" x2="84%" y2="96%">
-    <stop offset="0%" stop-color="#F5EFFF"/>
-    <stop offset="22%" stop-color="#DBC4FF"/>
-    <stop offset="58%" stop-color="#AF85F9"/>
-    <stop offset="86%" stop-color="#8355DC"/>
-    <stop offset="100%" stop-color="#5D34B0"/>
+    <stop offset="0%" stop-color="#F7ECF6"/>
+    <stop offset="22%" stop-color="#CCB7EE"/>
+    <stop offset="58%" stop-color="#A489D0"/>
+    <stop offset="86%" stop-color="#7A5BB2"/>
+    <stop offset="100%" stop-color="#553785"/>
   </linearGradient>
   <radialGradient id="bodyDome" cx="34%" cy="20%" r="62%">
     <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
@@ -57,7 +49,7 @@
   <linearGradient id="bodyBaseShade" x1="50%" y1="0%" x2="50%" y2="100%">
     <stop offset="0%" stop-color="#6036B5" stop-opacity="0"/>
     <stop offset="55%" stop-color="#4B2496" stop-opacity="0.42"/>
-    <stop offset="100%" stop-color="#371775" stop-opacity="0.62"/>
+    <stop offset="100%" stop-color="#382456" stop-opacity="0.62"/>
   </linearGradient>
   <linearGradient id="hiTop" x1="20%" y1="0%" x2="80%" y2="100%">
     <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
@@ -82,7 +74,7 @@
     <stop offset="100%" stop-color="#E5D6FF" stop-opacity="0"/>
   </linearGradient>
   <linearGradient id="panelRim" x1="50%" y1="0%" x2="50%" y2="100%">
-    <stop offset="0%" stop-color="#4A2591"/>
+    <stop offset="0%" stop-color="#432C69"/>
     <stop offset="44%" stop-color="#7E54CF"/>
     <stop offset="86%" stop-color="#D7C2FF"/>
     <stop offset="100%" stop-color="#F6F0FF"/>
@@ -147,35 +139,33 @@
 </defs>
 
 <rect width="1024" height="1024" fill="url(#bgBase)"/>
-<rect width="1024" height="1024" fill="url(#bgStudioGlow)"/>
-<rect width="1024" height="1024" fill="url(#bgVignette)"/>
 
 <ellipse cx="512" cy="908" rx="330" ry="44" fill="url(#floorShadow)"/>
 <ellipse cx="512" cy="896" rx="250" ry="20" fill="#0B021C" opacity="0.52"/>
 
 <g transform="translate(416 236) rotate(-13)">
   <path d="M 4 -116 C 50 -116 72 -64 68 20 C 65 82 52 126 4 132 C -44 126 -57 82 -60 20 C -64 -64 -42 -116 4 -116 Z" fill="#1F0B42" opacity="0.28"/>
-  <path d="M 0 -124 C 46 -124 68 -72 64 12 C 61 74 48 118 0 124 C -48 118 -61 74 -64 12 C -68 -72 -46 -124 0 -124 Z" fill="url(#earEnamel)"/>
+  <path d="M 0 -124 C 46 -124 68 -72 64 12 C 61 74 48 118 0 124 C -48 118 -61 74 -64 12 C -68 -72 -46 -124 0 -124 Z" fill="url(#earEnamel)" stroke="#392656" stroke-width="27"/>
   <path d="M -46 34 C -54 -44 -38 -110 2 -112 C 26 -112 42 -96 48 -72 C 34 -92 16 -98 -2 -96 C -30 -92 -40 -42 -36 30 Z" fill="url(#earSheen)"/>
-  <path d="M 0 -86 C 27 -86 39 -48 36 14 C 34 58 23 88 0 92 C -23 88 -34 58 -36 14 C -39 -48 -27 -86 0 -86 Z" fill="url(#earInnerPink)" stroke="#B58FF5" stroke-width="5"/>
+  <path d="M 0 -86 C 27 -86 39 -48 36 14 C 34 58 23 88 0 92 C -23 88 -34 58 -36 14 C -39 -48 -27 -86 0 -86 Z" fill="url(#earInnerPink)" stroke="#F3BECD" stroke-width="5"/>
   <path d="M 0 -84 C 25 -84 36 -48 34 6 C 24 -30 14 -48 0 -48 C -14 -48 -24 -30 -34 6 C -36 -48 -25 -84 0 -84 Z" fill="url(#earInnerShade)"/>
   <ellipse cx="-14" cy="36" rx="7" ry="22" fill="#FFFFFF" opacity="0.34"/>
 </g>
 
 <g transform="translate(608 236) rotate(13)">
   <path d="M 4 -116 C 50 -116 72 -64 68 20 C 65 82 52 126 4 132 C -44 126 -57 82 -60 20 C -64 -64 -42 -116 4 -116 Z" fill="#1F0B42" opacity="0.28"/>
-  <path d="M 0 -124 C 46 -124 68 -72 64 12 C 61 74 48 118 0 124 C -48 118 -61 74 -64 12 C -68 -72 -46 -124 0 -124 Z" fill="url(#earEnamel)"/>
+  <path d="M 0 -124 C 46 -124 68 -72 64 12 C 61 74 48 118 0 124 C -48 118 -61 74 -64 12 C -68 -72 -46 -124 0 -124 Z" fill="url(#earEnamel)" stroke="#392656" stroke-width="27"/>
   <path d="M -46 34 C -54 -44 -38 -110 2 -112 C 26 -112 42 -96 48 -72 C 34 -92 16 -98 -2 -96 C -30 -92 -40 -42 -36 30 Z" fill="url(#earSheen)"/>
-  <path d="M 0 -86 C 27 -86 39 -48 36 14 C 34 58 23 88 0 92 C -23 88 -34 58 -36 14 C -39 -48 -27 -86 0 -86 Z" fill="url(#earInnerPink)" stroke="#B58FF5" stroke-width="5"/>
+  <path d="M 0 -86 C 27 -86 39 -48 36 14 C 34 58 23 88 0 92 C -23 88 -34 58 -36 14 C -39 -48 -27 -86 0 -86 Z" fill="url(#earInnerPink)" stroke="#F3BECD" stroke-width="5"/>
   <path d="M 0 -84 C 25 -84 36 -48 34 6 C 24 -30 14 -48 0 -48 C -14 -48 -24 -30 -34 6 C -36 -48 -25 -84 0 -84 Z" fill="url(#earInnerShade)"/>
   <ellipse cx="-14" cy="36" rx="7" ry="22" fill="#FFFFFF" opacity="0.34"/>
 </g>
 
-<path d="M 512 280 C 608 280 656 298 678 356 C 733 501 792 668 814 768 C 829 836 798 892 726 892 C 632 898 392 898 298 892 C 226 892 195 836 210 768 C 232 668 291 501 346 356 C 368 298 416 280 512 280 Z" fill="url(#bodyEnamel)"/>
-<path d="M 512 280 C 608 280 656 298 678 356 C 733 501 792 668 814 768 C 829 836 798 892 726 892 C 632 898 392 898 298 892 C 226 892 195 836 210 768 C 232 668 291 501 346 356 C 368 298 416 280 512 280 Z" fill="url(#bodyDome)"/>
+<path d="M 512 280 C 608 280 656 298 678 356 C 733 501 792 668 814 768 C 829 836 798 892 726 892 C 632 898 392 898 298 892 C 226 892 195 836 210 768 C 232 668 291 501 346 356 C 368 298 416 280 512 280 Z" fill="url(#bodyEnamel)" stroke="#382552" stroke-width="31" stroke-linejoin="round"/>
+<path d="M 512 280 C 608 280 656 298 678 356 C 733 501 792 668 814 768 C 829 836 798 892 726 892 C 632 898 392 898 298 892 C 226 892 195 836 210 768 C 232 668 291 501 346 356 C 368 298 416 280 512 280 Z" fill="url(#bodyDome)" opacity="0.32"/>
 <path d="M 218 806 C 230 858 256 884 306 888 C 398 894 626 894 718 888 C 768 884 794 858 806 806 C 788 836 762 848 712 850 L 312 850 C 262 848 236 836 218 806 Z" fill="url(#bodyBaseShade)"/>
 
-<path d="M 358 360 C 378 310 424 294 512 294 C 584 294 626 306 650 338 C 618 318 576 314 512 314 C 436 314 396 326 376 372 Z" fill="url(#hiTop)"/>
+<path d="M 358 360 C 378 310 424 294 512 294 C 584 294 626 306 650 338 C 618 318 576 314 512 314 C 436 314 396 326 376 372 Z" fill="url(#hiTop)" opacity="0.34"/>
 <path d="M 346 404 C 304 522 256 664 234 770" fill="none" stroke="url(#hiLeft)" stroke-width="30" stroke-linecap="round" opacity="0.46"/>
 <path d="M 346 404 C 304 522 256 664 234 770" fill="none" stroke="url(#hiLeft)" stroke-width="11" stroke-linecap="round" opacity="0.78"/>
 <path d="M 680 404 C 722 522 768 664 790 764" fill="none" stroke="url(#hiRight)" stroke-width="13" stroke-linecap="round"/>
@@ -185,7 +175,7 @@
 <path d="M 434 375 L 590 375 C 610 375 620 387 625 408 L 701 734 C 706 758 689 779 664 779 L 360 779 C 335 779 318 758 323 734 L 399 408 C 404 387 414 375 434 375 Z" fill="url(#panelInnerShade)"/>
 <rect x="494" y="486" width="36" height="256" rx="18" fill="url(#trackGrad)" stroke="#3E2075" stroke-width="2" opacity="0.88"/>
 
-<circle cx="512" cy="432" r="82" fill="url(#mintAura)"/>
+<circle cx="512" cy="432" r="82" fill="url(#mintAura)" opacity="0.24"/>
 <circle cx="512" cy="432" r="40" fill="url(#mintHalo)"/>
 <circle cx="512" cy="432" r="24" fill="#0B222C"/>
 <circle cx="512" cy="432" r="20" fill="url(#mintCore)"/>

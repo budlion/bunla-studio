@@ -768,3 +768,117 @@ nav {
     height: 78px;
   }
 }
+
+/* A fixed note-value selector beside the scrollable row keeps uncommon
+   meters accessible even in landscape and on narrow phones. */
+#app, .console, .desk { min-width: 0; }
+#app { grid-template-columns: minmax(0, 1fr); }
+#meterStrip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: min(100%, 488px);
+  height: 56px;
+  font-variant-numeric: tabular-nums;
+  justify-self: center;
+}
+.meterPresets, .customMeter {
+  display: flex;
+  align-items: center;
+  background: #1714338a;
+  box-shadow: var(--well);
+  border-radius: 17px;
+  height: 48px;
+}
+.meterPresets {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 2px;
+  gap: 1px;
+  mask-image: linear-gradient(90deg, black calc(100% - 14px), transparent);
+}
+.meterPresets::after { content: ''; flex: 0 0 12px; }
+.meterPresets::-webkit-scrollbar { display: none; }
+.meterPresets button {
+  flex: 0 0 auto;
+  min-width: 52px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 15px;
+  color: var(--sub);
+  font-size: 15px;
+  font-weight: 620;
+  scroll-snap-align: start;
+  scroll-margin-inline: 2px;
+}
+.meterPresets [aria-pressed="true"], .customMeter {
+  background: linear-gradient(#595584, #443e70);
+  color: #fff;
+  box-shadow: var(--up);
+}
+.meterPresets [aria-pressed="true"], .isCustom .customMeter {
+  background: linear-gradient(160deg, #8af1d547, #8af1d51a);
+  box-shadow: inset 0 0 0 1px #8af1d5a3;
+  color: var(--a);
+}
+.customMeter { padding: 0 3px; }
+.customMeter span { color: #d6cff4; }
+.customMeter label { position: relative; }
+.customMeter label::after {
+  content: '';
+  position: absolute;
+  right: 7px;
+  top: 18px;
+  width: 5px;
+  height: 5px;
+  border-bottom: 1.5px solid var(--sub);
+  border-right: 1.5px solid var(--sub);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.customMeter select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  border-radius: 13px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 680;
+  color: inherit;
+  width: 47px;
+  height: 44px;
+  padding: 0 12px 0 1px;
+  text-align: center;
+  text-align-last: center;
+  background: transparent;
+  cursor: pointer;
+}
+.customMeter option { background: #302b54; color: white; }
+.customMeter select:focus-visible { outline: 2px solid var(--a); outline-offset: -3px; }
+#lights.compactLights {
+  display: grid;
+  width: min(100%, 464px);
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  justify-items: center;
+  gap: 2px;
+}
+#lights.compactLights .led { width: min(60%, 9px); height: 9px; }
+#lights.compactLights .led.ac { width: min(94%, 20px); }
+#lights.compactLights .glow { outline-offset: 2px; }
+@media (max-width: 380px) {
+  #meterStrip { gap: 5px; }
+  .meterPresets button { min-width: 44px; padding-inline: 6px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .desk { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr auto auto auto; }
+  #meterStrip { grid-area: 4 / 1 / 5 / 3; height: 50px; width: min(100%, 720px); }
+  #lights .led { height: min(11dvh, 48px); }
+  #lights.compactLights { width: 100%; }
+  #lights.compactLights .led, #lights.compactLights .led.ac {
+    width: 100%; height: min(11dvh, 46px); border-radius: 6px;
+  }
+  #lights.compactLights span { font-size: clamp(10px, 1.8vw, 15px); }
+}

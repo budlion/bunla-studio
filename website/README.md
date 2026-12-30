@@ -27,6 +27,22 @@ node checks/site.cjs
 python3 -m http.server 8080 --directory out --bind 127.0.0.1
 ```
 
+## Studio artwork
+
+The website, the Studio launcher, the README and the PDF guides share the same rabbit. The Web tiles keep the desktop rounding without the Dock margin. The offline record sleeve embeds the Mac artwork with its margin. From the repository root on macOS, after updating the native icons, run the following with the same Chromium setup as above.
+
+```sh
+swift scripts/art.swift --web-icons
+cd website
+python3 scripts/offline.py build
+node scripts/guides.cjs --banner-only
+node scripts/guides.cjs
+python3 sync.py --fixture
+node checks/site.cjs
+```
+
+The local site test compares each size with the corresponding full or simplified Mac image. Keep the public asset paths stable for GitHub profile and README links.
+
 ## Bunla Audio
 
 Open `/products/audio.html` from the home navigation or the Audio section. Both links and the return path carry the current language. The page shares the menu, typefaces, icon source and instrument samples with the other Bunla pages.

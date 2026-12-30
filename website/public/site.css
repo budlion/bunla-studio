@@ -90,6 +90,7 @@ html:has(.downloads[open]) {overflow:hidden}
 .downloads a {display:inline-flex;align-items:center;color:var(--mint);min-height:32px;font-size:14px;font-weight:600}
 .downloads a:hover {text-decoration:underline;text-underline-offset:4px}
 .download-row {display:grid;align-items:center;grid-template-columns:46px 1fr auto auto;gap:12px;padding:16px 0 11px;border-top:1px solid var(--line)}
+.download-row img {border-radius:var(--app-icon-radius)}
 .download-row:last-of-type {border-bottom:1px solid var(--line)}
 .download-row strong {display:block;font-size:17px}
 .download-row strong span {color:var(--faint);font-size:13px;font-weight:500;margin-left:9px}

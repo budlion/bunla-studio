@@ -145,8 +145,32 @@ async function print(browser,zh,sheet){
   console.log(file,pdf.length);
   await page.close();
 }
+// The offline kit carries a 2x copy of the record banner. Keep its label
+// self-contained so it also works when a reader is offline.
+async function banner(browser) {
+  const file = path.join(docs, "images/Bunla-Studio.svg");
+  const icon = path.resolve(docs, "../Icons.xcassets/AppIcon.appiconset/icon_512x512.png");
+  const source = fs.readFileSync(file, "utf8");
+  const label = /data:image\/png;base64,[a-zA-Z0-9+/=]+/g;
+  if (source.match(label)?.length !== 1) throw Error("Expected a single embedded Studio icon");
+  const svg = source.replace(label, "data:image/png;base64," + fs.readFileSync(icon, "base64"));
+  const page = await browser.newPage({viewport:{width:1200,height:246},deviceScaleFactor:2});
+  await page.setContent('<style>body{margin:0}img{display:block}</style><img src="data:image/svg+xml;base64,' +
+    Buffer.from(svg).toString("base64") + '">');
+  await page.evaluate(() => document.images[0].decode());
+  const png = await page.screenshot({omitBackground:true});
+  await page.close();
+  fs.writeFileSync(file, svg);
+  fs.writeFileSync(path.join(docs, "images/Bunla-Studio.png"), png);
+}
+
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH});
-  try{for(const zh of [false,true])for(const sheet of process.argv.includes("--manuals-only")?[false]:[false,true])await print(browser,zh,sheet);}
+  try {
+    if (process.argv.includes("--banner-only")) return await banner(browser);
+    for (const zh of [false,true])
+      for (const sheet of process.argv.includes("--manuals-only")?[false]:[false,true])
+        await print(browser,zh,sheet);
+  }
   finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
