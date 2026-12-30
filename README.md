@@ -16,7 +16,7 @@ Bunla is an open-source suite for playing, recording and arranging music. Start 
 | <img src="website/public/assets/rabbit.png" width="36" alt=""> **[Studio](https://bunla-studio.app/studio.html?lang=en)** | Arrange in a browser, on Mac, iPad or iPhone. In **Twin Echoes**, solo the first guitar, then bring back the second to hear its reply. |
 | <img src="website/play/icon.png" width="36" alt=""> **[Play](https://bunla-studio.app/play.html?lang=en)** | [Play in your browser](https://bunla-studio.app/play/?lang=en) with a computer keyboard or MIDI controller. Try 40 sounds and follow the moving notes in **Live Score**. [Playing guide](Play/README.md) |
 | <img src="website/public/assets/audio.png" width="36" alt=""> **[Audio](https://bunla-studio.app/audio.html?lang=en)** | Mix Mac apps and microphones. Keep the band in your headphones while recording only the guitar. [Routing and effects](docs/Bunla-Audio.md) |
-| <img src="https://raw.githubusercontent.com/budlion/bunla-studio/main/Tempo/Web/icon.png" width="36" alt=""> **[Tempo](https://bunla-studio.app/products/tempo.html?lang=en)** | [Tap your speed](https://bunla-studio.app/tempo/index.html?lang=en) or turn the dial. Keep playing through two silent bars and listen for the click to return. [Metronome guide](https://github.com/budlion/bunla-studio/blob/main/Tempo/README.md) |
+| <img src="Tempo/Web/icon.png" width="36" alt=""> **[Tempo](https://bunla-studio.app/products/tempo.html?lang=en)** | [Tap your speed](https://bunla-studio.app/tempo/index.html?lang=en) or turn the dial. Keep playing through two silent bars and listen for the click to return. [Metronome guide](https://github.com/budlion/bunla-studio/blob/main/Tempo/README.md) |
 
 ## The Studio workspace switcher
 

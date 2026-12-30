@@ -38,3 +38,11 @@ Run the [development icon check](../Products/README.md#suite-icon-builds) to com
 Studio 3.4.1 development build 52 was installed on Mac. Build 50 was read back on iPhone and iPad. The comparison uses the actual bundled assets. Device-level appearance settings and launcher caching can affect how they appear on screen.
 
 ![Studio before and after, Tempo, Set and Sketch, 1640 × 408](suite-dev/Studio-violet.png)
+
+## Website and offline materials
+
+The [Studio artwork build](../website/README.md#studio-artwork) reuses the native renderer. Clean builds reproduced the native catalog and five Web PNGs byte for byte. The local browser checks compare the two 384 px copies, the 32 px favicon, both install icons (192 and 512 px), and the record label in the offline cover. The launcher and website use the [same artwork](../website/public/assets/rabbit.png). The project README and GitHub profile already reference that path. The profile follows the default branch.
+
+The bilingual guide and family PDFs passed the print layout checks. The offline kit checked 459 local links and includes Tempo’s icon locally. The 70-asset offline manifest includes the icon changes and the current suite stylesheet. Offline Chrome checks exercised stale workers, single and multiple tabs, unsaved edits, recording, playback and browser restart.
+
+The preview fixture exposed a separate label bug. Splitting on the last v left only “iew.1” for Studio 3.2.0-preview.1. The download list now removes only the product prefix. Regression tests cover Studio preview, Audio dev and Review release versions. The release files and update URLs are unchanged.

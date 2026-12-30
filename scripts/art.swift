@@ -90,7 +90,7 @@ let backgrounds: [(String, [Int])] = [
 ]
 // Match Tempo/Icons/Tempo.svg in the tile's own 1024-point coordinates.
 // iOS supplies its own edge. On Mac the highlight stays inside the existing mask.
-func suiteViolet(_ tile: CGPath, mac: Bool) {
+func suiteViolet(_ tile: CGPath, rim: Bool) {
   // The CSS/SVG stops are sRGB. The convenience RGB initializer would
   // convert from generic RGB, making the very same hex values look lighter.
   func stop(_ rgb: Int, _ alpha: D = 1) -> CGColor {
@@ -107,7 +107,7 @@ func suiteViolet(_ tile: CGPath, mac: Bool) {
     c.drawLinearGradient(
       fill, start: p(0.27 * 1024, 0), end: p(0.48 * 1024, 1024),
       options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-    guard mac else { return }
+    guard rim else { return }
     let rim = CGGradient(
       colorsSpace: space,
       colors: [stop(0xefe0ff, 0.50), stop(0xdbbfff, 0.14),
@@ -122,23 +122,28 @@ func suiteViolet(_ tile: CGPath, mac: Bool) {
   }
 }
 
-func icon(_ size: Int, mac: Bool, badge: Bool = false, colors: [Int] = purple) {
+enum IconTarget { case mac, mobile, badge, web }
+
+func icon(_ size: Int, target: IconTarget, colors: [Int] = purple) {
+  // Web shares the desktop rim and corner radius, but fills its own canvas.
+  let rounded = target == .mac || target == .web
+  let badge = target == .badge
   c.scaleBy(x: D(size) / 1024, y: D(size) / 1024)
-  if mac {
+  if target == .mac {
     c.translateBy(x: 98, y: 98)
     c.scaleBy(x: 828 / 1024, y: 828 / 1024)
   }
-  let bg = box(0, 0, 1024, 1024, mac ? 188 * 1024 / 828 : (badge ? 225 : 0))
+  let bg = box(0, 0, 1024, 1024, rounded ? 188 * 1024 / 828 : (badge ? 225 : 0))
   let unit = D(size) / 1024
   // One tile mask. A baked-in outer shadow changes the lower corner outline.
   let primary = colors == purple
   if primary {
-    suiteViolet(bg, mac: mac)
+    suiteViolet(bg, rim: rounded)
   } else {
     shade(bg, colors, p(225, 40), p(340, 330), 820)
   }
-  if !primary && (mac || badge) {
-    let insetRadius: D = mac ? (188 * 1024 / 828 - 7) : 218
+  if !primary && (rounded || badge) {
+    let insetRadius: D = rounded ? (188 * 1024 / 828 - 7) : 218
     draw(box(7, 7, 1010, 1010, insetRadius), 0xcaffeb, 12, 0.18)
   }
   // Match the headphone rabbit on the Candy desk. Everything is drawn in the
@@ -257,23 +262,42 @@ func icon(_ size: Int, mac: Bool, badge: Bool = false, colors: [Int] = purple) {
   }
   draw(oval(512, 665, compact ? 29 : 23, compact ? 21 : 16), ink)
 }
+
+func webIcon(_ path: String, size: Int) throws {
+  try render(path, size, size) { icon(size, target: .web) }
+}
+
+if CommandLine.arguments.contains("--web-icons") {
+  let site = "website/public/assets/rabbit.png"
+  let studio = "website/studio/"
+  try webIcon(site, size: 384)
+  try FileManager.default.createDirectory(atPath: studio, withIntermediateDirectories: true)
+  try Data(contentsOf: URL(fileURLWithPath: site)).write(
+    to: URL(fileURLWithPath: studio + "rabbit.png"), options: .atomic)
+  try webIcon("website/public/assets/rabbit-small.png", size: 32)
+  for size in [192, 512] {
+    try webIcon(studio + "icons/\(size).png", size: size)
+  }
+  exit(0)
+}
+
 let folder = "Icons.xcassets/AppIcon.appiconset/"
 var entries = [[String: String]]()
 for pt in [16, 32, 128, 256, 512] {
   for factor in 1...2 {
     let size = pt * factor
     let name = "icon_\(pt)x\(pt)" + (factor == 2 ? "@2x" : "") + ".png"
-    try render(folder + name, size, size) { icon(size, mac: true) }
+    try render(folder + name, size, size) { icon(size, target: .mac) }
     entries.append(["idiom": "mac", "size": "\(pt)x\(pt)", "scale": "\(factor)x", "filename": name])
   }
 }
-try render(folder + "Mobile.png", 1024, 1024, opaque: true) { icon(1024, mac: false) }
+try render(folder + "Mobile.png", 1024, 1024, opaque: true) { icon(1024, target: .mobile) }
 entries.append([
   "idiom": "universal", "platform": "ios", "size": "1024x1024", "filename": "Mobile.png",
 ])
 // Match the Classic desk badge to its Dock icon.
 try render("Art/Badge.png", 256, 256) {
-  icon(256, mac: false, badge: true, colors: backgrounds[0].1)
+  icon(256, target: .badge, colors: backgrounds[0].1)
 }
 var catalog: [String: Any] = ["info": ["author": "xcode", "version": 1]]
 for name in ["Icons.xcassets/Contents.json", folder + "Contents.json"] {
@@ -284,8 +308,8 @@ for name in ["Icons.xcassets/Contents.json", folder + "Contents.json"] {
 for (theme, colors) in backgrounds {
   let ios = "Icons.xcassets/Theme-\(theme).appiconset/"
   let mac = "Icons.xcassets/Dock-\(theme).imageset/"
-  try render(ios + "Icon.png", 1024, 1024, opaque: true) { icon(1024, mac: false, colors: colors) }
-  try render(mac + "Icon.png", 512, 512) { icon(512, mac: true, colors: colors) }
+  try render(ios + "Icon.png", 1024, 1024, opaque: true) { icon(1024, target: .mobile, colors: colors) }
+  try render(mac + "Icon.png", 512, 512) { icon(512, target: .mac, colors: colors) }
   for directory in [ios, mac] {
     let entry = directory == ios
       ? ["idiom": "universal", "platform": "ios", "size": "1024x1024", "filename": "Icon.png"]
