@@ -199,7 +199,7 @@ header {
 .logo {
   width: 37px;
   height: auto;
-  border-radius: 23%;
+  border-radius: calc(100% * 188 / 828);
   stroke: none;
   color: var(--mint);
   filter: drop-shadow(0 1px 3px #23203e99);
@@ -1050,7 +1050,6 @@ footer {
   }
   .logo {
     width: 27px;
-    height: 28px;
   }
   h1 {
     font-size: 19px;

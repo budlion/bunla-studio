@@ -29,8 +29,12 @@
 }
 body {
   margin: 0;
-  background: radial-gradient(ellipse 76% 510px at 45% -170px, #51477880, transparent), var(--page);
+  --surface-glow: radial-gradient(ellipse 76% 510px at 45% -170px, #51477880, transparent);
+  background: var(--surface-glow), var(--page);
   min-height: 100svh;
+}
+.bunla-mac body {
+  background: linear-gradient(var(--page), #23204400 96px), var(--surface-glow), var(--page);
 }
 h1,
 h2,
@@ -138,9 +142,10 @@ footer {
   font-weight: 430;
   color: var(--soft);
 }
-.brand > svg {
+.brand > img {
+  border-radius: calc(100% * 188 / 828);
   width: 41px;
-  height: 41px;
+  height: auto;
   filter: drop-shadow(0 3px 3px #12102a60);
 }
 .bar {
@@ -941,9 +946,8 @@ dialog form {
     font-size: 21px;
     gap: 7px;
   }
-  .brand > svg {
+  .brand > img {
     width: 34px;
-    height: 34px;
   }
   .bar .seg {
     order: 3;
@@ -1328,7 +1332,7 @@ button {
   .bar {
     gap: 5px;
   }
-  .brand > svg {
+  .brand > img {
     width: 30px;
   }
   #version .ico {

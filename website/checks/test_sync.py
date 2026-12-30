@@ -48,6 +48,19 @@ class SiteSync(unittest.TestCase):
                 lookup([release])
         self.assertFalse(sync.release_match(tag))
 
+    def test_download_rows_keep_entire_version(self):
+        for product, tag, version in [
+            ('Studio', 'v3.2.0-preview.1', '3.2.0-preview.1'),
+            ('Audio', 'audio-v3.2.3-dev.1', '3.2.3-dev.1'),
+            ('Review', 'review-v1.0.0', '1.0.0'),
+        ]:
+            with self.subTest(tag=tag):
+                row = sync.download_row(product, tag, 'icon.png', 'archive.zip')
+                self.assertIn(f'<span>{version}</span>', row)
+                self.assertIn(f'/tag/{tag}"', row)
+        with self.assertRaises(ValueError):
+            sync.download_row('Studio', 'audio-v3.4.1', 'icon.png')
+
     def test_dmg_requires_verified_public_release(self):
         name = 'Bunla-Studio-3.4.1-macOS-arm64.dmg'
         tag = 'v3.4.1'

@@ -30,19 +30,6 @@
     )
   }
   all('[data-icon]').forEach((e) => (e.innerHTML = icon(e.dataset.icon)))
-  all('[data-logo]').forEach((e) => {
-    const id = e.dataset.logo
-    const mark =
-      '<path d="m9 18 15-7 15 7-15 7Z" fill="#e9d9ff"/><path d="m10 25 14 7 14-7" stroke="#a3ffe2"/><path d="m10 32 14 7 14-7" stroke="#61d8c5"/>'
-    e.outerHTML =
-      '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="' +
-      id +
-      'G" x2=".22" y2="1"><stop stop-color="#9274d0"/><stop offset="1" stop-color="#3b306d"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="14" fill="url(#' +
-      id +
-      'G)" stroke="#bca4ff" stroke-opacity=".54"/><g stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
-      mark +
-      '</g></svg>'
-  })
   function random(seed) {
     return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   }

@@ -1,16 +1,76 @@
+// Reading a different passage never seeks the recording.
+function mountJournal() {
+  const strip = document.querySelector('#story .moments');
+  const buttons = [...strip.querySelectorAll('[data-moment]')];
+  const pages = buttons.map(b => document.getElementById(b.getAttribute('aria-controls')));
+  function select(index) {
+    buttons.forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(index === i));
+      pages[i].hidden = index !== i;
+    });
+  }
+  function followLink() {
+    const index = pages.findIndex(page => '#' + page.id === location.hash);
+    if (index >= 0) {
+      select(index);
+      pages[index].scrollIntoView({block:'nearest', behavior:'instant'});
+    }
+  }
+  buttons.forEach((button, i) => button.addEventListener('click', () => {
+    if (pages.some(page => '#' + page.id === location.hash)) {
+      history.replaceState(history.state, '', '#'+pages[i].id);
+    }
+    select(i);
+  }));
+  strip.hidden = false;
+  select(0);
+  followLink();
+  window.addEventListener('hashchange', followLink);
+}
+
 // One audio element serves the opening and the sleeve. Scroll and focus never start sound.
 export function mountNight(stopOthers) {
+  mountJournal();
   const find = s => document.querySelector(s);
   const many = s => Array.from(document.querySelectorAll(s));
   const song = find('#night-song'), needle = find('#needle'), clock = find('#clock');
   const controls = many('[data-toggle]'), error = find('#audio-error');
   const t = (a,b) => document.documentElement.lang.startsWith('zh') ? a : b;
   const format = s => '0:'+String(Math.floor(s)).padStart(2,'0');
+  const glow = find('.film');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const vinyl = find('.platter .disc');
   let frame, seeking = false;
+
+  // The sleeve and the opening share one transport. Coast to a stop without
+  // reversing the record or changing the audio clock.
+  let brake;
+  function turntable() {
+    cancelAnimationFrame(brake);
+    const spin = vinyl.getAnimations().find(a => a.animationName === 'night-lp');
+    if (!spin || reduced.matches) return;
+    if (!song.paused) {
+      spin.updatePlaybackRate(1);
+      spin.play();
+    } else if (spin.playState === 'running') {
+      const start = performance.now(), rate = spin.playbackRate;
+      const slow = now => {
+        const remaining = Math.max(0, 1 - (now - start) / 540);
+        if (!remaining || document.hidden) return spin.pause();
+        spin.updatePlaybackRate(rate * remaining * remaining);
+        brake = requestAnimationFrame(slow);
+      };
+      brake = requestAnimationFrame(slow);
+    }
+  }
+  song.addEventListener('playing', turntable);
+  song.addEventListener('pause', turntable);
+  reduced.addEventListener('change', turntable);
 
   function draw() {
     const position = song.currentTime;
     const ratio = Math.min(1,position/(song.duration || 48));
+    if (!reduced.matches) glow.style.setProperty('--drift', (ratio-.5)*36+'%');
     if(!seeking) needle.value = String(position);
     clock.textContent = format(position);
     needle.setAttribute('aria-valuetext', clock.textContent+' / 0:48');
@@ -80,60 +140,154 @@ function mountJourney() {
   const rails = board.querySelector('.wires');
   const buttons = section.querySelector('.paths');
   const nodes = new Map([...board.querySelectorAll('a[data-app]')].map(a => [a.dataset.app, a]));
+  function svg(parent, type, cls) {
+    const item = document.createElementNS(rails.namespaceURI, type);
+    item.setAttribute('class', cls);
+    parent.append(item);
+    return item;
+  }
   const edges = [
     ['Sketch','Studio','write'], ['Play','Studio','write'],
     ['Audio','Studio','record'], ['Remote','Studio','record'],
     ['Studio','Tempo','band'], ['Tempo','Sessions','band'], ['Sessions','Set','band'],
     ['Studio','Review','share'], ['Studio','Reel','share']
   ].map(([from,to,scene]) => {
-    const path = document.createElementNS(rails.namespaceURI, 'path');
+    const wire = svg(rails, 'g', 'wire');
+    wire.dataset.scene = scene;
+    const threads = scene !== 'record' && svg(wire, 'path', 'threads');
+    const aura = scene !== 'record' && svg(wire, 'path', 'aura');
+    const path = svg(wire, 'path', 'core');
     path.dataset.edge = from+'-'+to;
-    path.dataset.scene = scene;
-    rails.append(path);
-    return {from,to,scene,path};
+    const input = svg(wire, 'circle', 'socket');
+    const output = svg(wire, 'circle', 'tip');
+    return {from,to,scene,wire,threads,aura,path,input,output};
   });
+
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function clearGlints() {
+    rails.querySelectorAll('.glint').forEach(path => path.remove());
+  }
+  function trace(mode) {
+    clearGlints();
+    if (calm.matches || mode === 'all') return;
+    let delay = 0;
+    for (const {scene, wire, path} of edges) {
+      if (scene !== mode) continue;
+      const length = path.getTotalLength();
+      const duration = Math.min(600, 240 + length * 1.1);
+      const light = svg(wire, 'path', mode === 'record' ? 'glint control' : 'glint');
+      light.setAttribute('d', path.getAttribute('d'));
+      light.setAttribute('pathLength', '1');
+      light.style.animationDuration = duration + 'ms';
+      light.style.animationDelay = delay + 'ms';
+      if (mode === 'band') delay += duration * .84;
+      light.onanimationend = light.onanimationcancel = () => light.remove();
+    }
+  }
+  calm.addEventListener('change', clearGlints);
+  let adjacent;
+  function highlight(name) {
+    if (adjacent === name) return;
+    adjacent = name;
+    for (const {from,to,wire} of edges) wire.classList.toggle('near', name === from || name === to);
+  }
+  for (const [name,node] of nodes) {
+    // Scrolling a focused link into view can send pointerenter to a different
+    // tile under a stationary cursor. Only real pointer movement takes over.
+    node.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') highlight(name); });
+    node.addEventListener('pointerleave', () => highlight(document.activeElement?.dataset.app));
+    node.addEventListener('focus', () => highlight(name));
+    node.addEventListener('blur', () => highlight(null));
+  }
+  // A short label or a translated second line must not move the icon's centre.
   function draw() {
-    const vertical = matchMedia('(max-width:700px)').matches;
+    clearGlints();
+    const mobile = matchMedia('(max-width:700px)').matches;
     const base = board.getBoundingClientRect();
     const ports = new Map();
     for (const [name, node] of nodes) {
       const r = node.getBoundingClientRect();
-      const y = node.offsetTop + node.querySelector('img').offsetHeight/2 - node.offsetHeight/2;
-      const x = node.offsetLeft;
-      const pad = name === 'Studio' ? 15 : 9;
-      ports.set(name, {x,y, top: r.top-base.top-pad, bottom:r.bottom-base.top+8,
-        left:x-node.querySelector('img').offsetWidth/2-pad, right:x+node.querySelector('img').offsetWidth/2+pad});
+      const half = parseFloat(getComputedStyle(node.querySelector('img')).width) / 2;
+      const x = r.left - base.left + r.width / 2;
+      const y = r.top - base.top + half;
+      const gap = name === 'Studio' ? (mobile ? 15 : 19) : (mobile ? 9 : 12);
+      ports.set(name, {x, y, left:x-half-gap, right:x+half+gap,
+        top:y-half-gap, bottom:r.bottom-base.top + (mobile ? 7 : 9)});
     }
-    for (const {from,to,scene,path} of edges) {
+    for (const edge of edges) {
+      const {from, to, scene} = edge;
       const a = ports.get(from), b = ports.get(to);
-      let d;
       if (scene === 'record') {
-        d = vertical
-          ? (a.x < b.x ? 'M'+a.right+' '+a.y+' L'+b.left+' '+b.y : 'M'+a.left+' '+a.y+' L'+b.right+' '+b.y)
-          : (a.y < b.y ? 'M'+a.x+' '+a.bottom+' V'+b.top : 'M'+a.x+' '+a.top+' V'+b.bottom);
-      } else if (vertical) {
-        // Keep the Reel branch in the open space between rehearsal and review.
-        const start = to === 'Reel' ? ports.get('Review').bottom + 8 : a.bottom;
-        const mid = (start+b.top)/2;
-        const x = a.x + (to === 'Tempo' ? -12 : to === 'Review' ? 12 : 0);
-        const end = b.x + (from === 'Sketch' ? -12 : from === 'Play' ? 12 : 0);
-        d = `M${x} ${a.bottom} V${start} C${x} ${mid} ${end} ${mid} ${end} ${b.top}`;
+        if (mobile) {
+          connect(edge, [a.x < b.x ? a.right : a.left, a.y], [a.x < b.x ? b.left : b.right, a.y]);
+        } else {
+          connect(edge, [a.x, a.y < b.y ? a.bottom : a.top], [a.x, a.y < b.y ? b.top : b.bottom]);
+        }
+      } else if (!mobile) {
+        const start = a.y + (to === 'Tempo' ? -21 : to === 'Reel' ? 21 : 0);
+        const end = to === 'Studio' ? b.y + Math.sign(a.y-b.y) * 15 : b.y;
+        const reach = (b.left - a.right) * .46;
+        connect(edge, [a.right,start], [b.left,end], [a.right+reach,start], [b.left-reach,end]);
+      } else if (to === 'Studio') {
+        const left = a.x < b.x;
+        const x = left ? a.right : a.left;
+        const end = b.x + (left ? -12 : 12);
+        connect(edge, [x,a.y], [end,b.top], [x + (end-x)*.78,a.y], [end,b.top - (b.top-a.y)*.62]);
       } else {
-        const mid = (a.right+b.left)/2;
-        const y1 = a.y + (to === 'Tempo' ? -18 : to === 'Reel' ? 18 : 0);
-        const y2 = b.y + (to==='Studio' ? Math.sign(a.y-b.y)*12 : 0);
-        d = `M${a.right} ${y1} C${mid} ${y1} ${mid} ${y2} ${b.left} ${y2}`;
+        // A longer first handle keeps Reel clear of Review without a straight
+        // stem or a visible joint halfway along the curve.
+        const x = a.x + (to === 'Tempo' ? -14 : to === 'Review' ? 14 : 0);
+        const height = b.top - a.bottom;
+        const outgoing = to === 'Reel' ? .89 : .46;
+        const incoming = to === 'Reel' ? .34 : .46;
+        connect(edge, [x,a.bottom], [b.x,b.top],
+          [x,a.bottom+height*outgoing], [b.x,b.top-height*incoming]);
       }
-      path.setAttribute('d', d);
     }
   }
+
+  function port(dot, [x,y], r) {
+    dot.setAttribute('cx', x);
+    dot.setAttribute('cy', y);
+    dot.setAttribute('r', r);
+  }
+
+  function connect(edge, start, end, c1, c2) {
+    const {path, threads, aura, input, output, scene} = edge;
+    const dx = end[0] - start[0], dy = end[1] - start[1];
+    const distance = Math.hypot(dx,dy);
+    const radius = distance < 100 ? 2.15 : 2.75;
+    port(input, start, radius);
+    port(output, end, radius + .6);
+    if (scene === 'record') {
+      const spacing = Math.max(2, distance / Math.max(2, Math.round(distance / 6)));
+      path.setAttribute('d', 'M'+start+'L'+end);
+      path.setAttribute('stroke-dasharray', '1.4 ' + (spacing - 1.4));
+      return;
+    }
+    // A single stroke for short hops. On longer arcs, fan the control points
+    // out across the path normal so all five lines share the same two ports.
+    const spacing = Math.min(5.5, Math.max(0, (distance - 60) / 34)) / Math.max(1, distance);
+    function curve(n) {
+      const x = -dy * spacing * n, y = dx * spacing * n;
+      return 'C'+[c1[0]+x,c1[1]+y]+' '+[c2[0]+x,c2[1]+y]+' '+end;
+    }
+    const d = 'M'+start + curve(0);
+    path.setAttribute('d', d);
+    aura.setAttribute('d', d);
+    const straight = Math.abs(dx) < 1 || Math.abs(dy) < 1;
+    const offsets = straight || distance < 100 ? [] : distance < 175 ? [-1.5,1.5] : [-2,-1,1,2];
+    threads.setAttribute('d', offsets.map(n => 'M'+start+curve(n)).join(' '));
+  }
+
   function choose(mode) {
+    trace(mode);
     const lit = new Set();
-    for (const {from,to,scene,path} of edges) {
+    for (const {from,to,scene,wire} of edges) {
       const active = mode === 'all' || mode === scene;
       if (active) { lit.add(from); lit.add(to); }
-      path.classList.toggle('dim', !active);
-      path.classList.toggle('traced', active && mode !== 'all');
+      wire.classList.toggle('dim', !active);
+      wire.classList.toggle('traced', active && mode !== 'all');
     }
     for (const [name,node] of nodes) node.classList.toggle('dim', !lit.has(name));
     for (const label of section.querySelectorAll('[data-explain]')) label.hidden = label.dataset.explain !== mode;

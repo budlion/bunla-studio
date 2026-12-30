@@ -104,6 +104,9 @@ export function drawScore(canvas, rows, beat, style, reduced) {
       ctx.fillText((Math.abs(oct) > 1 ? '15m' : '8v') + (oct > 0 ? 'a' : 'b'), cx + sp * 1.3, cy - Math.sign(oct) * sp * 3.5);
     }
 
+    // Sustain can overlap many notes. Light just the newest attack in
+    // each voice and keep earlier sustained notes coloured, without bloom.
+    const attack = lowerBound(row, beat + 1e-6) - 1;
     const naturals = new Set();
     for (let i = i0; i < i1; i++) {
       const n = row[i], s = n[1], dur = Math.max(n[2] || 0, 0.01), p = pos(n[0]), x = X(s), y = cy - p * sp / 2;
@@ -139,19 +142,23 @@ export function drawScore(canvas, rows, beat, style, reduced) {
       } else if (pitchClass(n[0]) === 1 && naturals.delete(accidental)) {
         sharp(ctx,x - rx - sp * 0.95,y,sp);
       }
-      if (on) {
+      const focus = on && i === attack;
+      if (focus) {
         const halo=ctx.createRadialGradient(x,y,0,x,y,sp*3.1);
         halo.addColorStop(0,rgba(tint,.54)); halo.addColorStop(1,rgba(tint,0));
         ctx.fillStyle=halo; ctx.fillRect(x-sp*3.1,y-sp*3.1,sp*6.2,sp*6.2);
       }
       ctx.beginPath(); ctx.ellipse(x, y, rx, ry, -0.35, 0, TAU);
-      if (on) { // delicate bloom, active note only; steady when motion is reduced
+      if (focus) { // delicate bloom, active note only; steady when motion is reduced
         ctx.shadowColor = rgba(tint, 0.95);
         ctx.shadowBlur = sp * dpr * (reduced ? 1.6 : 1.1 + 1.7 * (1 - (beat - s) / dur));
       }
       const glass = ctx.createLinearGradient(x-rx,y-ry,x+rx*.45,y+ry);
       glass.addColorStop(0,rgba([255,255,255], on ? 1 : .88));
-      glass.addColorStop(.5, on ? '#fff' : ink);
+      // Short specular glint; reduced motion keeps the same steady finish.
+      const sheen = focus && !reduced ? Math.max(0, 1 - (beat - s) / Math.min(dur, .4)) : 0;
+      glass.addColorStop(.32 + .24 * (1 - sheen), focus ? '#fff' : ink);
+      if (focus) glass.addColorStop(.76, rgba(tint, .52 + .32 * sheen));
       glass.addColorStop(1,rgba(tint, on ? .95 : .49));
       ctx.fillStyle = open && !on ? rgba(tint,.17) : glass; ctx.fill();
       ctx.shadowBlur = 0;
@@ -160,7 +167,7 @@ export function drawScore(canvas, rows, beat, style, reduced) {
     }
 
     if (style === 'jump') {
-      const j = lowerBound(row, beat + 1e-6), a = row[j - 1], b = row[j];
+      const a = row[attack], b = row[attack + 1];
       if (a && a[1] >= p0 && beat <= a[1]+Math.max(2,a[2])) {
         const beadY = m => Math.max(cy - sysH / 2 + 3, cy - pos(m) * sp / 2 - sp * 1.1);
         const ax = Math.max(X(a[1]), x0 - sp * 2), ay = beadY(a[0]);

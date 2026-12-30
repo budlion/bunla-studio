@@ -1,6 +1,6 @@
 # Bunla website
 
-Edit the bilingual product pages in `public/`. The homepage follows Night Crossing through ten products. Both the opening links and the ten connected nodes at `#journey` lead to the same product pages under /products/. Keep /audio.html and /play.html as aliases for old bookmarks. Edit `products.json` and `product.html` for the eight pages rendered by `suite.py` during sync. Existing listening links with `?side=B` or `?take=full` still open at the player. A new track selection uses `#listen` so shared links return to the player.
+Edit the bilingual product pages in `public/`. The homepage follows Night Crossing through ten products. The ten links live on one map at `#journey`. Each opens a page under /products/. The original #products bookmark still reaches the map. Choosing a route highlights the relevant apps without hiding the rest. Only an explicit selection triggers the single light sweep, which respects reduced motion. Keep /audio.html and /play.html as aliases for old bookmarks. Edit `products.json` and `product.html` for the eight pages rendered by `suite.py` during sync. Existing listening links with `?side=B` or `?take=full` still open at the player. A new track selection uses `#listen` so shared links return to the player.
 
 - `/products/tempo.html` introduces silent-bar training and opens the metronome at `/tempo/index.html`. The product count includes Tempo. The Studio picker still has nine workspaces.
 - `/products/studio.html` introduces Studio and opens the arranger at `/studio.html`.
@@ -26,6 +26,32 @@ DESIGN_ONLY=1 node checks/site.cjs
 node checks/site.cjs
 python3 -m http.server 8080 --directory out --bind 127.0.0.1
 ```
+
+## Product artwork
+
+Use the same tile for a product on the map, its page, the download dialog and its Web tool. Run the following commands from the repository root to refresh Audio and Play from Mac artwork and the two offline Studio tool icons from their public WebP files. Set BROWSER_PATH for local Chrome. After changing any of the six companion icons, rebuild the matching standalone HTML files with Products/build.py. Keep the macOS outer margin out of the site tiles.
+
+    node website/scripts/product-icons.cjs
+    python3 Play/package.py
+    python3 website/scripts/offline.py build
+
+Tempo generates its Web icon alongside the Apple catalogs in Tempo/Tools/assets.cjs. The site checks compare site tiles with the native sources and follow the icons through the map and product pages.
+
+## Studio artwork
+
+The website, the Studio launcher, the README and the PDF guides share the same rabbit. The Web tiles keep the desktop rounding without the Dock margin. The offline record sleeve embeds the Mac artwork with its margin. From the repository root on macOS, after updating the native icons, run the following with the same Chromium setup as above.
+
+```sh
+swift scripts/art.swift --web-icons
+cd website
+python3 scripts/offline.py build
+node scripts/guides.cjs --banner-only
+node scripts/guides.cjs
+python3 sync.py --fixture
+node checks/site.cjs
+```
+
+The local site test compares each size with the corresponding full or simplified Mac image. Keep the public asset paths stable for GitHub profile and README links.
 
 ## Bunla Audio
 

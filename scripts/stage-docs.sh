@@ -18,6 +18,8 @@ cp website/public/assets/audio-overview.png "$docs/website/public/assets/"
 mkdir -p "$docs"/{website/play,docs/images/companions,Products/sketch,Products/screens}
 cp website/public/assets/{rabbit,audio}.png "$docs/website/public/assets/"
 cp website/play/icon.png "$docs/website/play/"
+mkdir -p "$docs/Tempo/Web"
+cp Tempo/Web/icon.png "$docs/Tempo/Web/"
 cp docs/images/companions/suite-{en-picker-1280,zh-picker-1024}.png "$docs/docs/images/companions/"
 cp docs/{Studio-Workspaces,Set-Sketch}.md "$docs/docs/"
 cp Products/{README,使用说明}.md "$docs/Products/"
