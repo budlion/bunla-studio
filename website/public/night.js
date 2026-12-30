@@ -125,11 +125,16 @@ function mountJourney() {
     }
   }
   calm.addEventListener('change', clearGlints);
+  let adjacent;
   function highlight(name) {
+    if (adjacent === name) return;
+    adjacent = name;
     for (const {from,to,wire} of edges) wire.classList.toggle('near', name === from || name === to);
   }
   for (const [name,node] of nodes) {
-    node.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') highlight(name); });
+    // Scrolling a focused link into view can send pointerenter to a different
+    // tile under a stationary cursor. Only real pointer movement takes over.
+    node.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') highlight(name); });
     node.addEventListener('pointerleave', () => highlight(document.activeElement?.dataset.app));
     node.addEventListener('focus', () => highlight(name));
     node.addEventListener('blur', () => highlight(null));

@@ -34,7 +34,12 @@ async function verifyFeedback(page) {
   assert.deepEqual(await choose('band'), []);
   assert.deepEqual(await choose('all'), []);
   await page.locator('#products [data-app=Tempo]').focus();
-  assert.equal(await page.locator('.wires .near').count(), 2);
+  const review = page.locator('#products [data-app=Review]');
+  await review.dispatchEvent('pointerenter', { pointerType: 'mouse' });
+  const nearby = () => page.locator('.wires .near [data-edge]').evaluateAll(paths => paths.map(p => p.dataset.edge));
+  assert.deepEqual(await nearby(), ['Studio-Tempo', 'Tempo-Sessions']);
+  await review.hover();
+  assert.deepEqual(await nearby(), ['Studio-Review']);
   await page.locator('[data-path=all]').focus();
   assert.equal(await page.locator('.wires .near').count(), 0);
   await page.emulateMedia({reducedMotion:null});
