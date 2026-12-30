@@ -1,5 +1,37 @@
 # Night Crossing · Website verification
 
+## From listening to playing
+
+For #70 and #77 on the website branch in #84. Baseline `6e9f45943a3d794786ce894dee4039ce4566dcea`. Tested website revision `90e8d39bd32fa8c106f18e7f9094019dc55adf8b`. Earlier screenshots below describe their respective revisions.
+
+### What changed
+
+- **Start playing.** The opening identifies Bunla as a music suite. The wave and the four-item navigation link directly to the trial desks. Live Score comes first, names the selected piece and links to Play. The project disclosure holds the current arrangement download and the import instructions.
+- **Explore.** Four illustrated trials remain visible together. One map links every product. Choosing a route still highlights the relevant connections once. A continuous curve to Reel replaces the joined line on mobile. The journal uses three selectable passages beside the record, with a shared recording and no new playback on a passage change.
+- **Open Studio.** The short closing section offers Web Studio and Mac downloads. The Studio product page links into five chapters. A single disclosure on the homepage keeps existing exercise, feature, export and gallery bookmarks working without opening the guide on every visit.
+- **Get the Mac app.** The header and close button stay put while the list scrolls. DMGs keep their original URLs. Each row with a DMG puts other formats, release notes and checksums under More. Preview builds without a DMG keep their original links visible.
+- **Decision.** Claude Code and Antigravity contributed independent reviews. Claude Code drafted the download layout and Antigravity drafted home interaction checks. Codex integrated both and kept the four trials in view so that no tool depends on selecting a tab. A second navigation list in the story added nine repeated product names and was removed.
+
+### Measurements
+
+Chrome 159 on macOS, Chinese, reduced motion, initial layout after fonts loaded. Positions are CSS pixels from the top of the document. The baselines refer to the preceding local draft.
+
+| Viewport | Default page height | Live Score section | First Play link in score | Four trials start |
+| --- | --- | --- | --- | --- |
+| 390 × 844 | 5,112 → 3,749 | 2,997 → 591 | 711 | 2,569 → 1,447 |
+| 1440 × 900 | 4,902 → 3,506 | 2,699 → 711 | 901 | 2,460 → 1,507 |
+
+Only the selected Jiangyue cover was requested from the four previously eager cover images in these initial loads. A separate local rendering paired the new UI with the existing ten-product download markup. At 390 × 844, eight DMG buttons were fully visible before scrolling. The list remained closable beside its last row.
+
+[Desktop opening, 1440 × 900](night-crossing/Home-Desktop.png) · [Mobile page, 390 × 844 viewport](night-crossing/Home-Mobile.png) · [Last download, 390 × 844](night-crossing/Home-Downloads.png)
+
+### Verification
+
+- The fixture build, 52 Node tests, 23 Python tests, the design suite and full site suite passed. The design checks exercise 28 layout and project-help cases, both languages, all ten destinations, keyboard and simulated touch. They also exercise two score modes, reduced motion, passage switching during playback, old anchors, and navigation back to the folded guide.
+- The offline suite uses synthetic DMG rows alongside normal ZIP fixtures. It exercises the first and last entries, the disclosure, close control, Escape, product focus and return focus at 320, 390, 768 and 1440 pixels. No installer is fetched.
+- The first compact mobile map failed the minimum length check between Tempo and Sessions at 320 pixels. Restoring the vertical spacing kept the curve continuous and cleared the full bilingual geometry sweep. A project-label test now opens the disclosure before reading the link and confirms Escape closes it. Dense runs now light just the latest attack per voice. Playback timing and audio files are unchanged.
+- Browser viewports simulate phone and tablet sizes. Physical Safari, user comprehension testing, the protected merge gate and production deployment remain unverified. This draft changes no native package or release. Codex owns further integration.
+
 ## Refining the routes
 
 This pass keeps the navigation and scope of #84. Baseline `2663771bfcd4cdeac77fc7f6ea7fd2bc2257a7fc`. Tested implementation `171198ea69ef5252691e8e652aec3a7f956abf30`.
