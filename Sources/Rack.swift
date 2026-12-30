@@ -712,7 +712,7 @@ struct StudioClickControls3: View {
       }.frame(width: 44, height: 44)
         .foregroundStyle(color)
         .background(color.opacity(0.12), in: Circle())
-        .overlay(Circle().strokeBorder(color.opacity(0.6)))
+        .overlay { Circle().strokeBorder(color.opacity(0.6)) }
         .contentShape(Rectangle())
     }
     .disabled(!click.enabled(index)).opacity(click.enabled(index) ? 1 : 0.35)
@@ -737,7 +737,7 @@ struct StudioClickControls3: View {
                 Text(names[i]).font(.callout.weight(.medium)).fixedSize().padding(.horizontal, 12)
                   .frame(minWidth: 44, minHeight: 44).foregroundStyle(active ? skin.onAccent : skin.text)
                   .background(active ? skin.accent : skin.surface, in: Capsule())
-                  .overlay(Capsule().strokeBorder(active ? skin.text.opacity(0.7) : .clear))
+                  .overlay { Capsule().strokeBorder(active ? skin.text.opacity(0.7) : .clear) }
               }.accessibilityAddTraits(active ? .isSelected : []).id(i)
             }
           }

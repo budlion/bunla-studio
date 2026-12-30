@@ -65,7 +65,7 @@ const build = {
     "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
     "style.css": "53938c8833023f7b72b766471a33ccb5fc55c0aae7212bf20f943f4552beed95",
     "suite-child.js": "defe217f067f1250eb236a49db03fbf56e16d0e1aee793642d7c36d3e8ed9b58",
-    "suite-hub.css": "674fc93a1dc59489243a0734e35236df641ca612779c318d7d30daacd94fd747",
+    "suite-hub.css": "848cf948a481c31c50bc132a930e00e8d360edf5511e69b013a814bb77522a52",
     "suite-hub.js": "a9001b8b1371dbc0976063d2834e8dbc98772a48cee2d6c2acb7c0a31848fe2c",
     "suite.css": "7f035eef0cf2822525788c735d503e72fb3b4f7593a1b351fe717c64790119e7",
     "takes.js": "16c6ebdf7db25a9f098566c822f1294c8e43b48adaa9adefe57d5157753459d7",
@@ -74,7 +74,7 @@ const build = {
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
     "views.js": "908f55048c4cee9301c0f81ce76adf4e4d61f8f07a9aa4057223670ba95aefe4"
   },
-  "version": "783e1eeb4c5341118bc9e2c3"
+  "version": "54c281b561541bb2ae673ff0"
 };
 // END GENERATED
 

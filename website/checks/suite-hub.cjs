@@ -69,7 +69,15 @@ async function check(context, lang, origin) {
     if (process.env.QA_DIR)
       await page.screenshot({path:path.join(process.env.QA_DIR, 'suite-' + lang + '-' + name + '.png')})
   }
-  for (const [width,height] of [[1280,800], [1101,768], [1024,768], [981,700], [816,700], [741,700], [561,664], [844,390], [568,320], [501,760], [436,800], [390,844], [341,700], [320,668]]) {
+  // Probe wider fallback type at the compact/full toolbar boundaries.
+  const wide = await page.addStyleTag({content:'.transport,.transport button,.transport label,.transport output {font-family: monospace !important; letter-spacing: .04em !important}'})
+  for (const width of [1221,1101,1021,981,741,561,501]) {
+    await page.setViewportSize({width,height:768})
+    assert(await page.locator('#workspace .transport').evaluate(bar => bar.scrollWidth <= bar.clientWidth),
+      'Transport fallback font at ' + width + ' · ' + lang)
+  }
+  await wide.evaluate(node => node.remove())
+  for (const [width,height] of [[1280,800], [1221,800], [1101,768], [1024,768], [981,700], [816,700], [741,700], [561,664], [844,390], [568,320], [501,760], [436,800], [390,844], [341,700], [320,668]]) {
     await page.setViewportSize({width,height})
     if (width === 320) await screen('studio-' + width)
     await toggle.tap()

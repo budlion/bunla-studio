@@ -110,13 +110,17 @@
   appearance: auto; background: transparent; height: 44px
 }
 .transport:has(#studio-tempo) {padding-block: 0}
-@media (max-width: 1050px) {
+/* Keep room for wider fallback fonts at the desktop breakpoint. */
+@media (min-width: 1101px) and (max-width: 1220px) {
+  .transport:has(#studio-tempo) {gap: 8px}
+}
+@media (max-width: 1100px) {
   .transport:has(#studio-tempo) #track-count {display: none}
 }
-@media (max-width: 890px) {
+@media (max-width: 1020px) {
   .transport:has(#studio-tempo) .withtext span {display: none}
 }
-@media (min-width: 561px) and (max-width: 680px) {
+@media (min-width: 561px) and (max-width: 740px) {
   .transport:has(#studio-tempo) .speed label span {display: none}
   .transport:has(#studio-tempo) .speed {gap: 0}
   .transport:has(#studio-tempo) .readout {padding-inline: 5px}
