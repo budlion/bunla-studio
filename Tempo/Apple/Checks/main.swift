@@ -65,6 +65,27 @@ private func checkTransport() {
     precondition(localText("中", "en", languages: ["fr"]) == "中")
 }
 
+private func checkCustomMeter() throws {
+    func meter(length: Int32 = 32, count: Int = 128) -> Pattern {
+        let pulses = (0..<count).map { i in
+            Pattern.Pulse(phase: Double(i) / 4, index: Int32(i / 4), kind: i % 4 == 0 ? 2 : 3)
+        }
+        return Pattern(bpm: 120, length: length, voice: 0, rampEvery: 0, rampStep: 1, rampTarget: 120,
+                       playBars: 1, quietBars: 0, revision: 99, volume: 0.5, accentGain: 1,
+                       normalGain: 1, subGain: 1, preview: true, pulses: pulses)
+    }
+    let maximum = meter()
+    let config = try maximum.configuration()
+    precondition(config.count == 128 && config.pulses.127.index == 31 && config.pulses.127.phase == 31.75)
+    precondition((try? meter(count: 129).configuration()) == nil)
+    precondition((try? meter(length: 33).configuration()) == nil)
+    for rate in [44_100.0, 48_000.0] {
+        try checkPreview(maximum, rate: rate)
+        try checkPreview(meter(length: 1, count: 4), rate: rate)
+    }
+    print("PASS: 1 and 32 beat previews, 128 pulse limit")
+}
+
 private func checkQueue() {
     var buffer = DeferredEvents()
     func tick(_ seconds: Double, _ bpm: Int32, _ revision: Int32 = 1) {
@@ -150,6 +171,7 @@ private func checkBackup(_ input: [String: Any], directory: URL) throws {
 }
 
 checkPedals()
+try checkCustomMeter()
 checkTransport()
 checkQueue()
 let input = FileHandle.standardInput.readDataToEndOfFile()

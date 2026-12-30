@@ -4,13 +4,16 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+// Four subdivisions per pad at the largest supported custom meter.
+#define BT_MAX_BEATS 32
+#define BT_MAX_PULSES 128
 typedef struct { double phase; int32_t index, kind; } BTPulse;
 typedef struct {
     int32_t bpm,length,voice,rampEvery,rampStep,rampTarget,playBars,quietBars,revision;
     double volume,accentGain,normalGain,subGain;
     bool preview;
     int32_t count;
-    BTPulse pulses[48];
+    BTPulse pulses[BT_MAX_PULSES];
 } BTConfig;
 typedef struct {
     int32_t bar,index,bpm,revision;
