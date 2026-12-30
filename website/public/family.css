@@ -136,3 +136,22 @@
   .play-install .file-links {gap:10px 20px;text-align:center}
   .play-install .file-links div {width:100%}
 }
+
+.tempo-launch, .tempo-launch a {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+}
+.tempo-launch {
+  margin-top: 1.6rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--paper, #fff);
+}
+.tempo-launch img { border-radius: 24%; }
+.tempo-launch > a { min-height: 48px; font-size: 1rem; }
+.tempo-launch > a span, .tempo-launch > span a { color: #89efd7; }
+.tempo-launch > span a { display: inline-flex; padding: 12px 6px; }
+.tempo-launch a:hover, .tempo-launch a:focus-visible { text-decoration: underline; }
+.tempo-launch a .icon { width: 16px; height: 16px; }
+@media(max-width:360px){.tempo-launch a{gap:.4rem;font-size:.9rem;}}

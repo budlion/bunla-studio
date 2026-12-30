@@ -11,9 +11,15 @@ import sync
 
 class SiteSync(unittest.TestCase):
     def test_play_mac_requires_signed_pair_and_stays_out_of_updater(self):
+        self.check_companion('Play', sync.play_mac)
+
+    def test_tempo_mac_requires_signed_pair_and_stays_out_of_updater(self):
+        self.check_companion('Tempo', lambda releases:sync.companion_mac(releases,'Tempo'))
+
+    def check_companion(self, product, lookup):
         version = '1.0.0'
-        tag = 'play-v'+version
-        files = {'Bunla-Play-1.0.0-macOS-arm64.'+ext:ext.encode() for ext in ('zip','pkg')}
+        tag = product.lower()+'-v'+version
+        files = {f'Bunla-{product}-1.0.0-macOS-arm64.'+ext:ext.encode() for ext in ('zip','pkg')}
         def hashes():
             return {name:sha256(data).hexdigest() for name,data in files.items()}
         record = dict(version=version,teamID=sync.TEAM_ID,status='Accepted',files=hashes())
@@ -22,21 +28,28 @@ class SiteSync(unittest.TestCase):
         assets = [dict(name=k,size=len(files[k]),state='uploaded',digest='sha256:'+v)
                   for k,v in hashes().items()]
         release = dict(tag_name=tag,draft=False,prerelease=False,assets=assets)
-        for skip in [dict(draft=True),dict(prerelease=True),dict(tag_name='play-v1.0.0-rc.1'),
-                     dict(tag_name='play-v1.0.0/other'),dict(tag_name='audio-v1.0.0')]:
-            self.assertEqual(sync.play_links(sync.play_mac([dict(release,**skip)])),'')
+        for skip in [dict(draft=True),dict(prerelease=True),dict(tag_name=tag+'-rc.1'),
+                     dict(tag_name=tag+'/other'),dict(tag_name='audio-v1.0.0')]:
+            self.assertEqual(sync.play_links(lookup([dict(release,**skip)])),'')
         with patch.object(sync,'gh',side_effect=lambda *args:files[args[args.index('-p')+1]]):
-            self.assertEqual(sync.play_mac([release]),version)
+            self.assertEqual(lookup([release]),version)
+            if product == 'Play':
+                links = sync.play_links(version)
+            else:
+                with TemporaryDirectory() as d:
+                    home=Path(d)/'index.html'
+                    home.write_text('<!-- Tempo packages -->')
+                    sync.build_tempo(Path(d),version)
+                    links=home.read_text()
             for extension in ('.pkg','.zip'):
-                self.assertIn('/play-v1.0.0/Bunla-Play-1.0.0-macOS-arm64'+extension,
-                              sync.play_links(version))
+                self.assertIn(f'/{tag}/Bunla-{product}-1.0.0-macOS-arm64'+extension, links)
             for problem in [assets[1:],assets+[assets[0]],
                             [dict(assets[0],digest='sha256:'+'a'*64),*assets[1:]]]:
                 with self.assertRaises(ValueError):
-                    sync.play_mac([dict(release,assets=problem)])
+                    lookup([dict(release,assets=problem)])
             files['SHA256SUMS'] += b'bad\n'
             with self.assertRaises(ValueError):
-                sync.play_mac([release])
+                lookup([release])
         self.assertFalse(sync.release_match(tag))
 
     def test_channels(self):
@@ -154,7 +167,7 @@ class SiteSync(unittest.TestCase):
                 file = Path(base)/name
                 file.parent.mkdir(parents=True,exist_ok=True)
                 file.write_bytes(name.encode())
-            with patch.object(sync,'ROOT',root), patch.object(sync,'build_studio'), patch.object(sync,'build_play'):
+            with patch.object(sync,'ROOT',root), patch.object(sync,'build_studio'), patch.object(sync,'build_play'), patch.object(sync,'build_tempo'):
                 for args in [(),('audio-v3.2.3-dev.1',)]:
                     with self.subTest(fallback=args):
                         plan = sync.build(channels,blobs,*args,play="1.1.0")

@@ -414,42 +414,64 @@ def verify_play(target):
     check(lines[1]==f"const version = '{revision.hexdigest()[:24]}'", 'Stale Play worker version')
 
 def play_mac(releases):
-    """Keep Play downloads separate from the Studio and Audio update channels."""
+    return companion_mac(releases, 'Play')
+
+def companion_mac(releases, product):
+    """Verify standalone Mac packages without modifying automatic update feeds."""
+    check(product in ('Play','Tempo'), 'Unknown companion')
+    prefix = product.lower() + '-v'
     stable = []
     for release in releases:
         tag = release['tag_name']
-        if not tag.startswith('play-v') or release['draft'] or release['prerelease']:
+        if not tag.startswith(prefix) or release['draft'] or release['prerelease']:
             continue
-        match = release_match(tag[5:])
+        match = release_match(tag[len(prefix)-1:])
         if match and not match[4]:
             stable.append((release_rank(match), release))
     if not stable:
         return ''
     release = max(stable, key=lambda entry: entry[0])[1]
     tag = release['tag_name']
-    version = tag[6:]
-    stem = 'Bunla-Play-'+version+'-macOS-arm64'
+    version = tag[len(prefix):]
+    stem = 'Bunla-'+product+'-'+version+'-macOS-arm64'
     packages = [stem+'.zip', stem+'.pkg']
     assets = {a['name']: a for a in release['assets']}
     check(len(assets)==len(release['assets']) and
-          {*packages, NOTARIZATION, 'SHA256SUMS'} <= uploaded(release), 'Incomplete Play release')
+          {*packages, NOTARIZATION, 'SHA256SUMS'} <= uploaded(release), f'Incomplete {product} release')
     def read(name):
         data = gh('release','download',tag,'-R',REPO,'-p',name,'-O','-')
         check(len(data)==assets[name]['size'] and
-              'sha256:'+sha256(data).hexdigest()==assets[name]['digest'], 'Bad Play metadata')
+              'sha256:'+sha256(data).hexdigest()==assets[name]['digest'], f'Bad {product} metadata')
         return data
     record = read(NOTARIZATION)
     digests = {name: assets[name]['digest'].removeprefix('sha256:') for name in packages}
     check(all(re.fullmatch('[0-9a-f]{64}', digest) and assets[name]['digest']=='sha256:'+digest
-              for name, digest in digests.items()), 'Invalid Play digest')
+              for name, digest in digests.items()), f'Invalid {product} digest')
     check(json.loads(record)==dict(version=version, teamID=TEAM_ID, status='Accepted', files=digests),
-          'Play notarization mismatch')
+          f'{product} notarization mismatch')
     sums = sorted(line.split() for line in read('SHA256SUMS').decode('ascii').splitlines())
     check(sums==sorted([[digest, name] for name, digest in digests.items()] +
-                       [[sha256(record).hexdigest(), NOTARIZATION]]), 'Play checksum mismatch')
+                       [[sha256(record).hexdigest(), NOTARIZATION]]), f'{product} checksum mismatch')
     return version
 
-def build(channels,blobs,audio=None,play=None,installers=()):
+def build_tempo(out, version):
+    source = ROOT.parent / 'Tempo/Web'
+    target = out / 'tempo'
+    target.mkdir(exist_ok=True)
+    for item in source.iterdir():
+        check(item.is_file() and not item.is_symlink() and
+              item.suffix in {'.html','.js','.css','.woff2','.txt','.png'}, 'Unexpected Tempo file')
+        shutil.copyfile(item, target / item.name)
+    check((target/'index.html').is_file(), 'Tempo entry missing')
+    if version:
+        check(re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version), 'Unexpected Tempo version')
+        base = f'https://github.com/{REPO}/releases/download/tempo-v{version}/Bunla-Tempo-{version}-macOS-arm64'
+        links = ' '.join(f'<a href="{base}.{ext}" aria-label="Bunla Tempo {version} Mac {ext.upper()}">{ext.upper()}</a>'
+                         for ext in ('zip','pkg'))
+        home = out/'index.html'
+        home.write_text(home.read_text().replace('<!-- Tempo packages -->', f'<span>Mac {version} · {links}</span>'))
+
+def build(channels,blobs,audio=None,play=None,installers=(),tempo=None):
     # A verified channel takes precedence over the legacy dev or fixture link.
     audio = audio_release([],channels) or audio or AUDIO_TEMPLATE
     release=channels.get('stable') or channels['preview']
@@ -461,6 +483,7 @@ def build(channels,blobs,audio=None,play=None,installers=()):
     shutil.copytree(ROOT/'public',out,dirs_exist_ok=True)
     build_studio(out)
     build_play(out)
+    build_tempo(out,tempo)
     for path in (ROOT.parent/'docs/pdf').glob('Bunla-Studio-Guide-*.pdf'):
         shutil.copyfile(path,out/path.name)
     for sheet in ('Family-Music.pdf', 'Family-Music-zh-CN.pdf'):
@@ -624,7 +647,7 @@ if __name__=='__main__':
     os.chdir(ROOT)
     blobs={}
     installers = {}
-    audio=play=None
+    audio=play=tempo=None
     if '--fixture' in sys.argv:
         seed=json.loads(Path('distribution/release.json').read_text())
         channels={'preview':seed}
@@ -634,7 +657,8 @@ if __name__=='__main__':
         channels={c:output_assets(r,blobs,installers=installers) for c,r in select(releases).items()}
         audio=audio_release(releases,channels)
         play=play_mac(releases)
-    plan=build(channels,blobs,audio,play,installers)
+        tempo=companion_mac(releases, "Tempo")
+    plan=build(channels,blobs,audio,play,installers,tempo)
     print('Website',len(plan['files']),'files',[(c,r['version']) for c,r in channels.items()])
     if '--publish' in sys.argv:
         check('--fixture' not in sys.argv and os.getenv('GITHUB_REF')=='refs/heads/main','Only main can publish')

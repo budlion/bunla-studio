@@ -18,9 +18,13 @@ import zipfile
 TEAM = "5H73P267XH"
 GRANTS = {"com.apple.security.device.audio-input": True}
 PLAY_ID = "app.bunla-studio.play"
+TEMPO_ID = "app.bunla-studio.tempo"
 
 
 def capabilities(identifier):
+    if identifier == TEMPO_ID:
+        return {"com.apple.security.app-sandbox": True,
+                "com.apple.security.network.client": True}
     if identifier == PLAY_ID:
         # WebKit starts its networking process even for the local file URL.
         # Import and export use the system picker. No unrestricted file access.
@@ -31,6 +35,8 @@ def capabilities(identifier):
 
 
 def executable(identifier):
+    if identifier == TEMPO_ID:
+        return "Bunla Tempo"
     return "Bunla Play" if identifier == PLAY_ID else "Bunla"
 
 
@@ -88,7 +94,8 @@ def unpack(archive, directory, root, bundle):
     run("ditto", "-x", "-k", archive, directory)
     folder = directory / root
     allowed = {bundle, "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
-               {"Bunla.app": "Art", "Bunla Audio.app": "Bunla-Audio.md", "Bunla Play.app": "Bunla-Play.md"}[bundle]}
+               {"Bunla.app": "Art", "Bunla Audio.app": "Bunla-Audio.md", "Bunla Play.app": "Bunla-Play.md",
+                "Bunla Tempo.app": "Bunla-Tempo.md"}[bundle]}
     require({f.name for f in folder.iterdir()} == allowed, "Unexpected package contents")
     app = folder / bundle
     for entry in folder.rglob("*"):
@@ -96,7 +103,7 @@ def unpack(archive, directory, root, bundle):
         if entry != app:
             require(entry.suffix.lower() not in (".app", ".xpc", ".appex", ".framework", ".dylib"),
                     "Nested code requires a separate signing review")
-    require([p.name for p in (app / "Contents/MacOS").iterdir()] == ["Bunla Play" if bundle == "Bunla Play.app" else "Bunla"], "Unexpected executable")
+    require([p.name for p in (app / "Contents/MacOS").iterdir()] == [bundle[:-4] if bundle in ("Bunla Play.app", "Bunla Tempo.app") else "Bunla"], "Unexpected executable")
     return app
 
 
@@ -104,14 +111,19 @@ def check_native(repo, app, version, identifier):
     run("bash", repo / "Tests/native-mac.sh", "--sealed", app)
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     require(info.get("CFBundleIdentifier") == identifier
-            and (version.isascii() and "-" not in version if identifier == PLAY_ID else info.get("BunlaReleaseVersion") == version)
+            and (version.isascii() and "-" not in version if identifier in (PLAY_ID, TEMPO_ID) else info.get("BunlaReleaseVersion") == version)
             and info.get("CFBundleShortVersionString") == version.split("-")[0]
             and re.fullmatch(r"[0-9]+", info.get("CFBundleVersion", "")), "Mismatched app or version")
     for key in ("NSMicrophoneUsageDescription", "NSAudioCaptureUsageDescription"):
-        if identifier == PLAY_ID:
+        if identifier in (PLAY_ID, TEMPO_ID):
             require(key not in info, f"Unexpected capture capability {key}")
         else:
             require(isinstance(info.get(key), str) and info[key].strip(), f"Missing {key}")
+    if identifier == TEMPO_ID:
+        resources = app / "Contents/Resources"
+        for asset in ("AppIcon.icns", "PrivacyInfo.xcprivacy", "Web/index.html", "Web/clock.js", "Web/jakarta-OFL.txt"):
+            require((resources / asset).is_file() and (resources / asset).stat().st_size, f"Missing {asset}")
+        run("diff", "-qr", repo / "Tempo/Web", resources / "Web")
     if identifier == PLAY_ID:
         resources = app / "Contents/Resources"
         for asset in ("AppIcon.icns", "PrivacyInfo.xcprivacy", "Bundle/index.html",
@@ -148,7 +160,7 @@ def submit(repo, source, version, identifier, bundle, identity, profile, work, p
     check_native(repo, app, version, identifier)
     require(b"Signature=adhoc" in run("codesign", "-dvvv", app, details=True),
             "Only locally sealed internal builds may be signed")
-    entitlements = repo / ("Play/Apple" if identifier == PLAY_ID else "Config") / "DeveloperID.entitlements"
+    entitlements = repo / {PLAY_ID: "Play/Apple", TEMPO_ID: "Tempo/Apple"}.get(identifier, "Config") / "DeveloperID.entitlements"
     require(plistlib.loads(entitlements.read_bytes()) == capabilities(identifier), "Unexpected signing entitlements")
     identities = run("security", "find-identity", "-v", "-p", "codesigning").decode()
     require(re.search(rf'^\s*\d+\)\s+{identity}\s+"Developer ID Application: .+ \({TEAM}\)"\s*$',
@@ -225,12 +237,13 @@ def main(repo, argv):
     studio = re.fullmatch(rf"Bunla-Studio-({pattern})-macOS-arm64-unsigned\.zip", name)
     audio = re.fullmatch(rf"Bunla-Audio-({pattern})-macOS-arm64\.zip", name)
     play = re.fullmatch(rf"Bunla-Play-({number}\.{number}\.{number})-macOS-arm64\.zip", name)
-    match = studio or audio or play
-    require(match and len(match[1]) <= 64, "Expected an internal Bunla Studio, Audio or Play Mac ZIP")
+    tempo = re.fullmatch(rf"Bunla-Tempo-({number}\.{number}\.{number})-macOS-arm64\.zip", name)
+    match = studio or audio or play or tempo
+    require(match and len(match[1]) <= 64, "Expected an internal Bunla Studio, Audio, Play or Tempo Mac ZIP")
     version = match[1]
     bundle, identifier = (("Bunla.app", "studio.rebuilt.bandroom3") if studio else
                           ("Bunla Audio.app", "studio.rebuilt.bandroom3.audio") if audio else
-                          ("Bunla Play.app", PLAY_ID))
+                          ("Bunla Play.app", PLAY_ID) if play else ("Bunla Tempo.app", TEMPO_ID))
     profile = os.environ.get("NOTARY_PROFILE", "")
     identity = os.environ.get("DEVELOPER_ID_SHA1", "").upper()
     require(profile.strip() and re.fullmatch("[A-F0-9]{40}", identity),

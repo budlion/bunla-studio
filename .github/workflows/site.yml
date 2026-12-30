@@ -2,10 +2,10 @@ name: Website and downloads
 on:
   push:
     branches: [main]
-    paths: [website/**, Products/**, .github/workflows/site.yml, scripts/BunlaAudio.svg, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
+    paths: [website/**, Tempo/Web/**, Products/**, .github/workflows/site.yml, scripts/BunlaAudio.svg, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
   pull_request:
     branches: [main]
-    paths: [website/**, Products/**, .github/workflows/site.yml, scripts/BunlaAudio.svg, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
+    paths: [website/**, Tempo/Web/**, Products/**, .github/workflows/site.yml, scripts/BunlaAudio.svg, docs/pdf/**, docs/audio/**, Examples/Canon-*.json]
   workflow_dispatch:
   schedule:
     - cron: '17 4 * * *'
@@ -49,6 +49,14 @@ jobs:
           sudo apt-get install -y -qq fonts-noto-cjk
           export BROWSER_PATH="$(command -v google-chrome)"
           export NODE_PATH="$PWD/node_modules"
+          export CHROME="$BROWSER_PATH"
+          python3 -IB ../Tests/tempo-release.py
+          node ../Tempo/Tests/model.cjs
+          node ../Tempo/Tests/durability.cjs
+          node ../Tempo/Tests/reconcile.cjs
+          node ../Tempo/Tests/hosted.cjs out/tempo
+          node ../Tempo/Tests/windows.cjs out/tempo/index.html
+          node ../Tempo/Tests/locale.cjs out/tempo/index.html
           python3 ../Play/package.py --check-worker
           python3 ../Play/package.py
           node ../Play/Tests/accessibility.cjs

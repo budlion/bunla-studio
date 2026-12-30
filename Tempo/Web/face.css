@@ -1,0 +1,87 @@
+.tf-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.tf-board {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--tf-ratio)));
+  aspect-ratio: var(--tf-ratio);
+}
+.tf-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 6px #09041266);
+  font-family: system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.tf-stage .tf-hit {
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  position: absolute;
+  touch-action: none;
+  background: transparent;
+  border: 0;
+  min-height: 0;
+  min-width: 0;
+  border-radius: 12px;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+  cursor: ns-resize;
+}
+.tf-stage .tf-step-hit {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tf-stage .tf-step-hit:active {
+  box-shadow: inset 0 3px 6px #1b112688;
+  background: #1b112633;
+}
+.tf-stage .tf-angle-hit {
+  border-radius: 50%;
+  cursor: grab;
+}
+.tf-stage .tf-angle-hit:active {
+  cursor: grabbing;
+}
+.tf-stage .tf-hit:focus-visible {
+  outline: 3px solid #7af8d7;
+  outline-offset: 1px;
+}
+.tf-lamp {
+  opacity: 0;
+  fill: #fffeea;
+  color: var(--tf-color);
+  stroke: currentColor;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 11px currentColor);
+  transition: opacity 105ms ease-out;
+}
+.tf-lamp.tf-lit {
+  opacity: 1;
+  transition: none;
+}
+.tf-swing {
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf-swing,
+  .tf-lamp {
+    transition: none;
+  }
+}
+.tf-art.tf-preview {
+  filter: drop-shadow(0 2px 2px #09041255);
+}

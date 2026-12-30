@@ -1,0 +1,66 @@
+name: BunlaTempo
+options:
+  createIntermediateGroups: true
+  deploymentTarget:
+    macOS: "14.0"
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    GCC_C_LANGUAGE_STANDARD: c11
+    SWIFT_OBJC_BRIDGING_HEADER: Apple/TempoBridge.h
+    PRODUCT_NAME: Bunla Tempo
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: 1
+    PRODUCT_BUNDLE_IDENTIFIER: app.bunla-studio.tempo
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: Bunla Tempo
+    INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+    PRODUCT_MODULE_NAME: BunlaTempo
+    DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SUPPORTS_MACCATALYST: NO
+targetTemplates:
+  SharedHost:
+    type: application
+    sources:
+      - path: Apple
+        excludes: ["*.plist", "*.entitlements", "Checks"]
+      - Assets.xcassets
+      - Engine/TempoDSP.h
+      - Engine/TempoDSP.c
+      - path: Web
+        type: folder
+        buildPhase: resources
+    scheme:
+      gatherCoverageData: false
+targets:
+  TempoMac:
+    templates: [SharedHost]
+    platform: macOS
+    info:
+      path: Apple/Mac-Info.plist
+      properties:
+        LSRequiresNativeExecution: true
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+    settings:
+      base:
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
+        ARCHS: arm64
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_ENTITLEMENTS: Apple/DeveloperID.entitlements
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
+  TempoMobile:
+    templates: [SharedHost]
+    platform: iOS
+    sources:
+      - path: Apple/Mobile-Info.plist
+        buildPhase: none
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: Apple/Mobile-Info.plist
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES

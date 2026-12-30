@@ -1,5 +1,9 @@
 # Bunla Studio release notes
 
+## Unreleased · Bunla Tempo 1.0.0
+
+- Practice with six metronomes, editable accents, mixed groupings, subdivision and silent bars. Save presets and review local practice history. The standalone targets do not change Studio project formats or the existing apps’ updates.
+
 ## Bunla Play 1.0.0
 
 - Choose keyboard, guitar, drums or guzheng. Play on screen or connect one MIDI input. Practice starts with a visible target and ends with a controlled gesture.
