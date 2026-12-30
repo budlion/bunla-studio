@@ -128,3 +128,90 @@ section.downloads {position:relative;margin:2rem auto}
   .download-row:has([href$=".dmg"]) strong span {display:block;margin:2px 0}
   .download-row > a.install[href$=".dmg"] {min-width:64px;padding:0 8px}
 }
+
+
+/* Keep the platform and close button in view while the list scrolls. */
+dialog.downloads[open]{display:flex;flex-direction:column;box-sizing:border-box;padding:0;overflow:hidden}
+dialog.downloads>button{top:8px;right:8px;min-width:44px;min-height:44px;z-index:1}
+dialog.downloads .download-head{flex:none;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
+dialog.downloads .download-head h2{margin:0 44px 0 0;font-size:1.125rem;line-height:1.3}
+dialog.downloads .download-head p{margin:12px 0 0;font-size:.8125rem;line-height:1.4;color:var(--faint)}
+dialog.downloads .download-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:0 20px 16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+dialog.downloads .download-list>p{margin:12px 0;font-size:.8125rem;line-height:1.5;color:var(--faint)}
+dialog.downloads .download-list>a{display:inline-flex;align-items:center;min-height:44px;font-size:.8125rem}
+dialog.downloads .download-row{margin:0;border:0;border-bottom:1px solid var(--line)}
+
+/* Non-DMG builds retain their original buttons. */
+dialog.downloads .is-compact{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:0 12px;
+  align-items:center;padding:6px 0}
+dialog.downloads .is-compact>img{grid-area:1/1;width:40px;height:40px;object-fit:contain}
+dialog.downloads .is-compact>div:not(.formats){grid-area:1/2;min-width:0}
+dialog.downloads .is-compact>div strong{display:block;font-size:.9375rem;line-height:1.35;overflow-wrap:anywhere}
+dialog.downloads .is-compact>div strong span{margin-left:6px;font-size:.75rem;font-weight:400;color:var(--faint)}
+dialog.downloads .is-compact .trust{margin:2px 0 0;font-size:.75rem;line-height:1.35;color:var(--faint)}
+dialog.downloads .is-compact>:is(.trust,.formats){grid-area:2/2/auto/-1}
+dialog.downloads .is-compact>a.install{grid-area:1/3;display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;padding:0 16px;background:var(--mint);color:var(--base);font-size:.875rem;font-weight:600;
+  white-space:nowrap;text-decoration:none}
+
+
+dialog.downloads .download-more{grid-area:3/2/auto/-1;margin:0;font-size:.8125rem}
+dialog.downloads .download-more>summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;
+  padding-right:16px;color:var(--faint);cursor:pointer;list-style:none;user-select:none;
+  -webkit-tap-highlight-color:transparent}
+dialog.downloads .download-more>summary::-webkit-details-marker{display:none}
+dialog.downloads .download-more>summary::after{content:"";width:6px;height:6px;border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+dialog.downloads .download-more[open]>summary::after{transform:translateY(1px) rotate(225deg)}
+dialog.downloads .download-more:is([open],:hover)>summary{color:inherit}
+dialog.downloads .download-more-links{display:flex;flex-wrap:wrap;gap:0 18px}
+dialog.downloads .download-more-links a{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;
+  border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:underline;
+  text-decoration-color:var(--line);text-underline-offset:3px}
+dialog.downloads .download-more-links a:hover{text-decoration-color:var(--mint)}
+dialog.downloads :is(a,summary,button):focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+
+@media (min-width:560px){
+  dialog.downloads .download-head{padding:20px 64px 14px 24px}
+  dialog.downloads .download-list{padding:0 24px 20px}
+}
+@media (max-height:420px){dialog.downloads .download-head{padding-block:10px 8px}}
+
+dialog.downloads .download-more-links a:is(.install,.archive) {
+  background:none;min-width:0;padding:0;color:var(--mint);font-size:13px;font-weight:600
+}
+@media(max-width:380px) {
+  dialog.downloads .download-list {padding-inline:14px}
+  dialog.downloads .is-compact {grid-template-columns:32px minmax(0,1fr) auto;column-gap:9px}
+  dialog.downloads .is-compact>img {width:32px;height:32px}
+  dialog.downloads .is-compact>div strong span {display:block;margin:2px 0 0}
+  dialog.downloads .is-compact>a.install {min-width:68px;padding-inline:9px}
+}
+
+@media(prefers-reduced-motion:reduce) {
+  dialog.downloads .download-more>summary::after {transition:none}
+}
+
+/* Once there is space for two actions, align the disclosure beside the DMG.
+   Its contents still expand in the normal flow, below the entire row. */
+@media(min-width:385px) {
+  dialog.downloads .is-compact {position:relative;min-height:72px;padding:11px 0;column-gap:10px}
+  dialog.downloads .is-compact>div:first-of-type {padding-right:58px}
+  dialog.downloads .is-compact>div strong span {display:block;margin:2px 0 0}
+  dialog.downloads .is-compact>a.install {min-width:72px;padding:0 12px}
+  dialog.downloads .download-more {grid-column:1/-1}
+  dialog.downloads .download-more>summary {
+    position:absolute;top:13px;right:82px;justify-content:center;padding:0;min-width:52px;
+  }
+  dialog.downloads .download-more[open] .download-more-links {padding-top:8px}
+}
+@media(min-width:560px) {
+  dialog.downloads .is-compact {grid-template-columns:46px minmax(0,1fr) auto;column-gap:14px}
+  dialog.downloads .is-compact>img {width:46px;height:46px}
+  dialog.downloads .is-compact>div strong {font-size:1rem}
+  dialog.downloads .is-compact>div strong span {display:inline;margin-left:8px}
+  dialog.downloads .is-compact>a.install {min-width:90px}
+  dialog.downloads .download-more>summary {right:110px}
+  dialog.downloads .download-more {grid-column:2/-1}
+}

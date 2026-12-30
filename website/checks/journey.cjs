@@ -45,6 +45,37 @@ async function verifyFeedback(page) {
   await page.emulateMedia({reducedMotion:null});
 }
 
+async function checkHome(page, assert) {
+  assert.equal(await page.locator('#try-link').getAttribute('href'), '#try-now');
+  assert.equal(await page.locator('#main-nav a').count(), 4);
+  assert.equal(await page.locator('#main-nav a[href="#try-now"]').count(), 1);
+  assert.equal(await page.locator('.sleeve img[src]').count(), 1);
+  assert.equal(await page.locator('details.more[open]').count(), 0);
+  assert.equal(await page.locator('.score-play').evaluate(el => el.getBoundingClientRect().top < 1.5 * innerHeight), true);
+  const ordered = await page.evaluate((sels) => {
+    const els = sels.map((s) => document.querySelector(s));
+    return els.every(Boolean) && els.every((el, i) => !i || Boolean(els[i - 1].compareDocumentPosition(el) & 4));
+  }, ['#listen', '#try-now', '#journey', '#story']);
+  assert.ok(ordered, 'sections must exist in #listen -> #try-now -> #journey -> #story order');
+  assert.equal(await page.locator('.desk-choices a.family-primary[href]').count(), 4);
+  const buttons = page.locator('#story button[data-moment]');
+  assert.equal(await buttons.count(), 3);
+  const controls = await buttons.evaluateAll((els) => els.map((el) => el.getAttribute('aria-controls')));
+  assert.equal(new Set(controls.filter(Boolean)).size, 3);
+  for (const id of controls) {
+    assert.equal(await page.locator(`#story article[id="${id}"]`).count(), 1);
+  }
+  for (const i of [0, 1, 2, 0]) {
+    await buttons.nth(i).click();
+    for (let j = 0; j < 3; j++) {
+      assert.equal(await buttons.nth(j).getAttribute('aria-pressed'), String(j === i));
+      assert.equal(await page.locator(`#story article[id="${controls[j]}"]`).isVisible(), j === i);
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    assert.ok(await page.locator('#night-song').evaluate(a => a.paused && a.currentTime === 0));
+  }
+}
+
 async function checkMap(page, assert) {
   const original = page.viewportSize();
   for (const width of [320, 390, 700, 701, 768, 1440]) {
@@ -141,7 +172,10 @@ module.exports = async function checkJourney(browser, base) {
           assert.equal(new URL(p.href).searchParams.get('lang'), lang, `${tag} ${p.app} href keeps lang`);
         }
         assert.ok((await inspect(page)).fit, `${tag} home fits ${width}px`);
-        if (width === 390) await checkMap(page, assert);
+        if (width === 390) {
+          await checkHome(page, assert);
+          await checkMap(page, assert);
+        }
         for (const [mode, count] of Object.entries({write: 3, band: 4, record: 3, share: 3, all: APPS.length})) {
           await page.click('[data-path="' + mode + '"]');
           assert.equal(await page.locator('#journey a:not(.dim)').count(), count);
@@ -154,8 +188,12 @@ module.exports = async function checkJourney(browser, base) {
         await page.click('#cue');
         await page.waitForFunction(a => !a.paused && Math.abs(a.duration - 48) < 1 && a.currentTime >= 24 && a.currentTime < 30, song)
           .catch(e => assert.fail(`${tag} #cue should play from 24s of 48s: ${e.message}`));
+        await page.locator('#story [data-moment]').last().click();
+        assert.ok(await song.evaluate(a => !a.paused && a.currentTime >= 24));
         await page.click('#play-take');
         await page.waitForFunction(a => a.paused, song).catch(e => assert.fail(`${tag} #play-take should pause: ${e.message}`));
+        await page.waitForFunction(() => document.querySelector('.platter .disc').getAnimations()
+          .every(animation => animation.playState !== 'running'));
         if (lang !== deep) continue;
         await page.locator('#song').evaluate(a => { a.muted = true; });
         await page.click('#toggle');

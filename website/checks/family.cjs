@@ -88,6 +88,23 @@ module.exports = async function checkFamily(browser, base, output) {
     await page.goto(new URL('/?lang=en&side=B&take=full',base).href);
     assert.ok(Math.abs((await page.locator('#listen').boundingBox()).y)<2);
     assert.equal(await page.locator('[data-track="1"]').getAttribute('aria-pressed'),'true');
+    assert.match(await page.locator('#score-intro').innerText(), /Twin Echoes/);
+    // A product page or a saved bookmark can still open the folded material.
+    await page.goto(new URL('/products/studio.html?lang=en', base).href);
+    const resources = page.locator('.studio-resources a');
+    const anchors = await resources.evaluateAll(items => items.map(a => a.href));
+    assert.deepEqual(anchors.map(href => new URL(href).hash),
+      ['#playground','#studio','#screens','#features','#export']);
+    for (const href of anchors) {
+      assert.equal(new URL(href).searchParams.get('lang'),'en');
+      await page.goto(href);
+      await page.waitForSelector(new URL(href).hash);
+      assert.equal(await page.locator('details.studio-index').evaluate(el => el.open), true);
+      await page.locator('details.studio-index > summary').click();
+    }
+    await page.goto(new URL('/?lang=en#part-2',base).href);
+    await page.waitForSelector('#story [aria-controls="part-2"][aria-pressed=true]');
+    assert.equal(await page.locator('#story article:visible').count(),1);
     assert.deepEqual(errors,[]);
     console.log('Product pages, listening links, first-screen actions and language switching passed');
   } finally { await page.close() }

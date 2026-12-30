@@ -1,16 +1,76 @@
+// Reading a different passage never seeks the recording.
+function mountJournal() {
+  const strip = document.querySelector('#story .moments');
+  const buttons = [...strip.querySelectorAll('[data-moment]')];
+  const pages = buttons.map(b => document.getElementById(b.getAttribute('aria-controls')));
+  function select(index) {
+    buttons.forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(index === i));
+      pages[i].hidden = index !== i;
+    });
+  }
+  function followLink() {
+    const index = pages.findIndex(page => '#' + page.id === location.hash);
+    if (index >= 0) {
+      select(index);
+      pages[index].scrollIntoView({block:'nearest', behavior:'instant'});
+    }
+  }
+  buttons.forEach((button, i) => button.addEventListener('click', () => {
+    if (pages.some(page => '#' + page.id === location.hash)) {
+      history.replaceState(history.state, '', '#'+pages[i].id);
+    }
+    select(i);
+  }));
+  strip.hidden = false;
+  select(0);
+  followLink();
+  window.addEventListener('hashchange', followLink);
+}
+
 // One audio element serves the opening and the sleeve. Scroll and focus never start sound.
 export function mountNight(stopOthers) {
+  mountJournal();
   const find = s => document.querySelector(s);
   const many = s => Array.from(document.querySelectorAll(s));
   const song = find('#night-song'), needle = find('#needle'), clock = find('#clock');
   const controls = many('[data-toggle]'), error = find('#audio-error');
   const t = (a,b) => document.documentElement.lang.startsWith('zh') ? a : b;
   const format = s => '0:'+String(Math.floor(s)).padStart(2,'0');
+  const glow = find('.film');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const vinyl = find('.platter .disc');
   let frame, seeking = false;
+
+  // The sleeve and the opening share one transport. Coast to a stop without
+  // reversing the record or changing the audio clock.
+  let brake;
+  function turntable() {
+    cancelAnimationFrame(brake);
+    const spin = vinyl.getAnimations().find(a => a.animationName === 'night-lp');
+    if (!spin || reduced.matches) return;
+    if (!song.paused) {
+      spin.updatePlaybackRate(1);
+      spin.play();
+    } else if (spin.playState === 'running') {
+      const start = performance.now(), rate = spin.playbackRate;
+      const slow = now => {
+        const remaining = Math.max(0, 1 - (now - start) / 540);
+        if (!remaining || document.hidden) return spin.pause();
+        spin.updatePlaybackRate(rate * remaining * remaining);
+        brake = requestAnimationFrame(slow);
+      };
+      brake = requestAnimationFrame(slow);
+    }
+  }
+  song.addEventListener('playing', turntable);
+  song.addEventListener('pause', turntable);
+  reduced.addEventListener('change', turntable);
 
   function draw() {
     const position = song.currentTime;
     const ratio = Math.min(1,position/(song.duration || 48));
+    if (!reduced.matches) glow.style.setProperty('--drift', (ratio-.5)*36+'%');
     if(!seeking) needle.value = String(position);
     clock.textContent = format(position);
     needle.setAttribute('aria-valuetext', clock.textContent+' / 0:48');
@@ -174,11 +234,14 @@ function mountJourney() {
         const end = b.x + (left ? -12 : 12);
         connect(edge, [x,a.y], [end,b.top], [x + (end-x)*.78,a.y], [end,b.top - (b.top-a.y)*.62]);
       } else {
-        // Leave a clear centre lane past Review before curving down to Reel.
+        // A longer first handle keeps Reel clear of Review without a straight
+        // stem or a visible joint halfway along the curve.
         const x = a.x + (to === 'Tempo' ? -14 : to === 'Review' ? 14 : 0);
-        const bend = to === 'Reel' ? ports.get('Review').bottom : a.bottom;
-        const reach = (b.top - bend) * .46;
-        connect(edge, [x,a.bottom], [b.x,b.top], [x,bend+reach], [b.x,b.top-reach], bend);
+        const height = b.top - a.bottom;
+        const outgoing = to === 'Reel' ? .89 : .46;
+        const incoming = to === 'Reel' ? .34 : .46;
+        connect(edge, [x,a.bottom], [b.x,b.top],
+          [x,a.bottom+height*outgoing], [b.x,b.top-height*incoming]);
       }
     }
   }
@@ -189,9 +252,9 @@ function mountJourney() {
     dot.setAttribute('r', r);
   }
 
-  function connect(edge, start, end, c1, c2, bend = start[1]) {
+  function connect(edge, start, end, c1, c2) {
     const {path, threads, aura, input, output, scene} = edge;
-    const dx = end[0] - start[0], dy = end[1] - bend;
+    const dx = end[0] - start[0], dy = end[1] - start[1];
     const distance = Math.hypot(dx,dy);
     const radius = distance < 100 ? 2.15 : 2.75;
     port(input, start, radius);
@@ -204,17 +267,17 @@ function mountJourney() {
     }
     // A single stroke for short hops. On longer arcs, fan the control points
     // out across the path normal so all five lines share the same two ports.
-    const spacing = Math.min(7, Math.max(0, (distance - 60) / 28)) / Math.max(1, distance);
+    const spacing = Math.min(5.5, Math.max(0, (distance - 60) / 34)) / Math.max(1, distance);
     function curve(n) {
       const x = -dy * spacing * n, y = dx * spacing * n;
       return 'C'+[c1[0]+x,c1[1]+y]+' '+[c2[0]+x,c2[1]+y]+' '+end;
     }
-    const d = 'M'+start + (bend === start[1] ? '' : 'V'+bend) + curve(0);
+    const d = 'M'+start + curve(0);
     path.setAttribute('d', d);
     aura.setAttribute('d', d);
     const straight = Math.abs(dx) < 1 || Math.abs(dy) < 1;
     const offsets = straight || distance < 100 ? [] : distance < 175 ? [-1.5,1.5] : [-2,-1,1,2];
-    threads.setAttribute('d', offsets.map(n => 'M'+[start[0],bend]+curve(n)).join(' '));
+    threads.setAttribute('d', offsets.map(n => 'M'+start+curve(n)).join(' '));
   }
 
   function choose(mode) {

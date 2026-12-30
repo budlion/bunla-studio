@@ -100,7 +100,7 @@ module.exports=async function(browser,base,output){
         const trial=rect(".get-small");
         if(trial.width<44||trial.height<44||trial.right>innerWidth||trial.left<rect("#lang").right-1)bad.push("header download");
         if(rect(".family-primary[data-studio]").height<44||rect("#live-score").width<200)bad.push("primary actions");
-        if(!document.querySelector("main > .family + #listen + .more #web-studio .web-invite[data-studio]"))bad.push("web studio order");
+        if(!document.querySelector("main > #opening + #listen + .family + #journey + #story + #finish + .more #web-studio .web-invite[data-studio]"))bad.push("web studio order");
         const desks=[...document.querySelectorAll(".desk-choices a.family-primary")];
         if(desks.length!==4||desks.some(a=>!a.querySelector("img")||a.scrollWidth>a.clientWidth+2||a.offsetHeight<44))bad.push("trial links");
         if(!desks.some(a=>a.pathname==="/tempo/index.html"))bad.push("tempo trial");
@@ -111,8 +111,8 @@ module.exports=async function(browser,base,output){
         const entries=[...document.querySelectorAll("a[data-studio]")];
         if(entries.length!==2||entries.some(a=>a.href!==new URL("./studio.html?lang="+lang+(a.matches(".web-invite")?"&stage=1":""),location.href).href))bad.push("studio links");
         const play=document.querySelectorAll("a[data-play-page]");
-        if(play.length!==1||play[0].href!==new URL("./play/?lang="+lang,location.href).href||
-          play[0].getBoundingClientRect().height<44||play[0].scrollWidth>play[0].clientWidth+2)bad.push("Play entry");
+        if(play.length!==2||[...play].some(a=>a.href!==new URL("./play/?lang="+lang,location.href).href||
+          a.getBoundingClientRect().height<44||a.scrollWidth>a.clientWidth+2))bad.push("Play entry");
         if(rect("#top").right>rect("#lang").left+1)bad.push("mobile tools");
         if(rect("#main-nav").width && (rect("#top").right>rect("#main-nav").left-4 || rect("#main-nav").right>rect("#lang").left-4)) bad.push("nav");
         for(const e of document.querySelectorAll("h1,.web-link,.studio-badge,.get-small,.gallery-choices button,.sides button")) if(e.scrollWidth>e.clientWidth+2)bad.push(e.className||e.tagName);
@@ -123,6 +123,7 @@ module.exports=async function(browser,base,output){
       if(warnings.length)issues.push([lang,width,warnings]);
       if(output&&[1440,390,320].includes(width)) await page.locator(".player").screenshot({path:path.join(output,"player-"+lang+"-"+width+".png"),animations:"disabled"});
       await page.locator("#open-score summary").click();
+      assert.ok(await page.locator("#open-score #score-file").isVisible());
       const help=await page.locator("#open-score p").boundingBox();
       if(!help||help.x<0||help.x+help.width>width)issues.push([lang,width,"help",help]);
       if(help && !(await page.locator("#open-score p").evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}))) issues.push([lang,width,"obscured"]);
