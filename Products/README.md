@@ -68,6 +68,39 @@ cmp "$out/Remote.html" Products/StudioRemote.html
 
 For a packaged handoff check, extract the local Web ZIP and start its Bunla-Web/run.py with `--port 0 --no-open`. In another terminal use the printed Studio URL with `node Products/handoff.cjs "$out" "$studioURL"`, with the same NODE_PATH and output folder. Stop the server when done.
 
+## Standalone iPhone and iPad development builds
+
+Sketch, Set, Sessions, Reel, Review and Remote each launch their own bundled page on
+iOS and iPadOS 17 or later. The six apps use separate development identifiers and
+share a UIKit and WebKit host. They do not require Studio or a running web server.
+The web session is ephemeral. Use the share sheet to save work to Files before
+closing an app. Only Sketch and Remote declare microphone access. Only Remote
+declares local network access for pairing.
+
+Run from the repository root on macOS with Xcode, XcodeGen, Python 3 and the
+website check dependencies installed. The browser check uses Chrome by default.
+Set `BROWSER_PATH` to select another Chromium executable.
+
+```sh
+tmp=$(mktemp -d)
+export NODE_PATH="$PWD/website/node_modules"
+python3 -B Products/build.py "$tmp/pages"
+node Products/Mobile/check-pages.cjs "$tmp/pages"
+for tool in Sketch Set Sessions Reel Review Remote; do
+  cmp "$tmp/pages/$tool.html" "Products/Studio$tool.html" || exit 1
+done
+python3 -B Products/Mobile/project.py generate "$tmp/mobile"
+```
+
+Open `$tmp/mobile/BunlaTools.xcodeproj`, select a scheme such as `BunlaSketch`,
+and choose a development team and device in Xcode. Regenerate in a fresh directory
+after changing a bundled page or the host. Once all six Debug schemes have built
+for hardware, check their common products directory with
+`python3 -B Products/Mobile/project.py verify /path/to/Build/Products/Debug-iphoneos`.
+The verifier checks the packaged content, device families, identifiers and permission
+descriptions. Test microphone prompts, sharing and pairing on hardware separately.
+These development targets are for direct installation only.
+
 ## Development checks
 
 - v2 coverage includes duplicate and stale Set replies, mixed-version Review rollback, unchanged Studio re-export, capture cancellation, simulated sharing, single-use host consent, a five-bar video with audio, aligned stem replacement and six exercise handouts. Use synthetic inputs. Browser and simulator coverage cannot verify actual microphone quality, mobile permission prompts, inter-device pairing or hardware playback.
