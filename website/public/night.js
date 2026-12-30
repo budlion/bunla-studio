@@ -92,7 +92,38 @@ function mountJourney() {
     rails.append(path);
     return {from,to,scene,path};
   });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function clearGlints() {
+    rails.querySelectorAll('.glint').forEach(path => path.remove());
+  }
+  function trace(mode) {
+    clearGlints();
+    if (calm.matches || mode === 'all') return;
+    let delay = 0;
+    for (const {scene, path} of edges) {
+      if (scene !== mode) continue;
+      const light = document.createElementNS(rails.namespaceURI, 'path');
+      light.setAttribute('d', path.getAttribute('d'));
+      light.setAttribute('pathLength', '1');
+      light.setAttribute('class', mode === 'record' ? 'glint control' : 'glint');
+      light.style.animationDelay = delay + 'ms';
+      if (mode === 'band') delay += 170;
+      light.onanimationend = light.onanimationcancel = () => light.remove();
+      rails.append(light);
+    }
+  }
+  calm.addEventListener('change', clearGlints);
+  function highlight(name) {
+    for (const {from,to,path} of edges) path.classList.toggle('near', name === from || name === to);
+  }
+  for (const [name,node] of nodes) {
+    node.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') highlight(name); });
+    node.addEventListener('pointerleave', () => highlight(document.activeElement?.dataset.app));
+    node.addEventListener('focus', () => highlight(name));
+    node.addEventListener('blur', () => highlight(null));
+  }
   function draw() {
+    clearGlints();
     const vertical = matchMedia('(max-width:700px)').matches;
     const base = board.getBoundingClientRect();
     const ports = new Map();
@@ -111,12 +142,19 @@ function mountJourney() {
         d = vertical
           ? (a.x < b.x ? 'M'+a.right+' '+a.y+' L'+b.left+' '+b.y : 'M'+a.left+' '+a.y+' L'+b.right+' '+b.y)
           : (a.y < b.y ? 'M'+a.x+' '+a.bottom+' V'+b.top : 'M'+a.x+' '+a.top+' V'+b.bottom);
+      } else if (vertical && to === 'Studio') {
+        // Start from the inner side of each tile. The labels below them can wrap.
+        const side = from === 'Sketch' ? 1 : -1;
+        const x = side === 1 ? a.right : a.left;
+        const end = b.x - side * 13;
+        const mid = (a.y + b.top) / 2;
+        d = 'M'+x+' '+a.y+' C'+end+' '+a.y+' '+end+' '+mid+' '+end+' '+b.top;
       } else if (vertical) {
         // Keep the Reel branch in the open space between rehearsal and review.
         const start = to === 'Reel' ? ports.get('Review').bottom + 8 : a.bottom;
         const mid = (start+b.top)/2;
         const x = a.x + (to === 'Tempo' ? -12 : to === 'Review' ? 12 : 0);
-        const end = b.x + (from === 'Sketch' ? -12 : from === 'Play' ? 12 : 0);
+        const end = b.x;
         d = `M${x} ${a.bottom} V${start} C${x} ${mid} ${end} ${mid} ${end} ${b.top}`;
       } else {
         const mid = (a.right+b.left)/2;
@@ -128,6 +166,7 @@ function mountJourney() {
     }
   }
   function choose(mode) {
+    trace(mode);
     const lit = new Set();
     for (const {from,to,scene,path} of edges) {
       const active = mode === 'all' || mode === scene;

@@ -6,9 +6,10 @@ const LANG = { zh: /^zh/i, en: /^en/i };
 const RUNS = [[390, 844, 'en'], [1440, 900, 'zh']];
 const links = (page, sel) => page.$$eval(sel, as => as.map(a => {
   const r = a.getBoundingClientRect(), root = document.documentElement;
-  return { app: (a.dataset.app || '').toLowerCase(), href: a.href,
+  const board = a.parentElement.getBoundingClientRect();
+  return { icon: new URL(a.querySelector('img').src).pathname, app: (a.dataset.app || '').toLowerCase(), href: a.href,
     seen: r.width > 0 && r.height > 0 && getComputedStyle(a).visibility === 'visible' &&
-      r.left >= 0 && r.top >= 0 && r.right <= root.clientWidth + 1 && r.bottom <= root.clientHeight + 1 };
+      r.left >= 0 && r.top >= board.top-1 && r.right <= root.clientWidth + 1 && r.bottom <= board.bottom+1 };
 }));
 const inspect = page => page.evaluate(() => {
   const all = s => [...document.querySelectorAll(s)], el = document.querySelector('#lang'), root = document.documentElement;
@@ -16,6 +17,28 @@ const inspect = page => page.evaluate(() => {
     lang: el && root.lang, fit: root.scrollWidth <= root.clientWidth,
     back: all('a[data-suite]').map(a => new URL(a.href, location.href)).map(u => [u.pathname, u.hash]) };
 });
+
+async function verifyFeedback(page) {
+  const choose = mode => page.evaluate(scene => {
+    document.querySelector('[data-path="' + scene + '"]').click();
+    return [...document.querySelectorAll('.wires .glint')].map(p => p.getAnimations().length);
+  }, mode);
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  assert.deepEqual(await choose('band'), [1, 1, 1]);
+  assert.deepEqual(await choose('write'), [1, 1]);
+  assert.deepEqual(await choose('record'), [1, 1]);
+  assert.equal(await page.locator('.wires .glint.control').count(), 2);
+  assert.deepEqual(await choose('share'), [1, 1]);
+  await page.waitForSelector('.wires .glint', {state:'detached', timeout:3000});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.deepEqual(await choose('band'), []);
+  assert.deepEqual(await choose('all'), []);
+  await page.locator('#products [data-app=Tempo]').focus();
+  assert.equal(await page.locator('.wires .near').count(), 2);
+  await page.locator('[data-path=all]').focus();
+  assert.equal(await page.locator('.wires .near').count(), 0);
+  await page.emulateMedia({reducedMotion:null});
+}
 
 async function checkMap(page, assert) {
   const original = page.viewportSize();
@@ -66,18 +89,24 @@ module.exports = async function checkJourney(browser, base) {
       for (const lang of ['zh', 'en']) {
         const tag = `[${width}x${height} ${lang}]`, home = await page.goto(new URL(`/?lang=${lang}`, base).href);
         assert.ok(home && home.ok(), `${tag} home HTTP ${home && home.status()}`);
-        const prod = await links(page, '#products a[data-app]'), legs = await links(page, '#journey .leg a[data-app]');
-        assert.deepEqual(prod.map(p => p.app), APPS, `${tag} #products order`);
+        const prod = await links(page, '#journey #products a[data-app]');
+        assert.equal(await page.locator('main a[data-app] img').count(), APPS.length, tag);
+        assert.deepEqual(prod.map(p => p.app).sort(), [...APPS].sort(), `${tag} #products set`);
         assert.equal(new Set(prod.map(p => p.href)).size, APPS.length, `${tag} product hrefs unique`);
+        const icons = new Map(prod.map(p => [p.app, p.icon]));
+        assert.equal(new Set(icons.values()).size, APPS.length, tag);
+        const downloads = await page.$$eval('.download-row[data-product-id]', rows => rows.map(row =>
+          [row.dataset.productId, new URL(row.querySelector('img').src).pathname]));
+        for (const [id, tile] of downloads) assert.equal(tile, icons.get(id), 'download icon ' + id);
+        const tempo = await page.locator('.desk-choices a[href*="/tempo/"]').getAttribute('href');
+        assert.equal(new URL(tempo, base).searchParams.get('lang'), lang);
         for (const p of prod) {
           const route = new URL('/products/' + p.app + '.html', base);
           assert.equal(new URL(p.href).origin, route.origin, tag);
           assert.equal(new URL(p.href).pathname, route.pathname, tag);
-          assert.ok(p.seen, `${tag} ${p.app} link visible inside the viewport`);
+          assert.ok(p.seen, `${tag} ${p.app} link inside map`);
           assert.equal(new URL(p.href).searchParams.get('lang'), lang, `${tag} ${p.app} href keeps lang`);
         }
-        assert.deepEqual([...new Set(legs.map(l => l.app))].sort(), [...APPS].sort(), `${tag} #journey app set`);
-        for (const l of legs) assert.equal(l.href, prod.find(p => p.app === l.app).href, `${tag} #journey ${l.app} href`);
         assert.ok((await inspect(page)).fit, `${tag} home fits ${width}px`);
         if (width === 390) await checkMap(page, assert);
         for (const [mode, count] of Object.entries({write: 3, band: 4, record: 3, share: 3, all: APPS.length})) {
@@ -85,6 +114,7 @@ module.exports = async function checkJourney(browser, base) {
           assert.equal(await page.locator('#journey a:not(.dim)').count(), count);
           assert.ok(await page.locator('[data-explain="' + mode + '"]').isVisible());
         }
+        await verifyFeedback(page);
         const song = await page.locator('#night-song').elementHandle();
         assert.equal(await song.evaluate(a => a.paused), true, `${tag} #night-song paused by default`);
         await song.evaluate(a => { a.muted = true; });
@@ -103,10 +133,14 @@ module.exports = async function checkJourney(browser, base) {
         await page.waitForFunction(a => a.paused && !document.querySelector('#song').paused, song);
         await page.click('#toggle');
         const canon = new Set(), heads = new Set();
-        for (const { app, href } of prod) {
+        for (const { app, href, icon } of prod) {
           const at = `${tag} ${app}`, res = await page.goto(href);
           assert.ok(res && res.ok(), `${at} HTTP ${res && res.status()}`);
           const d = await inspect(page);
+          assert.equal(await page.locator('link[rel=icon]').getAttribute('href'), icon, at);
+          const brand = page.locator('.identity img, .spread h1 img');
+          assert.equal(await brand.getAttribute('src'), icon, at);
+          assert.ok(await brand.evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }), at);
           assert.ok(d.canon.length === 1 && d.canon[0] && !canon.has(d.canon[0]), `${at} unique canonical, got ${d.canon}`);
           assert.ok(d.h1.length === 1 && d.h1[0] && !heads.has(d.h1[0]), `${at} unique h1, got ${d.h1}`);
           assert.equal(d.canon[0], 'https://bunla-studio.app/products/' + app + '.html', at);

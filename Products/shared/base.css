@@ -274,7 +274,8 @@ header {
   letter-spacing: -0.045em;
   font-size: 25px;
 }
-.brand svg {
+.brand img {
+  border-radius: calc(100% * 188 / 828);
   width: 39px;
   height: 39px;
 }
@@ -432,7 +433,7 @@ dialog p + p {
     font-size: 21px;
     gap: 7px;
   }
-  .brand svg {
+  .brand img {
     width: 34px;
     height: 34px;
   }

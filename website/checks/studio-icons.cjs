@@ -12,7 +12,7 @@ module.exports = async function checkStudioIcons(browser, root) {
   assert.ok(banner.includes("data:image/png;base64," + label + '"'), "Offline cover label");
   const page = await browser.newPage();
   try {
-    const sample = (bytes, size, mac = false) => page.evaluate(async ({url, size, mac}) => {
+    const sample = (bytes, size, mac = false, type = "png") => page.evaluate(async ({url, size, mac}) => {
       const img = new Image();
       img.src = url;
       await img.decode();
@@ -24,20 +24,28 @@ module.exports = async function checkStudioIcons(browser, root) {
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, inset, inset, side, side, 0, 0, 32, 32);
       return [...ctx.getImageData(0, 0, 32, 32).data];
-    }, {url: "data:image/png;base64," + bytes.toString("base64"), size, mac});
+    }, {url: "data:image/" + type + ";base64," + bytes.toString("base64"), size, mac});
     const full = await sample(read(native, "icon_512x512@2x.png"), 1024, true);
     const small = await sample(read(native, "icon_32x32@2x.png"), 64, true);
     const tiles = [["assets/rabbit.png", 384], ["assets/rabbit-small.png", 32],
                    ["studio/icons/192.png", 192], ["studio/icons/512.png", 512]];
-    for (const [name, size] of tiles) {
+    const repo = path.resolve(__dirname, "../..");
+    for (const [name, size, source, type] of [
+      ["assets/audio.png", 384, "scripts/BunlaAudio.svg", "svg+xml"],
+      ["play/icon.png", 384, "Play/Apple/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png"],
+      ["tempo/icon.png", 128, "Tempo/Assets.xcassets/AppIcon.appiconset/mac-512@2x.png"]
+    ]) {
+      tiles.push([name, size, await sample(read(repo, source), 1024, true, type)]);
+    }
+    for (const [name, size, reference] of tiles) {
       const data = await sample(read(root, name), size);
-      const ref = size === 32 ? small : full;
+      const ref = reference || (size === 32 ? small : full);
       const error = data.reduce((sum, v, i) => sum + Math.abs(v - ref[i]), 0) / data.length;
       assert.equal(data[3], 0, name + " must have rounded corners");
       assert.ok(data[16 * 32 * 4 + 3] >= 245, name + " must fill the canvas");
-      assert.ok(error < 5, name + " has a mean channel difference of " + error.toFixed(2));
+      assert.ok(error < (reference ? 9 : 5), name + " has a mean channel difference of " + error.toFixed(2));
     }
-    console.log("Studio website, launcher, favicon and both PWA sizes match native artwork");
+    console.log("Studio, Audio, Play and Tempo match native artwork, including Studio favicon and PWA sizes");
   } finally {
     await page.close();
   }

@@ -1,4 +1,4 @@
-import { mountNight } from "./night.js?v=2";
+import { mountNight } from "./night.js?v=3";
 import { navigation } from "./navigation.js?v=2";
 import { initialLanguage, setLanguage, getSprite, notes, syllables, firstBar } from "./music.js?v=1";
 import { waves } from "./waveforms.js?v=3";

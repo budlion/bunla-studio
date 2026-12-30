@@ -102,7 +102,8 @@ module.exports=async function(browser,base,output){
         if(rect(".family-primary[data-studio]").height<44||rect("#live-score").width<200)bad.push("primary actions");
         if(!document.querySelector("main > .family + #listen + .more #web-studio .web-invite[data-studio]"))bad.push("web studio order");
         const desks=[...document.querySelectorAll(".desk-choices a.family-primary")];
-        if(desks.length!==3||desks.some(a=>!a.querySelector("img")||a.scrollWidth>a.clientWidth+2||a.offsetHeight<44))bad.push("trial links");
+        if(desks.length!==4||desks.some(a=>!a.querySelector("img")||a.scrollWidth>a.clientWidth+2||a.offsetHeight<44))bad.push("trial links");
+        if(!desks.some(a=>a.pathname==="/tempo/index.html"))bad.push("tempo trial");
         if(!desks.some(a=>a.hash==="#mixer"))bad.push("mixer trial");
         const count=document.querySelectorAll(".studio-index .gallery-choices [data-panel]").length;
         if(!count||parseInt(document.querySelector(".index-label small")?.textContent,10)!==count)bad.push("gallery count");

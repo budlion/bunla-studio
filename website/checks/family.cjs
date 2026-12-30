@@ -6,7 +6,7 @@ module.exports = async function checkFamily(browser, base, output) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', r => { if (r.status() >= 400) errors.push(r.url()) });
-  const labels = ['Bunla Studio','Bunla Audio','Bunla Play'];
+  const labels = ['Bunla Studio','Bunla Audio','Bunla Play','Bunla Tempo'];
   const internalLinks = async () => page.locator('a[href]').evaluateAll(links =>
     links.filter(a => a.origin === location.origin).map(a => a.href));
   const hasLangLink = (links, target, lang) => links.some(link => {
@@ -59,9 +59,9 @@ module.exports = async function checkFamily(browser, base, output) {
                 const {left,right,top,bottom,height}=el.getBoundingClientRect();
                 return {left,right,top,bottom,height};
               }));
-              assert.equal(boxes.length,selector==='#products a'?10:3);
+              assert.equal(boxes.length,selector==='#products a'?10:4);
               for (const b of boxes) {
-                assert.ok(b.left>=0 && b.right<=width && b.top>=0 && (selector==='.family-primary' || b.bottom<=height),
+                assert.ok(b.left>=0 && b.right<=width,
                   [width,lang,selector,JSON.stringify(b)].join(' '));
                 assert.ok(b.height>=44);
               }

@@ -4,7 +4,7 @@
   --mast:80px;--opening-height:clamp(565px,min(53vw,79svh),880px)}
 body {position:relative;background:linear-gradient(180deg,#171429 0,var(--ink-night) var(--opening-height),#211d40 64%,var(--base));color:var(--paper)}
 body:after {opacity:.018}
-.masthead,#products,#story,.verse {width:min(86%,1330px)}
+.masthead,#story,.verse {width:min(86%,1330px)}
 .film {position:absolute;top:0;left:0;width:100%;height:var(--opening-height);pointer-events:none;overflow:hidden;background:#131124}
 .film img {object-fit:cover;object-position:64% 44%;width:100%;height:100%}
 .film:after {content:"";position:absolute;inset:0;background:linear-gradient(180deg,#110e23ab,transparent 23%,transparent 71%,var(--ink-night)),linear-gradient(90deg,#141126bf,#1815314d 41%,transparent 62%)}
@@ -53,19 +53,8 @@ body:after {opacity:.018}
 .signature em {font:italic 31px/1.3 "Snell Roundhand","Apple Chancery","Baskerville",serif;transform:rotate(-5deg)}
 .signature .icon {width:40px;height:40px;border:1px solid #ffffff57;border-radius:50%;padding:10px}
 .signature:hover {color:var(--mint)}
-/* One continuous line of tools, in order of appearance. */
-#products {display:flex;justify-content:space-between;position:relative;border-block:1px solid var(--line-night);padding:clamp(14px,1.5vw,26px) 0;scroll-margin-top:16px}
-#products a {min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;min-height:75px;padding:6px clamp(10px,1.35vw,24px);color:#eae7fa;position:relative}
-#products img {width:clamp(32px,3.2vw,48px);height:auto;border-radius:var(--app-icon-radius)}
-#products strong {font:530 14px/1.3 var(--type);letter-spacing:.015em}
-#products a:is(:hover,:focus-visible) {color:var(--mint)}
-#products .hint {position:absolute;bottom:calc(100% + 10px);font-size:12px;border-radius:9px;background:#383253;border:1px solid var(--line-night);color:white;padding:6px 12px;white-space:nowrap;box-shadow:0 6px 23px #12102366;pointer-events:none;opacity:0}
-@media(hover:hover) {#products a:hover .hint {opacity:1}}
-#products a:focus-visible .hint {opacity:1}
-#products a:first-of-type .hint {left:0}
-#products a:last-of-type .hint {right:0}
 /* Liner notes */
-#story {display:grid;grid-template-columns:48% 42%;justify-content:space-between;padding-block:clamp(74px,8vw,136px);border-bottom:1px solid var(--line-night)}
+#story {display:grid;grid-template-columns:48% 42%;justify-content:space-between;padding-block:clamp(52px,6vw,90px);border-bottom:1px solid var(--line-night)}
 .shelf {position:relative;min-width:0}
 .art {position:sticky;top:max(11vh,60px)}
 .platter {position:relative;display:block;isolation:isolate;width:96%;aspect-ratio:1.28}
@@ -87,23 +76,25 @@ body:after {opacity:.018}
 .caption .turn:hover {color:var(--mint);border-color:var(--mint)}
 .caption .turn .icon {font-size:15px}
 .journal article {scroll-margin-top:45px}
-.journal article+article {margin-top:42px;padding-top:42px;border-top:1px solid var(--line-night)}
+.journal article+article {margin-top:26px;padding-top:28px;border-top:1px solid var(--line-night)}
 .journal h3 {font:500 clamp(29px,2.72vw,44px)/1.35 var(--serif);margin:13px 0 14px}
 .journal .paragraph {font:410 16px/1.95 var(--type);letter-spacing:.02em;color:#e4def2db}
-.credits {display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:13px}
+.credits {display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:5px}
 .credits a {display:inline-flex;align-items:center;gap:5px;min-height:44px;font-size:14px;font-weight:580}
 .credits .icon {font-size:11px;color:var(--mint)}
 .credits a:hover {color:var(--mint)}
 #listen {padding-block:74px}
-#listen #headline {font-family:var(--serif);font-weight:500}
+#listen #headline,#studio-title {font:500 clamp(32px,3.55vw,56px)/1.25 var(--serif);color:var(--paper);letter-spacing:-.016em}
+#studio .kicker,#studio .chapter h3 button:is(:hover,[aria-expanded=true]) {color:var(--mint)}
+#studio .lead {color:#d3cee3;max-width:40em}
+#studio .walk {margin-top:clamp(22px,3vw,42px)}
+#studio .detail p {line-height:1.7}
+#studio .kicker svg {display:none}
 #listen .kicker {color:var(--mint)}
 #listen::before {opacity:.3}
 @media(prefers-reduced-motion:reduce){.platter .disc {animation:none}}
-.sr-copy {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
 @media(min-width:761px) and (max-width:1100px) {
-  :is(.masthead,#products,#story,.verse) {width:90%}
-  #products a {padding:5px 4px}
-  #products strong {font-size:13px}
+  :is(.masthead,#story,.verse) {width:90%}
   .film img {object-position:62% center}
   .film:after {background:linear-gradient(180deg,#110e23af,transparent 23%,transparent 71%,var(--ink-night)),linear-gradient(90deg,#141126dd,#18153188 43%,transparent 68%)}
   .liner {max-width:46vw}
@@ -123,7 +114,7 @@ body:after {opacity:.018}
 }
 @media(max-width:760px) {
   :root {--mast:65px;--opening-height:clamp(495px,70svh,680px)}
-  :is(.masthead,#products,#story,.verse) {width:89%}
+  :is(.masthead,#story,.verse) {width:89%}
   header.masthead {width:91%}
   .masthead .wordmark {font-size:20px}
   .masthead .tools .get-small {font-size:13px;min-height:44px}
@@ -148,14 +139,6 @@ body:after {opacity:.018}
   .cue-line {margin-left:61px}
   #cue {font-size:11px}
   .signature {display:none}
-  #products {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:11px 0;gap:7px 0}
-  #products a {gap:4px;min-width:44px;min-height:48px;padding:2px 0}
-  #products img {width:clamp(26px,7vw,32px)}
-  #products strong {font-size:clamp(11px,3vw,13px);letter-spacing:-.015em}
-  #products .hint {font-size:11px;bottom:95%;width:max-content;max-width:65vw;white-space:normal}
-  #products a:nth-of-type(5n+1) .hint,#products a:nth-of-type(5n+2) .hint {left:0}
-  #products a:nth-of-type(5n+3) .hint {left:50%;transform:translateX(-50%)}
-  #products a:nth-of-type(5n) .hint,#products a:nth-of-type(5n+4) .hint {right:0;left:auto}
   #story {display:block;padding:55px 0}
   .art {position:relative;top:0}
   .shelf {max-width:414px;margin:0 auto 55px}
@@ -182,29 +165,26 @@ body:after {opacity:.018}
   #headline-night,:lang(en) #headline-night {font-size:36px;margin:9px 0}
   .verse {padding-bottom:5px}
   .take {margin-top:9px}
-  #products {padding:7px 0;gap:2px 0}
 }
 @media(max-height:715px) and (min-width:761px) {
   :root {--opening-height:535px}
   .verse {padding:22px 0}
   #headline-night {font-size:58px}
   :lang(en) #headline-night {font-size:clamp(44px,5.2vw,56px)}
-  #products {padding:10px 0}
 }
 
-#products a {text-decoration:none}
 #story .credits a {text-decoration:none}
 #opening .night-wave svg {position:static}
 /* One arrangement, several ways to work with it. */
-.atlas {width:min(86%,1240px);padding:clamp(52px,5vw,90px) 0 40px;margin:auto;border-bottom:1px solid var(--line-night);color:var(--paper)}
+.atlas {width:min(86%,1240px);border-top:1px solid var(--line-night);padding:clamp(28px,3.6vw,60px) 0 24px;margin:auto;border-bottom:1px solid var(--line-night);color:var(--paper)}
 .atlas h2 {font:500 clamp(32px,3.55vw,56px)/1.25 var(--serif);margin:14px 0;letter-spacing:-.016em}
 .atlas .map-title {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .atlas .paths:not([hidden]) {display:flex;gap:2px;max-width:100%;padding:3px;border-radius:32px;border:1px solid #f1eaff35;background:#0b0b2229}
-.atlas .paths button {min-height:39px;border-radius:28px;background:none;border:1px solid transparent;padding:4px clamp(10px,1.3vw,22px);color:#dbd8ed;font:520 14px var(--type)}
+.atlas .paths button {min-height:44px;min-width:44px;border-radius:28px;background:none;border:1px solid transparent;padding:4px clamp(10px,1.3vw,22px);color:#dbd8ed;font:520 14px var(--type)}
 .atlas .paths [aria-pressed=true] {background:#adfce417;color:var(--mint);border-color:#92fce647}
 .atlas .paths button:is(:hover,:focus-visible) {color:#fff;background-color:#ffffff14}
 .atlas .need {font:450 clamp(15px,1.2vw,18px)/1.8 var(--type);margin:0;color:#d3cee3;text-wrap:pretty}
-.atlas .leg {position:relative;isolation:isolate;margin:20px 0;height:clamp(510px,39vw,580px);background:radial-gradient(ellipse 28% 54% at 41% 50%,#634b9e42,transparent)}
+.atlas .leg {scroll-margin-top:170px;position:relative;isolation:isolate;margin:20px 0;height:clamp(460px,35vw,550px);background:radial-gradient(ellipse 28% 54% at 41% 50%,#634b9e42,transparent)}
 .atlas .leg::before {content:"";position:absolute;inset:0;z-index:-2;background-image:radial-gradient(#cec1ff36 .85px,transparent 1px);background-size:20px 20px;mask-image:radial-gradient(ellipse at center,black 10%,transparent 78%)}
 .atlas .wires {display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none}
 .atlas [data-edge] {fill:none;stroke:var(--mint);stroke-width:1.55;stroke-opacity:.63;vector-effect:non-scaling-stroke;marker-end:url(#flow-tip)}
@@ -226,15 +206,24 @@ body:after {opacity:.018}
 .atlas .leg [data-app=Studio] img {width:clamp(80px,6.7vw,102px);box-shadow:0 7px 38px #7757c780,0 0 0 7px #d6c0ff0e,0 0 0 8px #d6c0ff27}
 .atlas .leg [data-app=Studio] strong {font-size:clamp(21px,1.7vw,26px)}
 .atlas .leg [data-app=Studio] span {color:var(--mint)}
-.atlas .leg .dim {opacity:.53}
+.atlas .leg .dim {opacity:.76}
+.atlas .leg a.dim:not(:hover,:focus-visible) img {filter:saturate(.32);opacity:.7}
 .atlas .leg [data-edge].dim {opacity:.13}
 .atlas .leg a:is(:hover,:focus-visible) {opacity:1;color:var(--mint)}
 .atlas .leg a:is(:hover,:focus-visible) img {filter:brightness(1.08)}
-.atlas .leg a:focus-visible {outline:2px solid var(--mint);outline-offset:6px;border-radius:10px}
+.atlas .paths button:focus-visible,.atlas .leg a:focus-visible {outline:2px solid var(--mint);outline-offset:6px;border-radius:10px}
 .atlas .leg [data-edge].traced {stroke-width:2;stroke-opacity:1;filter:drop-shadow(0 0 4px #80f9e45c)}
+.atlas .leg [data-edge].near:not(.dim) {stroke-opacity:1;stroke-width:2.1;filter:drop-shadow(0 0 4px #8af6de80)}
+.atlas .glint {fill:none;stroke:#defff8;stroke-width:2.7;stroke-linecap:round;stroke-dasharray:.18 1.2;filter:drop-shadow(0 0 4px #6ef0cb);animation:atlas-glint .55s ease-in-out both}
+.atlas .glint.control {stroke:#f2e5ff;stroke-dasharray:.07 1.3;filter:drop-shadow(0 0 3px #c9b6fd)}
+@keyframes atlas-glint {
+  0% {stroke-dashoffset:.18;opacity:0}
+  18%,82% {opacity:1}
+  100% {stroke-dashoffset:-1;opacity:0}
+}
 @media(prefers-reduced-motion:no-preference) {
-  .atlas .leg a,.atlas .leg img,.atlas [data-edge],#products img {transition:transform .18s ease,filter .18s ease,opacity .22s ease,stroke-opacity .18s,stroke-width .18s}
-  .atlas .leg a:is(:hover,:focus-visible) img,#products a:is(:hover,:focus-visible) img {transform:translateY(-2px) scale(1.04)}
+  .atlas .leg a,.atlas .leg img,.atlas [data-edge] {transition:transform .18s ease,filter .18s ease,opacity .22s ease,stroke-opacity .18s,stroke-width .18s}
+  .atlas .leg a:is(:hover,:focus-visible) img {transform:translateY(-2px) scale(1.04)}
 }
 @media(max-width:1000px) {
   .atlas {width:90%}
@@ -244,15 +233,16 @@ body:after {opacity:.018}
   .atlas .need {margin-top:10px;min-height:3.6em}
 }
 @media(max-width:700px) {
+  .atlas {padding:26px 0 10px}
+  .atlas h2 {font-size:clamp(24px,7vw,32px);margin:10px 0 16px}
+  .atlas .paths button {font-size:clamp(12px,3.3vw,14px)}
   .atlas .map-title {display:block}
   .atlas .paths:not([hidden]) {width:100%;box-sizing:border-box;gap:0}
-  .atlas .paths button {padding:4px 2px;flex:auto;font-size:13px}
-  .atlas .leg {height:735px;margin:0 0 12px;background:radial-gradient(ellipse 50% 32% at 50% 29%,#624d9e40,transparent)}
+  .atlas .paths button {padding:4px 1px;flex:auto}
+  .atlas .leg {height:620px;margin:0 0 4px;background:radial-gradient(ellipse 50% 32% at 50% 29%,#624d9e40,transparent)}
   .atlas .leg a {max-width:30%;font-size:12px}
   .atlas .leg strong {font-size:15px}
   .atlas .leg img {width:46px;margin-bottom:2px}
-  .atlas .leg [data-app=Studio] img {width:60px}
-  .atlas .leg [data-app=Studio] strong {font-size:17px}
   .atlas [data-app=Sketch] {--x:23%;--y:10%}
   .atlas [data-app=Play] {--x:77%;--y:10%}
   .atlas [data-app=Audio] {--x:13%;--y:29%}
@@ -264,8 +254,12 @@ body:after {opacity:.018}
   .atlas [data-app=Review] {--x:77%;--y:51%}
   .atlas [data-app=Reel] {--x:77%;--y:90%}
   .atlas .leg [data-edge] {stroke-width:1.3}
-  .atlas .need {font-size:14px;line-height:1.65;min-height:3.3em}
-  :lang(en) .atlas .need {min-height:5em}
+  .atlas .leg span {line-height:1.2}
+  .atlas .leg a {min-width:44px}
+  .atlas .leg [data-app=Studio] img {width:54px}
+  .atlas .leg [data-app=Studio] strong {font-size:16px}
+  .atlas .need {font-size:14px;line-height:1.55;min-height:3.1em}
+  :lang(en) .atlas .need {min-height:3.3em}
 }
 
 /* A visual segue from the record sleeve to the instruments. */
@@ -274,7 +268,7 @@ body:after {opacity:.018}
   font:500 clamp(28px,2.5vw,39px)/1.32 var(--serif);letter-spacing:-.025em;color:var(--paper)
 }
 #try-now {margin:0 0 24px}
-.desk-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.5vw,40px)}
+.desk-choices {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2.5vw,40px)}
 .desk-choices .family-primary {
   display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:0 0 6px;
   border:0;border-radius:0;box-shadow:none;background:none;text-decoration:none;color:var(--paper)
@@ -333,6 +327,9 @@ body:after {opacity:.018}
   .studio .afterword {display:block}
   .studio .afterword h3 {margin-bottom:24px}
   .formats div {grid-template-columns:30% 1fr}
+}
+@media(min-width:741px) and (max-width:1000px){
+  .desk-choices {grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
 }
 @media(max-width:740px){
   .desk-choices {display:block}

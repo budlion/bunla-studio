@@ -3,7 +3,7 @@ import argparse
 import html
 import re
 import subprocess
-from urllib.parse import quote
+from base64 import b64encode
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -19,6 +19,14 @@ PRODUCTS = {
     'sessions': ('成套练习', ['shared/score.js','sessions/clock.js','sessions/album.js','sessions/stems.js'],
                  '选择小节和练习速度，在键盘上弹奏或跟随示范。分轨、声像与进场练习都在本应用内完成。'),
 }
+
+def icon_url(name, hosted):
+    art = f'assets/night/{name}.webp'
+    if hosted:
+        return '/' + art
+    tile = STUDIO.parent / 'public' / art
+    return 'data:image/webp;base64,' + b64encode(tile.read_bytes()).decode('ascii')
+
 
 def inline_script(path):
     js = path.read_text(encoding='utf-8')
@@ -44,13 +52,9 @@ def build(product, out, root=ROOT, *, web=False):
     if re.search(r'</(?:script|style)', js + css, re.I):
         raise ValueError('Unexpected end tag in inline source')
     title = 'Bunla ' + product.title()
-    icon = re.search(r'^\s*' + product + r": '([^']+)'", js, re.M)[1]
     template = (root / 'shared' / 'shell.html').read_text(encoding='utf-8')
-    slots = dict(title=title, label=label, help=html.escape(help_text), icon=icon, product=product, js=js, css=css)
-    # The tab and window use the same product-specific symbol as the header.
-    logo = re.search(r'<svg aria-hidden="true".*?</svg>', template, re.S)[0]
-    logo = logo.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
-    slots["favicon"] = quote(logo.replace("@@icon@@", icon), safe="")
+    slots = dict(title=title, label=label, help=html.escape(help_text), icon=icon_url(product, web),
+                 product=product, js=js, css=css)
     doc = re.sub(r'@@(\w+)@@', lambda match: slots[match[1]], template)
     out.mkdir(parents=True, exist_ok=True)
     if web:
@@ -58,6 +62,7 @@ def build(product, out, root=ROOT, *, web=False):
         # Dynamic key and waveform positions still use inline style attributes.
         doc = doc.replace("style-src 'unsafe-inline'; script-src 'unsafe-inline';",
                           "style-src 'self' 'unsafe-inline'; script-src 'self';")
+        doc = doc.replace("img-src data: blob:;", "img-src 'self' data: blob:;")
         if "script-src 'self';" not in doc or doc.count('<script>') != 1 or doc.count('<style>') != 1:
             raise ValueError('Check the hosted shell and content security policy')
         before, body = doc.split('<style>')
@@ -88,7 +93,12 @@ def standalone_page(name, out):
         return ''
     page = re.sub(r'<link rel="stylesheet" href="([a-z-]+\.css)"\s*/?>', style, page)
     page = re.sub(r'[ \t]*<script src="([a-z-]+\.js)"(?: defer)?></script>', script, page)
-    if len(scripts) != (4 if name == "set" else 3) or ' src="' in page:
+    # The standalone version must keep the header and tab usable without a server.
+    tile = f'icons/{name}.webp'
+    if page.count(tile) != 2:
+        raise ValueError('Check the standalone icon references')
+    page = page.replace(tile, icon_url(name, False))
+    if len(scripts) != (4 if name == "set" else 3) or re.search(r' src="(?!data:image/webp;base64,)', page):
         raise ValueError('Check the standalone page dependencies')
     out.mkdir(parents=True, exist_ok=True)
     dest = out / (name.title() + '.html')
