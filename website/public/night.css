@@ -184,46 +184,63 @@ body:after {opacity:.018}
 .atlas .paths [aria-pressed=true] {background:#adfce417;color:var(--mint);border-color:#92fce647}
 .atlas .paths button:is(:hover,:focus-visible) {color:#fff;background-color:#ffffff14}
 .atlas .need {font:450 clamp(15px,1.2vw,18px)/1.8 var(--type);margin:0;color:#d3cee3;text-wrap:pretty}
-.atlas .leg {scroll-margin-top:170px;position:relative;isolation:isolate;margin:20px 0;height:clamp(460px,35vw,550px);background:radial-gradient(ellipse 28% 54% at 41% 50%,#634b9e42,transparent)}
-.atlas .leg::before {content:"";position:absolute;inset:0;z-index:-2;background-image:radial-gradient(#cec1ff36 .85px,transparent 1px);background-size:20px 20px;mask-image:radial-gradient(ellipse at center,black 10%,transparent 78%)}
-.atlas .wires {display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none}
-.atlas [data-edge] {fill:none;stroke:var(--mint);stroke-width:1.55;stroke-opacity:.63;vector-effect:non-scaling-stroke;marker-end:url(#flow-tip)}
-.atlas [data-scene=record] {stroke-dasharray:4 5;stroke:#d6c2ff;marker-end:none;stroke-opacity:.85}
-.atlas .leg a {position:absolute;top:var(--y);left:var(--x);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:max-content;max-width:18%;gap:4px;text-align:center;text-decoration:none;color:var(--paper);font:450 14px/1.4 var(--type)}
-.atlas .leg img {width:clamp(54px,4.4vw,68px);height:auto;box-shadow:0 6px 12px #06051838;border-radius:var(--app-icon-radius);margin-bottom:5px}
+.atlas .leg {
+  scroll-margin-top:170px;position:relative;isolation:isolate;margin:26px 0 12px;height:clamp(490px,38vw,568px);
+  --hub-x:35.5%;--hub-y:44%;
+  background:radial-gradient(ellipse 29% 44% at var(--hub-x) var(--hub-y),#68499555,transparent)
+}
+.atlas .wires {display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none;fill:none}
+.atlas .wire {color:#99f2db;opacity:.91}
+.atlas .wire[data-scene=write] {color:#d5bbff}
+.atlas .wire[data-scene=record] {color:#dbc9fc}
+.atlas .wire[data-scene=share] {color:#a9caff}
+.atlas .wire .threads {stroke:currentColor;stroke-width:1;stroke-opacity:.32}
+.atlas .wire .aura {stroke:currentColor;stroke-width:9;stroke-opacity:.16;filter:blur(7px)}
+.atlas .wire [data-edge] {stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-opacity:.94}
+.atlas .wire .socket {fill:#211f3d;stroke:currentColor;stroke-width:1.4}
+.atlas .wire .tip {fill:#fcffff;stroke:currentColor;stroke-width:1.4;filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor)}
+.atlas .leg a {position:absolute;top:var(--y);left:var(--x);--tile:clamp(54px,4.4vw,68px);transform:translate(-50%,calc(-.5 * var(--tile)));display:flex;flex-direction:column;align-items:center;width:max-content;max-width:16%;gap:4px;text-align:center;text-decoration:none;color:var(--paper);font:450 14px/1.4 var(--type)}
+.atlas .leg img {width:var(--tile);height:var(--tile);max-width:none;box-shadow:0 6px 12px #06051838;border-radius:var(--app-icon-radius);margin-bottom:5px}
 .atlas .leg strong {font-size:clamp(17px,1.4vw,22px);font-weight:600;line-height:1.3}
 .atlas .leg span {color:#c7c2df}
-.atlas [data-app=Sketch] {--x:8%;--y:26%}
-.atlas [data-app=Play] {--x:8%;--y:74%}
-.atlas [data-app=Audio] {--x:41%;--y:13%}
-.atlas [data-app=Studio] {--x:41%;--y:50%}
-.atlas [data-app=Remote] {--x:41%;--y:87%}
-.atlas [data-app=Tempo] {--x:58%;--y:13%}
-.atlas [data-app=Sessions] {--x:75%;--y:13%}
-.atlas [data-app=Set] {--x:92%;--y:13%}
-.atlas [data-app=Review] {--x:81%;--y:50%}
-.atlas [data-app=Reel] {--x:69%;--y:87%}
-.atlas .leg [data-app=Studio] img {width:clamp(80px,6.7vw,102px);box-shadow:0 7px 38px #7757c780,0 0 0 7px #d6c0ff0e,0 0 0 8px #d6c0ff27}
+.atlas [data-app=Sketch] {--x:7.5%;--y:22%}
+.atlas [data-app=Play] {--x:7.5%;--y:66%}
+.atlas [data-app=Audio] {--x:var(--hub-x);--y:7.5%}
+.atlas [data-app=Studio] {--x:var(--hub-x);--y:var(--hub-y)}
+.atlas [data-app=Remote] {--x:var(--hub-x);--y:80.5%}
+.atlas [data-app=Tempo] {--x:57%;--y:7.5%}
+.atlas [data-app=Sessions] {--x:75%;--y:7.5%}
+.atlas [data-app=Set] {--x:92.5%;--y:7.5%}
+.atlas [data-app=Review] {--x:75%;--y:var(--hub-y)}
+.atlas [data-app=Reel] {--x:75%;--y:80.5%}
+.atlas .leg [data-app=Studio] {--tile:clamp(76px,6.7vw,102px);max-width:19%}
+.atlas .leg [data-app=Studio] img {box-shadow:0 7px 38px #7757c780,0 0 0 7px #d6c0ff0e,0 0 0 8px #d6c0ff27}
 .atlas .leg [data-app=Studio] strong {font-size:clamp(21px,1.7vw,26px)}
 .atlas .leg [data-app=Studio] span {color:var(--mint)}
 .atlas .leg .dim {opacity:.76}
 .atlas .leg a.dim:not(:hover,:focus-visible) img {filter:saturate(.32);opacity:.7}
-.atlas .leg [data-edge].dim {opacity:.13}
+.atlas .leg .wire.dim {opacity:.15}
 .atlas .leg a:is(:hover,:focus-visible) {opacity:1;color:var(--mint)}
 .atlas .leg a:is(:hover,:focus-visible) img {filter:brightness(1.08)}
 .atlas .paths button:focus-visible,.atlas .leg a:focus-visible {outline:2px solid var(--mint);outline-offset:6px;border-radius:10px}
-.atlas .leg [data-edge].traced {stroke-width:2;stroke-opacity:1;filter:drop-shadow(0 0 4px #80f9e45c)}
-.atlas .leg [data-edge].near:not(.dim) {stroke-opacity:1;stroke-width:2.1;filter:drop-shadow(0 0 4px #8af6de80)}
-.atlas .glint {fill:none;stroke:#defff8;stroke-width:2.7;stroke-linecap:round;stroke-dasharray:.18 1.2;filter:drop-shadow(0 0 4px #6ef0cb);animation:atlas-glint .55s ease-in-out both}
-.atlas .glint.control {stroke:#f2e5ff;stroke-dasharray:.07 1.3;filter:drop-shadow(0 0 3px #c9b6fd)}
+.atlas .wire:is(.traced,.near):not(.dim) {opacity:1}
+.atlas .wire:is(.traced,.near):not(.dim) [data-edge] {stroke-width:1.85;stroke-opacity:1;filter:drop-shadow(0 0 4px currentColor)}
+.atlas .wire:is(.traced,.near):not(.dim) .socket {fill:currentColor}
+.atlas .glint {fill:none;stroke:white;stroke-width:5;stroke-linecap:round;stroke-dasharray:.002 1.25;
+  filter:drop-shadow(0 0 2px white) drop-shadow(0 0 6px currentColor);
+  animation:atlas-glint .55s cubic-bezier(.26,.1,.74,.9) both}
+.atlas .glint.control {stroke-width:3.5}
 @keyframes atlas-glint {
-  0% {stroke-dashoffset:.18;opacity:0}
+  0% {stroke-dashoffset:0;opacity:0}
   18%,82% {opacity:1}
   100% {stroke-dashoffset:-1;opacity:0}
 }
 @media(prefers-reduced-motion:no-preference) {
-  .atlas .leg a,.atlas .leg img,.atlas [data-edge] {transition:transform .18s ease,filter .18s ease,opacity .22s ease,stroke-opacity .18s,stroke-width .18s}
-  .atlas .leg a:is(:hover,:focus-visible) img {transform:translateY(-2px) scale(1.04)}
+  /* Keep the anchor transform in sync with its ports when crossing a breakpoint. */
+  .atlas .leg a,.atlas .wire {transition:opacity .22s ease}
+  .atlas .leg img {transition:transform .18s ease,filter .18s ease,opacity .22s ease}
+  .atlas [data-edge] {transition:filter .18s ease,stroke-opacity .18s,stroke-width .18s}
+  .atlas .leg a:is(:hover,:focus-visible) img {transform:scale(1.035)}
 }
 @media(max-width:1000px) {
   .atlas {width:90%}
@@ -239,24 +256,24 @@ body:after {opacity:.018}
   .atlas .map-title {display:block}
   .atlas .paths:not([hidden]) {width:100%;box-sizing:border-box;gap:0}
   .atlas .paths button {padding:4px 1px;flex:auto}
-  .atlas .leg {height:620px;margin:0 0 4px;background:radial-gradient(ellipse 50% 32% at 50% 29%,#624d9e40,transparent)}
-  .atlas .leg a {max-width:30%;font-size:12px}
+  .atlas .leg {height:624px;margin:6px 0 0;--hub-x:50%;--hub-y:23.5%;background:radial-gradient(ellipse 50% 23.5% at var(--hub-x) var(--hub-y),#624d9e40,transparent)}
+  .atlas .leg a {max-width:30%;font-size:12px;--tile:46px}
   .atlas .leg strong {font-size:15px}
-  .atlas .leg img {width:46px;margin-bottom:2px}
-  .atlas [data-app=Sketch] {--x:23%;--y:10%}
-  .atlas [data-app=Play] {--x:77%;--y:10%}
-  .atlas [data-app=Audio] {--x:13%;--y:29%}
-  .atlas [data-app=Studio] {--x:50%;--y:29%}
-  .atlas [data-app=Remote] {--x:87%;--y:29%}
-  .atlas [data-app=Tempo] {--x:23%;--y:51%}
-  .atlas [data-app=Sessions] {--x:23%;--y:71%}
-  .atlas [data-app=Set] {--x:23%;--y:90%}
-  .atlas [data-app=Review] {--x:77%;--y:51%}
-  .atlas [data-app=Reel] {--x:77%;--y:90%}
-  .atlas .leg [data-edge] {stroke-width:1.3}
+  .atlas .leg img {margin-bottom:2px}
+  .atlas [data-app=Sketch] {--x:22%;--y:4.5%}
+  .atlas [data-app=Play] {--x:78%;--y:4.5%}
+  .atlas [data-app=Audio] {--x:13%;--y:var(--hub-y)}
+  .atlas [data-app=Studio] {--x:var(--hub-x);--y:var(--hub-y)}
+  .atlas [data-app=Remote] {--x:87%;--y:var(--hub-y)}
+  .atlas [data-app=Tempo] {--x:22%;--y:48%}
+  .atlas [data-app=Sessions] {--x:22%;--y:68.5%}
+  .atlas [data-app=Set] {--x:22%;--y:88.5%}
+  .atlas [data-app=Review] {--x:78%;--y:48%}
+  .atlas [data-app=Reel] {--x:78%;--y:88.5%}
+  .atlas .wire [data-edge] {stroke-width:1.4}
   .atlas .leg span {line-height:1.2}
   .atlas .leg a {min-width:44px}
-  .atlas .leg [data-app=Studio] img {width:54px}
+  .atlas .leg [data-app=Studio] {--tile:54px;max-width:32%}
   .atlas .leg [data-app=Studio] strong {font-size:16px}
   .atlas .need {font-size:14px;line-height:1.55;min-height:3.1em}
   :lang(en) .atlas .need {min-height:3.3em}

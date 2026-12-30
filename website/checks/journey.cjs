@@ -42,19 +42,41 @@ async function verifyFeedback(page) {
 
 async function checkMap(page, assert) {
   const original = page.viewportSize();
-  for (const width of [320, 768, 1440]) {
+  for (const width of [320, 390, 700, 701, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const { apps, edges, overflow } = await page.evaluate(async () => {
+    const { apps, edges, collisions, overflow } = await page.evaluate(async () => {
       const links = [...document.querySelectorAll('#journey .leg a[data-app]')];
       for (const img of links.flatMap((a) => [...a.querySelectorAll('img')])) {
         img.scrollIntoView({ block: 'center' }); // wake lazy-loaded images
         await Promise.race([img.decode().catch(() => {}), new Promise((done) => setTimeout(done, 3000))]);
       }
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const apps = links.map((a) => ({ name: a.dataset.app.trim(), ...a.getBoundingClientRect().toJSON(),
         imgs: [...a.querySelectorAll('img')].map((img) => img.complete && img.naturalWidth > 0) }));
-      const edges = [...document.querySelectorAll('.leg svg path[data-edge]')]
-        .map((p) => ({ name: p.dataset.edge.trim(), length: p.getTotalLength() }));
-      return { apps, edges, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      // Compare in viewport coordinates, including the outer lines of the staff.
+      const boxes = links.flatMap(a => [...a.children].map(child => child.getBoundingClientRect()));
+      const collisions = [];
+      for (const p of document.querySelectorAll('.wires [data-edge], .wires .threads[d]:not([d=""])')) {
+        const matrix = p.getScreenCTM(), length = p.getTotalLength();
+        for (let i = 0; i <= Math.ceil(length / 2); ++i) {
+          const {x,y} = p.getPointAtLength(Math.min(length, 2*i)).matrixTransform(matrix);
+          if (boxes.some(r => r.left <= x && x <= r.right && r.top <= y && y <= r.bottom)) {
+            collisions.push(p.parentNode.querySelector('[data-edge]').dataset.edge);
+            break;
+          }
+        }
+      }
+      const edges = [...document.querySelectorAll('.leg svg path[data-edge]')].map(p => {
+        const length = p.getTotalLength(), start = p.getPointAtLength(0), end = p.getPointAtLength(length);
+        const gap = (selector, point) => {
+          const dot = p.parentNode.querySelector(selector);
+          return Math.hypot(dot.cx.baseVal.value - point.x, dot.cy.baseVal.value - point.y);
+        };
+        return { name: p.dataset.edge, length, dx: end.x-start.x, dy: end.y-start.y,
+          gap: Math.max(gap('.socket', start), gap('.tip', end)) };
+      });
+      return { apps, edges, collisions, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     });
     assert.equal(apps.length, APPS.length, `expected ten app links at ${width}px`);
     assert.equal(new Set(apps.map((a) => a.name).filter(Boolean)).size, APPS.length, `app names not unique/nonempty at ${width}px`);
@@ -63,7 +85,13 @@ async function checkMap(page, assert) {
       || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5, `${a.name} overlaps ${b.name} at ${width}px`)));
     assert.equal(edges.length, APPS.length - 1, `expected nine connectors at ${width}px`);
     assert.equal(new Set(edges.map((e) => e.name).filter(Boolean)).size, APPS.length - 1, `connector names not unique/nonempty at ${width}px`);
-    for (const e of edges) assert.ok(e.length > 0, `connector ${e.name} has empty geometry at ${width}px`);
+    assert.deepEqual(collisions, [], `routes cross artwork or text at ${width}px`);
+    for (const e of edges) {
+      assert.ok(e.length >= 16 && e.gap < .5, `check ${e.name} length and endpoints at ${width}px`);
+      if (['Tempo-Sessions','Sessions-Set'].includes(e.name) || (width > 700 && e.name === 'Studio-Review')) {
+        assert.ok(Math.abs(width > 700 ? e.dy : e.dx) < .5, `unaligned ${e.name} at ${width}px`);
+      }
+    }
     if (width === 320) assert.ok(overflow <= 1, `mobile page scrolls sideways by ${overflow}px`);
   }
   if (original) await page.setViewportSize(original);
