@@ -1,8 +1,9 @@
 'use strict'
 ;(() => {
-  // Use the first supported system preference. The source UI is Simplified Chinese.
+  // Respect a bilingual site link before falling back to system preferences. The source UI is Simplified Chinese.
   const languages = navigator.languages?.length ? navigator.languages : [navigator.language]
-  const language = languages.find((tag) => /^(en|zh)(-|$)/i.test(tag))
+  const requested = new URLSearchParams(globalThis.location?.search).get('lang')
+  const language = [requested, globalThis.bunlaStudioLanguage, ...languages].find((tag) => /^(en|zh)(-|$)/i.test(tag))
   if (!/^en/i.test(language)) {
     globalThis.TempoLocale = { text: (s) => s }
     return

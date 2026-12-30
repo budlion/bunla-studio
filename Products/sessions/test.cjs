@@ -16,11 +16,25 @@ async function main() {
     p.setDefaultTimeout(4500)
     const url = pathToFileURL(path.resolve(process.argv[2])).href
     await p.addInitScript(() => {
-      window.signal = { sources: [], pans: [], peak: 0 }
+      window.signal = { sources: [], pans: [], peak: 0, counts: [] }
       const start = AudioScheduledSourceNode.prototype.start
       AudioScheduledSourceNode.prototype.start = function (...args) {
         signal.sources.push(args[0])
         return start.apply(this, args)
+      }
+      const startBuffer = AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        // A count-in is one scheduled buffer, distinct from the short percussion voices.
+        if (this.buffer?.duration > 1) {
+          const { duration, length } = this.buffer
+          const data = this.buffer.getChannelData(0)
+          const probe = (offset) => Array.from({ length: 8 }, (_, i) => {
+            const frame = Math.round((i + offset) * length / 8)
+            return Math.max(...data.subarray(frame, frame + 1024).map(Math.abs))
+          })
+          signal.counts.push({ duration, peaks: probe(0), thirds: probe(1 / 3) })
+        }
+        return startBuffer.apply(this, args)
       }
       const connect = AudioNode.prototype.connect
       AudioNode.prototype.connect = function (dest, ...args) {
@@ -48,6 +62,7 @@ async function main() {
       for (let i = 0; i < 4; i++) {
         await mode(i)
         assert((await p.evaluate(() => document.documentElement.scrollWidth)) <= width)
+        assert.equal(await p.isVisible('#sesClick .tempo-monitor-trigger'), i === 3)
       }
     }
     await p.setViewportSize({ width: 390, height: 844 })
@@ -81,11 +96,32 @@ async function main() {
     await tap('#sesNext')
     await check()
     assert.match(await text('#sesStage'), /从第 21 小节/)
+    assert.equal(await p.evaluate(() => signal.counts.length), 0)
     await tap('#sesRun')
     await p.waitForFunction(() => document.querySelector('#readout').textContent === '还有 8 拍')
     await tap('#sesRun')
+    const counts = await p.evaluate(() => signal.counts)
+    assert.equal(counts.length, 1)
+    assert.equal(counts[0].duration, 6) // Eight beats at 80 BPM.
+    const { peaks } = counts[0]
+    assert(peaks.every(peak => peak > 0) && peaks[0] > peaks[1] && peaks[4] > peaks[5])
     await p.waitForTimeout(830)
     assert.equal(await p.locator('.sesCount i.hit').count(), 0)
+    await tap('#sesClick .tempo-monitor-trigger')
+    await tap('#sesClick [data-beat="1"]')
+    await tap('#sesClick button:has-text("三等分")')
+    await tap('#sesClick button:has-text("鼓边")')
+    await tap('#sesClick .tm-close')
+    await tap('#sesRun')
+    await p.waitForFunction(() => signal.counts.length === 2)
+    const next = await p.evaluate(() => signal.counts[1])
+    assert.equal(next.duration, 6)
+    assert(next.thirds[0] > 0 && next.thirds[2] > 0)
+    for (const at of [1, 5]) {
+      assert.equal(next.peaks[at], 0)
+      assert.equal(next.thirds[at], 0)
+    }
+    await tap('#sesRun')
     const dl = p.waitForEvent('download')
     await tap('#saveStudy')
     const data = await fs.readFile(await (await dl).path())

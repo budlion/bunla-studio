@@ -20,7 +20,8 @@ final class PhrasePlayer3: PhraseTransport3, @unchecked Sendable {
 
   /// Render in context so earlier notes, sends, sidechains and master processing
   /// are heard once. Keep just the selected frames for playback and retries.
-  static func render(_ score: Opus, timing: PhraseTiming3, countIn: Bool) throws -> AVAudioPCMBuffer {
+  static func render(_ score: Opus, timing: PhraseTiming3, countIn: Bool,
+    click: StudioClick3? = nil) throws -> AVAudioPCMBuffer {
     let bounce = try Render3.render(score)
     let span = timing.frames
     let lead = countIn ? timing.countFrames : 0
@@ -39,13 +40,18 @@ final class PhrasePlayer3: PhraseTransport3, @unchecked Sendable {
       }
     }
     if countIn {
-      for pulse in 0..<timing.bar.n {
-        let start = sampleFrame(Double(pulse) * timing.pulse)
-        let frequency = pulse == 0 ? 1320.0 : 880.0
-        for i in 0..<min(1600, lead - start) {
-          let sample = Float(0.32 * exp(-Double(i) / 240) * sin(Double(i) * 2 * .pi * frequency / 44100))
-          channels[0][start + i] = sample
-          channels[1][start + i] = sample
+      let sound = click ?? StudioClick3(timing.bar.n, timing.bar.d)
+      for index in 0..<timing.bar.n {
+        let pulses = sound.pulses(index) { sampleFrame((Double(index) + $0) * timing.pulse) }
+        for pulse in pulses {
+          let samples = sound.samples(pulse)
+          let count = min(samples.count, lead - pulse.start)
+          guard count > 0 else { continue }
+          samples.withUnsafeBufferPointer { pcm in
+            for channel in 0..<2 {
+              channels[channel].advanced(by: pulse.start).update(from: pcm.baseAddress!, count: count)
+            }
+          }
         }
       }
     }

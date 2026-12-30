@@ -15,7 +15,13 @@ Each product builds into its own local HTML application with its own title, icon
 | Reel | Import a whole Studio score or MIDI file, or enter a short exercise | Local video with synthesized exercise audio | [Portrait editor](screens/Reel.png) |
 | Sessions | Try six exercises or mix two to eight aligned local WAV stems | Practice progress, MIDI, Studio JSON and Set handouts | [Touch layout](screens/Sessions.png) |
 
+## Mac apps
+
+On a Mac with Apple silicon and macOS 14 or later, use the DMG for each published app and drag it into Applications. Each runs a bundled copy of its own interface. Sketch and Remote can request microphone access during capture. The standalone Remote host records its own takes. Control of a Studio project requires pairing with the host in Studio.
+
 ## Build
+
+On macOS with Xcode, set NODE_PATH as below. Run `bash Products/Mac/build.sh /tmp/BunlaTools` with a fresh destination, then `bash Products/Mac/check.sh /tmp/BunlaTools` in a desktop session for local window, file-transfer and audio tests. Do not distribute these development builds.
 
 Use the repository root, Python 3.10+, Node and the dependencies from the website lockfile (including esbuild). No runtime downloads are required.
 

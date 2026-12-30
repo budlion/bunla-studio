@@ -1,0 +1,42 @@
+/* Scoped for the Studio transport and both rehearsal tools. */
+button.tempo-monitor-trigger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 44px; height: 36px; padding: 0 10px; color: #b4f6e8;
+  font: 600 12px/1.1 system-ui; border: 1px solid #c1f5ed42; background: #77f9d511;
+  border-radius: 22px; cursor: pointer;
+}
+.tempo-monitor-trigger i {width: 8px; height: 8px; border-radius: 50%; background: #928fad}
+.tempo-monitor-trigger i[data-kind="2"] {background: #ffd080; border-radius: 2px; transform: rotate(45deg)}
+.tempo-monitor-trigger i[data-kind="1"] {background: #83f1d9}
+dialog.tempo-monitor-dialog {
+  box-sizing: border-box; position: fixed; inset: 0; width: min(400px, 94vw); height: fit-content;
+  max-height: 92dvh; margin: auto; overflow: auto; padding: clamp(14px, 4vw, 24px);
+  border: 1px solid #c2b2ff44; color: #f4f1ff; background: linear-gradient(145deg,#38345c,#211d40 75%);
+  border-radius: 25px; box-shadow: 0 20px 80px #06041b80; text-align: left; font: 14px/1.45 system-ui;
+}
+dialog.tempo-monitor-dialog:not([open]) {display:none}
+.tempo-monitor-dialog::backdrop {background: #0e0a25a6; backdrop-filter: blur(8px)}
+.tempo-monitor-dialog .tm-row {display: flex; gap: 5px; align-items: center; flex-wrap: wrap; justify-content: space-between}
+.tempo-monitor-dialog .tm-row strong {font-size: 18px; color: inherit}
+.tempo-monitor-dialog p {margin: 16px 0 7px; font-size: 13px; line-height: 1.5; color: #d0cce7; white-space: normal}
+.tempo-monitor-dialog .tm-row button {
+  display:flex; justify-content:center; align-items:center; flex: 1 1 auto; padding: 0 7px; height:44px;
+  font: 600 13px/1.2 system-ui; color: #f3eeff; background: #ffffff0d; border: 1px solid #ffffff25;
+  border-radius: 16px; cursor:pointer; white-space:nowrap; min-width: 44px; width: auto;
+}
+.tempo-monitor-dialog .tm-row .tm-close {border-radius: 50%; font-size:24px; flex: 0 0 44px}
+.tempo-monitor-dialog .tm-row [aria-pressed=true] {color:#1a1834; background:#8ce8d6}
+.tempo-monitor-dialog .tm-pads button {border-radius: 24px; font-size:12px}
+.tempo-monitor-dialog .tm-pads [data-kind="2"] {color:#ffda9a; background:#ffd27d22}
+.tempo-monitor-dialog .tm-pads [data-kind="1"] {color:#92f1df; background:#80d9c71f}
+.tempo-monitor-dialog .tm-pads .pulse {box-shadow: inset 0 0 0 2px currentColor}
+.tempo-monitor-dialog .tm-volume {margin-top: 16px; font-size: 14px}
+.tempo-monitor-dialog .tm-volume input {flex: 1; width: 0; min-width: 60px; height: 44px; accent-color: #85edd4}
+.tempo-monitor-dialog output {width: 45px; font-variant-numeric: tabular-nums; text-align: right}
+@media(pointer:coarse){button.tempo-monitor-trigger {height:44px}}
+@media(max-width:950px){
+  #studio-tempo button.tempo-monitor-trigger {padding: 0 4px; font-size:11px; gap: 3px}
+}
+@media(max-width:360px){
+  .tempo-monitor-dialog .tm-row[role=group] button {padding-inline:2px; font-size:12px}
+}

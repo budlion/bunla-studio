@@ -77,6 +77,20 @@ def package(destination, files):
     for slug in ("remote", "sessions", "review", "reel"):
         page = ROOT.parent / "Products" / ("Studio" + slug.title() + ".html")
         payload["studio/" + slug + ".html"] = page.read_bytes()
+    for item in (ROOT.parent / "Tempo/Web").iterdir():
+        if not item.is_file() or item.is_symlink() or item.suffix not in EXT:
+            raise ValueError("Unexpected Tempo asset")
+        # Ship compact dial art only in the portable ZIP. The public site has
+        # a 12 MiB limit per object. Do not change any signed app assets.
+        compact = item.parent.parent / "Offline" / (item.stem + ".webp")
+        if item.name in {"classic.png", "pocket.png", "bunny.png", "fader.png", "badges.png"}:
+            payload["tempo/" + compact.name] = compact.read_bytes()
+        else:
+            data = item.read_bytes()
+            if item.name in {"face.js", "ui.css"}:
+                for stem in (b"classic", b"pocket", b"bunny", b"fader", b"badges"):
+                    data = data.replace(stem + b".png", stem + b".webp")
+            payload["tempo/" + item.name] = data
     play = ROOT / "play"
     worker_text = (play / "sw.js").read_text(encoding="utf-8")
     entries = re.findall(r"^  '([a-zA-Z0-9_-]+[.](?:js|css|png|html))': 'sha256-([^']+)',", worker_text, re.M)

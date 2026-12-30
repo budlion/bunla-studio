@@ -12,7 +12,8 @@ const tools = [
   ['Sessions', 'metro', 'Practice', '分轨练习', './sessions.html'],
   ['Reel', 'reel', 'Video', '视频制作', './reel.html'],
   ['Remote', 'remote', 'Remote control', '录音遥控', './remote.html'],
-  ['Review', 'review', 'Compare', '混音对比', './review.html']
+  ['Review', 'review', 'Compare', '混音对比', './review.html'],
+  ['Tempo', 'metro', 'Metronome training', '节拍训练', '../tempo/index.html']
 ].map(([name, glyph, en, zh, path]) => ({id:name.toLowerCase(), name, glyph, en, zh, path}));
 
 function symbol(glyph) {
@@ -36,7 +37,7 @@ export function suiteHub({workspace, canLeave, pause, mix, toast}) {
   toggle.setAttribute('aria-controls', picker.id);
   toggle.setAttribute('aria-expanded', 'false');
   toggle.innerHTML = '<svg width="21" height="21" viewBox="0 0 21 21" aria-hidden="true" fill="currentColor">' +
-    tools.map((_,i) => `<rect x="${i%3*7+1}" y="${Math.floor(i/3)*7+1}" width="5" height="5" rx="1.5"/>`).join('') + '</svg>';
+    tools.slice(0,9).map((_,i) => `<rect x="${i%3*7+1}" y="${Math.floor(i/3)*7+1}" width="5" height="5" rx="1.5"/>`).join('') + '</svg>';
 
   // Keep the host and its frames outside the editor tree. A full language
   // redraw replaces the editor, but must never recreate a tool or its draft.
@@ -88,7 +89,7 @@ export function suiteHub({workspace, canLeave, pause, mix, toast}) {
     const items = [...picker.querySelectorAll('[data-workspace]')];
     const index = items.indexOf(event.target);
     if (index < 0 || event.isComposing) return;
-    const step = {ArrowRight:1, ArrowLeft:-1, ArrowDown:3, ArrowUp:-3, Home:-index, End:8-index}[event.key];
+    const step = {ArrowRight:1, ArrowLeft:-1, ArrowDown:3, ArrowUp:-3, Home:-index, End:items.length-1-index}[event.key];
     if (step == null) return;
     event.preventDefault();
     items[(index + step + items.length) % items.length].focus();
@@ -139,7 +140,8 @@ export function suiteHub({workspace, canLeave, pause, mix, toast}) {
       // An iframe also fires load for a missing page or an offline error.
       const doc = frame.contentDocument;
       if (!doc || doc.location.pathname !== url.pathname ||
-          !(tool.id === 'play' ? doc.querySelector('#instruments') : frame.contentWindow.BunlaSuiteActivity)) {
+          !(tool.id === 'play' ? doc.querySelector('#instruments') :
+            tool.id === 'tempo' ? doc.querySelector('#transport button') : frame.contentWindow.BunlaSuiteActivity)) {
         unavailable();
         return;
       }
@@ -177,7 +179,7 @@ export function suiteHub({workspace, canLeave, pause, mix, toast}) {
     (studio ? workspace.querySelector('.top') : bar).prepend(toggle);
     toggle.focus({preventScroll:true});
     if (studio) return;
-    bar.querySelector('h1').textContent = 'Bunla ' + tool.name;
+    bar.querySelector('h1').textContent = tool.id === 'tempo' ? t(tool.en, tool.zh) : 'Bunla ' + tool.name;
     if (tool.id === 'audio') {
       notice(t('Bunla Audio mixes sound from Mac apps on macOS. Use the Studio mixer here to adjust tracks in this project.',
         'Bunla Audio 仅在 macOS 上支持应用间混音。在网页中，可用 Studio 混音台调整当前工程的音轨。'),

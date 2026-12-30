@@ -77,7 +77,7 @@
 }
 html:has(.downloads[open]) {overflow:hidden}
 .downloads {
-  width:min(94vw,615px);max-width:none;max-height:90dvh;color:white;margin:auto;
+  width:min(94vw,615px);overflow:auto;overscroll-behavior:contain;max-width:none;max-height:90dvh;color:white;margin:auto;
   border:1px solid #ddd4ff4f;border-radius:28px;background:linear-gradient(145deg,#3c366a,#25214a);
   padding:clamp(18px,3vw,32px);box-shadow:0 30px 80px #100c2a80;
 }
@@ -113,3 +113,17 @@ section.downloads {position:relative;margin:2rem auto}
 .downloads .trust {font-size:12px;line-height:1.45;margin:3px 0 0}
 @media(max-width:355px) {.family .web-link svg {display:none}}
 .suite-return a {display:inline-flex;gap:10px;align-items:center;min-height:44px;color:var(--mint);margin:20px 0 36px}
+
+/* A single primary installer. Alternate formats stay beside the version. */
+.download-row:has([href$=".dmg"]) {grid-template-columns:46px minmax(0,1fr) auto;gap:2px 13px}
+.download-row:has([href$=".dmg"]) > div:first-of-type {grid-column:2}
+.download-row > a.install[href$=".dmg"] {grid-column:3;grid-row:1;min-width:78px;white-space:nowrap}
+.download-row:has([href$=".dmg"]) .formats {grid-column:2/-1;display:flex;gap:14px}
+.download-row .formats a:is(.install,.archive) {min-width:0;min-height:36px;padding:0;margin:0;color:var(--mint);font-size:13px;background:none;font-weight:540}
+.download-row:has([href$=".dmg"]) div:first-of-type a {font-size:12px}
+@media(max-width:460px) {
+  .download-row:has([href$=".dmg"]) {grid-template-columns:32px minmax(0,1fr) auto;column-gap:9px}
+  .download-row:has([href$=".dmg"]) img {width:32px;height:32px}
+  .download-row:has([href$=".dmg"]) strong span {display:block;margin:2px 0}
+  .download-row > a.install[href$=".dmg"] {min-width:64px;padding:0 8px}
+}

@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "7f7373e9f1dc6c2e5adba9b1f800d35f9b7f9eedf67b794114b96c60d866e7c1",
+    "app.js": "7bd46882345b1b19d13839615b35f7aab1df674cc74b74cbceb9baa4e8881cb8",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "board-editor.js": "950d3ace52c6da082d125b30069feb880802de42b21af30c84fb43e70174bf27",
@@ -15,18 +15,18 @@ const build = {
     "engine/NOTICE.txt": "f1596b0a1030734d711dc9d9440c460c1c85d82db0480ec2c535f0f2f40c3af2",
     "engine/bank.bin": "7694aeb8b9ff54619e567dc2dfab5fcd4460194a6d489e9d835f1734937770ce",
     "engine/core.js": "470f856b1f406149ba28f881ba17c7b4bfd79c2643491888525b3e4b508ed90c",
-    "engine/engine.js": "86533bde19d91e10acc3a5a2d90e9a5495daef79478bb18058785bb76f22839a",
-    "engine/engine.wasm": "f5324913683a5e3372ad9770bc9f1fa0cfbb3c60760b289340c1eaef817b667b",
+    "engine/engine.js": "4e72bdca9ab96b5acf623025d7876f39c6da29b6a1d06685b766080b43b1b981",
+    "engine/engine.wasm": "8de5300900f9bcd92ed0b1de56f64d6e91a9922c13bb1c80c1c80deaca39efaf",
     "engine/export.js": "93e7db3dda596e61d010e9f8d6f478d2fbdd27e500e3155ed222a62dadfe89bb",
     "engine/instruments.js": "6deb0570824c1124d7ccf3be04ff7d78fcc93637a245ec6173213e8eed11d7c0",
-    "engine/processor.js": "e521ae3245f0e496aa43bf2bc824ad7bc8cfb8645deabb4834e088ccd003c117",
+    "engine/processor.js": "9e2046ab13d57d3cbe40a57ab16291eb14906b9ccd2b31012c1a3fc982db6ead",
     "engine/tempo.js": "d1d0075890216f1e34b40813ca23499ea5c24ffbc07277f0164a640adb143dc1",
     "fx-graph.css": "9f15198e031bfee15f3796546e99774d59f038dc72b1e80bdd936c869ce08753",
     "fx-graph.js": "e60763aabbc25932bd2da377a5d2113789aaad49a579fadcef0b0cbaf6cd31aa",
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
     "icons/192.png": "42289340e4179ac446a2052292887218fdb3e861c8205e4118d8d00ec9ca30ac",
     "icons/512.png": "0097cb22c2727de9e2aa00e58d063346b13e070d031c0a1d69a8cc19957871a4",
-    "index.html": "57abb0d7c0579efcd5c568cd890e6842640220a85c3ef13231abb205746853b5",
+    "index.html": "4912024142be83dc3cf2139f9e64d956fff061824a9d24e9a6e0db1a761e7e44",
     "lessons.js": "76e224ac312d2cbaca2d93f6d5b4420ba5b226c4dca4ca664c3c958b4b58ba54",
     "library.js": "22c9353932fe3cbf17baf86e167b4932e71c2ca01f6d20ad956d85857f673659",
     "live-score-follow.js": "7fc950100d48e11045b26c126071b44c0da39f0c4d2f18ac1948ab8f25bf066b",
@@ -51,8 +51,8 @@ const build = {
     "score.js": "f604896e9d6c686128bec4fb74c848e98ee82804e6541619078a0745cb1eb567",
     "set-feedback.js": "c98b2456efff092e96a093f0ab2d80d6a0298ae0771baa594e2da13025ff5a4e",
     "set.css": "0c74a4fe6c753af14a936781017b5c8fcec51b00557036bba7b36b68ed6f1c1d",
-    "set.html": "378fa83f3d93beb6b2a0292f5b558d4ca8b0e25fb62e71df1c1af39419edb608",
-    "set.js": "57e60a350dfb28535edaa94877c51dca391ceaaa1070fc8129616d2dbd7a4dc4",
+    "set.html": "0d09dd2177eec8419c2e3fb456f5c7dec607916746efa8436e39594975140f15",
+    "set.js": "6fe99c3bc75c944ad1c9b163d8ae7b4cf0c4ad7836a8e3a7cb200df874d9de20",
     "sketch-pcm.js": "710955d63608fdd66e943d5284d6e4679050ed856566bf0ccc5cb287863ba684",
     "sketch.css": "c34cd2169e0f934342ab410d19cd192a0a688ae9b3d8ce08d897aba2f866fa8e",
     "sketch.html": "e966fdff492fe55a845cf7d4cdcdf316760e5f622ba5916049f8fa6e61834f2a",
@@ -65,14 +65,16 @@ const build = {
     "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
     "style.css": "53938c8833023f7b72b766471a33ccb5fc55c0aae7212bf20f943f4552beed95",
     "suite-child.js": "defe217f067f1250eb236a49db03fbf56e16d0e1aee793642d7c36d3e8ed9b58",
-    "suite-hub.css": "13d2e1eb59a32af68daf9156346f18c61e15574ca8ef325ab2e963497a6eb8d6",
-    "suite-hub.js": "5d548c77c7fa3d120df261de609a009bb93b5844d2c4570afeb207d9fffaba55",
+    "suite-hub.css": "674fc93a1dc59489243a0734e35236df641ca612779c318d7d30daacd94fd747",
+    "suite-hub.js": "a9001b8b1371dbc0976063d2834e8dbc98772a48cee2d6c2acb7c0a31848fe2c",
     "suite.css": "7f035eef0cf2822525788c735d503e72fb3b4f7593a1b351fe717c64790119e7",
     "takes.js": "16c6ebdf7db25a9f098566c822f1294c8e43b48adaa9adefe57d5157753459d7",
+    "tempo-monitor.css": "69b2bb948744f60892dde48e453d951153b80c09c34529997c230adca007e142",
+    "tempo-monitor.js": "a1e11372743592c9d7fbccd9276340e15a7b5fd5e885563a6ef91920c8330087",
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
-    "views.js": "9a1da9f70e0445d820f46fca02bcc2bde214a99b007688120985897335ba4f15"
+    "views.js": "908f55048c4cee9301c0f81ce76adf4e4d61f8f07a9aa4057223670ba95aefe4"
   },
-  "version": "95644f99ba370fbb4f607f90"
+  "version": "783e1eeb4c5341118bc9e2c3"
 };
 // END GENERATED
 

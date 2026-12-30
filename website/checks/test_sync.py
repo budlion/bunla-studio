@@ -36,11 +36,7 @@ class SiteSync(unittest.TestCase):
             if product == 'Play':
                 links = sync.play_links(version)
             else:
-                with TemporaryDirectory() as d:
-                    home=Path(d)/'index.html'
-                    home.write_text('<!-- Tempo packages -->')
-                    sync.build_tempo(Path(d),version)
-                    links=home.read_text()
+                links=sync.extra_links({},version)
             for extension in ('.pkg','.zip'):
                 self.assertIn(f'/{tag}/Bunla-{product}-1.0.0-macOS-arm64'+extension, links)
             for problem in [assets[1:],assets+[assets[0]],
@@ -51,6 +47,40 @@ class SiteSync(unittest.TestCase):
             with self.assertRaises(ValueError):
                 lookup([release])
         self.assertFalse(sync.release_match(tag))
+
+    def test_dmg_requires_verified_public_release(self):
+        name = 'Bunla-Studio-3.4.1-macOS-arm64.dmg'
+        tag = 'v3.4.1'
+        release = dict(tag_name=tag, draft=False, prerelease=False, assets=[
+            dict(name=name, size=42, state='uploaded', digest='sha256:'+sync.FIRST_IMAGES[tag])])
+        versions = {'Studio':'3.4.1'}
+        self.assertFalse(sync.disk_images([dict(release,draft=True)], versions))
+        self.assertFalse(sync.disk_images([release], {'Studio':'3.4.2'}))
+        images = sync.disk_images([release], versions)
+        html = sync.download_row('Studio',tag,'icon','test.zip','test.pkg',images=images)
+        self.assertLess(html.index(name),html.index('test.pkg'))
+        self.assertLess(html.index(name),html.index('test.zip'))
+        release['assets'][0]['digest']='sha256:'+'a'*64
+        with self.assertRaises(ValueError):
+            sync.disk_images([release],versions)
+
+    def test_six_standalone_disk_images(self):
+        for product in sync.COMPANIONS:
+            tag = product.lower()+'-v1.0.0'
+            name = f'Bunla-{product}-1.0.0-macOS-arm64.dmg'
+            raw = b'disk'
+            record = dict(product=product,version='1.0.0',file=name,sha256=sha256(raw).hexdigest(),
+                          teamID=sync.TEAM_ID,status='Accepted')
+            metadata = json.dumps(record).encode()
+            assets = [dict(name=n, size=len(b), state='uploaded', digest='sha256:'+sha256(b).hexdigest())
+                      for n,b in [(name,raw),('DMG-notarization.json',metadata)]]
+            release = dict(tag_name=tag, draft=False, prerelease=False, assets=assets)
+            with patch.object(sync,'gh',return_value=metadata):
+                rows = sync.extra_links(sync.disk_images([release],{}),None)
+                self.assertIn(f'/{tag}/{name}',rows)
+                self.assertIn('<span>1.0.0</span>',rows)
+            with patch.object(sync,'gh',return_value=b'{}'), self.assertRaises(ValueError):
+                sync.disk_images([release],{})
 
     def test_channels(self):
         def release(tag,draft=False):

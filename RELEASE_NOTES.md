@@ -1,5 +1,10 @@
 # Bunla Studio release notes
 
+## Unreleased · Studio, practice tools and Mac downloads
+
+- Use the Tempo panel for click accents, quiet beats, subdivisions, sound and level. The Studio rack, four-bar take, Set and Sessions keep their own clock. Open the full Tempo trainer below the workspace grid. Leaving it stops practice without changing project speed.
+- Sketch, Sessions, Set, Remote, Review and Reel each have a standalone Apple silicon application. DMG downloads appear after notarization and release verification. Existing Studio, Play and Audio update feeds keep their original ZIPs.
+
 ## Unreleased · Bunla Tempo 1.0.0
 
 - Practice with six metronomes, editable accents, mixed groupings, subdivision and silent bars. Save presets and review local practice history. The standalone targets do not change Studio project formats or the existing apps’ updates.

@@ -1,4 +1,4 @@
-import { mountNight } from "./night.js?v=1";
+import { mountNight } from "./night.js?v=2";
 import { navigation } from "./navigation.js?v=2";
 import { initialLanguage, setLanguage, getSprite, notes, syllables, firstBar } from "./music.js?v=1";
 import { waves } from "./waveforms.js?v=3";
@@ -655,8 +655,8 @@ for (const link of all("[data-jump]")) {
 function translate() {
   document.documentElement.lang = t("zh-CN", "en");
   one('meta[name="description"]').content = t(
-    "听《夜航》的吉他从第九小节进来。认识 Bunla 的九款音乐工具，从记录旋律、编曲与排练，到录音、混音和分享。",
-    "Hear the guitar enter at bar nine of Night Crossing. Explore nine Bunla tools for writing, rehearsal, recording and sharing."
+    "听《夜航》的吉他从第九小节进来。认识 Bunla 的十款音乐工具，从记录旋律、编曲与排练，到录音、混音和分享。",
+    "Hear the guitar enter at bar nine of Night Crossing. Explore ten Bunla tools for writing, rehearsal, recording and sharing."
   );
   document.title = "Bunla · " + t("编曲、混音与乐器演奏", "Arrange, mix and play");
   one("#lang span").textContent = t("EN", "中文");

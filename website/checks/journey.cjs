@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const checkStandalone = require('./standalone.cjs');
-const APPS = ['Sketch', 'Play', 'Studio', 'Sessions', 'Set', 'Audio', 'Remote', 'Review', 'Reel'].map(s => s.toLowerCase());
+const APPS = ['Sketch', 'Play', 'Studio', 'Tempo', 'Sessions', 'Set', 'Audio', 'Remote', 'Review', 'Reel'].map(s => s.toLowerCase());
 const LANG = { zh: /^zh/i, en: /^en/i };
 // Home runs in all four viewport/lang combos; app pages get one pass per viewport (en at 390, zh at 1440).
 const RUNS = [[390, 844, 'en'], [1440, 900, 'zh']];
@@ -33,13 +33,13 @@ async function checkMap(page, assert) {
         .map((p) => ({ name: p.dataset.edge.trim(), length: p.getTotalLength() }));
       return { apps, edges, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     });
-    assert.equal(apps.length, 9, `expected 9 app links at ${width}px`);
-    assert.equal(new Set(apps.map((a) => a.name).filter(Boolean)).size, 9, `app names not unique/nonempty at ${width}px`);
+    assert.equal(apps.length, APPS.length, `expected ten app links at ${width}px`);
+    assert.equal(new Set(apps.map((a) => a.name).filter(Boolean)).size, APPS.length, `app names not unique/nonempty at ${width}px`);
     for (const a of apps) assert.ok(a.imgs.length === 1 && a.imgs[0] && a.width * a.height > 0, `${a.name}: needs exactly one loaded, visible img at ${width}px`);
     apps.forEach((a, i) => apps.slice(i + 1).forEach((b) => assert.ok(a.right <= b.left + 0.5 || b.right <= a.left + 0.5
       || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5, `${a.name} overlaps ${b.name} at ${width}px`)));
-    assert.equal(edges.length, 8, `expected 8 connectors at ${width}px`);
-    assert.equal(new Set(edges.map((e) => e.name).filter(Boolean)).size, 8, `connector names not unique/nonempty at ${width}px`);
+    assert.equal(edges.length, APPS.length - 1, `expected nine connectors at ${width}px`);
+    assert.equal(new Set(edges.map((e) => e.name).filter(Boolean)).size, APPS.length - 1, `connector names not unique/nonempty at ${width}px`);
     for (const e of edges) assert.ok(e.length > 0, `connector ${e.name} has empty geometry at ${width}px`);
     if (width === 320) assert.ok(overflow <= 1, `mobile page scrolls sideways by ${overflow}px`);
   }
@@ -54,7 +54,7 @@ module.exports = async function checkJourney(browser, base) {
       page.setDefaultTimeout(15000);
       page.on('pageerror', e => errors.push(`${page.url()}: ${e.message}`));
       await page.addInitScript(() => {
-        if (!location.pathname.startsWith('/studio/')) return;
+        if (!location.pathname.startsWith('/studio/') && !location.pathname.startsWith('/tempo/')) return;
         window.policyViolations = [];
         document.addEventListener('securitypolicyviolation', e => window.policyViolations.push(e.violatedDirective));
         window.micRequests = 0;
@@ -80,7 +80,7 @@ module.exports = async function checkJourney(browser, base) {
         for (const l of legs) assert.equal(l.href, prod.find(p => p.app === l.app).href, `${tag} #journey ${l.app} href`);
         assert.ok((await inspect(page)).fit, `${tag} home fits ${width}px`);
         if (width === 390) await checkMap(page, assert);
-        for (const [mode, count] of Object.entries({write: 3, band: 3, record: 3, share: 3, all: 9})) {
+        for (const [mode, count] of Object.entries({write: 3, band: 4, record: 3, share: 3, all: APPS.length})) {
           await page.click('[data-path="' + mode + '"]');
           assert.equal(await page.locator('#journey a:not(.dim)').count(), count);
           assert.ok(await page.locator('[data-explain="' + mode + '"]').isVisible());
@@ -133,10 +133,28 @@ module.exports = async function checkJourney(browser, base) {
             assert.match((await inspect(page)).lang, LANG[lang], at);
           }
           assert.equal(await page.locator('[data-preview]').count(), 0, at);
-          if (!['play','audio','studio'].includes(app)) await checkStandalone(page, app, lang);
+          if (app === 'tempo') await checkTempo(page, lang);
+          else if (!['play','audio','studio'].includes(app)) await checkStandalone(page, app, lang);
         }
       }
       assert.deepEqual(errors, [], `page errors at ${width}px`);
     } finally { await context.close(); }
   }
 };
+
+async function checkTempo(page, lang) {
+  const link = page.locator('a[data-trial]');
+  assert.equal(await link.count(), 1);
+  assert.ok(await page.locator('#screen img').evaluate(img => img.naturalWidth > 0));
+  const url = new URL(await link.getAttribute('href'), page.url());
+  assert.equal(url.origin, new URL(page.url()).origin);
+  assert.equal(url.pathname, '/tempo/index.html');
+  assert.equal(url.searchParams.get('lang'), lang);
+  await link.click();
+  await page.locator('#transport button').first().waitFor();
+  assert.match(await page.title(), /Tempo/);
+  assert.match(await page.locator('html').getAttribute('lang'), LANG[lang]);
+  assert.equal(await page.evaluate(() => window.micRequests), 0);
+  assert.deepEqual(await page.evaluate(() => window.policyViolations), []);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+}

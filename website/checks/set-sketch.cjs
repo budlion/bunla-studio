@@ -175,6 +175,19 @@ async function sketch(p, url, width) {
 }
 async function set(p, url, width) {
   await p.goto(url)
+  await p.evaluate(() => {
+    const start = AudioBufferSourceNode.prototype.start
+    window.setBuffers = []
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      const { length } = this.buffer
+      const data = this.buffer.getChannelData(0)
+      setBuffers.push(Array.from({ length: 16 }, (_, j) => {
+        const frame = Math.round(j * length / 16)
+        return Math.max(...data.subarray(frame, frame + 1024).map(Math.abs))
+      }))
+      return start.apply(this, args)
+    }
+  })
   for (const [i, cue, start] of [
     [0, 21, 19],
     [1, 17, 15],
@@ -189,6 +202,24 @@ async function set(p, url, width) {
       if (width === 390 || width === 1180) await shot(p, 'set' + width)
       await p.tap('#go')
       await p.waitForSelector('#go[aria-pressed=true]')
+      await p.waitForFunction(() => setBuffers.length > 0)
+      const buffers = await p.evaluate(() => setBuffers)
+      assert.equal(buffers.length, 1)
+      const [peaks] = buffers
+      assert(peaks.every(peak => peak > 0) && peaks[8] > peaks[0] && peaks[0] > peaks[1])
+      if (width === 390) {
+        await p.tap('#setClick .tempo-monitor-trigger')
+        await p.tap('#setClick [data-beat="1"]')
+        await p.tap('#setClick .tm-close')
+        assert(await p.isVisible('#setClickHint'))
+        assert.equal(await p.evaluate(() => setBuffers.length), 1)
+        await p.tap('#go')
+        await p.tap('#go')
+        await p.waitForFunction(() => setBuffers.length === 2)
+        const changed = await p.evaluate(() => setBuffers[1])
+        assert(changed[8] > changed[0] && changed[0] > 0)
+        for (const at of [1, 5, 9, 13]) assert.equal(changed[at], 0)
+      }
     }
   }
   await p.tap('#version')
@@ -225,6 +256,19 @@ async function set(p, url, width) {
   })
   await p.waitForFunction(() => document.querySelector('#status').textContent.length > 0)
   assert.equal(await p.textContent('#bar'), '17')
+  const starts = await p.evaluate(() => setBuffers.length)
+  assert(await p.isVisible('#setClick .tempo-monitor-trigger'))
+  const freeTime = {
+    ...sheet, timed: false, bars: null, bpm: null, sections: [],
+    role: { ...sheet.role, position: 4, old: null },
+  }
+  await p.setInputFiles('#setFile', { ...f, buffer: Buffer.from(JSON.stringify(freeTime)), mimeType: 'application/json' })
+  await p.waitForSelector('#beats.elapsed')
+  assert.equal(await p.isVisible('#setClick'), false)
+  await p.tap('#go')
+  await p.waitForSelector('#go[aria-pressed=true]')
+  assert.equal(await p.evaluate(() => setBuffers.length), starts, 'no click in elapsed-time mode')
+  await p.tap('#go')
   console.log('PASS Set', width)
 }
 async function main() {

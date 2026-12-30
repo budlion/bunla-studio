@@ -110,6 +110,96 @@ func decode(_ data: Data, hz: Double = 44100) throws -> [Float] {
   }
   return samples
 }
+/// Studio owns the transport. Only Tempo's pulse pattern and short, dry click
+/// are shared by the stage and the recording lead-in (Tempo/Web/model.js, clock.js).
+/// One position is a written beat, including each eighth of a compound bar.
+struct StudioClick3: Equatable, Codable, Sendable {
+  enum Mark: Int, Codable { case accent, normal, mute }
+  enum Voice: Int, Codable, CaseIterable { case wood, electronic, bell, rim }
+  enum Division: Int, Codable, CaseIterable { case beat, halves, thirds, quarters, dotted }
+  enum Hit { case accent, normal, sub }
+  struct Pulse {
+    let start: Int, end: Int, hit: Hit
+  }
+
+  var marks: [Mark]
+  var voice = Voice.wood
+  var division = Division.beat
+  var volume = 0.7
+  let denominator: Int
+  var compound: Bool { denominator == 8 && [6, 9, 12].contains(marks.count) }
+  var divisions: [Division] { compound ? [.beat, .halves, .thirds] : Division.allCases }
+
+  init(_ n: Int = 4, _ d: Int = 4) {
+    denominator = d
+    marks = Array(repeating: .normal, count: n)
+    let accents: [Int]
+    switch (n, d) {
+    case (5, 4): accents = [0, 3]
+    case (5, 8): accents = [0, 2]
+    case (7, 4): accents = [0, 4]
+    case (7, 8): accents = [0, 2, 4]
+    default: accents = compound ? Array(stride(from: 0, to: n, by: 3)) : [0]
+    }
+    for i in accents { marks[i] = .accent }
+    if compound { division = .halves }
+  }
+
+  // Never write click settings into a Song, an Opus or the standalone trainer.
+  private var key: String { "bunla.studio.click.v1.\(marks.count).\(denominator)" }
+  func restored(from store: UserDefaults = .standard) -> Self {
+    guard let data = store.data(forKey: key),
+      let value = try? JSONDecoder().decode(Self.self, from: data),
+      value.marks.count == marks.count, value.denominator == denominator,
+      divisions.contains(value.division), (0...1).contains(value.volume)
+    else { return self }
+    return value
+  }
+  func save(to store: UserDefaults = .standard) {
+    if let data = try? JSONEncoder().encode(self) { store.set(data, forKey: key) }
+  }
+
+  func enabled(_ index: Int) -> Bool { !compound || division != .beat || index % 3 == 0 }
+
+  /// The host computes both edges from absolute beat positions. Never add
+  /// rounded sample intervals or adjust the host's tempo for compound meters.
+  func pulses(_ index: Int, frame: (Double) -> Int) -> [Pulse] {
+    guard marks.indices.contains(index), enabled(index), marks[index] != .mute, volume > 0 else { return [] }
+    let count = compound ? (division == .thirds ? 2 : 1) : (division == .dotted ? 2 : division.rawValue + 1)
+    func phase(_ j: Int) -> Double {
+      if compound && division == .beat { return Double(j * 3) }
+      if division == .dotted && j == 1 { return 0.75 }
+      return Double(j) / Double(count)
+    }
+    return (0..<count).map { j in
+      Pulse(start: frame(phase(j)), end: frame(phase(j + 1)),
+        hit: j > 0 ? .sub : (marks[index] == .accent ? .accent : .normal))
+    }
+  }
+
+  /// Prepare on the control/render worker, never inside Mixer.fill's audio lock.
+  func samples(_ pulse: Pulse) -> [Float] {
+    let base: Double, ratio: Double, duration: Double
+    switch voice {
+    case .wood: (base, ratio, duration) = (860, 1.52, 0.062)
+    case .electronic: (base, ratio, duration) = (1240, 2, 0.062)
+    case .bell: (base, ratio, duration) = (1380, 2.71, 0.17)
+    case .rim: (base, ratio, duration) = (610, 2.16, 0.032)
+    }
+    let pitch = pulse.hit == .accent ? 1.28 : (pulse.hit == .sub ? 0.81 : 1)
+    let level = pulse.hit == .accent ? 1 : (pulse.hit == .sub ? 0.42 : 0.68)
+    let length = min(sampleFrame(duration), pulse.end - pulse.start)
+    guard length > 0 else { return [] }
+    return (0..<length).map { i in
+      let t = Double(i) / 44100
+      let angle = 2 * Double.pi * t * base * pitch
+      let a = voice == .wood ? angle * (1 - 1.9 * t) : angle
+      let envelope = min(1, t * 1800) * exp(-7 * Double(i) / Double(length))
+      return Float(0.42 * volume * level * envelope * (sin(a) + 0.32 * sin(ratio * angle)))
+    }
+  }
+}
+
 private let sine = (0..<2048).map { Float(sin(Double($0) * Double.pi / 1024)) }
 private func wave(_ phase: Double) -> Float { sine[Int(phase) & 2047] }
 // A voice normally streams a multisample. Voice takes and the metronome use a direct path.
@@ -134,7 +224,7 @@ final class Sound {
     offset = sampleFrame(e.sourceOffset ?? 0)
     space = Float(tone[3]) / 3
     gain = Float(Double(e.v) / 96 * tone[0] / 0.75) * (e.t == 4 ? 0.85 : 0.105)
-    table = e.t == 4 ? mic : []
+    table = e.t == 4 || e.t < 0 ? mic : []
     sampleVoice =
       e.t < 0 || e.t == 4 ? nil : SampleVoice(e, tone, variation, song.rig.source, song.piano)
   }
@@ -150,7 +240,11 @@ final class Sound {
     if a >= z { return }
     for i in a..<z {
       let age = first + i - start
-      if t == 4 {
+      if t < 0 {
+        guard age < table.count else { finished = true; return }
+        buffer[i] += table[age]
+        right?[i] += table[age]
+      } else if t == 4 {
         guard offset + age < table.count else {
           finished = true
           return
@@ -161,9 +255,9 @@ final class Sound {
         right?[i] += voice * rightGain
         send[i] += voice * wet
       } else {
-        let hz: Double = t < 0 ? (n == 1 ? 1700 : 1120) : 440 * pow(2, Double(n - 69) / 12)
+        let hz: Double = 440 * pow(2, Double(n - 69) / 12)
         let click =
-          wave(Double(age) * hz * 2048 / 44100) * expf(-Float(age) / (t < 0 ? 795 : 15360)) * gain
+          wave(Double(age) * hz * 2048 / 44100) * expf(-Float(age) / 15360) * gain
         buffer[i] += click
         right?[i] += click
       }
@@ -349,7 +443,7 @@ final class Mixer {
     var patch = song
     if e.t == 1 && e.s >= 0 && !song.scenes.isEmpty { patch.rig = song.rigAt(e.s) }
     let s = Sound(e, start, len, tone, voice, index, patch, fader: e.t == 1 ? 1 : volume)
-    index += 1
+    if e.t >= 0 { index += 1 }
     lock.lock()
     defer { lock.unlock() }
     if e.t == 3 && [2, 10].contains(e.n) {

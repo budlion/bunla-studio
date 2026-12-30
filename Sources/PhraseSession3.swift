@@ -15,7 +15,7 @@ final class PhraseSession3: ObservableObject {
   private let makePlayer: () -> PhraseTransport3
   private var player: PhraseTransport3?
   private var render: Task<Void, Never>?
-  private var backing: (revision: UUID, first: Int, audio: AVAudioPCMBuffer)?
+  private var backing: (revision: UUID, first: Int, click: StudioClick3, audio: AVAudioPCMBuffer)?
   private var expectedEnd: UInt64?
   private var timeout: DispatchWorkItem?
   private var token = UUID()
@@ -24,7 +24,8 @@ final class PhraseSession3: ObservableObject {
     self.makePlayer = makePlayer
   }
 
-  func start(_ selection: PhraseSelection3, desk: Desk3, instrument: Int, preview: Bool = false) {
+  func start(_ selection: PhraseSelection3, desk: Desk3, instrument: Int, preview: Bool = false,
+    click: StudioClick3? = nil) {
     guard !active else { return }
     do {
       try selection.validate(desk)
@@ -36,17 +37,18 @@ final class PhraseSession3: ObservableObject {
       active = true
       message = tr("正在准备伴奏…", "Preparing backing…")
       let id = token
+      let sound = click ?? StudioClick3(timing.bar.n, timing.bar.d)
       let cached = !preview && backing?.revision == selection.revision && backing?.first == timing.first
-        ? backing?.audio : nil
+        && backing?.click == sound ? backing?.audio : nil
       render = Task.detached(priority: .userInitiated) { [weak self] in
         let result = Result {
-          try cached ?? PhrasePlayer3.render(score, timing: timing, countIn: !preview)
+          try cached ?? PhrasePlayer3.render(score, timing: timing, countIn: !preview, click: sound)
         }
         DispatchQueue.main.async { [weak self] in
           guard let self, self.token == id else { return }
           do {
             try self.play(result.get(), selection: selection, instrument: instrument,
-              output: output, candidate: candidate)
+              output: output, candidate: candidate, click: sound)
           } catch { self.fail(error) }
         }
       }
@@ -54,10 +56,10 @@ final class PhraseSession3: ObservableObject {
   }
 
   private func play(_ buffer: AVAudioPCMBuffer, selection: PhraseSelection3, instrument: Int,
-    output: String, candidate: PhraseTake3?) {
+    output: String, candidate: PhraseTake3?, click: StudioClick3) {
     let id = token
     let live = candidate == nil
-    if live { backing = (selection.revision, selection.first, buffer) }
+    if live { backing = (selection.revision, selection.first, click, buffer) }
     let player = makePlayer()
     self.player = player
     watchdog(8)

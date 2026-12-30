@@ -626,6 +626,7 @@ export class Engine {
           clearTimeout(timer);
           if (this.closed) return fail("Engine disposed");
           this.node = node;
+          if (this.clickSettings) this.configureClick(this.clickSettings);
           this.metronome(this.click);
           return resolve();
         }
@@ -708,6 +709,13 @@ export class Engine {
   loop(enabled) {
     this.repeat = !!enabled;
     this.node?.port.postMessage({ type: "loop", enabled: this.repeat });
+  }
+
+  // Local monitor preferences survive a worklet reconnect. They never
+  // enter the project, performance events, mix plan or WAV export worker.
+  configureClick(settings) {
+    this.clickSettings = settings;
+    this.node?.port.postMessage({ type: "clickSettings", settings });
   }
 
   metronome(enabled) {

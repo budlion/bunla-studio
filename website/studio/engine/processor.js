@@ -31,6 +31,11 @@ class StudioProcessor extends AudioWorkletProcessor {
       case "mix": this.core.mix(msg.plan); break;
       case "update": this.core.update(msg.score, this.repeat); break;
       case "loop": this.repeat = msg.enabled; dsp.loop(+msg.enabled); break;
+      case "clickSettings": {
+        const { voice, division, volume, beats } = msg.settings;
+        dsp.click_settings(voice, division, volume, ...beats);
+        break;
+      }
       case "metronome": dsp.metronome(+msg.enabled); break;
       case "down":
         this.core.monitor(msg.monitor);

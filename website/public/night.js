@@ -83,7 +83,7 @@ function mountJourney() {
   const edges = [
     ['Sketch','Studio','write'], ['Play','Studio','write'],
     ['Audio','Studio','record'], ['Remote','Studio','record'],
-    ['Studio','Sessions','band'], ['Sessions','Set','band'],
+    ['Studio','Tempo','band'], ['Tempo','Sessions','band'], ['Sessions','Set','band'],
     ['Studio','Review','share'], ['Studio','Reel','share']
   ].map(([from,to,scene]) => {
     const path = document.createElementNS(rails.namespaceURI, 'path');
@@ -115,12 +115,12 @@ function mountJourney() {
         // Keep the Reel branch in the open space between rehearsal and review.
         const start = to === 'Reel' ? ports.get('Review').bottom + 8 : a.bottom;
         const mid = (start+b.top)/2;
-        const x = a.x + (to === 'Sessions' ? -12 : to === 'Review' ? 12 : 0);
+        const x = a.x + (to === 'Tempo' ? -12 : to === 'Review' ? 12 : 0);
         const end = b.x + (from === 'Sketch' ? -12 : from === 'Play' ? 12 : 0);
         d = `M${x} ${a.bottom} V${start} C${x} ${mid} ${end} ${mid} ${end} ${b.top}`;
       } else {
         const mid = (a.right+b.left)/2;
-        const y1 = a.y + (to === 'Sessions' ? -18 : to === 'Reel' ? 18 : 0);
+        const y1 = a.y + (to === 'Tempo' ? -18 : to === 'Reel' ? 18 : 0);
         const y2 = b.y + (to==='Studio' ? Math.sign(a.y-b.y)*12 : 0);
         d = `M${a.right} ${y1} C${mid} ${y1} ${mid} ${y2} ${b.left} ${y2}`;
       }

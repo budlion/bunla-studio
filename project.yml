@@ -21,6 +21,7 @@ targets:
       - {path: Products/StudioSessions.html, buildPhase: resources}
       - {path: Products/StudioSet.html, buildPhase: resources}
       - {path: Products/StudioSketch.html, buildPhase: resources}
+      - {path: Tempo/Web, type: folder, buildPhase: resources}
       - Art
       - Icons.xcassets
       - {path: website/studio/live-score.css, buildPhase: resources}
@@ -48,6 +49,7 @@ targets:
       - {path: Products/StudioSessions.html, buildPhase: resources}
       - {path: Products/StudioSet.html, buildPhase: resources}
       - {path: Products/StudioSketch.html, buildPhase: resources}
+      - {path: Tempo/Web, type: folder, buildPhase: resources}
       - Art
       - Icons.xcassets
       - {path: website/studio/live-score.css, buildPhase: resources}

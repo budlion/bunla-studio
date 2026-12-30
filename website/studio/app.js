@@ -147,6 +147,30 @@ function save(){
     .catch(e=>{if(serial!==saveNo)return;state.save=e.message==='conflict'?'conflict':'failed';
       drawStatus();toast(status(state.save));});
 }
+let tempoMonitor, tempoHost, litTempoBeat=-1;
+function mountTempoMonitor(){
+  const host=$('#studio-tempo');
+  if(tempoHost){
+    // A language switch replaces the transport. Reuse the mounted dialog
+    // and its event handlers, preserving the current monitor settings.
+    host.replaceWith(tempoHost);
+    tempoMonitor.refresh();
+  }else if(globalThis.BunlaClick){
+    tempoHost=host;
+    tempoMonitor=globalThis.BunlaClick.mount(host,{
+      language:()=>lang,
+      onChange:settings=>audio.configureClick(settings)
+    });
+  }
+}
+function showTempoBeat(){
+  if(!tempoMonitor)return;
+  const active=state.playing&&state.metro&&!preview&&lastBeatTime!=null&&state.beat<state.score.bars*4;
+  const index=active?Math.floor(state.beat)%4:-1;
+  if(index===litTempoBeat)return;
+  litTempoBeat=index;
+  tempoMonitor.setBeat(index);
+}
 function drawStatus(){
   const title=$('#title');
   if(!title)return;
@@ -166,6 +190,7 @@ function drawStatus(){
   for(const [a,on] of [['metro',state.metro],['loop',state.loop],['record',state.recording]]){
     $$('[data-act="'+a+'"]').forEach(b=>b.setAttribute('aria-pressed',String(on)));
   }
+  showTempoBeat();
   const play=$('[data-act="play"]');
   const symbol=state.playing?'stop':'play';
   if(play.dataset.symbol!==symbol){
@@ -188,6 +213,7 @@ function render(full=false,center=false){
     desk.detach();closeStage();
     document.documentElement.lang=lang==='zh'?'zh-CN':'en';
     workspace.innerHTML=appFrame();
+    mountTempoMonitor();
     suite?.mount();
   }
   renderTracks(center);renderEditor(center);drawStatus();updateClock();
@@ -245,6 +271,7 @@ function revealBeat(){
   if(x<pane.scrollLeft||x>pane.scrollLeft+visible-9)pane.scrollLeft=Math.max(0,x-visible*.1);
 }
 function updateClock(){
+  showTempoBeat();
   desk.update();
   const {beat,score,bar}=state,sec=Math.floor(secondsAtBeat(score,beat));
   const ticks=Math.min(score.bars*16-1,Math.floor(beat*4+1e-5));
@@ -1230,7 +1257,7 @@ function setCode(text){
   if($('#high')){$('#high').innerHTML=highlight(text);checkPattern();}
 }
 document.addEventListener('input',({target:el})=>{
-  if(el.closest('#fx-layer,.mix-desk #editor'))return;
+  if(el.closest('#fx-layer,.mix-desk #editor,#studio-tempo'))return;
   if(el.id==='pattern')return setCode(el.value);
   if(el.type!=='range')return;
   if(el.id==='stage-strength')state.strength=el.valueAsNumber;

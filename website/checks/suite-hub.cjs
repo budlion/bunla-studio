@@ -21,7 +21,7 @@ async function serve() {
     }},
   }
   const server = http.createServer(async (req, res) => {
-    if (!/^\/(play|studio)\//.test(req.url)) return res.writeHead(404).end()
+    if (!/^\/(play|studio|tempo)\//.test(req.url)) return res.writeHead(404).end()
     const response = await worker.fetch(new Request('http://localhost' + req.url, {headers:req.headers}), env)
     res.writeHead(response.status, Object.fromEntries(response.headers))
     res.end(Buffer.from(await response.arrayBuffer()))
@@ -30,7 +30,7 @@ async function serve() {
   await once(server, 'listening')
   return server
 }
-const order = ['studio', 'play', 'audio', 'sketch', 'set', 'sessions', 'reel', 'remote', 'review']
+const order = ['studio', 'play', 'audio', 'sketch', 'set', 'sessions', 'reel', 'remote', 'review', 'tempo']
 
 async function check(context, lang, origin) {
   const errors = []
@@ -69,24 +69,43 @@ async function check(context, lang, origin) {
     if (process.env.QA_DIR)
       await page.screenshot({path:path.join(process.env.QA_DIR, 'suite-' + lang + '-' + name + '.png')})
   }
-  for (const [width,height] of [[1280,800], [1024,768], [741,700], [561,664], [844,390], [568,320], [390,844], [320,668]]) {
+  for (const [width,height] of [[1280,800], [1101,768], [1024,768], [981,700], [816,700], [741,700], [561,664], [844,390], [568,320], [501,760], [436,800], [390,844], [341,700], [320,668]]) {
     await page.setViewportSize({width,height})
     if (width === 320) await screen('studio-' + width)
     await toggle.tap()
     const layout = await page.evaluate(() => {
       const bar = document.querySelector('#workspace .top')
+      const transport = document.querySelector('#workspace .transport')
       const grid = document.getElementById('suite-grid')
       const rects = [...grid.querySelectorAll('[data-workspace]')].map(b => b.getBoundingClientRect())
       return [
         document.documentElement.scrollWidth - innerWidth, bar.scrollWidth - bar.clientWidth,
+        transport.scrollWidth - transport.clientWidth, transport.scrollHeight - transport.clientHeight,
         grid.scrollWidth - grid.clientWidth,
         new Set(rects.map(r => r.x)).size, new Set(rects.map(r => r.y)).size,
         rects.every(r => r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight),
       ]
     })
-    assert.deepEqual(layout, [0,0,0,3,3,true], 'Picker fit at ' + width + ' × ' + height + ' · ' + lang + ' ' + layout)
+    assert.deepEqual(layout, [0,0,0,0,0,3,4,true], 'Picker fit at ' + width + ' × ' + height + ' · ' + lang + ' ' + layout)
     if ([320,568,1024,1280].includes(width)) await screen('picker-' + width)
     await button('studio').tap()
+    if (width === 320 || width === 1024) {
+      const settings = page.locator('#studio-tempo dialog')
+      await page.locator('#studio-tempo .tempo-monitor-trigger').tap()
+      assert(await settings.isVisible())
+      assert.equal(await settings.evaluate(el => el.scrollWidth - el.clientWidth), 0)
+      const pads = settings.locator('.tm-pads button')
+      assert(await pads.evaluateAll(buttons => buttons.length === 4 && buttons.every(b =>
+        b.offsetTop === buttons[0].offsetTop && b.offsetHeight >= 44 && b.scrollWidth <= b.clientWidth
+      )), 'Keep all four beat labels on one row')
+      await settings.locator('input').press('Home')
+      await settings.locator('input').press('Space')
+      assert.equal(await settings.locator('input').inputValue(), '0')
+      assert.equal(await page.locator('body.playing').count(), 0, 'The volume slider does not start Studio')
+      await screen('monitor-' + width)
+      await page.keyboard.press('Escape')
+      await settings.waitFor({state: 'hidden'})
+    }
   }
   await page.setViewportSize(lang === 'en' ? {width:1280,height:800} : {width:390,height:844})
   await page.locator('body[data-audio=wasm]').waitFor()
@@ -155,9 +174,10 @@ async function check(context, lang, origin) {
   await open('studio')
   assert.equal(await page.textContent('#title'), 'Local rehearsal')
 
+  const songBpm = await page.locator('#bpm').inputValue()
   const markers = {
     play:'#instruments', sketch:'#record', set:'#version', sessions:'#sesBpm',
-    reel:'#film', remote:'#remMode', review:'#match'
+    reel:'#film', remote:'#remMode', review:'#match', tempo:'#transport [data-act=toggle]'
   }
   for (const [id,selector] of Object.entries(markers)) {
     await open(id)
@@ -169,12 +189,38 @@ async function check(context, lang, origin) {
       f.contentDocument.featurePolicy.allowsFeature('microphone'),
       f.contentWindow.micRequests,
     ])
-    const path = id === 'play' ? '/play/' : '/studio/' + id + '.html'
+    const path = id === 'play' ? '/play/' : id === 'tempo' ? '/tempo/index.html' : '/studio/' + id + '.html'
     assert.deepEqual(actual, [origin + path + '?lang=' + lang, ['sketch','remote'].includes(id), id === 'sketch' ? 1 : 0])
     assert.equal(await page.locator('#suite-host iframe:visible').count(), 1)
     if (id === 'sessions') {
       await child.contentFrame().locator('#sesSlower').tap()
       await screen('sessions')
+    }
+    if (id === 'tempo') {
+      const training = child.contentFrame()
+      const power = training.locator('#transport [data-act=toggle]')
+      const running = training.locator('#transport .playing')
+      const lit = training.locator('#lights .glow')
+      const speed = training.locator('#speed b')
+      const bpm = Number(await speed.textContent())
+      assert.equal(await running.count(), 0, 'Opening training stays silent')
+      await training.locator('#speed [data-act=up]').tap()
+      await power.tap()
+      await running.waitFor()
+      await lit.waitFor()
+      await screen('tempo')
+      await power.tap()
+      await running.waitFor({state:'detached'})
+      await power.tap()
+      await lit.waitFor()
+      await page.locator('#suite-back').tap()
+      await running.waitFor({state:'detached'})
+      assert.equal(await lit.count(), 0, 'The retained training clock stops on departure')
+      assert.equal(await page.locator('body.playing').count(), 0)
+      assert.equal(await page.locator('#bpm').inputValue(), songBpm, 'Practice speed must not edit the project')
+      await open('tempo')
+      assert.equal(Number(await speed.textContent()), bpm + 1, 'Keep the practice speed')
+      assert.equal(await running.count(), 0, 'Returning never starts the click')
     }
   }
   const bpm = frame('sessions').contentFrame().locator('#sesBpm')
@@ -190,7 +236,7 @@ async function check(context, lang, origin) {
   await button('play').tap()
   assert.equal(await play.locator('#octave').textContent(), '+1')
   await page.locator('#suite-back').tap()
-  assert.equal(page.frames().length, 8)
+  assert.equal(page.frames().length, 9)
   assert.equal(context.pages().length, 1)
   assert.deepEqual(errors, [])
 }

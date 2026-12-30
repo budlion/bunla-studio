@@ -23,7 +23,7 @@ import SwiftUI
 
     try expect(stage.activeWorkspace == .studio && stage.suite.opened.isEmpty, "Studio opens without web tools")
     try expect(SuiteWorkspace3.allCases.map(\.rawValue) ==
-      ["studio", "play", "audio", "sketch", "set", "sessions", "reel", "remote", "review"], "Stable nine-cell order")
+      ["studio", "play", "audio", "sketch", "set", "sessions", "reel", "remote", "review", "tempo"], "Original grid and independent training")
     desk.sheet = .capture
     try expect(!select(.review) && desk.sheet == .capture, "Recording sheet cannot be displaced")
     desk.sheet = nil
@@ -45,6 +45,7 @@ import SwiftUI
     try expect(!select(.review) && stage.activeWorkspace == .sketch, "Web capture and render guard")
     stage.suite.setBusy(false, for: .sketch)
     try expect(select(.review) && select(.sketch) && stage.suite.opened == [.sketch, .review], "Stable retained web tools")
+    try expect(select(.tempo) && stage.activeWorkspace == .tempo, "Open independent training")
     try expect(select(.audio) && !select(.studio, audioProtected: true), "Active Audio work stays visible")
     try expect(select(.play) && stage.track == playing && select(.studio), "Return to the same instrument")
     try expect(desk.score == original && desk.focus == focus && desk.controlRevision == revision &&

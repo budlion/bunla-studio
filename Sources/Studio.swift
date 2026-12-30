@@ -174,6 +174,8 @@ final class Studio: ObservableObject {
   @Published var running = false
   @Published var rec = false
   @Published var metro = false
+  @Published var stageClick = StudioClick3().restored()
+  private var pendingClicks = [StudioClick3.Pulse]()
   @Published var pos = 0.0
   @Published var follow = true
   @Published var zoom = 1.0
@@ -715,19 +717,38 @@ final class Studio: ObservableObject {
       .sorted { time($0) < time($1) }
     next = 0
     nextStringCue = 0
-    beat = first
-    if record && !recordMic {
-      for i in 1...4 { click(first - 4 * i) }
-    }
+    // Instrument recording always has one bar of lead-in. Mic recording
+    // retains its own latency allowance and never receives a count-in.
+    beat = record && !recordMic ? first - 16 : first
+    pendingClicks.removeAll()
     timer = Timer(timeInterval: 0.014, repeats: true) { [weak self] _ in self?.tick() }
     RunLoop.main.add(timer!, forMode: .common)
     tick()
   }
   func time(_ e: Note) -> Int { origin + sampleFrame(song.step * Double(e.s) + e.lag) }
-  func click(_ s: Int) {
-    audio.mix.add(
-      Note(t: -1, n: s % 16 == 0 ? 1 : 0, s: s, d: 1), origin + sampleFrame(Double(s) * song.step),
-      4000, song, [])
+  /// Schedule only through the normal host look-ahead. Even at slow tempos,
+  /// switching off the click cannot leave a full beat of subdivisions queued.
+  func scheduleClicks(through horizon: Int) {
+    while beat < limit {
+      let countIn = beat < queueStart * 16
+      if pendingClicks.isEmpty {
+        guard origin + sampleFrame(Double(beat) * song.step) <= horizon else { return }
+        if countIn || metro {
+          let index = (beat / 4 % 4 + 4) % 4
+          pendingClicks = stageClick.pulses(index) { offset in
+            origin + sampleFrame((Double(beat) + 4 * offset) * song.step)
+          }
+        }
+      }
+      while let pulse = pendingClicks.first {
+        guard pulse.start <= horizon else { return }
+        pendingClicks.removeFirst()
+        guard countIn || metro else { continue }
+        let samples = stageClick.samples(pulse)
+        audio.mix.add(Note(t: -1, n: 0, s: beat, d: 1), pulse.start, samples.count, song, samples)
+      }
+      beat += 4
+    }
   }
   func tick() {
     audio.mix.prime()
@@ -748,10 +769,7 @@ final class Studio: ObservableObject {
     if !silent && x >= Double(queueStart * 16) { playbackFeedback.confirm() }
     if abs(x - pos) > 0.18 || pos < 0 { pos = x }
     if x >= 0 && follow && bar != Int(x) / 16 { bar = Int(x) / 16 }
-    while beat < limit && origin + sampleFrame(Double(beat) * song.step) <= now + 5072 {
-      if metro { click(beat) }
-      beat += 4
-    }
+    scheduleClicks(through: now + 5072)
     // The mixer schedules ahead. Wait for the actual playhead to cross a
     // start before drawing it, and never replay stale attacks after a stall.
     while nextStringCue < queue.count && time(queue[nextStringCue]) <= now {

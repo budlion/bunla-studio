@@ -61,6 +61,33 @@
     ],
     "path": "products/studio.html"
   },
+  "Tempo": {
+    "title": [
+      "节拍停了，你还在拍上吗？",
+      "Can you keep time in the silence?"
+    ],
+    "why": [
+      "跟着吉他轻敲几下，找到这段的速度。让节拍器响四小节，静两小节，手上的节奏别停。再听第一拍，看看你们能不能一起回来。",
+      "Tap along with the guitar to find its pace. Let the click play for four bars, then fall silent for two. Keep strumming. Listen for the first beat when it comes back."
+    ],
+    "role": [
+      "节拍器",
+      "Metronome"
+    ],
+    "limits": [
+      "从 40 到 208 BPM。可调重音、细分和音色。练习记录留在当前浏览器里，切到后台会停止。",
+      "40–208 BPM. Choose accents, subdivisions and sounds. Practice history stays in this browser. Leaving the tab stops the click."
+    ],
+    "bridge": [
+      "先在 Tempo 里练稳进场前的两小节。关掉节拍器，到 Sessions 里跟伴奏试一遍，再把进场提示写进 Set。",
+      "Practise the two bars before your entrance. Stop Tempo and try the same passage with the backing tracks in Sessions. Write your cue in Set."
+    ],
+    "next": [
+      "Sessions",
+      "Set"
+    ],
+    "path": "products/tempo.html"
+  },
   "Sessions": {
     "title": [
       "关掉主奏，轮到你了。",

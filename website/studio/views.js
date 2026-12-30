@@ -28,6 +28,7 @@ export function appFrame() {
       ${btn('loop','loop','',t('Loop','循环'))}
       ${btn('metro','metro','',t('Metronome','节拍器'))}
     </div>
+    <span id="studio-tempo"></span>
     <div class="readout"><output id="clock">01.1.1</output><span id="elapsed">00:00</span></div>
     <div class="speed">
       ${btn('slower','minus','',t('Slower','减速'))}<label><input aria-label="BPM" id="bpm" type="number" min="40" max="220" step="1" inputmode="numeric"><span>BPM</span></label>${btn('faster','plus','',t('Faster','加速'))}

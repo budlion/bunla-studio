@@ -133,3 +133,9 @@ The maintainer can repeat the gate with `bash scripts/merge-gate.sh BASE_COMMIT`
 ## Bunla Tempo
 
 Use [the Tempo checks](https://github.com/budlion/bunla-studio/blob/main/docs/Tempo-1.0.md) for standalone metronome work. Keep the Web clock and Apple render path aligned and exercise the offline journal before changing its schema. Follow [the release guide](docs/RELEASING.md#bunla-tempo) for authorized distribution.
+
+### Mac editions of the six Web tools
+
+Install the pinned website dependencies with `npm ci --prefix website`. From the repository root, set `export NODE_PATH="$PWD/website/node_modules"` and run `bash Products/Mac/build.sh /tmp/BunlaLocalApps` with a fresh destination on an Apple silicon Mac. Run `bash Products/Mac/check.sh /tmp/BunlaLocalApps` in a desktop session to exercise the bundled pages. These builds are for local testing. Only Sketch and Remote can request microphone input.
+
+For Studio offline builds keep the compact copies in `Tempo/Offline` in sync with the original artwork. Encode the matching faces and badges with `cwebp -q 90 -m 5 -metadata none`, then run `python3 scripts/offline.py build` and `python3 scripts/offline.py check` in website.

@@ -361,6 +361,7 @@
       $('#loop').setAttribute('aria-pressed', 'false')
     }
     view = sheet
+    $('#setClick').hidden = !view.timed
     role = index
     offset = 0
     const r = part()
@@ -600,28 +601,44 @@
   let context,
     running = null,
     offset = 0,
-    loop = false
+    loop = false,
+    clickSettings,
+    litBeat = -1
+  const clickPanel = globalThis.BunlaClick.mount($('#setClick'), {
+    language: () => 'zh',
+    onChange(settings) {
+      clickSettings = settings
+      // Keep the playing loop intact. Rebuild only on the next transport start.
+      audioBuffer = null
+      $('#setClickHint').hidden = !running?.source
+    },
+  })
   function practiceBuffer() {
     const { channels = 1, rate = context.sampleRate, samples } = view.mix || {}
     const length = Math.round(windowLength() * rate)
     const buffer = context.createBuffer(channels, length, rate)
     const start = Math.round(songTime() * rate)
+    let peak = 0
     for (let c = 0; c < channels; c++) {
       const out = buffer.getChannelData(c)
       if (samples) {
         const pcm = new DataView(samples.buffer, samples.byteOffset, samples.byteLength)
         const end = Math.min(length, pcm.byteLength / 2 / channels - start)
-        for (let i = Math.max(0, -start); i < end; i++)
+        for (let i = Math.max(0, -start); i < end; i++) {
           out[i] = pcm.getInt16(((start + i) * channels + c) * 2, true) / 40960
+          peak = Math.max(peak, Math.abs(out[i]))
+        }
       }
-      if (view.timed) {
-        const noise = random(9281)
+    }
+    if (view.timed) {
+      // Reserve headroom for Tempo's two partials and the entrance boost. Do not change the reference mix.
+      const gain = Math.min(1, (1 - peak) / (0.42 * 1.32 * 1.5))
+      for (let c = 0; c < channels; c++) {
+        const out = buffer.getChannelData(c)
+        // Two bars before and two from the entrance. Respect a muted downbeat.
         for (let j = 0; j < 16; j++) {
-          const beat = Math.round((j * length) / 16)
-          const level = j === 8 ? 0.53 : j % 4 ? 0.18 : 0.32
-          for (let i = 0; i < rate * 0.026; i++) {
-            out[beat + i] += (noise() * 2 - 1) * level * Math.exp((-i * 220) / rate)
-          }
+          const frame = Math.round((j * length) / 16)
+          globalThis.BunlaClick.writeBeat(out, rate, frame, length / 16, j % 4, clickSettings, j === 8 ? gain * 1.5 : gain)
         }
       }
     }
@@ -638,6 +655,11 @@
     const timed = view.timed,
       step = (offset / windowLength()) * 16
     const beat = Math.min(15, Math.floor(step))
+    const lamp = timed && running?.source ? beat % 4 : -1
+    if (lamp !== litBeat) {
+      litBeat = lamp
+      clickPanel.setBeat(litBeat)
+    }
     const bar = part().position - 2 + Math.floor(beat / 4)
     const current = timed
       ? (bar > 0 && bar <= view.bars ? label(true, bar) : barLabel(bar)) + ' · ' + ((beat % 4) + 1) + ' 拍'
@@ -668,6 +690,7 @@
       running = null
     }
     offset = position
+    $('#setClickHint').hidden = true
     updateButton()
     cueTime()
   }
@@ -724,7 +747,7 @@
     if (running?.source) running.source.loop = loop
   }
   document.addEventListener('keydown', (event) => {
-    if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
+    if ($('dialog[open]') || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
     if (event.code === 'Space' && event.target === document.body) {
       event.preventDefault()
       play()

@@ -90,3 +90,68 @@
   #suite-grid [data-workspace] {min-height: 0; padding-block: 4px}
   #suite-grid [data-workspace] svg:first-child {width: 21px; height: 21px; margin-bottom: 0}
 }
+
+#suite-grid [data-workspace=tempo] {
+  grid-column: 1 / -1; flex-direction: row; justify-content: center;
+  align-items: center; gap: 9px; padding: 5px 10px; min-height: 44px;
+  background-color: #83f6d910; border-radius: 24px;
+}
+#suite-grid [data-workspace=tempo] svg:first-child {margin: 0; width: 21px; height: 21px}
+@media(max-height: 360px) {
+  #suite-grid [data-workspace]:not([data-workspace=tempo]) {min-height: 44px; padding: 4px}
+  #suite-grid [data-workspace]:not([data-workspace=tempo]) small {display:none}
+}
+
+/* The click panel shares the transport. Compact secondary labels before
+   taking space from playback, recording or speed controls. */
+#studio-tempo .tm-pads {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))}
+#studio-tempo .tm-pads button {padding-inline: 2px}
+#studio-tempo .tm-volume input[type=range] {
+  appearance: auto; background: transparent; height: 44px
+}
+.transport:has(#studio-tempo) {padding-block: 0}
+@media (max-width: 1050px) {
+  .transport:has(#studio-tempo) #track-count {display: none}
+}
+@media (max-width: 890px) {
+  .transport:has(#studio-tempo) .withtext span {display: none}
+}
+@media (min-width: 561px) and (max-width: 680px) {
+  .transport:has(#studio-tempo) .speed label span {display: none}
+  .transport:has(#studio-tempo) .speed {gap: 0}
+  .transport:has(#studio-tempo) .readout {padding-inline: 5px}
+  .transport:has(#studio-tempo) #clock {font-size: 14px}
+  .transport:has(#studio-tempo) .controls button {width: 35px; height: 35px}
+}
+@media (max-width: 500px) {
+  /* Two touch rows. Preserve each editor's arrangement and focus modes. */
+  #workspace:has(#studio-tempo) {--bar-size: 98px}
+  #workspace:not(.with-stage,.mix-desk):has(#studio-tempo) {
+    grid-template-rows: 49px var(--bar-size) minmax(180px, 1fr) clamp(264px, 38dvh, 350px)
+  }
+  #workspace.mix-desk:has(#studio-tempo) {
+    grid-template-rows: 49px var(--bar-size) minmax(120px,.5fr) minmax(315px,1.5fr)
+  }
+  #workspace.mix-focus:has(#studio-tempo) {
+    grid-template-rows: 49px var(--bar-size) minmax(350px,1fr)
+  }
+  .transport:has(#studio-tempo) {
+    flex-wrap: wrap; gap: 2px 4px; align-content: center; justify-content: space-between;
+  }
+  .transport:has(#studio-tempo) .controls {
+    flex: 1 0 calc(100% - 76px); justify-content: space-between; gap: 1px
+  }
+  #studio-tempo {display: flex; width: 66px}
+  #studio-tempo button.tempo-monitor-trigger {width: 100%; height: 44px}
+  .transport:has(#studio-tempo) :is(.controls, .speed) button,
+  .transport:has(#studio-tempo) > button {width: 44px; height: 44px; padding: 0}
+  .transport:has(#studio-tempo) :is(.speed,.readout) {display: flex; height: 40px}
+  .transport:has(#studio-tempo) .speed button {display: flex; width: 42px}
+  .transport:has(#studio-tempo) .readout {justify-content: center; flex: 1}
+  .transport:has(#studio-tempo) .flexible {display: none}
+}
+@media (max-width: 500px) and (orientation: landscape) and (max-height: 520px) {
+  #workspace:is(.stage-focus,.mix-focus):has(#studio-tempo) {
+    grid-template-rows: var(--bar-size) minmax(0,1fr)
+  }
+}

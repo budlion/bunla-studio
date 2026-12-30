@@ -57,7 +57,7 @@ module.exports = async function checkFamily(browser, base, output) {
                 const {left,right,top,bottom,height}=el.getBoundingClientRect();
                 return {left,right,top,bottom,height};
               }));
-              assert.equal(boxes.length,selector==='#products a'?9:3);
+              assert.equal(boxes.length,selector==='#products a'?10:3);
               for (const b of boxes) {
                 assert.ok(b.left>=0 && b.right<=width && b.top>=0 && (selector==='.family-primary' || b.bottom<=height),
                   [width,lang,selector,JSON.stringify(b)].join(' '));
