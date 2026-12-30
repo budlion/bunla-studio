@@ -58,7 +58,8 @@ kit="$prefix-docs-and-skill"
 bash scripts/stage-docs.sh "$scratch/$kit"
 archive "$kit"
 cp -R Bunla.xcodeproj Sources Art Config Icons.xcassets "$scratch/src/"
-mkdir -p "$scratch/src/Products"
+mkdir -p "$scratch/src/Products" "$scratch/src/Tempo"
+cp -R Tempo/Web "$scratch/src/Tempo/"
 cp Products/Studio{Sketch,Set,Review,Reel,Sessions,Remote}.html "$scratch/src/Products/"
 mkdir -p "$scratch/src/website/studio"
 cp website/studio/{live-score.css,live-score.js,live-score-import.js,live-score-pdf.js,live-score-follow.js,live-score-repertoire.js,pdf-engine.js} "$scratch/src/website/studio/"
@@ -78,9 +79,10 @@ bash "$repo/Tests/native-mac.sh" --sealed "$scratch/$mac/Bunla.app"
 [[ $(plutil -extract BunlaReleaseVersion raw "$scratch/$mac/Bunla.app/Contents/Info.plist") == "$version" ]] || invalid "Mac updater version mismatch"
 [[ $(plutil -extract CFBundleDisplayName raw "$scratch/$ios/BunlaMobile.app/Info.plist") == "Bunla Studio" ]] || invalid "Incorrect mobile display name"
 [[ $(xcrun lipo -archs "$scratch/$ios/BunlaMobile.app/BunlaMobile") == arm64 ]] || invalid "Expected arm64 simulator"
-for asset in Art/* Products/Studio*.html; do
+for asset in Art/* Products/Studio*.html Tempo/Web/*; do
   for target in "$scratch/$mac/Bunla.app/Contents/Resources" "$scratch/$ios/BunlaMobile.app"; do
     resource="$target/${asset##*/}"
+    if [[ $asset == Tempo/Web/* ]]; then resource="$target/${asset#Tempo/}"; fi
     [[ -s $resource ]] || { echo "Missing packaged resource: $resource" >&2; exit 1; }
     # Xcode can re-encode PNGs during an iOS release build.
     if [[ $asset != *.png ]]; then cmp "$asset" "$resource"; fi

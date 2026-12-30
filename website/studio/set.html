@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="suite.css" />
     <link rel="stylesheet" href="set.css" />
     <script src="set-feedback.js" defer></script>
+    <link rel="stylesheet" href="tempo-monitor.css" />
+    <script src="tempo-monitor.js" defer></script>
     <script src="set.js" defer></script>
   </head>
   <body>
@@ -27,7 +29,11 @@
           <div class="song">
             <div class="label"></div>
             <h1></h1>
-            <p class="row"><i data-icon="metro"></i><span id="tempo"></span></p>
+            <div class="row wrap">
+              <p class="row"><i data-icon="metro"></i><span id="tempo"></span></p>
+              <div id="setClick" hidden></div>
+              <small id="setClickHint" role="status" hidden>节拍调整将在下次播放生效</small>
+            </div>
             <button class="glass" id="change"><b></b><span></span><i data-icon="right"></i></button>
           </div>
         </div>

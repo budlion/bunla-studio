@@ -28,6 +28,8 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /products/remote.html
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/products/tempo.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /products/reel.html
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /examples/*

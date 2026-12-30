@@ -128,14 +128,13 @@ API void *programs_ptr(void) { return programs; }
 API void *counts_ptr(void) { return programCount; }
 static Voice active[VOICES];
 static u32 count, lanes, voices, nextEvent, position, length, tail, silentFrames;
-static int playing, repeat, click, excerpt;
+static int playing, repeat, excerpt;
 static float output[2][BLOCK];
 static double framesPerBeat;
-static u32 tick;
-static float clockPhase, clockHz, clockVolume;
 
 #include "effects.h"
 #include "tempo.h"
+#include "metronome.h"
 #include "automation.h"
 #include "articulation.h"
 
@@ -144,13 +143,6 @@ API void *channels_ptr(void) { return channels; }
 API void *output_ptr(void) { return output; }
 API u32 frame(void) { return position; }
 API int running(void) { return playing; }
-API void metronome(int enabled) {
-    if (click != enabled) {
-        click = enabled;
-        clockVolume = 0;
-        if (playing) tick = nextTick(position);
-    }
-}
 API void loop(int enabled) { repeat = enabled; }
 API int looping(void) { return repeat; }
 
@@ -324,7 +316,6 @@ API void stop(void) {
     voices = 0;
     lanes = 0;
     position = 0;
-    clockVolume = 0;
     silentFrames = rate * 10;
     animated=0;
     __builtin_memset(programCount,0,sizeof(programCount));
@@ -344,7 +335,7 @@ API int play(u32 tracks, u32 notes, u32 offset, u32 frames, double beat, int loo
     articulated = withGestures;
     bars = tempoBars;
     bar = 0;
-    tick = nextTick(offset);
+    seekClick();
     tail = rate * 3 / 2;
     silentFrames = 0;
     mix(1);
@@ -363,22 +354,6 @@ static inline float limit(float x) {
     if (excess <= 0) return x;
     float y = .68f + .28f * excess / (.28f + excess);
     return x < 0 ? -y : y;
-}
-
-static inline float nextClick(void) {
-    if (position >= (bars ? ticks[tick] : (u32)(tick * framesPerBeat + .5))) {
-        int first = (tick & 3) == 0;
-        clockPhase = 0;
-        clockHz = (first ? 1410.f : 940.f) / rate;
-        clockVolume = first ? .145f : .105f;
-        ++tick;
-    }
-    if (clockVolume < .0001f) return 0;
-    float x = clockPhase * (1 - absf(clockPhase));
-    clockPhase += 2 * clockHz;
-    if (clockPhase >= 1) clockPhase -= 2;
-    clockVolume *= 1 - 182.f / rate;
-    return 4.f * x * clockVolume;
 }
 
 API int render(u32 frames, u32 offset) {
@@ -468,7 +443,7 @@ API int render(u32 frames, u32 offset) {
                 if (repeat) {
                     position = 0;
                     nextEvent = 0;
-                    tick = 0;
+                    seekClick();
                 } else if (position >= length + tail) playing = 0;
             }
         } else if (!voices) ++silentFrames;

@@ -139,8 +139,27 @@ globalThis.TempoSession = function (createView, notice) {
       notice('本机记录不可读，已保留原数据。')
     }
   }
+  // A retained Studio workspace may still receive a pedal or key command.
+  // Stop on departure. Merely returning never starts a new practice.
+  let activeWorkspace = true
+  function suiteActive(active) {
+    activeWorkspace = active
+    if (!active && !native) {
+      events.shutdown()
+      TempoClock.interrupt()
+    }
+  }
+  window.addEventListener('bunla-suite-pause', () => suiteActive(false))
+  window.addEventListener('bunla-suite-resume', () => suiteActive(true))
+  if (window.parent && window.parent !== window) {
+    window.addEventListener('message', event => {
+      if (event.source !== window.parent || event.origin !== location.origin) return
+      if (event.data?.type === 'bunla-suite-pause') suiteActive(false)
+      if (event.data?.type === 'bunla-suite-resume') suiteActive(true)
+    })
+  }
   function start(preview) {
-    if (!idle()) return
+    if (!activeWorkspace || !idle()) return
     if (!preview && unsaved) {
       notice('请先处理上次未保存的记录。')
       return

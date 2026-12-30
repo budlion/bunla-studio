@@ -2,7 +2,7 @@ import Foundation
 
 /// The raw values are also the resource slugs. Each cell owns its own document.
 enum SuiteWorkspace3: String, CaseIterable, Identifiable {
-  case studio, play, audio, sketch, set, sessions, reel, remote, review
+  case studio, play, audio, sketch, set, sessions, reel, remote, review, tempo
   var id: String { rawValue }
   var isWeb: Bool {
     switch self {
@@ -27,6 +27,7 @@ enum SuiteWorkspace3: String, CaseIterable, Identifiable {
     case .sessions: return tr("分轨练习", "Practice")
     case .reel: return tr("视频制作", "Video")
     case .remote: return tr("录音遥控", "Remote control")
+    case .tempo: return tr("节拍训练", "Metronome training")
     case .review: return tr("混音对比", "Compare")
     }
   }
@@ -37,7 +38,8 @@ enum SuiteWorkspace3: String, CaseIterable, Identifiable {
     case .audio: return "slider.horizontal.3"
     case .sketch: return "waveform"
     case .set: return "list.clipboard"
-    case .sessions: return "metronome"
+    case .sessions: return "music.note.list"
+    case .tempo: return "metronome"
     case .reel: return "film"
     case .remote: return "antenna.radiowaves.left.and.right"
     case .review: return "headphones"

@@ -1621,6 +1621,52 @@ dialog.wide {
 
 </style>
 
+    <style>
+/* Scoped for the Studio transport and both rehearsal tools. */
+button.tempo-monitor-trigger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 44px; height: 36px; padding: 0 10px; color: #b4f6e8;
+  font: 600 12px/1.1 system-ui; border: 1px solid #c1f5ed42; background: #77f9d511;
+  border-radius: 22px; cursor: pointer;
+}
+.tempo-monitor-trigger i {width: 8px; height: 8px; border-radius: 50%; background: #928fad}
+.tempo-monitor-trigger i[data-kind="2"] {background: #ffd080; border-radius: 2px; transform: rotate(45deg)}
+.tempo-monitor-trigger i[data-kind="1"] {background: #83f1d9}
+dialog.tempo-monitor-dialog {
+  box-sizing: border-box; position: fixed; inset: 0; width: min(400px, 94vw); height: fit-content;
+  max-height: 92dvh; margin: auto; overflow: auto; padding: clamp(14px, 4vw, 24px);
+  border: 1px solid #c2b2ff44; color: #f4f1ff; background: linear-gradient(145deg,#38345c,#211d40 75%);
+  border-radius: 25px; box-shadow: 0 20px 80px #06041b80; text-align: left; font: 14px/1.45 system-ui;
+}
+dialog.tempo-monitor-dialog:not([open]) {display:none}
+.tempo-monitor-dialog::backdrop {background: #0e0a25a6; backdrop-filter: blur(8px)}
+.tempo-monitor-dialog .tm-row {display: flex; gap: 5px; align-items: center; flex-wrap: wrap; justify-content: space-between}
+.tempo-monitor-dialog .tm-row strong {font-size: 18px; color: inherit}
+.tempo-monitor-dialog p {margin: 16px 0 7px; font-size: 13px; line-height: 1.5; color: #d0cce7; white-space: normal}
+.tempo-monitor-dialog .tm-row button {
+  display:flex; justify-content:center; align-items:center; flex: 1 1 auto; padding: 0 7px; height:44px;
+  font: 600 13px/1.2 system-ui; color: #f3eeff; background: #ffffff0d; border: 1px solid #ffffff25;
+  border-radius: 16px; cursor:pointer; white-space:nowrap; min-width: 44px; width: auto;
+}
+.tempo-monitor-dialog .tm-row .tm-close {border-radius: 50%; font-size:24px; flex: 0 0 44px}
+.tempo-monitor-dialog .tm-row [aria-pressed=true] {color:#1a1834; background:#8ce8d6}
+.tempo-monitor-dialog .tm-pads button {border-radius: 24px; font-size:12px}
+.tempo-monitor-dialog .tm-pads [data-kind="2"] {color:#ffda9a; background:#ffd27d22}
+.tempo-monitor-dialog .tm-pads [data-kind="1"] {color:#92f1df; background:#80d9c71f}
+.tempo-monitor-dialog .tm-pads .pulse {box-shadow: inset 0 0 0 2px currentColor}
+.tempo-monitor-dialog .tm-volume {margin-top: 16px; font-size: 14px}
+.tempo-monitor-dialog .tm-volume input {flex: 1; width: 0; min-width: 60px; height: 44px; accent-color: #85edd4}
+.tempo-monitor-dialog output {width: 45px; font-variant-numeric: tabular-nums; text-align: right}
+@media(pointer:coarse){button.tempo-monitor-trigger {height:44px}}
+@media(max-width:950px){
+  #studio-tempo button.tempo-monitor-trigger {padding: 0 4px; font-size:11px; gap: 3px}
+}
+@media(max-width:360px){
+  .tempo-monitor-dialog .tm-row[role=group] button {padding-inline:2px; font-size:12px}
+}
+
+</style>
+
 
   </head>
   <body>
@@ -1640,7 +1686,11 @@ dialog.wide {
           <div class="song">
             <div class="label"></div>
             <h1></h1>
-            <p class="row"><i data-icon="metro"></i><span id="tempo"></span></p>
+            <div class="row wrap">
+              <p class="row"><i data-icon="metro"></i><span id="tempo"></span></p>
+              <div id="setClick" hidden></div>
+              <small id="setClickHint" role="status" hidden>节拍调整将在下次播放生效</small>
+            </div>
             <button class="glass" id="change"><b></b><span></span><i data-icon="right"></i></button>
           </div>
         </div>
@@ -1957,6 +2007,142 @@ const SetFeedback = (() => {
   };
   return { create, combine };
 })();
+
+</script>
+<script>
+// SPDX-License-Identifier: Apache-2.0
+// Monitor only. The host supplies beat positions, including its own count-in.
+;(() => {
+  'use strict'
+  const defaults = { voice: 0, division: 0, volume: 0.7, beats: [2, 1, 1, 1] }
+  // Match Tempo/Web/clock.js. Round each boundary relative to the original
+  // beat so a triplet never changes the length of a bar.
+  function writeBeat(out, rate, start, length, index, settings = defaults, gain = 1) {
+    const { beats, division, volume, voice } = settings
+    if (!beats[index] || !volume || length < 1) return
+    const count = division === 4 ? 2 : division + 1
+    const edge = j => Math.round(start + length * (division === 4 && j === 1 ? 0.75 : j / count))
+    for (let j = 0; j < count; ++j) {
+      const kind = j ? 3 : beats[index]
+      const freq = [860, 1240, 1380, 610][voice] * (kind === 2 ? 1.28 : kind === 3 ? 0.81 : 1)
+      const ratio = [1.52, 2, 2.71, 2.16][voice]
+      const level = 0.42 * volume * gain * (kind === 2 ? 1 : kind === 3 ? 0.42 : 0.68)
+      const from = edge(j)
+      const frames = Math.min(edge(j + 1) - from, Math.round(rate * [0.062, 0.062, 0.17, 0.032][voice]))
+      for (let i = Math.max(0, -from); i < frames && from + i < out.length; i++) {
+        const t = i / rate
+        const angle = 2 * Math.PI * freq * t
+        const a = voice === 0 ? angle * (1 - 1.9 * t) : angle
+        const env = Math.min(1, t * 1800) * Math.exp(-7 * i / frames)
+        out[from + i] += level * env * (Math.sin(a) + 0.32 * Math.sin(ratio * angle))
+      }
+    }
+  }
+
+  function mount(root, { language, onChange }) {
+    let config = { ...defaults, beats: [...defaults.beats] }
+    let current = -1
+    const t = (zh, en) => language().startsWith('en') ? en : zh
+    const el = (parent, tag, text, cls) => {
+      const node = document.createElement(tag)
+      if (cls) node.className = cls
+      if (text) node.textContent = text
+      if (tag === 'button') node.type = 'button'
+      parent.append(node)
+      return node
+    }
+    const trigger = el(root, 'button', '', 'tempo-monitor-trigger')
+    const lamp = el(trigger, 'i')
+    lamp.setAttribute('aria-hidden', 'true')
+    el(trigger, 'span', 'Tempo')
+    trigger.setAttribute('aria-haspopup', 'dialog')
+    const dialog = el(root, 'dialog', '', 'tempo-monitor-dialog')
+    for (const node of [trigger, dialog]) {
+      for (const event of ['click', 'keydown', 'keyup', 'pointerdown']) {
+        node.addEventListener(event, e => e.stopPropagation())
+      }
+    }
+    trigger.onclick = () => dialog.showModal()
+    dialog.onclick = e => {
+      if (e.target !== dialog) return
+      const r = dialog.getBoundingClientRect()
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close()
+    }
+    function setBeat(index) {
+      current = index
+      const kind = config.beats[index] || 0
+      lamp.dataset.kind = kind
+      dialog.querySelectorAll('[data-beat]').forEach((button, i) => button.classList.toggle('pulse', i === index))
+    }
+    function emit(patch) {
+      config = { ...config, ...patch }
+      onChange({ ...config, beats: [...config.beats] })
+      setBeat(current)
+    }
+    function refresh() {
+      dialog.replaceChildren()
+      const label = t('Tempo 节拍设置', 'Tempo click settings')
+      trigger.title = label
+      trigger.setAttribute('aria-label', label)
+      dialog.setAttribute('aria-label', label)
+      const top = el(dialog, 'div', '', 'tm-row')
+      el(top, 'strong', label)
+      const close = el(top, 'button', '×', 'tm-close')
+      close.setAttribute('aria-label', t('关闭', 'Close'))
+      close.onclick = () => dialog.close()
+      el(dialog, 'p', t('逐拍点按，切换重音、普通和静音。', 'Tap a beat for accent, normal or rest.'))
+      const pads = el(dialog, 'div', '', 'tm-row tm-pads')
+      const names = t(['静音','普通','重音'], ['Rest','Normal','Accent'])
+      config.beats.forEach((kind, i) => {
+        const b = el(pads, 'button')
+        b.dataset.beat = i
+        function update() {
+          const n = config.beats[i]
+          b.dataset.kind = n
+          b.textContent = (i + 1) + ' ' + names[n]
+          b.title = names[n]
+        }
+        b.onclick = () => {
+          const beats = [...config.beats]
+          beats[i] = (beats[i] + 2) % 3
+          emit({ beats })
+          update()
+        }
+        update()
+      })
+      function group(key, heading, choices) {
+        el(dialog, 'p', heading)
+        const row = el(dialog, 'div', '', 'tm-row')
+        row.setAttribute('role', 'group')
+        row.setAttribute('aria-label', heading)
+        choices.forEach((name, i) => {
+          const b = el(row, 'button', name)
+          b.setAttribute('aria-pressed', config[key] === i)
+          b.onclick = () => {
+            emit({ [key]: i })
+            for (const item of row.children) item.setAttribute('aria-pressed', item === b)
+          }
+        })
+      }
+      group('division', t('细分', 'Subdivision'), t(['整拍','二等分','三等分','四等分','长短拍'], ['Beat','2','3','4','Dotted']))
+      group('voice', t('音色', 'Sound'), t(['木块','电子','铜铃','鼓边'], ['Wood','Digital','Bell','Rim']))
+      const row = el(dialog, 'label', '', 'tm-row tm-volume')
+      el(row, 'span', t('音量','Volume'))
+      const slider = el(row, 'input')
+      Object.assign(slider, { type: 'range', min: 0, max: 100, value: Math.round(config.volume * 100) })
+      const number = el(row, 'output', slider.value + '%')
+      slider.oninput = () => {
+        number.textContent = slider.value + '%'
+        emit({ volume: slider.valueAsNumber / 100 })
+      }
+      setBeat(current)
+    }
+    refresh()
+    emit({})
+    return { refresh, setBeat }
+  }
+  globalThis.BunlaClick = Object.freeze({ mount, writeBeat })
+})()
 
 </script>
 <script>
@@ -2323,6 +2509,7 @@ const SetFeedback = (() => {
       $('#loop').setAttribute('aria-pressed', 'false')
     }
     view = sheet
+    $('#setClick').hidden = !view.timed
     role = index
     offset = 0
     const r = part()
@@ -2562,28 +2749,44 @@ const SetFeedback = (() => {
   let context,
     running = null,
     offset = 0,
-    loop = false
+    loop = false,
+    clickSettings,
+    litBeat = -1
+  const clickPanel = globalThis.BunlaClick.mount($('#setClick'), {
+    language: () => 'zh',
+    onChange(settings) {
+      clickSettings = settings
+      // Keep the playing loop intact. Rebuild only on the next transport start.
+      audioBuffer = null
+      $('#setClickHint').hidden = !running?.source
+    },
+  })
   function practiceBuffer() {
     const { channels = 1, rate = context.sampleRate, samples } = view.mix || {}
     const length = Math.round(windowLength() * rate)
     const buffer = context.createBuffer(channels, length, rate)
     const start = Math.round(songTime() * rate)
+    let peak = 0
     for (let c = 0; c < channels; c++) {
       const out = buffer.getChannelData(c)
       if (samples) {
         const pcm = new DataView(samples.buffer, samples.byteOffset, samples.byteLength)
         const end = Math.min(length, pcm.byteLength / 2 / channels - start)
-        for (let i = Math.max(0, -start); i < end; i++)
+        for (let i = Math.max(0, -start); i < end; i++) {
           out[i] = pcm.getInt16(((start + i) * channels + c) * 2, true) / 40960
+          peak = Math.max(peak, Math.abs(out[i]))
+        }
       }
-      if (view.timed) {
-        const noise = random(9281)
+    }
+    if (view.timed) {
+      // Reserve headroom for Tempo's two partials and the entrance boost. Do not change the reference mix.
+      const gain = Math.min(1, (1 - peak) / (0.42 * 1.32 * 1.5))
+      for (let c = 0; c < channels; c++) {
+        const out = buffer.getChannelData(c)
+        // Two bars before and two from the entrance. Respect a muted downbeat.
         for (let j = 0; j < 16; j++) {
-          const beat = Math.round((j * length) / 16)
-          const level = j === 8 ? 0.53 : j % 4 ? 0.18 : 0.32
-          for (let i = 0; i < rate * 0.026; i++) {
-            out[beat + i] += (noise() * 2 - 1) * level * Math.exp((-i * 220) / rate)
-          }
+          const frame = Math.round((j * length) / 16)
+          globalThis.BunlaClick.writeBeat(out, rate, frame, length / 16, j % 4, clickSettings, j === 8 ? gain * 1.5 : gain)
         }
       }
     }
@@ -2600,6 +2803,11 @@ const SetFeedback = (() => {
     const timed = view.timed,
       step = (offset / windowLength()) * 16
     const beat = Math.min(15, Math.floor(step))
+    const lamp = timed && running?.source ? beat % 4 : -1
+    if (lamp !== litBeat) {
+      litBeat = lamp
+      clickPanel.setBeat(litBeat)
+    }
     const bar = part().position - 2 + Math.floor(beat / 4)
     const current = timed
       ? (bar > 0 && bar <= view.bars ? label(true, bar) : barLabel(bar)) + ' · ' + ((beat % 4) + 1) + ' 拍'
@@ -2630,6 +2838,7 @@ const SetFeedback = (() => {
       running = null
     }
     offset = position
+    $('#setClickHint').hidden = true
     updateButton()
     cueTime()
   }
@@ -2686,7 +2895,7 @@ const SetFeedback = (() => {
     if (running?.source) running.source.loop = loop
   }
   document.addEventListener('keydown', (event) => {
-    if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
+    if ($('dialog[open]') || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
     if (event.code === 'Space' && event.target === document.body) {
       event.preventDefault()
       play()

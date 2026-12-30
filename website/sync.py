@@ -27,8 +27,9 @@ AUDIO_FILES = ('/audio.html','/bunla-audio.js','/bunla-audio.css','/navigation.j
                '/assets/BunlaAudio.svg','/assets/audio-console.png','/assets/audio-overview.png')
 FAMILY_FILES = ('/night.css','/night.js','/product.css','/product.js','/assets/night/room.webp',
                 '/assets/night/cover.webp', '/assets/night/night.mp3', '/music.js',
-                *('/assets/night/'+name.lower()+'.webp' for name in GUIDES if name!='Studio'),
-                *('/studio/'+name.lower()+ext for name in GUIDES if name!='Studio' for ext in ('.html','.css','.js')),
+                *('/assets/night/'+name.lower()+'.webp' for name in GUIDES if name not in ('Studio', 'Tempo')),
+                *('/studio/'+name.lower()+ext for name in GUIDES if name not in ('Studio', 'Tempo') for ext in ('.html','.css','.js')),
+                '/tempo/index.html','/tempo/icon.png','/assets/tempo-practice.png',
                 '/studio/suite.css','/studio/suite-child.js','/studio/set-feedback.js','/studio/sketch-pcm.js',
                 '/site.css','/site.js','/downloads.js','/score-view.js','/assets/audio.png','/assets/rabbit.png','/play/icon.png',
                 '/family.css','/bunla-play.js','/assets/family-studio.webp','/assets/family-audio.webp',
@@ -270,8 +271,75 @@ def verified_installer(release, sums):
           'GitHub installer digest mismatch '+name)
     return expected
 
-def download_row(product, tag, icon, archive='', installer='', sums='', trust=''):
-    version = tag.split('v',1)[1]
+# These images wrap previously verified ZIPs. Pin their hashes separately:
+# never replace a signed release's existing checksum file or updater feed.
+FIRST_IMAGES = {
+    'v3.4.1': 'a089fbcb1fa6ddec89a48c05e3d9b9da1479d8070aec2c477de06fdc208ba2a4',
+    'audio-v3.4.1': '59d3f48cae5efc5138dd75dff4d377e636677561096f67e7c57178d390a124bd',
+    'play-v1.1.1': '3442ad445ed41db90695f89cb7caf92aa1ad6454b517fe17756b49b120c3220a',
+    'tempo-v1.0.0': 'aec84e31240478f7c58aaa996434fe47d2078dc59bd0be6945133c1fc8d413a0',
+}
+COMPANIONS = ('Sketch', 'Sessions', 'Set', 'Remote', 'Review', 'Reel')
+
+
+def disk_images(releases, versions):
+    """Only offer a published image tied to this product and exact version."""
+    images = {}
+    for product in ('Studio', 'Audio', 'Play', 'Tempo', *COMPANIONS):
+        prefix = 'v' if product == 'Studio' else product.lower() + '-v'
+        candidates = []
+        for release in releases:
+            tag = release['tag_name']
+            if release['draft'] or release['prerelease'] or not tag.startswith(prefix):
+                continue
+            version = tag[len(prefix):]
+            if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
+                continue
+            if product not in COMPANIONS and version != versions.get(product):
+                continue
+            candidates.append((tuple(map(int,version.split('.'))), tag, version, release))
+        if not candidates:
+            continue
+        _, tag, version, release = max(candidates, key=lambda r:r[0])
+        name = f'Bunla-{product}-{version}-macOS-arm64.dmg'
+        assets = {a['name']: a for a in release['assets']}
+        if name not in assets and product not in COMPANIONS and tag not in FIRST_IMAGES:
+            continue
+        check(name in uploaded(release) and len(assets)==len(release['assets']), 'Incomplete disk image '+tag)
+        digest = assets[name].get('digest','').removeprefix('sha256:')
+        check(re.fullmatch('[0-9a-f]{64}', digest) and assets[name]['digest']=='sha256:'+digest,
+              'Invalid DMG digest '+name)
+        if tag in FIRST_IMAGES:
+            check(digest==FIRST_IMAGES[tag], 'Changed disk image '+name)
+        else:
+            record = 'DMG-notarization.json'
+            check(record in uploaded(release), 'Missing DMG notarization '+name)
+            raw = gh('release','download',tag,'-R',REPO,'-p',record,'-O','-')
+            expected = dict(product=product, version=version, file=name, sha256=digest,
+                            teamID=TEAM_ID, status='Accepted')
+            check(assets[record].get('digest')=='sha256:'+sha256(raw).hexdigest()
+                  and len(raw)==assets[record]['size'] and json.loads(raw)==expected,
+                  'Incorrect DMG notarization '+name)
+        images[product] = (tag, name, digest)
+    return images
+
+
+def extra_links(images, tempo):
+    rows = []
+    if tempo:
+        tag = 'tempo-v'+tempo
+        base = f'{RELEASES}/download/{tag}'
+        stem = f'{base}/Bunla-Tempo-{tempo}-macOS-arm64'
+        rows.append(download_row('Tempo',tag,'tempo/icon.png',stem+'.zip',stem+'.pkg',base+'/SHA256SUMS',images=images))
+    for product in COMPANIONS:
+        if product in images:
+            rows.append(download_row(product, images[product][0],
+                                     'assets/night/'+product.lower()+'.webp',images=images))
+    return ''.join(rows)
+
+
+def download_row(product, tag, icon, archive='', installer='', sums='', trust='', images=None):
+    version = tag.rsplit('v',1)[1]
     key = product.lower()
     notes = f'{RELEASES}/tag/{tag}'
     links = f'<a class="notes-link {key}-release" href="{notes}"><span data-en="Release notes">版本说明</span></a>'
@@ -282,21 +350,28 @@ def download_row(product, tag, icon, archive='', installer='', sums='', trust=''
         buttons += f'<a class="install {key}-pkg" href="{installer}"><span data-en="Installer · PKG">安装包 · PKG</span></a>'
     if archive:
         buttons += f'<a class="archive {key}-zip" href="{archive}">ZIP</a>'
+    if images and product in images:
+        image_tag, name, _ = images[product]
+        check(tag == image_tag, 'Mismatched product version')
+        links += f'<a href="/{product}-DMG-SHA256SUMS.txt">DMG SHA-256</a>'
+        primary = (f'<a class="install {key}-dmg" href="{RELEASES}/download/{tag}/{name}" '
+                   f'aria-label="Bunla {product} {version} DMG">DMG ↓</a>')
+        buttons = primary + ('<div class="formats">'+buttons+'</div>' if buttons else '')
     return f'''<section class="download-row" data-product-id="{key}" aria-label="Bunla {product}">
       <img width="46" height="46" src="/{icon}" alt="">
       <div><strong>Bunla {product}<span>{version}</span></strong>{links}{trust}</div>
       {buttons}
     </section>'''
 
-def play_links(version):
+def play_links(version, images=None):
     if not version:
         return ''
     tag = 'play-v'+version
     base = f'{RELEASES}/download/{tag}'
     stem = f'{base}/Bunla-Play-{version}-macOS-arm64'
-    return download_row('Play',tag,'play/icon.png',stem+'.zip',stem+'.pkg',base+'/SHA256SUMS')
+    return download_row('Play',tag,'play/icon.png',stem+'.zip',stem+'.pkg',base+'/SHA256SUMS',images=images)
 
-def render_audio(html, audio, installers=()):
+def render_audio(html, audio, installers=(), images=None):
     match = release_match(audio)
     check(audio.startswith('audio-v') and match, 'Invalid Audio tag')
     base = f'{RELEASES}/download/{audio}/'
@@ -320,11 +395,11 @@ def render_audio(html, audio, installers=()):
         html = html.replace('Mac Beta','Mac Preview')
     if audio != AUDIO_TEMPLATE:
         html = html.replace(' · not in 3.2.4-beta.1','').replace(' · 3.2.4-beta.1 尚未包含','')
-    row = download_row('Audio',audio,'assets/audio.png',archive,installer,sums)
+    row = download_row('Audio',audio,'assets/audio.png',archive,installer,sums,images=images)
     check(html.count('<!-- Family downloads -->')==1, 'Missing family downloads')
     return html.replace('<!-- Family downloads -->','<!-- Studio row -->\n    '+row+'\n    <!-- Play row -->')
 
-def render(html, release, audio=None, play=None, installers=()):
+def render(html, release, audio=None, play=None, installers=(), images=None, tempo=None):
     tag = release['version']
     path, _ = mac_archive(release)
     kit = f'/{tag}/Bunla-Studio-{tag[1:]}-docs-and-skill.zip'
@@ -332,7 +407,7 @@ def render(html, release, audio=None, play=None, installers=()):
     pkg = f'{RELEASES}/download/{tag}/{installer_name(tag)}' if tag in installers else ''
     trust = ('<p class="trust" data-en="Notarized by Apple">已通过 Apple 公证</p>' if release.get('signed') else
              '<p class="trust" data-en="This build is unsigned and unnotarized. macOS may block it.">未签名、未公证，macOS 可能阻止打开。</p>')
-    studio = download_row('Studio',tag,'assets/rabbit.png','/download'+path,pkg,'/SHA256SUMS.txt',trust)
+    studio = download_row('Studio',tag,'assets/rabbit.png','/download'+path,pkg,'/SHA256SUMS.txt',trust,images)
     title = '下载 Mac 预览版' if '-' in tag else '下载 Mac 版'
     header = f'''<section class="downloads" id="download" aria-labelledby="download-title">
     <button type="button" hidden autofocus>×</button>
@@ -343,8 +418,10 @@ def render(html, release, audio=None, play=None, installers=()):
     <p data-en="PKG includes an installer. Unzip ZIP files and drag the app to Applications. App Mixer requires macOS 14.2 or later.">PKG 可引导安装。使用 ZIP 时，解压后把应用拖入「应用程序」。应用混音需要 macOS 14.2 或更高版本。</p>
     <a href="/download{kit}" data-en="Studio · Offline scores and guides ↗">Studio 离线工程与手册 ↗</a>
   </section>'''
-    html = render_audio(html, audio or AUDIO_TEMPLATE, installers)
-    return html.replace('<!-- Studio row -->',header+studio).replace('<!-- Play row -->',play_links(play)+footer)
+    if images:
+        header += '<p data-en="Open the DMG and drag the app to Applications.">打开 DMG，将应用拖入「应用程序」。</p>'
+    html = render_audio(html, audio or AUDIO_TEMPLATE, installers, images)
+    return html.replace('<!-- Studio row -->',header+studio).replace('<!-- Play row -->',play_links(play,images)+extra_links(images or {},tempo)+footer)
 
 def write_checksums(out, filename, release, installers):
     sums = ''.join(f['sha256']+'  '+f['name']+'\n' for f in release['files'].values())
@@ -454,7 +531,7 @@ def companion_mac(releases, product):
                        [[sha256(record).hexdigest(), NOTARIZATION]]), f'{product} checksum mismatch')
     return version
 
-def build_tempo(out, version):
+def build_tempo(out):
     source = ROOT.parent / 'Tempo/Web'
     target = out / 'tempo'
     target.mkdir(exist_ok=True)
@@ -463,15 +540,9 @@ def build_tempo(out, version):
               item.suffix in {'.html','.js','.css','.woff2','.txt','.png'}, 'Unexpected Tempo file')
         shutil.copyfile(item, target / item.name)
     check((target/'index.html').is_file(), 'Tempo entry missing')
-    if version:
-        check(re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version), 'Unexpected Tempo version')
-        base = f'https://github.com/{REPO}/releases/download/tempo-v{version}/Bunla-Tempo-{version}-macOS-arm64'
-        links = ' '.join(f'<a href="{base}.{ext}" aria-label="Bunla Tempo {version} Mac {ext.upper()}">{ext.upper()}</a>'
-                         for ext in ('zip','pkg'))
-        home = out/'index.html'
-        home.write_text(home.read_text().replace('<!-- Tempo packages -->', f'<span>Mac {version} · {links}</span>'))
+    shutil.copyfile(ROOT.parent/'Tempo/Evidence/08-mac.png', out/'assets/tempo-practice.png')
 
-def build(channels,blobs,audio=None,play=None,installers=(),tempo=None):
+def build(channels,blobs,audio=None,play=None,installers=(),tempo=None,images=None):
     # A verified channel takes precedence over the legacy dev or fixture link.
     audio = audio_release([],channels) or audio or AUDIO_TEMPLATE
     release=channels.get('stable') or channels['preview']
@@ -483,7 +554,9 @@ def build(channels,blobs,audio=None,play=None,installers=(),tempo=None):
     shutil.copytree(ROOT/'public',out,dirs_exist_ok=True)
     build_studio(out)
     build_play(out)
-    build_tempo(out,tempo)
+    build_tempo(out)
+    for product, (_, name, digest) in (images or {}).items():
+        (out/f'{product}-DMG-SHA256SUMS.txt').write_text(f'{digest}  {name}\n')
     for path in (ROOT.parent/'docs/pdf').glob('Bunla-Studio-Guide-*.pdf'):
         shutil.copyfile(path,out/path.name)
     for sheet in ('Family-Music.pdf', 'Family-Music-zh-CN.pdf'):
@@ -496,7 +569,7 @@ def build(channels,blobs,audio=None,play=None,installers=(),tempo=None):
     home, page = out/'index.html', out/'audio.html'
     product_pages(out)
     for entry in (home, page, out/'play.html', *(out/item['path'] for item in GUIDES.values())):
-        entry.write_text(render(entry.read_text(),release,audio,play,installers))
+        entry.write_text(render(entry.read_text(),release,audio,play,installers,images,tempo))
     # Old bookmarks and the existing publisher still use the two legacy paths.
     for product in ("Play", "Audio"):
         shutil.copyfile(out/(product.lower()+".html"), out/CATALOGUE[product]["path"])
@@ -648,6 +721,7 @@ if __name__=='__main__':
     blobs={}
     installers = {}
     audio=play=tempo=None
+    images={}
     if '--fixture' in sys.argv:
         seed=json.loads(Path('distribution/release.json').read_text())
         channels={'preview':seed}
@@ -658,7 +732,10 @@ if __name__=='__main__':
         audio=audio_release(releases,channels)
         play=play_mac(releases)
         tempo=companion_mac(releases, "Tempo")
-    plan=build(channels,blobs,audio,play,installers,tempo)
+        images = disk_images(releases, {
+            "Studio": channels.get("stable",{}).get("version","").removeprefix("v"),
+            "Audio": (audio or "").removeprefix("audio-v"), "Play": play, "Tempo": tempo})
+    plan=build(channels,blobs,audio,play,installers,tempo,images)
     print('Website',len(plan['files']),'files',[(c,r['version']) for c,r in channels.items()])
     if '--publish' in sys.argv:
         check('--fixture' not in sys.argv and os.getenv('GITHUB_REF')=='refs/heads/main','Only main can publish')

@@ -5,6 +5,67 @@ import SwiftUI
 @main
 #endif
 struct StudioCheck {
+  @MainActor private static func checkStudioClick(_ check: (Bool, String) throws -> Void) throws {
+    var sound = StudioClick3()
+    sound.marks = [.accent, .mute, .normal, .normal]
+    sound.division = .dotted
+    let pair = sound.pulses(0) { sampleFrame($0 * 0.5) }
+    try check(pair.count == 2 && pair[0].hit == .accent && pair[1].hit == .sub &&
+      pair[1].start == sampleFrame(0.375) && sound.pulses(1) { _ in 0 }.isEmpty,
+      "Tempo dotted subdivision lands at 75% and a muted beat silences its subdivisions")
+    var voices = Set<[Float]>()
+    for voice in StudioClick3.Voice.allCases {
+      sound.voice = voice
+      let pcm = sound.samples(pair[0])
+      voices.insert(pcm)
+      try check(pcm.allSatisfy { $0.isFinite && abs($0) < 1 } && pcm.contains { abs($0) > 0.1 },
+        "Tempo voice renders bounded audible samples")
+    }
+    try check(voices.count == 4, "Tempo has four distinct click timbres")
+    let suite = "bunla.click.test." + UUID().uuidString
+    guard let defaults = UserDefaults(suiteName: suite) else { throw Failure.invalid }
+    defer { defaults.removePersistentDomain(forName: suite) }
+    sound.save(to: defaults)
+    try check(StudioClick3().restored(from: defaults) == sound &&
+      StudioClick3(7, 8).restored(from: defaults) == StudioClick3(7, 8),
+      "Tempo stores local click settings by meter")
+    var compound = StudioClick3(6, 8)
+    compound.division = .beat
+    try check((0..<6).filter(compound.enabled) == [0, 3] &&
+      compound.pulses(0) { Int($0 * 1000) }.first?.end == 3000, "6/8 groups main beats without changing duration")
+    compound.division = .thirds
+    try check((0..<6).flatMap { compound.pulses($0) { Int($0 * 1000) } }.count == 12,
+      "6/8 supports sixths of a dotted beat")
+    sound.division = .thirds
+    sound.voice = .wood
+    let s = Studio(restore: false)
+    s.song = Song(bpm: 137)
+    s.stageClick = sound
+    let bar = sampleFrame(16 * s.song.step)
+    s.origin = bar
+    s.beat = -16
+    s.queueStart = 0
+    s.limit = 16
+    // Simulate the recording lead-in with the transport click off, then
+    // turn it on. No physical output or recording session is started.
+    s.scheduleClicks(through: bar - 1)
+    s.metro = true
+    s.scheduleClicks(through: 2 * bar)
+    var output = [Float](repeating: 0, count: 2 * bar)
+    output.withUnsafeMutableBufferPointer { s.audio.mix.fill($0) }
+    let grid = (-4..<4).allSatisfy { beat in
+      let index = (beat + 4) % 4
+      return (0..<3).allSatisfy { slot in
+        let step = (Double(beat) + Double(slot) / 3) * 4
+        let i = bar + sampleFrame(step * s.song.step)
+        let audible = abs(output[i + 8]) > 0.01
+        return audible == (index != 1) && output[i] == 0
+      }
+    }
+    try check(grid, "Stage and lead-in use the same frame grid")
+    try check(!s.dirty && s.song.events.isEmpty, "Tempo monitoring adds no score events")
+  }
+
   // REC-01 | Production desk, Opus v3, both languages. Synthetic host times,
   // no audio device, no microphone, no wall-clock sleeps.
   @MainActor private static func checkPhraseRecording(_ check: (Bool, String) throws -> Void) throws {
@@ -37,7 +98,7 @@ struct StudioCheck {
     let pcm = backing.floatChannelData![0]
     for n in 0..<7 {
       let position = sampleFrame(Double(n) * 30 / 148)
-      try check(abs(pcm[position + 8]) > 0.05 && pcm[position + 1800] == 0,
+      try check(abs(pcm[position + 8]) > 0.05 && pcm[position + sampleFrame(0.062)] == 0,
         "subdivisions follow the count-in meter")
     }
     let reference = playback.floatChannelData![0]
@@ -83,6 +144,7 @@ struct StudioCheck {
     // Exercise the actual review/stop controls with a deterministic output.
     // A late callback for a stopped player must never approve the next take.
     final class Output: PhraseTransport3 {
+      var firstClick: Float = 0
       var finish: (() -> Void)?
       var voices = Set<UUID>()
       func monitor(_ event: PhraseRecording3.Monitor) {
@@ -93,6 +155,7 @@ struct StudioCheck {
       }
       func play(_ buffer: AVAudioPCMBuffer, device: String, live: Bool,
         ready: @escaping (Result<UInt64, Error>) -> Void, finished: @escaping () -> Void) {
+        firstClick = buffer.floatChannelData![0][8]
         finish = finished
         ready(.success(mach_absolute_time() - AVAudioTime.hostTime(forSeconds: 10)))
       }
@@ -100,8 +163,8 @@ struct StudioCheck {
     }
     let output = Output()
     let session = PhraseSession3(makePlayer: { output })
-    func play(_ preview: Bool) throws {
-      session.start(selection, desk: desk, instrument: 0, preview: preview)
+    func play(_ preview: Bool, _ click: StudioClick3? = nil) throws {
+      session.start(selection, desk: desk, instrument: 0, preview: preview, click: click)
       let deadline = Date().addingTimeInterval(12)
       while session.active && !session.reviewing && session.recording == nil && Date() < deadline {
         RunLoop.current.run(until: Date().addingTimeInterval(0.01))
@@ -114,6 +177,7 @@ struct StudioCheck {
       }
     }
     try play(false)
+    try check(abs(output.firstClick) > 0.05, "recording lead-in starts with a click")
     output.finish?()
     let beforeRetry = session.take?.id
     try play(true)
@@ -125,7 +189,10 @@ struct StudioCheck {
     try play(true)
     output.finish?()
     try check(beforeRetry != nil && session.auditioned == beforeRetry, "full review authorizes this take")
-    try play(false)
+    var muted = StudioClick3(7, 8)
+    muted.volume = 0
+    try play(false, muted)
+    try check(output.firstClick == 0, "changing Tempo on retry invalidates the cached count-in")
     output.finish?()
     try check(session.take?.id != beforeRetry && session.auditioned == nil, "retry requires a fresh listen")
     session.discard()
@@ -632,6 +699,8 @@ struct StudioCheck {
         try png.write(to: URL(filePath: name + ".png"))
       }
     }
+    try render(StudioClickControls3(click: .constant(StudioClick3(7, 8))), "Tempo-7-8",
+      CGSize(width: 300, height: 448))
     let sizes: [(String, CGSize)] = [
       ("Tall", CGSize(width: 390, height: 844)), ("Side", CGSize(width: 667, height: 375)),
       ("Landscape", CGSize(width: 844, height: 390)), ("Cinema", CGSize(width: 2520, height: 1080)),
@@ -718,6 +787,11 @@ struct StudioCheck {
       if !value { throw OpusError("FAILED " + name) }
       print("PASS", name)
       fflush(stdout)
+    }
+    try checkStudioClick(check)
+    if CommandLine.arguments.contains("--tempo-click") {
+      try checkPhraseRecording(check)
+      return
     }
     _ = NSApplication.shared
     if CommandLine.arguments.contains("--strings") {

@@ -9,6 +9,8 @@ struct PhrasePanel3: View {
   @Environment(\.scenePhase) private var phase
   @StateObject private var session = PhraseSession3()
   @StateObject private var keyboard = Keyboard3()
+  @State private var click = StudioClick3()
+  @State private var showTempo = false
   @State private var port = UInt32(0)
   @State private var instrument = 0
   @State private var root = 60
@@ -45,6 +47,9 @@ struct PhrasePanel3: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .onAppear { [session] in
+      if let timing = try? selection.timing() {
+        click = StudioClick3(timing.bar.n, timing.bar.d).restored()
+      }
       let t = selection.score.parts.first { $0.id == selection.focus }?.instrument ?? 0
       instrument = t == 4 ? 0 : t
       resetRoot()
@@ -87,6 +92,11 @@ struct PhrasePanel3: View {
     String(format: tr("第 %d–%d 小节", "Bars %d–%d"), selection.first + 1, selection.first + 4)
   }
 
+  private var clickSettings: some View {
+    pad(tr("Tempo · 预备拍", "Tempo · Count-in"), "metronome", false, 44) { showTempo = true }
+      .popover(isPresented: $showTempo) { StudioClickControls3(click: $click) }
+  }
+
   private func setup(_ timing: PhraseTiming3) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 10) {
@@ -95,6 +105,7 @@ struct PhrasePanel3: View {
         Text(tr("听一小节预备拍，跟着工程伴奏弹四小节。试听后可插入独立音轨。",
           "Count in for one bar, then play along for four. Listen before inserting a new track."))
           .font(.callout).foregroundStyle(.secondary)
+        clickSettings
         Picker(tr("新轨音色", "New track"), selection: $instrument) {
           ForEach(cn.indices.filter { $0 != 4 }, id: \.self) { i in Text(tr(cn[i], en[i])).tag(i) }
         }.frame(minHeight: 44)
@@ -171,12 +182,13 @@ struct PhrasePanel3: View {
         ? tr("可以插入新轨。", "Ready to insert as a new track.")
         : tr("听完整段合奏后可插入。", "Listen to the full mix to enable insertion."))
         .font(.callout).foregroundStyle(.secondary)
+      clickSettings
       HStack {
         pad(tr("试听", "Listen"), "play.fill", true, 44) {
           session.start(selection, desk: desk, instrument: instrument, preview: true)
         }
         pad(tr("重录", "Retry"), "arrow.counterclockwise", false, 44) {
-          session.start(selection, desk: desk, instrument: instrument)
+          session.start(selection, desk: desk, instrument: instrument, click: click)
         }
       }
       Spacer(minLength: 0)
@@ -214,7 +226,7 @@ struct PhrasePanel3: View {
           Spacer()
           if (try? selection.timing()) != nil {
             pad(tr("开始跟录", "Record"), "record.circle", true, 44) {
-              session.start(selection, desk: desk, instrument: instrument)
+              session.start(selection, desk: desk, instrument: instrument, click: click)
             }.disabled(port != 0 && !keyboard.connected)
           }
         }

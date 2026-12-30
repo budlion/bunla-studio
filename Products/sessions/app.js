@@ -51,6 +51,9 @@ function sessions() {
      ${btn('restart', '从头练习', 'repeat', 'round glass')}
     </div>
     <div id="sesStage"></div>
+    <div class="row wrap" id="sesCountOptions" hidden>
+      <div id="sesClick"></div><small>调整仅用于下一次预备拍</small>
+    </div>
     <div class="line row apart sesBottom">
       <div class="row">${btn('sesRun', '播放本小节', 'play', 'round fill lg')}<div><b id="readout"></b><div class="beatDots" aria-hidden="true">${times(8, () => '<i></i>')}</div></div></div>
       ${btn('sesNext', '下一步', 'arrow', 'pill glass')}
@@ -62,6 +65,13 @@ function sessions() {
     <input type="file" accept=".bunlasession,.json" id="studyFile" hidden></div>
  </section>
  <section id="sesLocal" aria-label="本地分轨" hidden></section>`
+  let clickSettings
+  const clickPanel = globalThis.BunlaClick.mount($('#sesClick'), {
+    language: () => 'zh',
+    onChange(settings) {
+      clickSettings = settings
+    },
+  })
   $('#sesSource').setAttribute('aria-label', '练习来源')
   $('#sesBars').setAttribute('aria-label', '选择小节')
   const mixer = sessionStems(() => {
@@ -132,6 +142,7 @@ function sessions() {
     epoch++
     playing = false
     clock?.stop()
+    clickPanel.setBeat(-1)
     indicator()
     all('.hit').forEach((b) => b.classList.remove('hit'))
   }
@@ -165,11 +176,13 @@ function sessions() {
           steps: phrase().map((n) => white[n]),
           tempo,
           countIn: mode === 3 ? 2 : 0,
+          clickSettings,
           melody: mode !== 1 || !minus,
           backing: mode !== 0,
           spread: mode === 2 && spread,
           onCount: (left) => {
             if (token !== epoch) return
+            clickPanel.setBeat((8 - left) % 4)
             $('#readout').textContent = '还有 ' + left + ' 拍'
             all('.sesCount i').forEach((el, i) => el.classList.toggle('hit', i === 8 - left))
           },
@@ -177,7 +190,10 @@ function sessions() {
             if (token === epoch) {
               step = i
               paint()
-              if (mode === 3 && i === 0) status('进场 · 第 ' + bar + ' 小节。')
+              if (mode === 3 && i === 0) {
+                clickPanel.setBeat(-1)
+                status('进场 · 第 ' + bar + ' 小节。')
+              }
             }
           },
           onEnd: () => {
@@ -312,6 +328,7 @@ function sessions() {
     $('#sesFaster').disabled = tempo === 120
     $('#sesHere').textContent = `第 ${bar} 小节 · ${tempo} BPM`
     $('#sesLesson').textContent = lessons[mode]
+    $('#sesCountOptions').hidden = mode !== 3
     $('#sesNext').title = $('#sesNext').ariaLabel = mode === 3 ? '回到跟弹' : modes[mode + 1]
     $('#sesNext').innerHTML =
       (mode === 3 ? '回到跟弹' : modes[mode + 1]) + ic(mode === 3 ? 'repeat' : 'arrow')
@@ -456,6 +473,7 @@ function sessions() {
   addEventListener('bunla-suite-pause', pauseView)
   addEventListener('pagehide', pauseView)
   shortcut = (e) => {
+    if ($('dialog[open]')) return
     if (e.code === 'Space') {
       e.preventDefault()
       if (local) $('#stemPlay').click()

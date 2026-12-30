@@ -32,6 +32,7 @@ class SessionClock {
       steps,
       tempo = 120,
       countIn = 0,
+      clickSettings,
       melody = false,
       backing = false,
       spread = false,
@@ -91,11 +92,11 @@ class SessionClock {
     const stepCb = typeof onStep === 'function' ? onStep : null
     const endCb = typeof onEnd === 'function' ? onEnd : null
 
-    // Schedule preparatory count-in bars (4 beats per bar).
+    // One buffer on the existing backing bus. Subdivisions never advance the visual count.
+    if (countBeats) this.#scheduleCountIn(session, backingDest, startTime, beatDur, countBeats, clickSettings)
     for (let b = 0; b < countBeats; b += 1) {
       const beatTime = startTime + b * beatDur
       const remaining = countBeats - b
-      this.#scheduleClick(session, backingDest, beatTime, b % 4 === 0)
       if (countCb) {
         session.events.push({
           time: beatTime,
@@ -462,26 +463,19 @@ class SessionClock {
     this.#stopSource(src, endTime + 0.005)
   }
 
-  #scheduleClick(session, destination, startTime, accent) {
-    const osc = this.#ctx.createOscillator()
-    const env = this.#ctx.createGain()
-    const dur = 0.036
-    const endTime = startTime + dur
-    const peakGain = accent ? 0.11 : 0.07
-
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(accent ? 980 : 720, startTime)
-
-    env.gain.setValueAtTime(0, startTime)
-    env.gain.linearRampToValueAtTime(peakGain, startTime + 0.003)
-    env.gain.linearRampToValueAtTime(0, endTime)
-
-    osc.connect(env)
-    env.connect(destination)
-
-    this.#registerSessionSource(session, osc, [osc, env], startTime)
-    osc.start(startTime)
-    this.#stopSource(osc, endTime + 0.005)
+  #scheduleCountIn(session, destination, startTime, beatDuration, beats, settings) {
+    const rate = this.#ctx.sampleRate
+    const frames = beatDuration * rate
+    const buffer = this.#ctx.createBuffer(1, Math.round(frames * beats), rate)
+    const samples = buffer.getChannelData(0)
+    for (let b = 0; b < beats; b++) {
+      globalThis.BunlaClick.writeBeat(samples, rate, Math.round(b * frames), frames, b % 4, settings, 0.4)
+    }
+    const source = this.#ctx.createBufferSource()
+    source.buffer = buffer
+    source.connect(destination)
+    this.#registerSessionSource(session, source, [source], startTime)
+    source.start(startTime)
   }
 
   #registerSessionSource(session, source, voiceNodes, startTime) {

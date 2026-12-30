@@ -1,4 +1,4 @@
-// One native dialog for the three landing pages. Older #download links still open it.
+// Use the same download list on every product page. Older #download links still open it.
 export function installDownloads() {
   const entry = document.querySelector('a[href="#download"]');
   const panel = document.getElementById('download');
@@ -17,6 +17,12 @@ export function installDownloads() {
     close.setAttribute('aria-label',document.documentElement.lang.startsWith('en') ? 'Close' : '关闭');
     dialog.showModal();
     dialog.scrollTop = 0;
+    const product = location.pathname.match(/^\/(?:products\/)?([a-z]+)\.html$/)?.[1];
+    const row = [...dialog.querySelectorAll('[data-product-id]')].find(el => el.dataset.productId === product);
+    if (row) {
+      row.scrollIntoView({block:'nearest'});
+      row.querySelector('a[href$=".dmg"]')?.focus({preventScroll:true});
+    }
   }
   entry.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;

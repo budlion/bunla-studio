@@ -23,6 +23,10 @@ def product_pages(out):
         picture = "assets/family-studio.webp" if studio else stem + ".png"
         icon = "assets/rabbit.png" if studio else stem + ".webp"
         target = "studio.html" if studio else f"studio/{name.lower()}.html"
+        if name == "Tempo":
+            picture = "assets/tempo-practice.png"
+            icon = "tempo/icon.png"
+            target = "tempo/index.html"
         label = ("打开网页编曲", "Open Web Studio") if studio else (f"打开网页版 {name}", f"Open {name} on the web")
         together = []
         for other in item["next"]:

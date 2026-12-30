@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#232044">
   <title>Bunla · 编曲、混音与乐器演奏</title>
-  <meta name="description" content="听《夜航》的吉他从第九小节进来。认识 Bunla 的九款音乐工具，从记录旋律、编曲与排练，到录音、混音和分享。">
+  <meta name="description" content="听《夜航》的吉他从第九小节进来。认识 Bunla 的十款音乐工具，从记录旋律、编曲与排练，到录音、混音和分享。">
   <meta property="og:title" content="Bunla · Arrange, mix and play">
-  <meta property="og:description" content="Hear the guitar enter in bar nine of Night Crossing. Follow one song through nine Bunla tools, from the first idea to a performance clip.">
+  <meta property="og:description" content="Hear the guitar enter in bar nine of Night Crossing. Follow one song through ten Bunla tools, from the first idea to a performance clip.">
   <meta property="og:url" content="https://bunla-studio.app/">
   <meta property="og:image" content="https://bunla-studio.app/assets/night/room.webp">
   <meta property="og:site_name" content="Bunla">
@@ -22,10 +22,10 @@
   <link rel="stylesheet" href="web-studio.css?v=6">
   <link rel="stylesheet" href="collection.css?v=1">
   <link rel="stylesheet" href="family.css?v=2">
-  <script type="module" src="room.js?v=18"></script>
+  <script type="module" src="room.js?v=19"></script>
   <link rel="stylesheet" href="site.css?v=2">
   <script type="module" src="site.js?v=1"></script>
-  <link rel="stylesheet" href="night.css?v=2">
+  <link rel="stylesheet" href="night.css?v=3">
 </head>
 <body class="crossing">
 <div class="film" aria-hidden="true"><img src="assets/night/room.webp" alt="" fetchpriority="high"></div>
@@ -54,7 +54,7 @@
     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
   </button>
   <nav id="main-nav" aria-label="页面导航">
-    <a href="#journey"><span data-en="Product guide">产品路线图</span><sup>9</sup></a>
+    <a href="#journey"><span data-en="Product guide">产品路线图</span><sup>10</sup></a>
     <a href="#story"><span data-en="Journal">创作手记</span></a>
     <a href="#listen"><span data-en="Live Score">灵动乐谱</span></a>
     <a href="#features"><span data-en="Features">功能索引</span></a>
@@ -94,10 +94,11 @@
       </div>
       <a class="signature" href="#story"><em>Night Crossing</em><svg class="icon" aria-hidden="true"><use href="#story-down"/></svg></a>
     </section>
-<section class="wrap" id="products"><h2 class="sr-copy"><span data-en="All nine apps">九款产品</span></h2>
+<section class="wrap" id="products"><h2 class="sr-copy"><span data-en="All ten apps">十款产品</span></h2>
 <a data-product data-app="Sketch" href="/products/sketch.html?lang=zh"><img src="/assets/night/sketch.webp" width="64" height="64" alt=""><strong>Sketch</strong><span class="hint"><span data-en="Capture ideas">灵感快录</span> · <span data-en="Web app">网页版</span></span></a>
 <a data-product data-app="Play" href="/products/play.html?lang=zh"><img src="/play/icon.png" width="64" height="64" alt=""><strong>Play</strong><span class="hint"><span data-en="Instruments">乐器演奏</span> · <span data-en="Available">已上线</span></span></a>
 <a data-product data-app="Studio" href="/products/studio.html?lang=zh"><img src="/assets/rabbit.png" width="64" height="64" alt=""><strong>Studio</strong><span class="hint"><span data-en="Arrange tracks">多轨编曲</span> · <span data-en="Available">已上线</span></span></a>
+<a data-product data-app="Tempo" href="/products/tempo.html?lang=zh"><img src="/tempo/icon.png" width="64" height="64" alt=""><strong>Tempo</strong><span class="hint"><span data-en="Metronome">节拍器</span> · <span data-en="Web app">网页版</span></span></a>
 <a data-product data-app="Sessions" href="/products/sessions.html?lang=zh"><img src="/assets/night/sessions.webp" width="64" height="64" alt=""><strong>Sessions</strong><span class="hint"><span data-en="Stem practice">分轨跟练</span> · <span data-en="Web app">网页版</span></span></a>
 <a data-product data-app="Set" href="/products/set.html?lang=zh"><img src="/assets/night/set.webp" width="64" height="64" alt=""><strong>Set</strong><span class="hint"><span data-en="Rehearsal cues">排练单</span> · <span data-en="Web app">网页版</span></span></a>
 <a data-product data-audio-page data-app="Audio" href="/products/audio.html?lang=zh"><img src="/assets/audio.png" width="64" height="64" alt=""><strong>Audio</strong><span class="hint"><span data-en="Mix Mac apps">应用混音</span> · <span data-en="Available">已上线</span></span></a>
@@ -108,7 +109,7 @@
 <section class="wrap atlas" id="journey" aria-labelledby="journey-title">
   <p class="hour"><span data-en="Creative journey">创作路线</span><i></i> NIGHT CROSSING</p>
   <div class="map-title">
-    <h2 id="journey-title"><span data-en="One song, nine roles.">一首歌，九种分工。</span></h2>
+    <h2 id="journey-title"><span data-en="One song, ten roles.">一首歌，十种分工。</span></h2>
     <div class="paths" role="group" aria-labelledby="journey-title" hidden>
       <button type="button" data-path="all" aria-pressed="true"><span data-en="All">全景</span></button>
       <button type="button" data-path="write" aria-pressed="false"><span data-en="Write">写歌</span></button>
@@ -120,7 +121,7 @@
   <p class="need" aria-live="polite" aria-atomic="true">
     <span data-explain="all"><span data-en="Melody and chords meet in Studio. From there, rehearse with the band, record or share.">旋律和和弦在 Studio 里相遇。从这里出发，可以排练、录音，也可以分享。</span></span>
     <span data-explain="write" hidden><span data-en="Hum a phrase into Sketch, try chords in Play and arrange the song in Studio.">在 Sketch 哼下旋律，用 Play 试和弦，再到 Studio 里写成一首歌。</span></span>
-    <span data-explain="band" hidden><span data-en="Solo each part in Studio, export it as a WAV, then rehearse in Sessions and write cues in Set.">在 Studio 中逐轨独奏并导出 WAV，到 Sessions 练进拍，再用 Set 写进场提示。</span></span>
+    <span data-explain="band" hidden><span data-en="Export parts from Studio as WAVs. Find your pulse in Tempo, rehearse in Sessions and mark your entrance in Set.">从 Studio 分轨导出 WAV，用 Tempo 练稳节奏，再到 Sessions 跟伴奏合练，在 Set 标记进场。</span></span>
     <span data-explain="record" hidden><span data-en="Balance the backing track in Audio. Pair Remote with your phone and start a take from the mic.">用 Audio 调好耳机里的伴奏。用 Remote 配对手机，站到话筒前就能开录。</span></span>
     <span data-explain="share" hidden><span data-en="Compare two mixes in Review, or take a MIDI file from Studio into Reel for a performance clip.">把两版混音放进 Review 对比，或把 Studio 的 MIDI 交给 Reel 做成演奏短片。</span></span>
   </p>
@@ -137,6 +138,7 @@
     <a data-product data-app="Audio" href="/products/audio.html?lang=zh"><img src="/assets/audio.png" width="64" height="64" alt=""><strong>Audio</strong><span data-en="Set levels">调节监听</span></a>
     <a data-product data-app="Studio" href="/products/studio.html?lang=zh"><img src="/assets/rabbit.png" width="64" height="64" alt=""><strong>Studio</strong><span data-en="Arrange & record">编曲与录音</span></a>
     <a data-product data-app="Remote" href="/products/remote.html?lang=zh"><img src="/assets/night/remote.webp" width="64" height="64" alt=""><strong>Remote</strong><span data-en="Control takes">手机控制录音</span></a>
+    <a data-product data-app="Tempo" href="/products/tempo.html?lang=zh"><img src="/tempo/icon.png" width="64" height="64" alt=""><strong>Tempo</strong><span data-en="Keep time">练稳节奏</span></a>
     <a data-product data-app="Sessions" href="/products/sessions.html?lang=zh"><img src="/assets/night/sessions.webp" width="64" height="64" alt=""><strong>Sessions</strong><span data-en="Practise parts">分轨跟练</span></a>
     <a data-product data-app="Set" href="/products/set.html?lang=zh"><img src="/assets/night/set.webp" width="64" height="64" alt=""><strong>Set</strong><span data-en="Plan entrances">安排进场</span></a>
     <a data-product data-app="Review" href="/products/review.html?lang=zh"><img src="/assets/night/review.webp" width="64" height="64" alt=""><strong>Review</strong><span data-en="Compare mixes">对比混音</span></a>
@@ -193,7 +195,6 @@
     <div class="tempo-launch">
       <a href="/tempo/index.html"><img src="/tempo/icon.png" width="44" height="44" alt=""><b>Bunla Tempo</b>
       <span data-en="Start a steady beat">打开节拍器</span><svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
-      <!-- Tempo packages -->
     </div>
   </section>
   <section id="listen" class="wrap split hero" aria-labelledby="headline">

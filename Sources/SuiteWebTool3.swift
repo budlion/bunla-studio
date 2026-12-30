@@ -40,25 +40,36 @@ private struct SuitePage3: SuitePlatformPage3 {
 
   static func resource(_ slug: String) -> URL? {
     guard let tool = SuiteWorkspace3(rawValue: slug), tool.isWeb else { return nil }
+    if tool == .tempo { return Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") }
     return Bundle.main.url(forResource: "Studio" + tool.name, withExtension: "html")
   }
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
   private func makePage(_ context: Context) -> WKWebView {
     let config = WKWebViewConfiguration()
-    config.websiteDataStore = .nonPersistent()
+    let training = file.lastPathComponent == "index.html"
+    config.websiteDataStore = training ? .default() : .nonPersistent()
+    if training {
+      let language = tr("zh", "en")
+      config.userContentController.addUserScript(WKUserScript(
+        source: "window.bunlaStudioLanguage = '\(language)'", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
     config.preferences.javaScriptCanOpenWindowsAutomatically = false
     config.userContentController.add(context.coordinator, name: "suiteBusy")
     let web = WKWebView(frame: .zero, configuration: config)
     web.navigationDelegate = context.coordinator
     web.uiDelegate = context.coordinator
-    web.loadFileURL(file, allowingReadAccessTo: file)
+    web.loadFileURL(file, allowingReadAccessTo: training ? file.deletingLastPathComponent() : file)
     return web
   }
 
   private func refresh(_ web: WKWebView, _ context: Context) {
+    let entering = !context.coordinator.page.active && active
     let leaving = context.coordinator.page.active && !active
     context.coordinator.page = self
+    if entering && file.lastPathComponent == "index.html" {
+      web.evaluateJavaScript("window.dispatchEvent(new Event('bunla-suite-resume'))", completionHandler: nil)
+    }
     if leaving {
       #if os(macOS)
       if let input = web.window?.firstResponder as? NSView, input.isDescendant(of: web) {

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Exercise the shipped WASM, worklet and WAV worker without an audio device.
 import assert from "node:assert/strict";
+import "../../Tempo/Web/model.js";
+import "../../Tempo/Web/clock.js";
 import { readFileSync } from "node:fs";
 import { BLOCK, Core, EVENT } from "../studio/engine/core.js";
 import { Engine, pack } from "../studio/engine/engine.js";
@@ -168,6 +170,49 @@ const engine=new Engine();
 engine.context={sampleRate:rate};
 engine.connect=async()=>{};
 engine.node={port:{postMessage:msg=>processor.command(structuredClone(msg))}};
+// Test the real Engine → AudioWorklet → WASM command path against standalone
+// Tempo's waveform. Cover mute on a whole beat (including every subdivision),
+// a 3:1 long-short beat, and all four voices at Studio's 220 BPM ceiling.
+const monitor={voice:0,division:0,volume:.7,beats:[2,0,1,1]};
+const fastest={bars:1,bpm:220,tracks:silent.tracks};
+for (let division=0;division<=4;division++) {
+  const voice=division%4;
+  engine.configureClick({...monitor,division,voice});
+  engine.metronome(true);
+  await engine.play(fastest,0,true);
+  const c=TempoModel.wire({beat:["ac","no","",""],v:voice,d:division});
+  c.bpm=fastest.bpm; // Standalone Tempo's tempo dial ends at 208.
+  const length=processor.core.score.length;
+  const expected=new Float32Array(length);
+  new TempoRenderer(rate,c,()=>{}).render(expected);
+  const actual=samples(length+128,128,processor.core);
+  let error=0;
+  for(let i=0;i<length;i++)error=Math.max(error,Math.abs(actual[i]-expected[i]));
+  assert.ok(error<.0001,"Tempo voice "+voice+" waveform error "+error);
+  assert.equal(peak(actual.subarray(Math.round(length/4),Math.round(length/2))),0);
+  assert.deepEqual(actual.subarray(length),actual.subarray(0,128));
+  engine.stop();
+}
+
+// Seek and reconfigure between two pulses in a 40 → 220 BPM ramp.
+// Validate the exact sample before and after each attack, not merely a BPM.
+engine.configureClick({...monitor,division:2});
+await engine.play(silent,8.1);
+const start=frame(8.1), third=frame(8+1/3), swing=frame(8.75);
+const monitorSamples=n=>samples(n,128,processor.core);
+assert.equal(peak(monitorSamples(third-start+1)),0);
+assert.ok(monitorSamples(1)[0]>0);
+engine.configureClick({...monitor,division:4});
+assert.equal(peak(monitorSamples(swing-third-1)),0);
+assert.ok(monitorSamples(1)[0]>0);
+engine.configureClick({...monitor,division:4,volume:0});
+assert.equal(peak(monitorSamples(frame(11)-swing)),0);
+engine.metronome(false);
+engine.configureClick(monitor);
+assert.equal(peak(monitorSamples(frame(12)-frame(11))),0);
+engine.stop();
+console.log("PASS Tempo voice parity, 5 subdivisions, beat mute, loop, seek and live ramp changes");
+
 const hall={mix:.8,decay:.2,predelay:0};
 const scene=song({voice:"guitar",notes:[{...note,start:4,duration:8}],reverb:.5,
   rigCues:[{beat:4,rig:{source:"nylon"}},{beat:8.5,rig:{links:[]}},{beat:9,rig:{}}],

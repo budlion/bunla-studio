@@ -35,6 +35,9 @@ def build(product, out, root=ROOT, *, web=False):
         return '\n'.join((root / name).read_text(encoding='utf-8') for name in paths)
 
     js, css = combine(code), combine(styles)
+    if product == "sessions":
+        js = (STUDIO/"tempo-monitor.js").read_text() + "\n" + js
+        css += "\n" + (STUDIO/"tempo-monitor.css").read_text()
     if product in {'reel', 'review'}:
         score = subprocess.check_output(['node', str(root / 'bundle-score.cjs')], text=True)
         js = score + '\n' + js
@@ -85,7 +88,7 @@ def standalone_page(name, out):
         return ''
     page = re.sub(r'<link rel="stylesheet" href="([a-z-]+\.css)"\s*/?>', style, page)
     page = re.sub(r'[ \t]*<script src="([a-z-]+\.js)"(?: defer)?></script>', script, page)
-    if len(scripts) != 3 or ' src="' in page:
+    if len(scripts) != (4 if name == "set" else 3) or ' src="' in page:
         raise ValueError('Check the standalone page dependencies')
     out.mkdir(parents=True, exist_ok=True)
     dest = out / (name.title() + '.html')

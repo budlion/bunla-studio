@@ -102,7 +102,7 @@ body:after {opacity:.018}
 .sr-copy {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
 @media(min-width:761px) and (max-width:1100px) {
   :is(.masthead,#products,#story,.verse) {width:90%}
-  #products a {padding:5px 8px}
+  #products a {padding:5px 4px}
   #products strong {font-size:13px}
   .film img {object-position:62% center}
   .film:after {background:linear-gradient(180deg,#110e23af,transparent 23%,transparent 71%,var(--ink-night)),linear-gradient(90deg,#141126dd,#18153188 43%,transparent 68%)}
@@ -148,15 +148,14 @@ body:after {opacity:.018}
   .cue-line {margin-left:61px}
   #cue {font-size:11px}
   .signature {display:none}
-  #products {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:13px 0;gap:8px 0}
-  #products a {flex-direction:row;justify-content:flex-start;gap:7px;min-height:47px;padding:0 0 0 5px}
-  #products a:nth-of-type(3n) {justify-self:end;width:90%}
-  #products img {width:26px}
-  #products strong {font-size:13px}
-  #products .hint {font-size:11px;bottom:95%;width:max-content;max-width:65vw;white-space:normal;text-align:left}
-  #products a:nth-of-type(3n+1) .hint {left:0}
-  #products a:nth-of-type(3n+2) .hint {left:50%;transform:translateX(-50%)}
-  #products a:nth-of-type(3n) .hint {right:0;left:auto}
+  #products {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:11px 0;gap:7px 0}
+  #products a {gap:4px;min-width:44px;min-height:48px;padding:2px 0}
+  #products img {width:clamp(26px,7vw,32px)}
+  #products strong {font-size:clamp(11px,3vw,13px);letter-spacing:-.015em}
+  #products .hint {font-size:11px;bottom:95%;width:max-content;max-width:65vw;white-space:normal}
+  #products a:nth-of-type(5n+1) .hint,#products a:nth-of-type(5n+2) .hint {left:0}
+  #products a:nth-of-type(5n+3) .hint {left:50%;transform:translateX(-50%)}
+  #products a:nth-of-type(5n) .hint,#products a:nth-of-type(5n+4) .hint {right:0;left:auto}
   #story {display:block;padding:55px 0}
   .art {position:relative;top:0}
   .shelf {max-width:414px;margin:0 auto 55px}
@@ -173,10 +172,6 @@ body:after {opacity:.018}
   .continuation {font-size:14px}
 }
 @media(max-width:380px) {
-  #products a {gap:5px;min-height:44px;padding:0}
-  #products strong {font-size:12px}
-  #products img {width:21px}
-  #products {gap:4px}
   .masthead .wordmark {font-size:18px}
   .liner,:lang(en) .liner {font-size:13px}
   .duration em {margin-inline:3px}
@@ -223,7 +218,8 @@ body:after {opacity:.018}
 .atlas [data-app=Audio] {--x:41%;--y:13%}
 .atlas [data-app=Studio] {--x:41%;--y:50%}
 .atlas [data-app=Remote] {--x:41%;--y:87%}
-.atlas [data-app=Sessions] {--x:69%;--y:13%}
+.atlas [data-app=Tempo] {--x:58%;--y:13%}
+.atlas [data-app=Sessions] {--x:75%;--y:13%}
 .atlas [data-app=Set] {--x:92%;--y:13%}
 .atlas [data-app=Review] {--x:81%;--y:50%}
 .atlas [data-app=Reel] {--x:69%;--y:87%}
@@ -251,7 +247,7 @@ body:after {opacity:.018}
   .atlas .map-title {display:block}
   .atlas .paths:not([hidden]) {width:100%;box-sizing:border-box;gap:0}
   .atlas .paths button {padding:4px 2px;flex:auto;font-size:13px}
-  .atlas .leg {height:610px;margin:0 0 12px;background:radial-gradient(ellipse 50% 32% at 50% 35%,#624d9e40,transparent)}
+  .atlas .leg {height:735px;margin:0 0 12px;background:radial-gradient(ellipse 50% 32% at 50% 29%,#624d9e40,transparent)}
   .atlas .leg a {max-width:30%;font-size:12px}
   .atlas .leg strong {font-size:15px}
   .atlas .leg img {width:46px;margin-bottom:2px}
@@ -259,12 +255,13 @@ body:after {opacity:.018}
   .atlas .leg [data-app=Studio] strong {font-size:17px}
   .atlas [data-app=Sketch] {--x:23%;--y:10%}
   .atlas [data-app=Play] {--x:77%;--y:10%}
-  .atlas [data-app=Audio] {--x:13%;--y:35%}
-  .atlas [data-app=Studio] {--x:50%;--y:35%}
-  .atlas [data-app=Remote] {--x:87%;--y:35%}
-  .atlas [data-app=Sessions] {--x:23%;--y:62%}
+  .atlas [data-app=Audio] {--x:13%;--y:29%}
+  .atlas [data-app=Studio] {--x:50%;--y:29%}
+  .atlas [data-app=Remote] {--x:87%;--y:29%}
+  .atlas [data-app=Tempo] {--x:23%;--y:51%}
+  .atlas [data-app=Sessions] {--x:23%;--y:71%}
   .atlas [data-app=Set] {--x:23%;--y:90%}
-  .atlas [data-app=Review] {--x:77%;--y:62%}
+  .atlas [data-app=Review] {--x:77%;--y:51%}
   .atlas [data-app=Reel] {--x:77%;--y:90%}
   .atlas .leg [data-edge] {stroke-width:1.3}
   .atlas .need {font-size:14px;line-height:1.65;min-height:3.3em}

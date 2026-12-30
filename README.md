@@ -16,26 +16,25 @@ Bunla is an open-source suite for playing, recording and arranging music. Start 
 | <img src="website/public/assets/rabbit.png" width="36" alt=""> **[Studio](https://bunla-studio.app/studio.html?lang=en)** | Arrange in a browser, on Mac, iPad or iPhone. In **Twin Echoes**, solo the first guitar, then bring back the second to hear its reply. |
 | <img src="website/play/icon.png" width="36" alt=""> **[Play](https://bunla-studio.app/play.html?lang=en)** | [Play in your browser](https://bunla-studio.app/play/?lang=en) with a computer keyboard or MIDI controller. Try 40 sounds and follow the moving notes in **Live Score**. [Playing guide](Play/README.md) |
 | <img src="website/public/assets/audio.png" width="36" alt=""> **[Audio](https://bunla-studio.app/audio.html?lang=en)** | Mix Mac apps and microphones. Keep the band in your headphones while recording only the guitar. [Routing and effects](docs/Bunla-Audio.md) |
+| <img src="https://raw.githubusercontent.com/budlion/bunla-studio/main/Tempo/Web/icon.png" width="36" alt=""> **[Tempo](https://bunla-studio.app/products/tempo.html?lang=en)** | [Tap your speed](https://bunla-studio.app/tempo/index.html?lang=en) or turn the dial. Keep playing through two silent bars and listen for the click to return. [Metronome guide](https://github.com/budlion/bunla-studio/blob/main/Tempo/README.md) |
 
-Practice separately with **[Bunla Tempo](https://bunla-studio.app/tempo/index.html)**. Set a pulse by tapping, group an odd meter or alternate audible and silent bars. [Metronome guide](https://github.com/budlion/bunla-studio/blob/main/Tempo/README.md)
+## The Studio workspace switcher
 
-## In development · Nine workspaces in Studio
-
-Open the grid in Studio’s title bar to switch tools without closing the arrangement. The development build keeps your project, edit history and tool state in the current session. Finish recording before switching and save your work before closing the window.
+Open the grid in Studio’s title bar to switch between the nine desks. In the latest source, choose **Tempo** below the grid to practise with the full metronome. Going back stops the click. Your arrangement, undo history and tool settings stay in place during the session. Finish recording before switching and save your work before closing the window.
 
 [![Studio on the web with the nine-workspace picker open above an arrangement](docs/images/companions/suite-en-picker-1280.png)](docs/Studio-Workspaces.md)
 
-The six new tools also run independently in a browser. Here’s one way to use them together.
+The six companion tools also run independently in a browser. Here’s one way to use them together.
 
 | During a session | What you can do |
 | --- | --- |
-| Find a part | Capture up to three ideas in **Sketch** and keep the best as a WAV. Practice against individual backing tracks in **Sessions**. |
-| Rehearse and record | Share the running order and cues with **Set**. Pair **Remote** to mark a take or start recording after the host gives permission. |
-| Compare and share | Switch between two mixes at the same moment in **Review** and leave a timed note. Turn a Studio score or MIDI file into a video with **Reel**. |
+| Find a part | Capture up to three ideas in **[Sketch](https://bunla-studio.app/products/sketch.html?lang=en)** and keep the best as a WAV. Practice against individual backing tracks in **[Sessions](https://bunla-studio.app/products/sessions.html?lang=en)**. |
+| Rehearse and record | Share the running order and cues with **[Set](https://bunla-studio.app/products/set.html?lang=en)**. Pair **[Remote](https://bunla-studio.app/products/remote.html?lang=en)** to mark a take or start recording after the host gives permission. |
+| Compare and share | Switch between two mixes at the same moment in **[Review](https://bunla-studio.app/products/review.html?lang=en)** and leave a timed note. Turn a Studio score or MIDI file into a video with **[Reel](https://bunla-studio.app/products/reel.html?lang=en)**. |
 
 [Build the six web apps](Products/README.md#build) · [Workspace behavior on web, Mac and iPad](docs/Studio-Workspaces.md) · [Tablet preview](docs/images/companions/suite-zh-picker-1024.png)
 
-System audio routing requires a Mac. Web Studio opens the project mixer instead. Sketch supports English and Chinese. The other five new tools currently have Chinese controls.
+System audio routing requires a Mac. Web Studio opens the project mixer instead. Sketch supports English and Chinese. The other five tools currently have Chinese controls.
 
 ## One canon, three ensembles
 
@@ -90,7 +89,7 @@ Select a track count above to download the project file, then choose **All tools
 
 **On Mac** · Keep the click in your headphones and record just the guitar. In [Bunla Audio](docs/Bunla-Audio.md), press **⌘1** to wire the input, **⌘2** to set the backing track and **⌘3** to [see both paths](website/public/assets/audio-overview.png). In Studio, start with [Record → Audio → Audio routing](docs/Studio-Guide.md#patch-an-app-and-an-interface-on-mac).
 
-**Installing on Mac** · Choose a notarized Apple silicon download. The Installer places the app in Applications. A ZIP is also available. Coming from a locally signed build? Save your projects, quit Studio, unzip the signed download and drag Bunla to Applications. Keep the old copy until you have opened a project. [Verify the release](docs/RELEASING.md#mac-bundle-integrity)
+**Installing on Mac** · On Apple silicon, choose **DMG** for your app. Save your work and quit the old version. Open the disk image, drag the app into Applications, then eject the disk. ZIP and PKG remain available where offered. Keep the old copy until you have opened a project. [Verify the release](docs/RELEASING.md#mac-bundle-integrity)
 
 **Mac updates** · In Studio and [Bunla Audio](docs/Bunla-Audio.md), choose **Check for Updates**. You can follow Beta builds in one app and keep the other on stable releases. Install the first upgrade from Audio 3.2.3-dev.1 manually.
 

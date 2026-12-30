@@ -680,11 +680,122 @@ struct StageLayout3 {
   var shortStage: Bool { compactBar && floatingPedals }
 }
 
+/// Compact in-context controls. Tempo practice owns a separate transport.
+struct StudioClickControls3: View {
+  @Binding var click: StudioClick3
+  @Environment(\.studioSkin) private var skin
+  @Environment(\.dismiss) private var dismiss
+
+  private var meter: String { "\(click.marks.count)/\(click.denominator)" }
+  private var divisions: [String] {
+    if click.compound {
+      return [tr("大拍", "Main beat"), tr("三等分", "Thirds"), tr("六等分", "Sixths")]
+    }
+    return [tr("整拍", "Beat"), tr("二等分", "Halves"), tr("三等分", "Thirds"),
+      tr("四等分", "Quarters"), tr("长短拍", "Dotted")]
+  }
+  private var sounds: [String] {
+    [tr("木块", "Woodblock"), tr("电子", "Electronic"), tr("铜铃", "Bell"), tr("鼓边", "Rim click")]
+  }
+  private func beat(_ index: Int) -> some View {
+    let mark = click.marks[index]
+    let color = mark == .accent ? skin.accent : mark == .normal ? skin.track(2) : skin.muted
+    let name = mark == .accent ? tr("重音", "Accent") :
+      mark == .normal ? tr("普通", "Normal") : tr("静音", "Muted")
+    return Button {
+      click.marks[index] = mark == .accent ? .normal : mark == .normal ? .mute : .accent
+    } label: {
+      VStack(spacing: 3) {
+        Image(systemName: mark == .accent ? "diamond.fill" : mark == .normal ? "circle.fill" : "minus")
+          .font(.caption2)
+        Text("\(index + 1)").font(.caption.bold().monospacedDigit())
+      }.frame(width: 44, height: 44)
+        .foregroundStyle(color)
+        .background(color.opacity(0.12), in: Circle())
+        .overlay { Circle().strokeBorder(color.opacity(0.6)) }
+        .contentShape(Rectangle())
+    }
+    .disabled(!click.enabled(index)).opacity(click.enabled(index) ? 1 : 0.35)
+    .accessibilityLabel(tr("第 \(index + 1) 拍", "Beat \(index + 1)"))
+    .accessibilityValue(click.enabled(index) ? name : tr("不发声", "Inactive"))
+    .help(name)
+  }
+
+  private func options<T: Hashable>(_ title: String, values: [T], names: [String],
+    selected: Binding<T>) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(title).font(.subheadline.bold())
+      ScrollViewReader { reader in
+        ScrollView(.horizontal) {
+          HStack(spacing: 6) {
+            ForEach(values.indices, id: \.self) { i in
+              let active = selected.wrappedValue == values[i]
+              Button {
+                selected.wrappedValue = values[i]
+                reader.scrollTo(i, anchor: .center)
+              } label: {
+                Text(names[i]).font(.callout.weight(.medium)).fixedSize().padding(.horizontal, 12)
+                  .frame(minWidth: 44, minHeight: 44).foregroundStyle(active ? skin.onAccent : skin.text)
+                  .background(active ? skin.accent : skin.surface, in: Capsule())
+                  .overlay { Capsule().strokeBorder(active ? skin.text.opacity(0.7) : .clear) }
+              }.accessibilityAddTraits(active ? .isSelected : []).id(i)
+            }
+          }
+        }.onAppear {
+          if let i = values.firstIndex(of: selected.wrappedValue) { reader.scrollTo(i, anchor: .center) }
+        }
+      }
+    }
+  }
+
+  var body: some View {
+    VStack(spacing: 6) {
+      HStack {
+        Label("Tempo", systemImage: "metronome").font(.headline)
+        Text(meter).foregroundStyle(skin.muted)
+        Spacer()
+        Button { dismiss() } label: {
+          Image(systemName: "xmark.circle.fill").font(.title2).frame(width: 44, height: 44)
+        }.accessibilityLabel(tr("关闭", "Close"))
+      }
+      ScrollView {
+        VStack(alignment: .leading, spacing: 14) {
+          Text(tr("点按切换重音、普通和静音", "Tap to cycle accent, normal and mute."))
+            .font(.caption).foregroundStyle(skin.muted)
+          LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 6)], spacing: 6) {
+            ForEach(click.marks.indices, id: \.self) { beat($0) }
+          }
+          options(tr("细分", "Subdivision"), values: click.divisions, names: divisions,
+            selected: $click.division)
+          options(tr("音色", "Sound"), values: StudioClick3.Voice.allCases, names: sounds,
+            selected: $click.voice)
+          HStack {
+            Image(systemName: click.volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
+            Slider(value: $click.volume, in: 0...1)
+              .accessibilityLabel(tr("节拍音量", "Click volume"))
+            Text(click.volume.formatted(.percent.precision(.fractionLength(0))))
+              .monospacedDigit().frame(minWidth: 48, alignment: .trailing)
+          }.frame(minHeight: 44)
+          Text(tr("速度和拍号跟随当前音乐。独立训练请在工作区菜单打开 Tempo。",
+            "Tempo and meter follow the music. For standalone practice, open Tempo in Workspaces."))
+            .font(.caption).foregroundStyle(skin.muted).fixedSize(horizontal: false, vertical: true)
+        }
+      }.frame(idealHeight: 362, maxHeight: 410)
+    }
+    .buttonStyle(.plain).foregroundStyle(skin.text).tint(skin.accent)
+    .padding(.horizontal, 14).padding(.vertical, 10).frame(width: 300)
+    .background(skin.base)
+    .presentationCompactAdaptation(.popover)
+    .onChange(of: click) { _, next in next.save() }
+  }
+}
+
 struct Rack: View {
   @AppStorage(StudioSkin.key) private var skin: StudioSkin = .initial
   @ObservedObject var s: Studio
   @Environment(\.scenePhase) var phase
   @FocusState var focused: Bool
+  @State private var showTempo = false
   @State private var registers = [Int: Int]()
   private var computerOctave: Binding<Int> {
     let key = PerformanceKeys(track: s.track)
@@ -713,7 +824,7 @@ struct Rack: View {
         return .handled
       }
     }
-    guard s.sheet.isEmpty, event.modifiers.intersection([.command, .control, .option]).isEmpty
+    guard !showTempo, s.sheet.isEmpty, event.modifiers.intersection([.command, .control, .option]).isEmpty
     else { return .ignored }
     if event.key == .space {
       guard !s.editingBoard else { return .ignored }
@@ -886,6 +997,9 @@ struct Rack: View {
             }))
             Toggle(s.l("节拍器", "Metronome"), isOn: $s.metro)
           }
+          Button(s.l("Tempo 节拍设置", "Tempo click settings"), systemImage: "metronome") {
+            showTempo = true
+          }
           Button(s.l("摇滚", "Rock")) { s.switchGenre(.rock) }
           Button(s.l("古典", "Classical")) { s.switchGenre(.classical) }
           if width < 960 { Button(s.l("EN", "ZH")) { s.enMode.toggle() } }
@@ -898,6 +1012,7 @@ struct Rack: View {
         } label: {
           face("", "ellipsis.circle", false, 44)
         }.fixedSize().accessibilityLabel(s.l("更多演奏控制", "More performance controls"))
+          .popover(isPresented: $showTempo) { StudioClickControls3(click: $s.stageClick) }
       }
     }
   }
@@ -1030,6 +1145,10 @@ struct Rack: View {
 
   var body: some View {
     performanceWorkspace
+      .onAppear { s.stageClick = StudioClick3().restored() }
+      .onChange(of: showTempo) { _, presented in
+        if presented { s.releaseAll() } else { focused = true }
+      }
       .onChange(of: s.editingBoard) { _, editing in
         if !editing { focused = true }
       }
@@ -1361,6 +1480,13 @@ struct Rack: View {
           s.setStageLoop(!s.song.loop)
         }
         pad("", "metronome", s.metro, size) { s.metro.toggle() }
+          .accessibilityLabel(s.l("节拍器", "Metronome"))
+          .accessibilityValue(s.metro ? s.l("开", "On") : s.l("关", "Off"))
+        if size < 44 {
+          pad("Tempo", "chevron.down", false, size) { showTempo = true }
+            .accessibilityLabel(s.l("Tempo 节拍设置", "Tempo click settings"))
+            .popover(isPresented: $showTempo) { StudioClickControls3(click: $s.stageClick) }
+        }
       }
       if s.full && size < 44 { historyButtons }
       if showClock {

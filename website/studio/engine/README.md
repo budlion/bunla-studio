@@ -28,7 +28,8 @@ Call playback and preview functions directly from a user gesture. The browser un
 | `onMeters` | Assign a callback accepting `{tracks, left, right}`. It receives linear peak amplitudes at about 20 Hz while audio is active, with 24 channel slots and two master values. |
 | `update(score)` | Changes the mix during playback. Note, tempo and instrument changes rebuild the sequence at its current beat. |
 | `loop(enabled)` | Repeats the whole piece after the current pass. The shared room continues across the boundary. |
-| `metronome(enabled)` | Adds an accented quarter-note click to playback only. |
+| `metronome(enabled)` | Toggles the playback click without changing recording data or WAV exports. |
+| `configureClick({voice, division, volume, beats})` | Configures the Tempo monitor. Voice 0–3 selects wood, electronic, bell or rim. Division 0–4 selects quarters, eighths, triplets, sixteenths or long–short (3:1). Volume is 0–1. Each of four beats is muted (0), regular (1) or accented (2). |
 | `audition(voice, pitch, velocity, track, score?, index?, beat?)` | Starts a short preview with the channel's level, pan and effects. Ignores mute and solo. |
 | `keyDown(id, voice, pitch, velocity, track, score?, index?, beat?)` | Holds a keyboard note for a distinct pointer or key ID. Percussion rings out naturally. |
 | `keyUp(id)`, `releaseKeys()` | Release one press or every live key. Releasing before startup completes still plays a short attack. |

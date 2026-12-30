@@ -84,6 +84,18 @@ private struct SuiteGrid3: View {
           }
         }
       }
+      Button { finish(actions.choose(.tempo)) } label: {
+        HStack {
+          Image(systemName: SuiteWorkspace3.tempo.symbol)
+          Text("Tempo").fontWeight(.semibold)
+          Text(SuiteWorkspace3.tempo.detail).foregroundStyle(skin.muted)
+          Spacer()
+          Image(systemName: actions.current == .tempo ? "checkmark.circle.fill" : "chevron.right")
+        }
+        .padding(.horizontal, 12).frame(minHeight: 44)
+        .background(skin.accent.opacity(0.10), in: Capsule())
+      }
+      .buttonStyle(.plain).accessibilityIdentifier("suite.tempo")
       if let openStudioHost = actions.openStudioHost {
         Button { finish(openStudioHost()) } label: {
           Label(tr("用制作台主持录音…", "Host a Studio recording…"), systemImage: "iphone.radiowaves.left.and.right")

@@ -64,11 +64,13 @@ Use the title bar grid to switch tools without closing the arrangement. Finish r
 
 Send one part from **Set** and share the PDF separately. Trim a WAV in **Sketch**, keep its name and use **Import audio** in native Studio to add a track at the chosen bar.
 
+Use **Tempo** beside the click for accents, subdivision, sound and volume. **Workspaces → Tempo** opens independent training and history. Returning stops the click.
+
 ### Prepare for a trip
 
 1. Open the editor while connected. Select the cloud and wait for **Offline ready**. Disconnect, reopen the same address and play a bar.
 2. If you need a portable copy, download the HTML file or the local server ZIP. The [offline guide](https://github.com/budlion/bunla-studio/blob/main/website/studio/Offline.md) explains both options.
-3. Web Studio checks for updates in the background. If the launch screen lingers, choose **Open Web Studio**. Keep your site data to preserve drafts. To check manually, select **Cloud → Check for updates**. Save your edits and choose **Update now**. Other tabs can stay open. Reloading clears Undo. Export a backup first if a tab reports a conflict.
+3. Check **Cloud → Check for updates**. Save your work before **Update now**. Reloading clears Undo. Keep site data for drafts and export a backup if tabs disagree.
 
 > **Important**  Allow 1–24 tracks and up to 64 bars of 4/4. Changing the opening BPM scales tempo changes and ramps within 40–220 BPM. Keep the native file for recordings and plug-ins.
 

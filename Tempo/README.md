@@ -2,6 +2,10 @@
 
 Turn the dial, tap the pace or enter a number from 40 to 208 BPM. The separate mint control starts the beat. Press it again to stop. Start at a quiet output level. The app opens stopped.
 
+## Using Tempo with Studio
+
+[Open the metronome](https://bunla-studio.app/tempo/index.html?lang=en) or choose Tempo below the workspace grid in Web Studio. Returning to the project stops practice. The separate click controls in Studio, Set and Sessions follow the host tempo. They never start a second metronome or log independent practice.
+
 ## A five-minute practice
 
 1. Pick a meter in the footer. Swipe for more meters. For 7/8, choose a grouping such as 2+3+2. Tap a beat to cycle through accent, normal and rest. Preview one bar while stopped. During playback, apply a meter change at the next bar.
