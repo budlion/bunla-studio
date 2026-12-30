@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 112" width="340" height="112" aria-hidden="true">
+  <defs>
+    <radialGradient id="face" cx=".42" cy=".04" r=".87">
+      <stop stop-color="#625989"/><stop offset=".22" stop-color="#393258"/><stop offset="1" stop-color="#17152f"/>
+    </radialGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#f0e8ff"/><stop offset=".14" stop-color="#8c83b3"/><stop offset=".5" stop-color="#4a436a"/><stop offset="1" stop-color="#a7a1c5"/>
+    </linearGradient>
+    <linearGradient id="steel">
+      <stop stop-color="#6e6c89"/><stop offset=".32" stop-color="#e7e5fa"/><stop offset=".52" stop-color="#fff"/><stop offset="1" stop-color="#83809f"/>
+    </linearGradient>
+    <linearGradient id="veil" x2="0" y2="1">
+      <stop/><stop offset=".15" stop-color="#fff"/><stop offset=".76" stop-color="#fff"/><stop offset="1"/>
+    </linearGradient>
+    <mask id="fade"><rect width="340" height="112" fill="url(#veil)"/></mask>
+    <g id="beat">
+      <path d="M0 0v14" stroke-width="2"/>
+      <path d="M5 2v6M10 2v6M15 2v6M20 2v6" stroke-opacity=".67"/>
+    </g>
+    <radialGradient id="led">
+      <stop stop-color="#afffeb"/><stop offset=".25" stop-color="#73ebcc" stop-opacity=".35"/><stop offset="1" stop-color="#69eacf" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g mask="url(#fade)">
+    <rect x="26" y="11" width="288" height="120" rx="23" fill="url(#face)" stroke="url(#edge)" stroke-width="2"/>
+    <rect x="37" y="20" width="266" height="94" rx="16" fill="#13132a" stroke="#746d98" stroke-opacity=".7"/>
+    <g stroke="#d7cffa" transform="translate(70 35)">
+      <use href="#beat"/><use href="#beat" x="25"/><use href="#beat" x="50"/><use href="#beat" x="75"/>
+      <use href="#beat" x="100"/><use href="#beat" x="125"/><use href="#beat" x="150"/><use href="#beat" x="175"/>
+      <path d="M200 0v14" stroke-width="2"/>
+    </g>
+    <path d="M70 56h200" stroke="#968bb0" opacity=".45"/>
+    <path d="m165 31 5-8 5 8z" fill="#9ff6de"/>
+    <g transform="rotate(-23 170 115)">
+      <rect x="167" y="32" width="6" height="91" rx="3" fill="url(#steel)"/>
+      <rect x="158" y="53" width="24" height="19" rx="4" fill="url(#steel)" stroke="#f3eddc"/>
+      <path d="M158 63h24" stroke="#3e3656" stroke-width="2"/>
+    </g>
+    <g fill="#635f7e" transform="translate(193 79)">
+      <circle r="17" fill="url(#led)"/><circle r="4.5" fill="#aaffea"/>
+      <circle cx="19" r="4"/><circle cx="38" r="4"/><circle cx="57" r="4"/>
+    </g>
+  </g>
+</svg>

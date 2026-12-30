@@ -77,7 +77,7 @@ func shade(_ path: CGPath, _ colors: [Int], _ a: CGPoint, _ b: CGPoint, _ radius
 }
 let brass = [0x885123, 0xffedb2, 0xeaaa58, 0x91451e, 0xfac679]
 // Names match StudioSkin raw values. The purple app icon is the system default.
-let purple = [0x9684df, 0x625292, 0x393565, 0x232044]
+let purple = [0x8768d6, 0x7656c2, 0x5b40a3, 0x3f2b79]
 let backgrounds: [(String, [Int])] = [
   ("classic", [0x267879, 0x064448, 0x082b2f, 0x02161a]),
   ("celadon", [0x94d6c1, 0x418785, 0x1e424c, 0x0b202a]),
@@ -88,26 +88,68 @@ let backgrounds: [(String, [Int])] = [
   ("sky", [0xf6faff, 0xdfefff, 0xb7dcff, 0x75a5cf]),
   ("mint", [0xf5fcf8, 0xdcf8e9, 0xa6ebca, 0x6aaa91]),
 ]
-func icon(_ size: Int, mac: Bool, badge: Bool = false, colors: [Int] = purple) {
+// Match Tempo/Icons/Tempo.svg in the tile's own 1024-point coordinates.
+// iOS supplies its own edge. On Mac the highlight stays inside the existing mask.
+func suiteViolet(_ tile: CGPath, rim: Bool) {
+  // The CSS/SVG stops are sRGB. The convenience RGB initializer would
+  // convert from generic RGB, making the very same hex values look lighter.
+  func stop(_ rgb: Int, _ alpha: D = 1) -> CGColor {
+    CGColor(colorSpace: space, components: [
+      D(rgb >> 16) / 255, D(rgb >> 8 & 255) / 255, D(rgb & 255) / 255, alpha,
+    ])!
+  }
+  group {
+    c.addPath(tile)
+    c.clip()
+    let fill = CGGradient(
+      colorsSpace: space, colors: purple.map { stop($0) } as CFArray,
+      locations: [0, 0.25, 0.58, 1])!
+    c.drawLinearGradient(
+      fill, start: p(0.27 * 1024, 0), end: p(0.48 * 1024, 1024),
+      options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+    guard rim else { return }
+    let rim = CGGradient(
+      colorsSpace: space,
+      colors: [stop(0xefe0ff, 0.50), stop(0xdbbfff, 0.14),
+               stop(0x331452, 0.09), stop(0x251540, 0.33)] as CFArray,
+      locations: [0, 0.38, 0.70, 1])!
+    c.addPath(tile)
+    c.setLineWidth(42 * 1024 / 828)
+    c.replacePathWithStrokedPath()
+    c.clip()
+    c.setBlendMode(.sourceAtop)
+    c.drawLinearGradient(rim, start: p(512, 0), end: p(512, 1024), options: [])
+  }
+}
+
+enum IconTarget { case mac, mobile, badge, web }
+
+func icon(_ size: Int, target: IconTarget, colors: [Int] = purple) {
+  // Web shares the desktop rim and corner radius, but fills its own canvas.
+  let rounded = target == .mac || target == .web
+  let badge = target == .badge
   c.scaleBy(x: D(size) / 1024, y: D(size) / 1024)
-  if mac {
-    c.translateBy(x: 100, y: 100)
-    c.scaleBy(x: 824 / 1024, y: 824 / 1024)
+  if target == .mac {
+    c.translateBy(x: 98, y: 98)
+    c.scaleBy(x: 828 / 1024, y: 828 / 1024)
   }
-  let bg = box(0, 0, 1024, 1024, mac || badge ? 225 : 0)
+  let bg = box(0, 0, 1024, 1024, rounded ? 188 * 1024 / 828 : (badge ? 225 : 0))
   let unit = D(size) / 1024
-  if mac {
-    group {
-      c.setShadow(offset: CGSize(width: 0, height: -17 * unit), blur: 34 * unit, color: color(0, 0.46))
-      draw(bg, 0x062427)
-    }
+  // One tile mask. A baked-in outer shadow changes the lower corner outline.
+  let primary = colors == purple
+  if primary {
+    suiteViolet(bg, rim: rounded)
+  } else {
+    shade(bg, colors, p(225, 40), p(340, 330), 820)
   }
-  shade(bg, colors, p(225, 40), p(340, 330), 820)
-  if mac || badge { draw(box(7, 7, 1010, 1010, 218), 0xcaffeb, 12, 0.18) }
+  if !primary && (rounded || badge) {
+    let insetRadius: D = rounded ? (188 * 1024 / 828 - 7) : 218
+    draw(box(7, 7, 1010, 1010, insetRadius), 0xcaffeb, 12, 0.18)
+  }
   // Match the headphone rabbit on the Candy desk. Everything is drawn in the
   // same 1024-point space. Simplify the silhouette at menu and small Dock sizes.
   let compact = size <= 64
-  let ink = 0x352440, cream = 0xfffbef
+  let ink = primary ? 0x352358 : 0x352440, cream = 0xfffbef
   let stroke: D = compact ? 37 : 26
   c.setLineCap(.round)
   func mirror(_ body: () -> Void) {
@@ -165,14 +207,16 @@ func icon(_ size: Int, mac: Bool, badge: Bool = false, colors: [Int] = purple) {
   }
   let cup = box(91, 530, 151, 241, 69)
   if !compact {
-    // One continuous sticker edge, including the tips of both ears.
+    // The main rabbit uses the website’s dark edge. Keep the sticker on alternate skins.
+    let edge = primary ? ink : cream
+    let edgeWidth: D = primary ? 30 : 64
     group {
       c.setShadow(offset: CGSize(width: 0, height: -22 * unit), blur: 24 * unit, color: color(ink, 0.32))
       c.beginTransparencyLayer(auxiliaryInfo: nil)
-      draw(head, cream, 64)
-      ears { draw($0, cream, 64) }
-      draw(band, cream, 150)
-      mirror { draw(cup, cream, 64) }
+      draw(head, edge, edgeWidth)
+      ears { draw($0, edge, edgeWidth) }
+      draw(band, edge, primary ? 116 : 150)
+      mirror { draw(cup, edge, edgeWidth) }
       c.endTransparencyLayer()
     }
   }
@@ -181,7 +225,7 @@ func icon(_ size: Int, mac: Bool, badge: Bool = false, colors: [Int] = purple) {
     draw(path, ink, stroke)
     shade(oval(0, 12, 48, 135), [0xff829d, 0xffbfbd], p(0, -117), p(0, 100))
   }
-  shade(head, [cream, cream, 0xffead7], p(512, 393), p(512, 842))
+  shade(head, [cream, cream, primary ? 0xf2d3d5 : 0xffead7], p(512, 393), p(512, 842))
   group {
     c.addPath(head)
     c.clip()
@@ -218,23 +262,42 @@ func icon(_ size: Int, mac: Bool, badge: Bool = false, colors: [Int] = purple) {
   }
   draw(oval(512, 665, compact ? 29 : 23, compact ? 21 : 16), ink)
 }
+
+func webIcon(_ path: String, size: Int) throws {
+  try render(path, size, size) { icon(size, target: .web) }
+}
+
+if CommandLine.arguments.contains("--web-icons") {
+  let site = "website/public/assets/rabbit.png"
+  let studio = "website/studio/"
+  try webIcon(site, size: 384)
+  try FileManager.default.createDirectory(atPath: studio, withIntermediateDirectories: true)
+  try Data(contentsOf: URL(fileURLWithPath: site)).write(
+    to: URL(fileURLWithPath: studio + "rabbit.png"), options: .atomic)
+  try webIcon("website/public/assets/rabbit-small.png", size: 32)
+  for size in [192, 512] {
+    try webIcon(studio + "icons/\(size).png", size: size)
+  }
+  exit(0)
+}
+
 let folder = "Icons.xcassets/AppIcon.appiconset/"
 var entries = [[String: String]]()
 for pt in [16, 32, 128, 256, 512] {
   for factor in 1...2 {
     let size = pt * factor
     let name = "icon_\(pt)x\(pt)" + (factor == 2 ? "@2x" : "") + ".png"
-    try render(folder + name, size, size) { icon(size, mac: true) }
+    try render(folder + name, size, size) { icon(size, target: .mac) }
     entries.append(["idiom": "mac", "size": "\(pt)x\(pt)", "scale": "\(factor)x", "filename": name])
   }
 }
-try render(folder + "Mobile.png", 1024, 1024, opaque: true) { icon(1024, mac: false) }
+try render(folder + "Mobile.png", 1024, 1024, opaque: true) { icon(1024, target: .mobile) }
 entries.append([
   "idiom": "universal", "platform": "ios", "size": "1024x1024", "filename": "Mobile.png",
 ])
 // Match the Classic desk badge to its Dock icon.
 try render("Art/Badge.png", 256, 256) {
-  icon(256, mac: false, badge: true, colors: backgrounds[0].1)
+  icon(256, target: .badge, colors: backgrounds[0].1)
 }
 var catalog: [String: Any] = ["info": ["author": "xcode", "version": 1]]
 for name in ["Icons.xcassets/Contents.json", folder + "Contents.json"] {
@@ -245,8 +308,8 @@ for name in ["Icons.xcassets/Contents.json", folder + "Contents.json"] {
 for (theme, colors) in backgrounds {
   let ios = "Icons.xcassets/Theme-\(theme).appiconset/"
   let mac = "Icons.xcassets/Dock-\(theme).imageset/"
-  try render(ios + "Icon.png", 1024, 1024, opaque: true) { icon(1024, mac: false, colors: colors) }
-  try render(mac + "Icon.png", 512, 512) { icon(512, mac: true, colors: colors) }
+  try render(ios + "Icon.png", 1024, 1024, opaque: true) { icon(1024, target: .mobile, colors: colors) }
+  try render(mac + "Icon.png", 512, 512) { icon(512, target: .mac, colors: colors) }
   for directory in [ios, mac] {
     let entry = directory == ios
       ? ["idiom": "universal", "platform": "ios", "size": "1024x1024", "filename": "Icon.png"]

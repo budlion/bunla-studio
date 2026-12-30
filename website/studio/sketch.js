@@ -22,19 +22,6 @@
     )
   }
   all('[data-icon]').forEach((e) => (e.innerHTML = icon(e.dataset.icon)))
-  all('[data-logo]').forEach((e) => {
-    const id = e.dataset.logo
-    const mark =
-      '<rect x="8" y="12" width="32" height="25" rx="6" stroke="#dfc8ff" fill="#b89ae5"/><rect x="12" y="17" width="24" height="11" rx="5.5" fill="#322855"/><circle cx="18" cy="22.5" r="3.5" fill="#8af1d5"/><circle cx="30" cy="22.5" r="3.5" fill="#ffdd80"/><path d="M17 34h14" stroke="#433761"/>'
-    e.outerHTML =
-      '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="' +
-      id +
-      'G" x2=".22" y2="1"><stop stop-color="#9274d0"/><stop offset="1" stop-color="#3b306d"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="14" fill="url(#' +
-      id +
-      'G)" stroke="#bca4ff" stroke-opacity=".54"/><g stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
-      mark +
-      '</g></svg>'
-  })
 
   // Only a content fingerprint and bounds may persist within this tab. Never store audio bytes.
   let zh = (new URLSearchParams(location.search).get('lang') || navigator.language).startsWith('zh')

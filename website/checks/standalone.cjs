@@ -61,6 +61,14 @@ module.exports = async function checkStandalone(page, app, lang) {
   assert.equal(await page.evaluate(() => window.BunlaSuiteActivity.busy), false, app);
   assert.equal(await page.evaluate(() => window.micRequests), 0, app);
   if (app === 'sketch') assert.equal(await page.getAttribute('html', 'lang'), lang === 'zh' ? 'zh-CN' : 'en');
+  const tile = await page.locator('.brand img').evaluate(async img => {
+    await img.decode();
+    const {width, height} = img.getBoundingClientRect();
+    if (Math.abs(width - height) > 1) throw Error('Distorted product icon');
+    return img.src;
+  });
+  assert.equal(new URL(tile).pathname.split('/').pop(), app + '.webp');
+  assert.equal(await page.locator('link[rel=icon]').evaluate(link => link.href), tile);
   await exercise[app](page);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), app);
   assert.deepEqual(await page.evaluate(() => window.policyViolations), [], app);

@@ -1,4 +1,4 @@
-import {installDownloads} from './downloads.js';
+import {installDownloads} from './downloads.js?v=2';
 
 installDownloads();
 function revealSection() {
@@ -31,7 +31,7 @@ if (canvas) {
 
 async function attachScore(canvas) {
   const [{packed},{clockFor,beatAtFrame},{drawScore}] = await Promise.all([
-    import('./studio/canon-data.js'),import('./studio/engine/tempo.js'),import('./score-view.js')
+    import('./studio/canon-data.js'),import('./studio/engine/tempo.js'),import('./score-view.js?v=2')
   ]);
   // Offsets are seconds in the complete arrangements (docs/Canon-Sessions.md).
   const parts = {

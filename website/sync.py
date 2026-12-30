@@ -282,11 +282,15 @@ FIRST_IMAGES = {
 COMPANIONS = ('Sketch', 'Sessions', 'Set', 'Remote', 'Review', 'Reel')
 
 
+def tag_prefix(product):
+    return 'v' if product == 'Studio' else product.lower() + '-v'
+
+
 def disk_images(releases, versions):
     """Only offer a published image tied to this product and exact version."""
     images = {}
     for product in ('Studio', 'Audio', 'Play', 'Tempo', *COMPANIONS):
-        prefix = 'v' if product == 'Studio' else product.lower() + '-v'
+        prefix = tag_prefix(product)
         candidates = []
         for release in releases:
             tag = release['tag_name']
@@ -339,7 +343,9 @@ def extra_links(images, tempo):
 
 
 def download_row(product, tag, icon, archive='', installer='', sums='', trust='', images=None):
-    version = tag.rsplit('v',1)[1]
+    prefix = tag_prefix(product)
+    check(tag.startswith(prefix), 'Mismatched product tag')
+    version = tag[len(prefix):]
     key = product.lower()
     notes = f'{RELEASES}/tag/{tag}'
     links = f'<a class="notes-link {key}-release" href="{notes}"><span data-en="Release notes">版本说明</span></a>'

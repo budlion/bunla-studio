@@ -26,6 +26,10 @@ class Standalone(unittest.TestCase):
                     self.assertNotIn('rel="stylesheet"', local)
                     self.assertEqual(local.count(child), 1)
                     slug = app.lower()
+                    tile = WEBSITE / 'public' / 'assets' / 'night' / (slug + '.webp')
+                    if app in ('Sketch', 'Set'):
+                        self.assertEqual(tile.read_bytes(), (WEBSITE / 'studio' / 'icons' / tile.name).read_bytes())
+                    self.assertEqual(local.count('data:image/webp;base64,'), 2)
                     generated = app not in ("Sketch", "Set")
                     root = (out if generated else WEBSITE) / "studio"
                     page = (root / (slug + ".html")).read_text()

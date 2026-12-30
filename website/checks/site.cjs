@@ -56,7 +56,7 @@ async function checkLanguages(browser, base) {
       const errors = [];
       reader.on("pageerror", error => errors.push(error.message));
       await reader.click("#lang");
-      await reader.locator("a[data-play-page]").press("Enter");
+      await reader.locator(".score-play").press("Enter");
       await reader.waitForURL(new URL("./play/?lang=" + language, base).href);
       await reader.waitForSelector("#bed [data-note]");
       assert.deepEqual(errors, []);
@@ -102,8 +102,10 @@ async function run() {
   if (output) fs.mkdirSync(output, { recursive:true });
   try {
     console.log("Testing", base, "in Chromium", browser.version());
+    if (!target) await require("./studio-icons.cjs")(browser, root);
     if (process.env.DESIGN_ONLY) {
       await require("./family.cjs")(browser,base,output);
+      if (!target) await require("./download-panel.cjs")(browser,base);
       await require("./journey.cjs")(browser,base);
       return await require("./design.cjs")(browser,base,output);
     }
@@ -349,7 +351,9 @@ async function run() {
     await shared.click("#lang");
     assert.equal(await shared.locator("#record").getAttribute("aria-label"), "播放三把小提琴");
     assert.match(await shared.locator("#listen-for").innerText(), /羽管键琴/);
+    await shared.locator("#open-score summary").click();
     assert.equal(await shared.locator("#score-file").innerText(), "下载 5 轨工程");
+    await shared.keyboard.press("Escape");
     assert.equal(new URL(shared.url()).searchParams.get("side"), "C");
     assert.ok(await shared.locator("#song").evaluate(el => el.paused));
     await shared.close();
@@ -401,7 +405,9 @@ async function run() {
       }
     }
     assert.ok((await page.locator("#score-file").getAttribute("href")).endsWith("Canon-Jiangyue.json"));
+    await page.locator("#open-score summary").click();
     assert.equal(await page.locator("#score-file").innerText(), "17-track project");
+    await page.keyboard.press("Escape");
     console.log("All three arrangements, six waveforms, projects, shared links, minute seek and language persistence");
     await click("#phrase");
     await page.waitForFunction(() => window.notesPlayed.length >= 3);
@@ -512,9 +518,9 @@ async function run() {
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("#nav-toggle").getAttribute("aria-expanded"),"false");
     await click("#nav-toggle");
-    await click('#main-nav a[href="#features"]');
-    await page.waitForFunction(() => location.hash === "#features");
-    await shot("tablet-index");
+    await click('#main-nav a[href="#try-now"]');
+    await page.waitForFunction(() => location.hash === "#try-now");
+    await shot("tablet-trials");
     await page.setViewportSize({width:1194,height:834});
     await layout();
     assert.ok(await page.locator("#main-nav").isVisible());
@@ -543,11 +549,10 @@ async function run() {
     await phone.tap("#nav-toggle");
     await phone.waitForSelector("#main-nav");
     if (output) await phone.screenshot({path:path.join(output,"phone-menu.png")});
-    await phone.tap('#main-nav a[href="#features"]');
+    await phone.tap('#main-nav a[href="#try-now"]');
     assert.equal(await phone.locator("#nav-toggle").getAttribute("aria-expanded"),"false");
-    await phone.waitForURL("**/#features");
-    await phone.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
-    await phone.tap("#nav-toggle");
+    await phone.waitForURL("**/#try-now");
+    assert.equal(await phone.locator("details.studio-index").evaluate(el => el.open), false);
     await phone.tap(".play-link");
     await phone.waitForURL("**/#playground");
     await phone.locator("#playground").scrollIntoViewIfNeeded();
