@@ -132,4 +132,4 @@ The maintainer can repeat the gate with `bash scripts/merge-gate.sh BASE_COMMIT`
 
 ## Bunla Tempo
 
-Use [the Tempo checks](docs/Tempo-1.0.md) for standalone metronome work. Keep the Web clock and Apple render path aligned and exercise the offline journal before changing its schema. Follow [the release guide](docs/RELEASING.md#bunla-tempo) for authorized distribution.
+Use [the Tempo checks](https://github.com/budlion/bunla-studio/blob/main/docs/Tempo-1.0.md) for standalone metronome work. Keep the Web clock and Apple render path aligned and exercise the offline journal before changing its schema. Follow [the release guide](docs/RELEASING.md#bunla-tempo) for authorized distribution.

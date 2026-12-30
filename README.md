@@ -17,7 +17,7 @@ Bunla is an open-source suite for playing, recording and arranging music. Start 
 | <img src="website/play/icon.png" width="36" alt=""> **[Play](https://bunla-studio.app/play.html?lang=en)** | [Play in your browser](https://bunla-studio.app/play/?lang=en) with a computer keyboard or MIDI controller. Try 40 sounds and follow the moving notes in **Live Score**. [Playing guide](Play/README.md) |
 | <img src="website/public/assets/audio.png" width="36" alt=""> **[Audio](https://bunla-studio.app/audio.html?lang=en)** | Mix Mac apps and microphones. Keep the band in your headphones while recording only the guitar. [Routing and effects](docs/Bunla-Audio.md) |
 
-Practice separately with **[Bunla Tempo](https://bunla-studio.app/tempo/index.html)**. Set a pulse by tapping, group an odd meter or alternate audible and silent bars. [Metronome guide](Tempo/README.md)
+Practice separately with **[Bunla Tempo](https://bunla-studio.app/tempo/index.html)**. Set a pulse by tapping, group an odd meter or alternate audible and silent bars. [Metronome guide](https://github.com/budlion/bunla-studio/blob/main/Tempo/README.md)
 
 ## In development · Nine workspaces in Studio
 
