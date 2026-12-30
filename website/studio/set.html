@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <script src="suite-child.js" defer></script>
+    <title>Bunla Set · 排练单</title>
+    <link rel="stylesheet" href="suite.css" />
+    <link rel="stylesheet" href="set.css" />
+    <script src="set-feedback.js" defer></script>
+    <script src="set.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <section id="set" aria-label="Bunla Set 排练单">
+        <div class="bar">
+          <div class="brand">
+            <span data-logo="set"></span><span>Bunla <em>Set</em></span>
+          </div>
+          <div class="seg" role="group" aria-label="我的声部" id="roles"></div>
+          <button class="glass" id="version">
+            <i data-icon="offline"></i><span></span><i data-icon="down"></i>
+          </button>
+        </div>
+        <div class="scape">
+          <div id="sea" aria-hidden="true"></div>
+          <div class="song">
+            <div class="label"></div>
+            <h1></h1>
+            <p class="row"><i data-icon="metro"></i><span id="tempo"></span></p>
+            <button class="glass" id="change"><b></b><span></span><i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div class="desk">
+          <div class="entry"><strong class="num" id="bar"></strong><span id="units"></span></div>
+          <div id="cue" aria-live="polite">
+            <h2></h2>
+            <p></p>
+          </div>
+          <div class="control">
+            <button class="glass" data-note><i data-icon="note"></i>排练反馈</button>
+          </div>
+        </div>
+        <p id="status" class="gold" role="alert"></p>
+        <div class="stage">
+          <div id="map"></div>
+          <div id="beats"></div>
+          <div class="actions">
+            <div class="row">
+              <button id="go" class="round primary play"></button>
+              <div class="lead"><b id="clock"></b><br /><small id="sceneLabel"></small></div>
+            </div>
+            <div class="row">
+              <button class="round" id="start" aria-label="回到练习起点" title="回到练习起点">
+                <i data-icon="back"></i>
+              </button>
+              <button
+                class="round"
+                id="loop"
+                aria-label="循环这四小节"
+                title="循环这四小节"
+                aria-pressed="false"
+              >
+                <i data-icon="loop"></i>
+              </button>
+              <button class="glass long" data-jump><i data-icon="pin"></i>定位进场</button>
+            </div>
+          </div>
+        </div>
+        <div class="mobile">
+          <button class="ghost" data-note><i data-icon="note"></i>排练反馈</button
+          ><button class="glass" data-jump><i data-icon="pin"></i>定位进场</button>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="row wrap">
+        <button id="openSet" class="glass"><i data-icon="tray"></i>打开排练单</button>
+        <input id="setFile" type="file" accept=".bunlaset,.json,application/json" hidden />
+        <button id="organize" class="ghost">准备排练单</button>
+        <button id="inbox" class="ghost">收集反馈</button>
+      </div>
+      <small id="localState"></small>
+    </footer>
+    <dialog id="sheet" aria-labelledby="title">
+      <div class="row spread">
+        <h2 id="title"></h2>
+        <button aria-label="关闭" class="round" id="close"><i data-icon="close"></i></button>
+      </div>
+      <div id="detail">
+        <div id="history" hidden>
+          <p class="gold">离线，无法核实是否有更新。请与队友核对版号。</p>
+          <p id="savedAt"></p>
+          <p id="fullMap"></p>
+          <div class="strip">
+            <b id="compareRole"></b>
+            <p><span id="previous"></span><strong class="mint" id="current"></strong></p>
+            <p id="changeText"></p>
+          </div>
+          <small>旧版仅供对照。关闭后仍按当前排练单练习。</small>
+          <div class="strip">
+            <b>对照原谱</b>
+            <p>在本机选择同版 PDF。原谱单独保留，排练单不含 PDF。</p>
+            <input type="file" hidden accept=".pdf,application/pdf" id="scoreFile" />
+            <div class="row wrap">
+              <button id="chooseScore" class="glass">选择 PDF</button>
+              <a id="readScore" class="mint" hidden target="_blank" rel="noopener noreferrer">打开原谱 ↗</a>
+            </div>
+            <small id="scoreStatus" role="status"></small>
+          </div>
+        </div>
+        <div id="responses" hidden>
+          <p id="replyContext" class="mint"></p>
+          <small>收集当前排练单的乐手回复。版本、声部和进场位置须一致，重复的回复只保留一次。</small>
+          <input id="responseFiles" type="file" multiple accept=".bunlareply,.json" hidden />
+          <div class="row wrap">
+            <button id="readReplies" class="primary">导入反馈</button>
+            <button id="saveReplies" class="glass">保存汇总</button>
+          </div>
+          <p id="replyMessage" role="status"></p>
+          <div id="replyItems"></div>
+        </div>
+        <div id="feedback" hidden>
+          <p id="noteTag"></p>
+          <label
+            >给编曲者的提示<textarea
+              rows="3"
+              id="memo"
+              maxlength="1000"
+              placeholder="这一处需要什么提示？"
+            ></textarea>
+          </label>
+          <label>署名<input id="replyAuthor" maxlength="40" placeholder="仅随反馈文件保存" /></label>
+          <p role="status" id="replyHint"></p>
+          <div class="row wrap">
+            <button class="glass" id="makeNote">生成文字</button>
+            <button class="primary" id="saveReply">导出反馈文件</button>
+          </div>
+        </div>
+        <div id="reply" hidden>
+          <textarea readonly rows="5" id="feedbackText" aria-label="可复制的反馈"></textarea>
+          <p id="copyState" role="status">可手动复制后交给编曲者。没有自动发送。</p>
+          <div class="bottom"><button id="copyNote" class="primary">复制反馈</button></div>
+        </div>
+        <form id="prep" hidden autocomplete="off">
+          <div class="row spread" id="demoTemplate">
+            <small>已填入示例排练单</small>
+            <button type="button" class="ghost" id="newSet">从空白开始</button>
+          </div>
+          <div class="fields">
+            <label>曲名<input id="songTitle" required maxlength="128" /></label>
+            <label>版号<input id="revision" type="number" min="1" max="9999" required /></label>
+          </div>
+          <label>本版变化<input id="changes" maxlength="256" placeholder="例如，副歌前增加间奏" /></label>
+          <label class="option"><input id="timed" type="checkbox" />使用固定速度与小节位置（4/4 拍）</label>
+          <div id="gridFields">
+            <div class="fields even">
+              <label>速度 BPM<input id="bpm" type="number" min="40" max="220" step="any" required /></label>
+              <label>总小节数<input id="bars" type="number" min="1" max="999" required /></label>
+            </div>
+            <label
+              >段落表 <small>每行写起始小节和段落名</small>
+              <textarea id="sections" rows="4" maxlength="66000" placeholder="1 主歌&#10;9 副歌"></textarea>
+            </label>
+          </div>
+          <p class="gold" id="timeHint" hidden>没有固定拍点。按秒定位进场，不推算小节或播放节拍器。</p>
+          <div class="row spread wrap">
+            <h3>按乐手检查</h3>
+            <div class="row">
+              <button type="button" id="addRole" class="ghost">＋ 添加声部</button>
+              <button type="button" id="removeRole" class="ghost">移除</button>
+            </div>
+          </div>
+          <div id="sendRoles" class="seg" role="group" aria-label="接收人"></div>
+          <div class="fields even">
+            <label>声部<input id="partName" maxlength="128" required /></label>
+            <label
+              >进场动作<input id="partAction" maxlength="128" placeholder="如，强拍进入" required
+            /></label>
+            <label><span id="positionLabel"></span><input id="partPosition" type="number" required /></label>
+            <label
+              ><span id="oldLabel"></span><input id="oldPosition" type="number" placeholder="选填"
+            /></label>
+          </div>
+          <label
+            >给该声部的提示<textarea
+              id="partPrompt"
+              rows="2"
+              maxlength="512"
+              placeholder="进场前听什么？"
+            ></textarea>
+          </label>
+          <p id="cuePreview" aria-live="polite" class="mint"></p>
+          <div class="strip">
+            <b id="shareLabel">段落表与本人进场提示</b>
+            <label class="option"><input type="checkbox" id="mix" />附上经授权的本地参考混音</label>
+            <div id="mixOptions" hidden>
+              <label
+                >从曲首开始的 16 位 PCM WAV，最多 32 MiB
+                <input type="file" id="mixFile" accept=".wav,audio/wav,audio/x-wav" />
+              </label>
+              <small>将分享整段声音。立体声混音无法去掉个人声部。</small>
+            </div>
+            <small
+              >不含工程、原始分轨、其他乐手的提示或反馈。草稿仅保留到关闭或刷新本页。PDF
+              乐谱可另行交给乐手。</small
+            >
+          </div>
+          <p id="prepError" class="gold" role="alert"></p>
+          <div class="bottom">
+            <button type="button" class="glass" id="cancelPrep">取消</button>
+            <button class="primary" id="checkPrep">检查内容</button>
+          </div>
+        </form>
+        <div id="preview" hidden>
+          <p id="forRole"></p>
+          <div class="strip">
+            <b id="previewCue" class="mint"></b>
+            <p id="previewPrompt"></p>
+            <p id="previewChange"></p>
+            <p id="previewMap"></p>
+            <small id="previewAudio"></small>
+          </div>
+          <p>仅下载该乐手的只读副本。请让乐手在 Bunla Set 中打开 .bunlaset 文件。</p>
+          <p id="downloadState" role="status" class="gold"></p>
+          <div class="bottom">
+            <button id="backPrep" class="ghost">返回</button>
+            <button id="seePart" class="glass">查看乐手视角</button>
+            <button id="exportSet" class="primary">下载排练单</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>

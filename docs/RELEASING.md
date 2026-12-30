@@ -10,6 +10,12 @@ GitHub runs the [repository checks](../.github/workflows/ci.yml) on Linux. In pa
 | Push to `main` or manual run | Same checks and packaging | Private preview for seven days |
 | Push a version tag such as `v3.2.0-rc.1` | Same checks plus main-branch ancestry | Test artifacts only. Never publish a CI build |
 
+## Companion web tools
+
+Run the website checks from `website/` with the locked Node dependencies installed. The four generated pages use external scripts and styles. Sketch and Set use their Studio sources. Run `python3 -B ../Products/build.py "$out"` with an empty temporary output directory and compare Remote.html with Products/StudioRemote.html before packaging. The isolated build and verification scripts stage this resource explicitly.
+
+Publishing website assets does not update the Worker. Check the deployed microphone policy on the Sketch and Remote documents. Deploy an approved Worker change separately using the site configuration if the existing policy prevents explicit capture. Test with a denied permission and a temporary fixture, never a musician's microphone. Leave all downloads pinned to verified releases until the native release gate passes.
+
 ## Shared score assets
 
 Keep the [Live Score](Live-Score.md) scripts, styles and PDF.js license in both products. Rebuild the Studio worker with `python3 website/scripts/offline.py build` and the Play HTML with `python3 Play/package.py`. Check that `live-score-follow.js` loads before `live-score.js` in each offline document and the Studio WebKit shell. Compare the packaged score assets against those inputs and verify a PDF and MXL pair offline. Audiveris is an optional local application. Keep its distribution separate. Validate manual linking on sandboxed hosts. A simulated CLI pass covers the handoff only.

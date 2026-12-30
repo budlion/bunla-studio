@@ -10,7 +10,25 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /audio.html
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/products/play.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/products/audio.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /duet.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/products/studio.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/products/sketch.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/products/set.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/products/sessions.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/products/review.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/products/remote.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/products/reel.html
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /examples/*
   Cache-Control: public, max-age=600

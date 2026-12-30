@@ -166,7 +166,7 @@ footer { border-top:1px solid var(--line) }
   .get-small { min-height:44px }
 }
 @media (max-width:560px) {
-  .illustration { width:106%; margin-left:-3% }
+  .illustration { width:104%; margin-left:-2% }
   .start button { position:relative }
   .start button::after { content:""; position:absolute; inset:-6px }
   .opening { padding-top:31px }

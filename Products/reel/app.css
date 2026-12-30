@@ -1,0 +1,329 @@
+.reels {
+  display: grid;
+  grid-template-columns: minmax(300px, 392px) minmax(0, 1fr);
+  max-width: 984px;
+  gap: clamp(38px, 7.2vw, 96px);
+  margin: auto;
+  align-items: center;
+  padding-top: 3px;
+}
+.poster {
+  width: 100%;
+  aspect-ratio: 9/16;
+  container-type: inline-size;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(#252249 48%, #19162f);
+  border-radius: 25px;
+  box-shadow:
+    0 20px 46px #0c092655,
+    0 0 0 1px #e6d9fc3d;
+  isolation: isolate;
+}
+.reelTools {
+  display: grid;
+  gap: 16px;
+}
+.reelTools .bar {
+  margin: 0;
+}
+.reelTools h1 {
+  font-size: clamp(29px, 3vw, 36px);
+}
+.reelTools .lead {
+  margin-top: 8px;
+  color: var(--mut);
+  font-size: 15px;
+}
+.rblock {
+  display: grid;
+  gap: 12px;
+}
+.rblock h2 {
+  font-size: 17px;
+}
+.filmstrip {
+  display: flex;
+  padding: 5px;
+  border-radius: 16px;
+  gap: 4px;
+}
+.filmstrip button {
+  border: 2px solid transparent;
+  border-radius: 12px;
+  flex: 1;
+  min-width: 0;
+  min-height: 72px;
+  font-size: 14px;
+  padding: 7px;
+  flex-direction: column;
+  gap: 0;
+  color: var(--mut);
+  background: #393362;
+}
+.filmstrip button svg:not(.ic) {
+  width: 100%;
+  max-height: 30px;
+  margin-top: 8px;
+}
+.filmstrip button[aria-pressed='true'] {
+  background: #8af1d521;
+  color: var(--mint);
+  border-color: var(--mint);
+}
+.filmstrip b {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 600;
+}
+.filmstrip .ic {
+  margin: 0;
+  width: 15px;
+  height: 15px;
+}
+#reelControls .seg button {
+  gap: 6px;
+}
+#reelControls .seg {
+  width: 100%;
+}
+.previewLine input {
+  min-width: 40px;
+}
+.previewLine b {
+  font-weight: 550;
+  font-size: 14px;
+}
+#reelControls .bottom {
+  margin-top: 2px;
+}
+#reelControls .bottom small {
+  font-size: 13px;
+}
+.tick {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  padding-block: 8px;
+  cursor: pointer;
+}
+.tick input {
+  flex: none;
+  accent-color: var(--mint);
+  height: 19px;
+  width: 19px;
+}
+@media (min-width: 761px) and (max-height: 840px) {
+  .reels {
+    grid-template-columns: minmax(296px, min(44%, calc(56svh - 83px))) 1fr;
+    max-width: 910px;
+    gap: 7%;
+  }
+  .reelTools {
+    gap: 13px;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .reels {
+    gap: 34px;
+    grid-template-columns: minmax(280px, 43%) 1fr;
+  }
+  .reelTools {
+    gap: 18px;
+  }
+  .reelTools .bottom {
+    flex-wrap: wrap;
+  }
+  .reelTools .bottom .fill {
+    width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .reels {
+    grid-template-columns: 100%;
+    max-width: 480px;
+    gap: 0;
+    padding-top: 3px;
+  }
+  .poster {
+    width: clamp(220px, calc(55svh - 134px), 346px);
+    max-width: 100%;
+    margin: 0 auto;
+    border-radius: 19px;
+  }
+  .reelTools {
+    display: contents;
+  }
+  .reelTools .bar {
+    grid-row: 1;
+    margin-bottom: 12px;
+  }
+  .reelTools .lead {
+    display: none;
+  }
+  .reelTools .bar h1 {
+    font-size: 23px;
+  }
+  .reelTools .bar .eyebrow {
+    display: none;
+  }
+  .previewLine {
+    grid-row: 3;
+    margin-top: 9px;
+  }
+  .reelTools .rblock {
+    margin-top: 14px;
+    gap: 8px;
+  }
+  .reelTools .rblock h2 {
+    font-size: 15px;
+  }
+  #reelControls .bottom {
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+  #reelControls .bottom .fill {
+    width: 100%;
+  }
+  .reelTools .bottom small {
+    display: none;
+  }
+  .filmstrip button {
+    min-height: 68px;
+  }
+  .filmstrip button svg:not(.ic) {
+    height: 23px;
+  }
+  .previewLine .round {
+    width: 45px;
+    height: 45px;
+    min-height: 45px;
+  }
+}
+
+#film {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+#cleanFilm,
+#rVideo {
+  width: min(100%, 36svh);
+  aspect-ratio: 9/16;
+  border-radius: 16px;
+  display: block;
+  margin: auto;
+  background: #181633;
+}
+#rDownload {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+#rProgress {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--mint);
+}
+#rTitle,
+#rSummaryTitle {
+  overflow-wrap: anywhere;
+}
+.rSummary {
+  padding: 18px;
+}
+.rEditor {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rEditor label {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+}
+.rEditor .row {
+  gap: 7px;
+}
+.rEditor .round {
+  font-size: 14px;
+}
+.rEditor input,
+.rEditor textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d6c3e55c;
+  border-radius: 12px;
+  padding: 11px;
+  color: white;
+  background: #1b183a;
+  font: 16px/1.45 var(--num);
+  resize: vertical;
+}
+@media (max-width: 410px) {
+  .reelTools .bar button {
+    font-size: 14px;
+    padding-inline: 12px;
+  }
+  .rEditor .row .pill,
+  .rEditor .row .ghost {
+    font-size: 14px;
+    padding-inline: 8px;
+  }
+}
+
+.reelTools,
+.reelTools .bar > div,
+.rblock {
+  min-width: 0;
+}
+.reelTools .bar button,
+#rFullscreen {
+  flex: none;
+}
+.rActions .row {
+  gap: 8px;
+}
+.rActions .pill {
+  font-size: 15px;
+  padding-inline: 13px;
+}
+#rPart {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  font: inherit;
+  color: var(--mint);
+  background: var(--well);
+  border: 1px solid #8af1d566;
+  border-radius: 14px;
+  padding: 10px;
+  text-overflow: ellipsis;
+}
+#rPart:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+#rFileStatus,
+#rSummarySelection {
+  overflow-wrap: anywhere;
+}
+#rFile::file-selector-button {
+  font: inherit;
+  padding: 8px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--raise);
+  color: white;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .rActions {
+    gap: 5px;
+  }
+  .rActions .pill {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+}

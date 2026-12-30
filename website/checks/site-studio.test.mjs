@@ -64,3 +64,11 @@ test('once published, load Studio from the active manifest and leave Mac downloa
   assert.equal((await request('/studio/',env,'HEAD')).body,null)
   assert.equal(await (await request('/download/build.zip',env)).text(),'https://download.bunla-studio.app/build.zip')
 })
+
+test('Only Sketch and Remote can request microphone capture',async()=>{
+  for (const path of ['/studio/sketch.html','/studio/remote.html','/studio/review.html','/studio/','/studio/set.html','/play/']){
+    const res=await request(path)
+    const mic=['/studio/sketch.html','/studio/remote.html'].includes(path)?'self':''
+    assert.equal(res.headers.get('Permissions-Policy'),'camera=(), microphone=('+mic+'), geolocation=()')
+  }
+})

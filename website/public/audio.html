@@ -9,20 +9,20 @@
   <meta property="og:title" content="Bunla Audio for Mac">
   <meta property="og:description" content="Build a headphone mix, record separate WAV files and set the volume of each Mac app.">
   <meta property="og:image" content="https://bunla-studio.app/assets/bunla-audio-routing.png">
-  <meta property="og:url" content="https://bunla-studio.app/audio.html">
+  <meta property="og:url" content="https://bunla-studio.app/products/audio.html">
   <meta property="og:type" content="website">
-  <link rel="canonical" href="https://bunla-studio.app/audio.html">
-  <link rel="alternate" hreflang="en" href="https://bunla-studio.app/audio.html?lang=en">
-  <link rel="alternate" hreflang="zh-CN" href="https://bunla-studio.app/audio.html?lang=zh">
-  <link rel="icon" href="assets/audio.png" type="image/png">
-  <link rel="preload" as="font" type="font/woff2" href="assets/jakarta-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="type.css?v=1">
-  <link rel="stylesheet" href="room.css?v=11">
-  <link rel="stylesheet" href="bunla-audio.css?v=2">
-  <link rel="stylesheet" href="family.css?v=1">
-  <script type="module" src="bunla-audio.js?v=4"></script>
-  <link rel="stylesheet" href="site.css?v=1">
-  <script type="module" src="site.js?v=1"></script>
+  <link rel="canonical" href="https://bunla-studio.app/products/audio.html">
+  <link rel="alternate" hreflang="en" href="https://bunla-studio.app/products/audio.html?lang=en">
+  <link rel="alternate" hreflang="zh-CN" href="https://bunla-studio.app/products/audio.html?lang=zh">
+  <link rel="icon" href="/assets/audio.png" type="image/png">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/jakarta-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="/type.css?v=1">
+  <link rel="stylesheet" href="/room.css?v=11">
+  <link rel="stylesheet" href="/bunla-audio.css?v=3">
+  <link rel="stylesheet" href="/family.css?v=1">
+  <script type="module" src="/bunla-audio.js?v=4"></script>
+  <link rel="stylesheet" href="/site.css?v=2">
+  <script type="module" src="/site.js?v=1"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -35,14 +35,14 @@
 </svg>
 <a class="skip" href="#overview"><span data-en="Skip to Bunla Audio">跳至 Bunla Audio</span></a>
 <header class="wrap masthead">
-  <a class="wordmark" data-home href="./?lang=zh" aria-label="Bunla"><img src="assets/rabbit.png" width="36" height="36" alt=""><span class="letters" aria-hidden="true"><b>B</b><b>u</b><b>n</b><b>l</b><b>a</b></span></a>
+  <a class="wordmark" data-home href="/?lang=zh" aria-label="Bunla"><img src="/assets/rabbit.png" width="36" height="36" alt=""><span class="letters" aria-hidden="true"><b>B</b><b>u</b><b>n</b><b>l</b><b>a</b></span></a>
   <button id="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="打开菜单">
     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
   </button>
   <nav id="main-nav" aria-label="页面导航">
-    <a data-product href="./?lang=zh#studio">Studio</a>
+    <a data-product href="/products/studio.html?lang=zh">Studio</a>
     <a class="audio-nav" href="#overview" aria-current="page">Audio</a>
-    <a data-product href="play.html?lang=zh">Play</a>
+    <a data-product href="/products/play.html?lang=zh">Play</a>
     <a href="#routing"><span data-en="Routing">音频路由</span></a>
     <a href="#mixer"><span data-en="Mixer">应用混音</span></a>
     <a href="#pedals" data-boards hidden><span data-en="Effects">效果器</span></a>
@@ -58,7 +58,7 @@
 <main>
   <section class="wrap opening" id="overview" aria-labelledby="headline">
     <div class="opening-copy">
-      <div class="identity"><img src="assets/audio.png" width="58" height="58" alt=""><strong>Bunla Audio</strong><span>Mac Beta</span></div>
+      <div class="identity"><img src="/assets/audio.png" width="58" height="58" alt=""><strong>Bunla Audio</strong><span>Mac Beta</span></div>
       <h1 id="headline"><span data-en="Hear the band.">耳机里有乐队，</span><br><b data-en="Record just you.">录音里只有你。</b></h1>
       <p class="pitch" data-en="Plug in a guitar, bring in a backing track and hear both in your headphones. Record each part to its own WAV file, or keep just your take.">接上吉他，放一段伴奏。耳机里可以听到完整的合奏，录音时可以只留下自己的演奏，也能把各路声音分别存成 WAV。</p>
       <div class="primary">
@@ -66,7 +66,7 @@
       </div>
     </div>
     <figure class="capture">
-      <a class="console-zoom" href="assets/audio-console.png"><img src="assets/audio-console.png" alt="放大新版调音台截图，查看各个应用的独立推子和主控电平表" width="1220" height="708"></a>
+      <a class="console-zoom" href="/assets/audio-console.png"><img src="/assets/audio-console.png" alt="放大新版调音台截图，查看各个应用的独立推子和主控电平表" width="1220" height="708"></a>
       <figcaption data-en="Console preview · simulated audio · not in 3.2.4-beta.1">新版调音台预览 · 模拟音源 · 3.2.4-beta.1 尚未包含</figcaption>
     </figure>
   </section>
@@ -78,7 +78,7 @@
       <p data-en="For a clean guitar take, put the backing track on a second bus. Monitor both buses and arm only the guitar bus for recording.">想单独录吉他？把伴奏接到第二条总线，两条都开启监听，只为吉他打开录音。</p>
     </div>
     <figure class="capture">
-      <video controls muted playsinline preload="none" poster="assets/bunla-audio-routing.png" width="880" height="468" src="assets/bunla-audio-preview.mp4" aria-label="音频路由与应用混音演示"></video>
+      <video controls muted playsinline preload="none" poster="/assets/bunla-audio-routing.png" width="880" height="468" src="/assets/bunla-audio-preview.mp4" aria-label="音频路由与应用混音演示"></video>
       <figcaption data-en="Routing and App mixer · 11 seconds, silent · simulated sources">音频路由与应用混音 · 11 秒无声演示 · 模拟音源</figcaption>
     </figure>
   </section>
@@ -91,7 +91,7 @@
     </div>
     <figure class="demo" aria-labelledby="demo-note">
       <div class="illustration">
-        <img class="cords" src="assets/audio-cables.svg" width="660" height="520" alt="">
+        <img class="cords" src="/assets/audio-cables.svg" width="660" height="520" alt="">
         <div class="device" data-state="idle">
           <i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
           <div class="stamp" aria-hidden="true"><svg class="icon"><use href="#bars"/></svg> Bunla Audio <i></i><em></em><em></em></div>
@@ -128,7 +128,7 @@
       <p data-en="Press ⌘3 to see the guitar going to a WAV file and the backing track going to your headphones. Click a cable to trace it. Turn the music down without changing the recording level.">按 ⌘3，吉他录进 WAV，伴奏和节拍器送往耳机。点一下连线就能看清声音的去向。把伴奏调低，吉他的录音电平保持不变。</p>
     </div>
     <figure class="capture">
-      <a class="overview-zoom" href="assets/audio-overview.png"><img src="assets/audio-overview.png" alt="总览中的吉他录音和耳机回放连线" width="1220" height="760" loading="lazy"></a>
+      <a class="overview-zoom" href="/assets/audio-overview.png"><img src="/assets/audio-overview.png" alt="总览中的吉他录音和耳机回放连线" width="1220" height="760" loading="lazy"></a>
       <figcaption data-en="Overview · simulated audio · macOS 14.2 or later">总览 · 模拟音源 · 需要 macOS 14.2 或以上</figcaption>
     </figure>
   </section>
@@ -140,7 +140,7 @@
       <p data-en="Save the board as JSON and open it in Play or Studio.">将效果板导出为 JSON，在 Play 或 Studio 中继续用。</p>
     </div>
     <figure class="capture">
-      <a href="assets/audio-board.webp"><img src="assets/audio-board.webp" loading="lazy" width="2000" height="1100" alt="效果板上的踏板与接线" data-alt="Pedals and connections on an Audio board"></a>
+      <a href="/assets/audio-board.webp"><img src="/assets/audio-board.webp" loading="lazy" width="2000" height="1100" alt="效果板上的踏板与接线" data-alt="Pedals and connections on an Audio board"></a>
       <figcaption data-en="Effects graph · simulated sources">效果器编排 · 模拟音源</figcaption>
     </figure>
   </section>
@@ -162,9 +162,10 @@
     </div>
   </section>
   <!-- Family downloads -->
+  <p class="wrap suite-return"><a data-suite data-product href="/?lang=zh#journey">← <span data-en="Explore all nine Bunla products">探索 Bunla 九款产品</span></a></p>
 </main>
 <footer class="wrap">
-  <a data-home href="./?lang=zh" class="wordmark"><img src="assets/rabbit.png" width="30" height="30" alt=""><span data-en="Back to Bunla">返回 Bunla 首页</span></a>
+  <a data-home href="/?lang=zh" class="wordmark"><img src="/assets/rabbit.png" width="30" height="30" alt=""><span data-en="Back to Bunla">返回 Bunla 首页</span></a>
   <a href="https://github.com/budlion/bunla-studio">GitHub</a>
   <a href="#overview" data-en="Back to top ↑">返回顶部 ↑</a>
 </footer>

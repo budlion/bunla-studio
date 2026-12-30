@@ -1,0 +1,33 @@
+name: BunlaSketch
+options:
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  SWIFT_VERSION: "5.0"
+  GENERATE_INFOPLIST_FILE: YES
+  CURRENT_PROJECT_VERSION: "1"
+  MARKETING_VERSION: "2.0"
+  PRODUCT_BUNDLE_IDENTIFIER: app.bunla.sketch.dev
+  INFOPLIST_KEY_CFBundleDisplayName: Bunla Sketch
+  INFOPLIST_KEY_NSMicrophoneUsageDescription: Record a take for local playback, trimming and WAV export.
+  INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+  INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+targets:
+  BunlaSketch:
+    type: application
+    platform: iOS
+    sources:
+      - Sketch.swift
+      - path: ../../website/studio/suite-child.js
+        buildPhase: resources
+      - path: ../../website/studio/sketch.html
+        buildPhase: resources
+      - path: ../../website/studio/sketch.js
+        buildPhase: resources
+      - path: ../../website/studio/sketch-pcm.js
+        buildPhase: resources
+      - path: ../../website/studio/sketch.css
+        buildPhase: resources
+      - path: ../../website/studio/suite.css
+        buildPhase: resources

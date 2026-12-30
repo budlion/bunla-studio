@@ -1,0 +1,206 @@
+{
+  "Sketch": {
+    "title": [
+      "趁还记得，哼给手机听。",
+      "Catch it before it slips away."
+    ],
+    "why": [
+      "半夜突然想起一句旋律，先别急着找琴。用手机连录几遍，挑出最有感觉的那一句，剪去前后的空白。",
+      "When a tune comes to you at midnight, reach for your phone. Hum a few takes and trim the silence around the one you love."
+    ],
+    "role": [
+      "灵感快录",
+      "Capture ideas"
+    ],
+    "limits": [
+      "录音需要麦克风权限，也可导入本地音频。最多保留三遍，每遍两分钟。",
+      "Record with microphone access or open a local file. Keep up to three takes of two minutes each."
+    ],
+    "bridge": [
+      "把选区保存为 WAV，在支持音频导入的 Mac 或 iOS 版 Studio 里放到副歌开头。想写成音符，也可以先用 Play 找到第一个音。",
+      "Save your clip as a WAV. In a Mac or iOS version of Studio that supports audio import, place it at the chorus. To write out the tune, try finding the first note in Play."
+    ],
+    "next": [
+      "Studio",
+      "Play"
+    ],
+    "path": "products/sketch.html"
+  },
+  "Play": {
+    "role": [
+      "乐器演奏",
+      "Instruments"
+    ],
+    "path": "products/play.html"
+  },
+  "Studio": {
+    "title": [
+      "一句旋律，写成整首歌。",
+      "Give each part its place."
+    ],
+    "why": [
+      "让钢琴先走八小节，再让吉他接住尾音。把不同声部摆在同一条时间线上，听听它们怎么合在一起。",
+      "Leave eight bars for the piano, then bring in the guitar as the last chord fades. Arrange the parts on one timeline and hear how they fit together."
+    ],
+    "role": [
+      "多轨编曲",
+      "Arrange tracks"
+    ],
+    "limits": [
+      "网页版支持 4/4 拍，最多 64 小节、24 轨。录音文件请用支持音频导入的原生版打开。",
+      "Web Studio supports up to 64 bars in 4/4 and 24 tracks. Use a native version with audio import for recorded clips."
+    ],
+    "bridge": [
+      "把两版混音分别导出为 WAV，交给 Review 对比。也可以把写好的音符导出为 MIDI，用 Reel 做成演奏短片。",
+      "Export both mixes as WAV files to compare them in Review. Or export the notes as MIDI for a performance clip in Reel."
+    ],
+    "next": [
+      "Sketch",
+      "Review",
+      "Reel"
+    ],
+    "path": "products/studio.html"
+  },
+  "Sessions": {
+    "title": [
+      "关掉主奏，轮到你了。",
+      "Take the lead."
+    ],
+    "why": [
+      "副歌前那两拍，跟着原版弹总是很准。把起点对齐的分轨放进来，关掉主奏，跟着鼓和贝斯试一次。",
+      "It’s easy to land the chorus with the original lead in your ear. Load aligned stems, mute the lead and practise with just bass and drums."
+    ],
+    "role": [
+      "分轨跟练",
+      "Stem practice"
+    ],
+    "limits": [
+      "可以从六首练习开始，或导入 2–8 份起点对齐的 WAV，合计最多 96 MiB。",
+      "Chinese interface. Try six exercises or import 2–8 aligned WAV files, up to 96 MiB in total."
+    ],
+    "bridge": [
+      "用自己的分轨练习时，把进场小节记到 Set。使用内置练习时，可直接导出 Set 排练单或供 Play 打开的 MIDI。",
+      "For your own stems, enter cues in Set by hand. Built-in exercises can export a Set handout or MIDI for Play."
+    ],
+    "next": [
+      "Play",
+      "Set"
+    ],
+    "path": "products/sessions.html"
+  },
+  "Set": {
+    "title": [
+      "下一拍，该谁进场？",
+      "Who comes in next?"
+    ],
+    "why": [
+      "有人数八拍，有人等鼓手点头。把每个人的进场、停顿和段落顺序写在同一张排练单上。",
+      "One player counts eight beats. Another waits for a nod. Put entrances, stops and the running order on a shared rehearsal sheet."
+    ],
+    "role": [
+      "排练单",
+      "Rehearsal cues"
+    ],
+    "limits": [
+      "排练单和反馈通过文件传递。关闭页面前，请保存要带走的版本。",
+      "Chinese interface. Exchange handouts and replies as files. Save your copy before closing."
+    ],
+    "bridge": [
+      "在 Set 里整理进场提示，或导入 Sessions 内置练习的排练单。收回同一版本的反馈文件，排练前一起检查。",
+      "Write your own cues or import a handout from a built-in Sessions exercise. Collect replies for the same version before rehearsal."
+    ],
+    "next": [
+      "Sessions",
+      "Remote"
+    ],
+    "path": "products/set.html"
+  },
+  "Audio": {
+    "role": [
+      "应用混音",
+      "Mix Mac apps"
+    ],
+    "path": "products/audio.html"
+  },
+  "Remote": {
+    "title": [
+      "话筒在那头，鼠标在这头。",
+      "Stay at the mic."
+    ],
+    "why": [
+      "吉他已经背好，手刚放上琴弦。拿起身边的手机倒数开录，遇到值得留的一遍，顺手打个点。",
+      "Your guitar is strapped on and the computer is across the room. Start a count-in from your phone, mark a good take and stop without moving."
+    ],
+    "role": [
+      "遥控录音",
+      "Remote takes"
+    ],
+    "limits": [
+      "录音主机需要麦克风权限。跨设备配对需要网络支持 WebRTC 直连。",
+      "Chinese interface. The host needs microphone access. Pairing devices requires a direct WebRTC connection."
+    ],
+    "bridge": [
+      "在电脑和手机上分别打开 Remote，配对后在电脑上授权录音。断线时请回电脑确认并停止录音，关闭页面前分别下载音频和标记。",
+      "Open Remote on both devices, pair them and arm the take on your computer. If you lose the connection, check and stop recording there. Download audio and markers separately before closing."
+    ],
+    "next": [
+      "Studio",
+      "Audio"
+    ],
+    "path": "products/remote.html"
+  },
+  "Review": {
+    "title": [
+      "同一拍，听听两版。",
+      "Two mixes. One beat."
+    ],
+    "why": [
+      "吉他轻一点，钢琴的尾音就回来了吗？对齐两版混音，在同一拍切换，把意见留在听见差别的那一刻。",
+      "Does the piano ring out when you turn down the guitar? Switch between two aligned mixes on the same beat and leave a note right there."
+    ],
+    "role": [
+      "版本试听",
+      "Compare mixes"
+    ],
+    "limits": [
+      "请选两份起点相同的混音，每份最长三分钟、最大 24 MiB。导出的批注不含音频。",
+      "Chinese interface. Use two aligned mixes, up to three minutes and 24 MiB each. Exported notes exclude audio."
+    ],
+    "bridge": [
+      "先关联同版工程，再导出批注。在网页版 Studio 的对应工程里打开批注，就能回到要改的位置。",
+      "Link the matching project before exporting notes. Open the notes in that version of Web Studio to locate the edit."
+    ],
+    "next": [
+      "Studio",
+      "Audio"
+    ],
+    "path": "products/review.html"
+  },
+  "Reel": {
+    "title": [
+      "让人看见，你怎么弹。",
+      "Show how it’s played."
+    ],
+    "why": [
+      "乐队群里有人问，那几个音按在哪里？把这段乐句做成竖屏短片，让琴键或吉他指板跟着演奏亮起来。",
+      "Where did your fingers go on that run? Send the band a vertical clip with keys or frets lighting up as the phrase plays."
+    ],
+    "role": [
+      "演奏短片",
+      "Make videos"
+    ],
+    "limits": [
+      "导出视频需要浏览器支持编码。请保持页面可见，切到后台会取消导出。",
+      "Chinese interface. Export requires a supported video encoder. Keep this tab visible until it finishes."
+    ],
+    "bridge": [
+      "导入 Studio 的 MIDI 或工程文件。Reel 用音符合成示范音，视频不包含原录音和混音效果。",
+      "Import MIDI or a Studio project. Reel synthesises the notes for the video. Recorded audio and mix effects stay in Studio."
+    ],
+    "next": [
+      "Studio",
+      "Sessions"
+    ],
+    "path": "products/reel.html"
+  }
+}
