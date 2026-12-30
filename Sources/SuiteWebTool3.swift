@@ -56,7 +56,15 @@ private struct SuitePage3: SuitePlatformPage3 {
     }
     config.preferences.javaScriptCanOpenWindowsAutomatically = false
     config.userContentController.add(context.coordinator, name: "suiteBusy")
+    #if os(macOS)
+    config.userContentController.addUserScript(WKUserScript(
+      source: "document.documentElement.classList.add('bunla-mac')",
+      injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient))
+    #endif
     let web = WKWebView(frame: .zero, configuration: config)
+    #if os(macOS)
+    web.underPageBackgroundColor = NSColor(StudioSkin.candy.base)
+    #endif
     web.navigationDelegate = context.coordinator
     web.uiDelegate = context.coordinator
     web.loadFileURL(file, allowingReadAccessTo: training ? file.deletingLastPathComponent() : file)

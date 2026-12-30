@@ -6,11 +6,15 @@ html {
 }
 body {
   min-height: 100dvh;
-  background:
+  --tempo-surface:
     radial-gradient(ellipse 88% 85% at 36% 10%, #433c73, transparent),
     linear-gradient(160deg, #302b54, #232044 68%);
+  background: var(--tempo-surface);
   user-select: none;
   -webkit-user-select: none;
+}
+.bunla-mac body {
+  background: linear-gradient(#232044, #23204400 96px), var(--tempo-surface);
 }
 button {
   touch-action: manipulation;

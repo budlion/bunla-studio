@@ -45,6 +45,16 @@ private struct TempoWindow: View {
 }
 
 #if os(macOS)
+// Leave the content layout and hit testing below the standard window controls.
+private final class TempoWebView: WKWebView {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        window?.titlebarAppearsTransparent = true
+        window?.titlebarSeparatorStyle = .none
+        window?.backgroundColor = underPageBackgroundColor
+    }
+}
+
 private struct Panel: NSViewRepresentable {
     let host: LocalHost
     func makeNSView(context: Context) -> WKWebView { host.makeView() }
@@ -71,13 +81,19 @@ private final class LocalHost: NSObject, ObservableObject, WKNavigationDelegate,
 
     func makeView() -> WKWebView {
         let config = WKWebViewConfiguration()
+        #if os(macOS)
+        config.userContentController.addUserScript(WKUserScript(
+            source: "document.documentElement.classList.add('bunla-mac')",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient))
+        let web = TempoWebView(frame: .zero, configuration: config)
+        web.underPageBackgroundColor = NSColor(srgbRed: 35/255, green: 32/255, blue: 68/255, alpha: 1)
+        #else
         let web = WKWebView(frame: .zero, configuration: config)
-        web.allowsBackForwardNavigationGestures = false
-        #if os(iOS)
         web.isOpaque = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
         #endif
+        web.allowsBackForwardNavigationGestures = false
         view = web
         transport.send = { [weak self] event in self?.emit(event) }
         transport.backup.warning = { [weak self] message in

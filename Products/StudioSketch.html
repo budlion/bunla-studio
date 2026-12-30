@@ -37,8 +37,12 @@
 }
 body {
   margin: 0;
-  background: radial-gradient(ellipse 76% 510px at 45% -170px, #51477880, transparent), var(--page);
+  --surface-glow: radial-gradient(ellipse 76% 510px at 45% -170px, #51477880, transparent);
+  background: var(--surface-glow), var(--page);
   min-height: 100svh;
+}
+.bunla-mac body {
+  background: linear-gradient(var(--page), #23204400 96px), var(--surface-glow), var(--page);
 }
 h1,
 h2,

@@ -42,12 +42,21 @@ import WebKit
         Task {
             do {
                 state = "window"
-                guard web.window?.isVisible == true else { fail("window hidden") }
+                guard let window = web.window, window.isVisible else { fail("window hidden") }
+                guard window.titlebarAppearsTransparent, window.titlebarSeparatorStyle == .none,
+                      !window.styleMask.contains(.fullSizeContentView),
+                      window.standardWindowButton(.closeButton) != nil,
+                      web.underPageBackgroundColor == window.backgroundColor else {
+                    fail("title bar does not match the page or overlaps its controls")
+                }
                 let snapshot = try await web.takeSnapshot(configuration: nil)
                 guard snapshot.size.width >= 420, snapshot.size.height >= 440 else { fail("empty window") }
                 state = "controls and audio"
                 let result = try await web.callAsyncJavaScript("""
                     const $ = s => document.querySelector(s)
+                    if (!document.documentElement.classList.contains('bunla-mac') ||
+                        !getComputedStyle(document.body).backgroundImage.startsWith('linear-gradient('))
+                      return 'missing Mac title bar blend'
                     if (!document.title.includes(product) || !$('main button')) return 'missing body or title'
                     if (product === 'Bunla Set') {
                       $('#loop').click()
