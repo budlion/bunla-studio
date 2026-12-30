@@ -1,5 +1,22 @@
 # Night Crossing · Website verification
 
+## Refining the routes
+
+This pass keeps the navigation and scope of #84. Baseline `2663771bfcd4cdeac77fc7f6ea7fd2bc2257a7fc`. Tested implementation `171198ea69ef5252691e8e652aec3a7f956abf30`.
+
+### Visual decision
+
+Claude Code and Antigravity proposed rounded corners and open arrows. Comparing the elbow prototype with the curves at actual size showed that short runs left little room for arrowheads. Codex chose tapered curves inspired by the five lines of a staff. Straight runs and short hops use one stroke. A hollow start and a luminous end indicate direction. Dotted links still distinguish monitoring and control. A single light follows each selected route, with timing based on path length. Reduced motion keeps the static selection.
+
+### Browser verification
+
+- macOS and Chromium 159 with the fixture build. Both design and site checks passed, alongside 52 Node and 23 Python tests. The previous offline restart results below cover the unchanged tools.
+- **Geometry** — In both languages, sampled all nine routes and their outer strokes at intervals of at most two CSS pixels. No intersection with the ten icons, names or captions at widths of 320, 390, 700, 701, 768 and 1440. Checked endpoint alignment within half a pixel and a minimum route length of 16 pixels.
+- **Corrective runs** — The first resize check caught a misplaced Studio to Review path at 701 pixels. Only the artwork now scales on hover. A later keyboard check caught an unrelated highlight during scrolling. The regression check now focuses Tempo, simulates a stationary pointer entering Review and verifies the two Tempo paths. Moving the mouse over Review then highlights its single path.
+- Mobile and tablet results use browser viewports. Device Safari, the protected merge gate and production deployment remain outside this draft. Codex owns follow-up.
+
+[Desktop view, 1440 × 940](night-crossing/Signal-Desktop.png) · [Rehearsal view, 390 × 844](night-crossing/Signal-Mobile.png)
+
 ## Ten products on one map
 
 This iteration follows #70 and #77 on the artwork in #83. Baseline `136c414fc96e4ff7744dab5fc81e57b29a2d3482`. Tested implementation `26696bfa64e1d2e013d031bed84a78b94da45da1`. The evidence commit only adds this report and screenshots.
