@@ -8,7 +8,7 @@ set -euo pipefail
 if [[ $# == 0 ]]; then exit 0; fi
 seal=false
 if [[ $1 == --sealed ]]; then seal=true; shift; fi
-[[ $# == 1 ]] || { echo "Usage: $0 [--sealed] [Bunla.app | Bunla Audio.app | Bunla Play.app]" >&2; exit 2; }
+[[ $# == 1 ]] || { echo "Usage: $0 [--sealed] [Bunla.app | Bunla Audio.app | Bunla Play.app | Bunla Tempo.app]" >&2; exit 2; }
 contents=$1/Contents
 plist="$contents/Info.plist"
 identifier=$(plutil -extract CFBundleIdentifier raw -expect string "$plist")
@@ -16,6 +16,7 @@ executable=Bunla
 case "$identifier" in
   studio.rebuilt.bandroom3) name="Bunla Studio"; audio=false ;;
   studio.rebuilt.bandroom3.audio) name="Bunla Audio"; audio=true ;;
+  app.bunla-studio.tempo) name="Bunla Tempo"; executable="$name"; audio=false ;;
   app.bunla-studio.play) name="Bunla Play"; executable="$name"; audio=false ;;
   *) echo "Unexpected Bunla bundle identifier: $identifier" >&2; exit 1 ;;
 esac

@@ -1,0 +1,244 @@
+/* Supplemental journal styles scoped to the host's scrollable sheet. */
+.bt-journal {
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  color: var(--f);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+.bt-journal .j-top {
+  position: sticky;
+  top: 0;
+  background: linear-gradient(#2c2850, #2c2850f2);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  z-index: 2;
+  padding-bottom: 8px;
+}
+.bt-journal h2:focus {
+  outline: none;
+}
+.bt-journal button:focus-visible,
+.bt-journal summary:focus-visible {
+  outline: 2px solid var(--a);
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+.bt-journal [role='alert']:not(:empty) {
+  color: #ffc5cd;
+  margin: 14px 22px;
+}
+.bt-journal .emptyhero {
+  margin-top: 2vh;
+  height: clamp(160px, 31vh, 252px);
+}
+.bt-journal .empty h2 {
+  font-size: 21px;
+}
+.bt-journal .hist .date,
+.bt-journal .period,
+.bt-journal .j-summary {
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+.bt-journal .hist .date button {
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.bt-journal .hist .date small {
+  margin-left: auto;
+}
+.bt-journal .logrow {
+  gap: 10px;
+  min-height: 76px;
+  height: auto;
+  padding: 10px 0;
+}
+.bt-journal .logrow .fill {
+  flex: auto;
+  white-space: nowrap;
+}
+.bt-journal .logrow .mid {
+  text-align: right;
+  font-size: 14px;
+}
+.bt-journal .logrow svg,
+.bt-journal .thumb {
+  flex-shrink: 0;
+}
+.bt-journal .bigtime {
+  font-size: clamp(29px, 9vw, 38px);
+  flex-wrap: wrap;
+  line-height: 1.4;
+}
+.bt-journal .bigtime span {
+  margin: 0 6px 0 4px;
+  font-size: 15px;
+}
+.bt-journal .detail .dt {
+  margin-top: 14px;
+}
+.bt-journal .speedplot {
+  margin-top: 18px;
+  padding-bottom: 4px;
+}
+.bt-journal .speedplot svg {
+  margin-top: 10px;
+}
+.bt-journal summary {
+  line-height: 44px;
+  font-size: 14px;
+  color: var(--a);
+  cursor: pointer;
+}
+.bt-journal .j-segments {
+  max-height: 144px;
+  overflow: auto;
+  padding-bottom: 8px;
+}
+.bt-journal .j-segments .row {
+  font-size: 14px;
+  min-height: 36px;
+  border-top: 1px solid var(--line);
+}
+.bt-journal .configSummary .row:not(:first-child) {
+  height: auto;
+  min-height: 60px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bt-journal .configSummary .lights {
+  gap: 8px;
+}
+.bt-journal .configSummary .lights:has(:nth-child(9)) {
+  gap: 6px;
+}
+.bt-journal .period {
+  margin-top: 10px;
+}
+.bt-journal .period small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.bt-journal .period button {
+  padding: 0 10px;
+}
+.bt-journal .rightsum {
+  flex-shrink: 0;
+}
+.bt-journal .bars {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+.bt-journal .bars button {
+  min-width: 44px;
+  padding-bottom: 3px;
+}
+.bt-journal .bars button:disabled {
+  cursor: default;
+}
+.bt-journal .bars button:disabled i {
+  background: var(--line) !important;
+  box-shadow: none;
+}
+.bt-journal .bars small {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.bt-journal .bins .flex {
+  display: grid;
+  grid-template-columns: 55px 1fr minmax(65px, auto);
+  gap: 8px;
+}
+.bt-journal .bins span {
+  width: auto;
+  font-size: 13px;
+}
+.bt-journal .win {
+  margin-top: 8px;
+}
+.bt-journal .collection .section {
+  margin: 19px 0 14px;
+}
+.bt-journal .badge small {
+  font-variant-numeric: tabular-nums;
+}
+.bt-journal .showmedal {
+  height: clamp(255px, 38vh, 332px);
+  margin-top: 6px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.bt-journal .award .pill {
+  position: static;
+  margin: 32px 0 14px;
+  max-width: 90%;
+}
+.bt-journal .achieve {
+  max-width: 90%;
+}
+.bt-journal .prefs .slab button:first-child {
+  border-top: none;
+}
+.bt-journal .prefs button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.bt-journal .toggle.off {
+  background: #211d40;
+  box-shadow: var(--well);
+}
+.bt-journal .toggle.off:after {
+  margin-left: 0;
+}
+.bt-journal .prompt {
+  padding-top: 28px;
+}
+.bt-journal .prompt p {
+  margin-top: 12px;
+}
+.bt-journal .prompt .labelkey {
+  min-width: 100px;
+}
+@media (max-width: 370px) {
+  .bt-journal .content {
+    padding-inline: 12px;
+  }
+  .bt-journal .nav {
+    padding-inline: 12px;
+  }
+  .bt-journal .tabs {
+    margin-inline: 12px;
+  }
+  .bt-journal .logrow {
+    font-size: 14px;
+    gap: 8px;
+  }
+  .bt-journal .logrow .thumb {
+    display: none;
+  }
+  .bt-journal .logrow .mid {
+    font-size: 13px;
+  }
+  .bt-journal .period button {
+    padding: 0 8px;
+  }
+  .bt-journal .bigtime span {
+    font-size: 13px;
+  }
+  .bt-journal .configSummary .lights:has(:nth-child(9)) {
+    gap: 4px;
+  }
+  .bt-journal .barchart {
+    padding-inline: 14px;
+  }
+  .bt-journal .bars button {
+    min-width: 38px;
+  }
+  .bt-journal .hist .slab {
+    padding-inline: 12px;
+  }
+}

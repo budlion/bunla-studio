@@ -36,6 +36,12 @@ Play uses an independent `play-vX.Y.Z` tag on the verified main commit. Record t
 4. For separately authorized TestFlight testing, generate the [Apple project](../Play/Apple/README.md) and archive both schemes for generic devices. Inspect a distribution export from each archive, then upload the same archive to App Store Connect. Confirm processing and encryption answers. Submit both builds to the approved external group for beta review only. Report processing, beta review and availability separately.
 5. Keep signed packages, archive symbols and review receipts. For a regression, restore the prior complete website, withhold the bad candidate and issue a new version or build number. Never replace a published package in place.
 
+## Bunla Tempo
+
+Use the independent `tempo-vX.Y.Z` tag and the [Tempo checks](Tempo-1.0.md). The Play procedure above also applies to Tempo with `Tempo/Apple/package-mac.sh`, `Bunla-Tempo-*.zip` and `Tempo/Apple/release-files.py`. Test the extracted app stopped, verify its six faces and confirm that relaunch retains settings. Require exactly the sandbox and outgoing WebKit client grants. Reject recording and user file entitlements. Publish the verified ZIP, PKG, checksums and notarization receipt together. The site exposes the web app at `/tempo/index.html` and adds download links only after verifying that complete set. Keep the Studio latest tag and both update feeds intact.
+
+For approved beta testing generate `Tempo/project.yml` with XcodeGen in an isolated copy and archive TempoMac and TempoMobile using the same `app.bunla-studio.tempo` identifier. Verify the archive, icons, device families, privacy manifest, signatures and distribution profiles before upload. Submit to TestFlight only when authorized.
+
 ## Verify a preview
 
 1. In the private controller, open **Project CI** for the exact revision. A maintainer can request another run from the local dispatcher.

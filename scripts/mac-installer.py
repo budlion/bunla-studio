@@ -15,7 +15,7 @@ import zipfile
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
-from mac_artifact import TEAM, PLAY_ID, executable, check_native, check_signed, digest, input_digest, require, run as run_tool, unpack
+from mac_artifact import TEAM, PLAY_ID, TEMPO_ID, executable, check_native, check_signed, digest, input_digest, require, run as run_tool, unpack
 
 
 def run(*args):
@@ -32,19 +32,19 @@ def run(*args):
 def describe(name, release):
     number = r"(?:0|[1-9][0-9]*)"
     version = rf"({number}\.{number}\.{number})(?:-(dev|preview|beta|rc)\.({number})(?:\.({number}))?)?"
-    match = re.fullmatch(rf"Bunla-(Audio|Studio|Play)-{version}-macOS-arm64(?:-(un)?signed)?\.zip", name)
+    match = re.fullmatch(rf"Bunla-(Audio|Studio|Play|Tempo)-{version}-macOS-arm64(?:-(un)?signed)?\.zip", name)
     require(match, "Unexpected Mac archive name")
     product, base, stage, build, attempt, unsigned = match.groups()
     audio = product == "Audio"
-    require((product in ("Audio", "Play") and name.endswith("arm64.zip")) or
+    require((product in ("Audio", "Play", "Tempo") and name.endswith("arm64.zip")) or
             (product == "Studio" and not name.endswith("arm64.zip") and (not release or not unsigned)),
             "Wrong ZIP channel for this product")
     tag = name[len("Bunla-" + product + "-"):name.index("-macOS-")]
     require(len(tag) <= 64, "Invalid release version")
     suffix = {None: 4, "dev": 0, "preview": 1, "beta": 2, "rc": 3}[stage]
     receipt = f"{base}.{suffix}.{build or '0'}" + (f".{attempt}" if attempt else "")
-    require(product != "Play" or not stage, "Expected a stable Play release")
-    bundle = PLAY_ID if product == "Play" else "studio.rebuilt.bandroom3" + (".audio" if audio else "")
+    require(product not in ("Play", "Tempo") or not stage, "Expected a stable Play or Tempo release")
+    bundle = {"Play": PLAY_ID, "Tempo": TEMPO_ID}.get(product, "studio.rebuilt.bandroom3" + (".audio" if audio else ""))
     app = "Bunla.app" if product == "Studio" else f"Bunla {product}.app"
     filename = f"Bunla-{product}-{tag}-macOS-arm64" + ("" if release else "-local") + ".pkg"
     return tag, receipt, app, bundle, filename

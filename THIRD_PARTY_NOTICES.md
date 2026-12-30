@@ -94,3 +94,7 @@ An audio interface can also supply a channel named “loopback”. Bunla uses th
 ## Live Score practice melodies
 
 The offline [repertoire and source register](docs/Repertoire.md) identifies the historical editions, the public-domain Mutopia and Project Gutenberg transcriptions, the CC0 OpenScore Lieder transcriptions and Bunla's own reductions. Only the selected notation is embedded. The reader synthesizes the practice sound locally.
+
+## Bunla Tempo
+
+Tempo bundles Plus Jakarta Sans. Its SIL Open Font License and copyright notice are in `Tempo/Web/jakarta-OFL.txt` and in the Web resources of each standalone app.

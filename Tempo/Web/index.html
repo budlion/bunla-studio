@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; img-src 'self' data:; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#232044">
+<title>Bunla Tempo</title>
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="face.css">
+<link rel="stylesheet" href="journal.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="locale.css">
+<link rel="icon" href="icon.png">
+</head>
+<body>
+<main id="app">
+<header class="row">
+  <div class="logo">Bunla <span>Tempo</span></div>
+  <nav class="mid"></nav>
+</header>
+<section class="console">
+  <div id="machine">
+    <div class="mid model" id="models"></div>
+    <div id="device"></div>
+  </div>
+  <section class="desk" aria-label="节拍控制">
+    <div id="speed" class="tempo mid"></div>
+    <div id="lights"></div>
+    <div id="readout"></div>
+    <div class="control mid" id="transport"></div>
+    <div id="sound" class="mid"></div>
+  </section>
+</section>
+<footer id="footer" class="mid"></footer>
+</main>
+<dialog id="overlay" aria-label="设置"><div id="inner"></div></dialog>
+<div id="toast" hidden role="status"></div>
+<script src="model.js"></script>
+<script src="components.js"></script>
+<script src="clock.js"></script>
+<script src="library.js"></script>
+<script src="reconcile.js"></script>
+<script src="session.js"></script>
+<script src="face.js"></script>
+<script src="journal.js"></script>
+<script src="panels.js"></script>
+<script src="locale.js"></script>
+<script src="app.js"></script>
+</body></html>

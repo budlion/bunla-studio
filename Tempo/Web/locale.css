@@ -1,0 +1,82 @@
+/* Keep the existing controls and tap targets when English labels take more room. */
+:lang(en) .swipe.voice .key {
+  gap: 4px;
+  min-width: 164px;
+  padding-right: 12px;
+  font-size: 14px;
+}
+:lang(en) .param .head h2 {
+  font-size: 20px;
+}
+:lang(en) .barTitle h2,
+:lang(en) .prompt h2,
+:lang(en) .modelgrid small {
+  text-align: center;
+}
+:lang(en) .copy {
+  overflow-wrap: anywhere;
+}
+:lang(en) .speedplot .section {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+:lang(en) .progressline {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+:lang(en) .practice .switchRow {
+  height: auto;
+  min-height: 50px;
+}
+@media (max-width: 480px) {
+  :lang(en) #footer {
+    gap: 9px;
+  }
+  :lang(en) #footer [data-act='rack'] {
+    padding-inline: 10px;
+  }
+  :lang(en) #footer [data-act='rack'] span {
+    word-spacing: normal;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 395px) {
+  :lang(en) #footer {
+    gap: 6px;
+    font-size: 12px;
+  }
+  :lang(en) #footer [data-act='rack'] {
+    padding-inline: 8px;
+  }
+  :lang(en) .param .head h2,
+  :lang(en) .barTitle h2 {
+    font-size: 17px;
+  }
+  :lang(en) .param .head .pill,
+  :lang(en) .barTitle .pill {
+    padding-inline: 12px;
+  }
+  :lang(en) .step {
+    font-size: 14px;
+  }
+  :lang(en) .legend {
+    gap: 8px;
+  }
+}
+:lang(en) .stats:has(.period button:last-child[aria-pressed='true']) .bars button {
+  min-width: 56px;
+}
+@media (max-width: 359px) {
+  :lang(en) .step label {
+    gap: 4px;
+    min-width: 94px;
+    font-size: 12px;
+  }
+  :lang(en) .step input {
+    width: 50px;
+  }
+  :lang(en) .bt-journal .badge b {
+    font-size: 13px;
+  }
+}
