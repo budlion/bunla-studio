@@ -247,6 +247,11 @@ class SiteSync(unittest.TestCase):
             self.assertEqual(files, {*sync.PLAY_FILES, 'sw.js'})
             for name in files:
                 self.assertEqual((out/'play'/name).read_bytes(), (sync.ROOT/'play'/name).read_bytes())
+            take = out/'play/take.js'
+            take.unlink()
+            with self.assertRaisesRegex(ValueError, r'Invalid Play asset take\.js'):
+                sync.verify_play(out/'play')
+            sync.build_play(out)
             worker = out/'play/sw.js'
             original = worker.read_text()
             worker.write_text(original.replace("'icon.png':", "'../icon.png':"))
