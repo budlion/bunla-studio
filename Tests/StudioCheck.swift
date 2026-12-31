@@ -5,6 +5,27 @@ import SwiftUI
 @main
 #endif
 struct StudioCheck {
+  @MainActor private static func checkWorkspaceTitle(_ check: (Bool, String) throws -> Void) throws {
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 540),
+      styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+    let host = WindowPalette3.Host()
+    host.skin = .mint
+    window.contentView = host
+    for workspace in SuiteWorkspace3.allCases + [.studio] {
+      host.suite = SuiteActions3(current: workspace, choose: { _ in nil })
+      host.syncPalette()
+      let expected: StudioSkin = workspace.isWeb ? .candy : .mint
+      let titles = window.titlebarAccessoryViewControllers.compactMap { $0 as? StudioTitle3 }
+      try check(window.titlebarAppearsTransparent && window.titlebarSeparatorStyle == .none
+        && window.appearance?.name == (expected.isLight ? .aqua : .darkAqua)
+        && window.backgroundColor.usingColorSpace(.sRGB) == NSColor(expected.base).usingColorSpace(.sRGB)
+        && titles.count == 1
+        && titles[0].label.textColor?.usingColorSpace(.sRGB) == NSColor(expected.titleInk).usingColorSpace(.sRGB)
+        && window.standardWindowButton(.closeButton) != nil && host.skin == .mint,
+        "Title follows the visible workspace without changing Studio preferences: " + workspace.name)
+    }
+  }
+
   @MainActor private static func checkStudioClick(_ check: (Bool, String) throws -> Void) throws {
     var sound = StudioClick3()
     sound.marks = [.accent, .mute, .normal, .normal]
@@ -950,6 +971,7 @@ struct StudioCheck {
     }
     if CommandLine.arguments.contains("--themes") {
       try checkWideLayouts(check)
+      try checkWorkspaceTitle(check)
       // Keep one hosting view alive through multiple changes. Use isolated preferences
       // so a desktop run never touches the user's chosen palette.
       let domain = "studio.test." + UUID().uuidString

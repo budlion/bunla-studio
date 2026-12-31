@@ -1,4 +1,55 @@
 /* Keep the existing controls and tap targets when English labels take more room. */
+.param .head h2[tabindex='-1']:focus {
+  outline: none;
+}
+.param .head .flex {
+  flex: none;
+  white-space: nowrap;
+}
+.param .head .labelkey {
+  flex: none;
+  width: max-content;
+  min-width: 44px;
+  padding-inline: 9px;
+  border-radius: 22px;
+}
+/* Keep each pad tappable as the meter grows, including two-digit labels. */
+.param .bankDense {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  gap: 4px;
+  padding: 5px;
+}
+.param .bankDense .pad {
+  height: 48px;
+  gap: 4px;
+  border-radius: 11px;
+  margin: 0 !important;
+}
+.param .bankDense .n {
+  font-size: 15px;
+}
+.param .bankDense .led {
+  width: 7px;
+  height: 7px;
+}
+.param .bankDense .led.ac {
+  width: 17px;
+}
+.bt-journal .configSummary .lights {
+  height: auto;
+  min-height: 26px;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.bt-journal .configSummary .lights:has(:nth-child(13)) .led {
+  width: 7px;
+  height: 7px;
+}
+.bt-journal .configSummary .lights:has(:nth-child(13)) .led.ac {
+  width: 15px;
+}
 :lang(en) .swipe.voice .key {
   gap: 4px;
   min-width: 164px;
