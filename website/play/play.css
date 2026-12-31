@@ -1802,6 +1802,7 @@ footer {
   color: #16142e;
 }
 #miniBar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -2038,7 +2039,6 @@ header .midi .dropdown:has(.lit) select {
 }
 #libraryVoice { max-width: 135px; text-overflow: ellipsis; overflow: hidden; }
 #libraryOpen svg:last-child { width: 12px; }
-#liveMini { position: relative; }
 .note-glyph {
   position: absolute;
   left: 30px;
@@ -2353,4 +2353,64 @@ header .midi .dropdown:has(.lit) select {
 }
 @media (max-width: 350px) {
   #miniBar :is(#showPractice, #showBoard, #showLiveScore, #showFX, #showControls) { padding-inline: 5px; }
+}
+
+#miniBar #recordTake {
+  border-radius: 24px;
+  font-size: 12px;
+  flex: none;
+  color: #ffcccb;
+}
+#recordTake::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff928f;
+}
+#miniBar #recordTake[data-state=active] { background: #ffaaa6; color: var(--dark); }
+#recordTake[data-state=active]::before { border-radius: 2px; background: currentColor; }
+#miniBar #recordTake[data-state=ready] { color: var(--mint); }
+#recordTake[data-state=ready]::before { background: var(--mint); }
+#takePanel {
+  width: min(410px, 93vw);
+  max-height: 90dvh;
+  overflow: auto;
+  color: var(--ink);
+  background: #302d4b;
+  padding: clamp(15px, 4vw, 24px);
+  border: 1px solid #787294;
+  border-radius: 22px;
+  box-shadow: 0 20px 80px #0d0927aa;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+#takePanel::backdrop { background: #0f0a23b0; }
+#takeTitle { margin: 0; font-size: 22px; line-height: 1.2; }
+#takeSummary { color: var(--mint); text-wrap: balance; }
+#takeInfo { color: #dad7ec; line-height: 1.5; }
+#takeTempo { display: flex; align-items: center; gap: 10px; }
+#takeBPM {
+  background: var(--dark);
+  font-size: 16px;
+  width: 86px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px;
+}
+#takeMessage { color: var(--amber); }
+#takeActions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; margin-top: 18px; }
+#takeActions button { min-height: 44px; border-radius: 14px; }
+#takeActions :is(#startTake,#saveTake) { background: var(--mint); color: var(--dark); }
+#discardTake { color: #ffc2bd; }
+@media (max-width: 710px) {
+  #miniBar { gap: 5px; flex-wrap: wrap; justify-content: end; }
+  #miniBar #liveMini { display: none; }
+  #miniBar button { font-size: 12px; padding-inline: 9px; }
+}
+@media (max-width: 490px) {
+  #miniBar { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #miniBar button { width: 100%; padding-inline: 2px; gap: 5px; margin: 0; }
+  #miniBar #liveMini { display: none; }
 }

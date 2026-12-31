@@ -129,6 +129,22 @@ struct HostChecks {
             reopened.querySelector('.rp-resume').click()
             if (reopened.querySelector('#app').dataset.repertoire !== 'twinkle' ||
                 Number(reopened.querySelector('.range input').value) <= 0) return 'missing position'
+            reopened.querySelector('#loop').click()
+            reopened.querySelector('[data-option=loop-range]').click()
+            const last = reopened.querySelector('#loop-b')
+            const apply = reopened.querySelector('.loop-range button[type=submit]')
+            if (reopened.querySelector('#loop-a').value !== '2' || last.max !== '24') return 'wrong bar bounds'
+            const changeEnd = bar => {
+              last.value = bar
+              last.dispatchEvent(new Event('input'))
+            }
+            changeEnd(25)
+            if (!apply.disabled) return 'out-of-bounds loop accepted'
+            changeEnd(1)
+            if (!apply.disabled) return 'reversed loop accepted'
+            changeEnd(24)
+            if (apply.disabled) return 'last bar unavailable'
+            apply.click()
             reopened.querySelector('#library').click()
             reopened.querySelector('[data-work=ode]').click()
             reopened.querySelector('#next').click()
@@ -140,16 +156,22 @@ struct HostChecks {
             again.querySelector('.rp-list [data-resume=twinkle]').click()
             if (again.querySelector('#app').dataset.repertoire !== 'twinkle' ||
                 Number(again.querySelector('.range input').value) <= 0) return 'lost older position'
+            if (!again.querySelector('#loop').getAttribute('aria-label').includes('2–24')) return 'lost range'
+            again.querySelector('#settings').click()
+            again.querySelector('[data-option=share-study]').click()
+            const longCode = again.querySelector('.study-share input').value
+            if (again.querySelector('.study-share a')) return 'unexpected range link'
+            again.querySelector('.study-share').close()
             again.querySelector('#back').click()
             again.querySelector('#back').click()
-            return code
+            return [code, longCode]
           })()
-          """) as? String
-        guard study == "BP1.twinkle.P2.0.100" else {
-          print("FAIL WebKit offline practice code or resume")
+          """) as? [String]
+        guard study == ["BP1.twinkle.P2.0.100", "BP1.twinkle.P2.23.100"] else {
+          print("FAIL WebKit offline practice code, A–B loop or resume")
           exit(21)
         }
-        print("PASS WebKit offline practice code and per-work resume without an external link")
+        print("PASS WebKit offline practice codes and per-work A–B resume without an external link")
         // Exercise the actual WK message boundary. Substitute only the picker,
         // never open a panel or read a user's file.
         var savedBoard: String?

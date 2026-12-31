@@ -8,7 +8,7 @@ import './board-editor.js';
 import {webDocument,trimScenes,trimCurves,removeTrack,duplicateTrack,validate,fromJSON,fromMidi,toNative,toMidi,describe,makeTrack,MAX_BYTES,MAX_TRACKS,MAX_NOTES} from './score.js';
 import {PATTERNS,parsePattern,patternVoice,fromPattern,preparePattern} from './pattern.js';
 import {secondsAtBeat,clockFor,frameAtBeat,beatAtFrame} from './engine/tempo.js';
-import {recordClock,takeScore} from './takes.js';
+import {recordClock,takeScore,readPlayTake,placePlayTake,resizeTempo} from './takes.js';
 import {demo,library} from './presets.js';
 import {instruments} from './engine/instruments.js';
 import {Engine} from './engine/engine.js';
@@ -581,26 +581,27 @@ function openLiveScore(studyCode){
   silence:releaseLive,
   studyPlacement({notes}){
     const length=notes.reduce((end,n)=>Math.max(end,n.start+n.duration),0);
-    return {bars:project.bars,limit:64,span:Math.ceil((length-1e-6)/4),temporary:!lib.db};
+    return {bars:project.bars,limit:64,span:Math.ceil((length-1e-6)/4),temporary:!lib.db,solo:project.tracks.some(part=>part.solo)};
   },
   addStudy({title,voice,notes},destination){
-    if(!Number.isInteger(destination)||destination<1||destination>Math.min(64,project.bars+1))
-      throw Error(explain('bars'));
-    return insertPart({name:title,voice,notes},destination-1);
+    return insertPart({name:title,voice,notes},destination);
   },
-  addTrack(track){return insertPart(track);},
+  addTrack(track,score,destination){return insertPart(track,destination);},
   onClose(){liveScore=null;releaseLive();}
 });
 liveScore=controller;
 
-async function insertPart(track,studyBar){
+async function insertPart(track,destination){
+    if(!Number.isInteger(destination)||destination<1||destination>Math.min(64,project.bars+1))
+      throw Error(explain('bars'));
+    const studyBar=destination-1;
     if(liveScore!==controller||state.score!==project||state.recording||state.playing||exporting)
       throw Error(t('Pause and reopen the current project.','请暂停并重新打开当前工程。'));
     if(!track.notes?.length)throw Error(explain('noNotes'));
     if(project.tracks.length>=MAX_TRACKS)throw Error(explain('tracks'));
     const voice=Object.hasOwn(instruments,track.voice)?track.voice:'piano';
     const next=structuredClone(project);
-    const offset=(studyBar??0)*4;
+    const offset=studyBar*4;
     const notes=track.notes.map(n=>({...n,start:n.start+offset,velocity:n.velocity??state.velocity}));
     const last=notes.reduce((end,n)=>Math.max(end,n.start+n.duration),0);
     const bars=Math.ceil((last-1e-6)/4);
@@ -609,12 +610,8 @@ async function insertPart(track,studyBar){
     next.tracks.push({...makeTrack(voice),name:track.name,notes});
     let result;
     try{result=validate(next);}catch(e){throw Error(explain(e));}
-    if(studyBar===undefined&&!window.confirm(t(
-      'Add “'+track.name+'” as a new track at the project tempo? You can undo this edit.',
-      '按工程速度将「'+track.name+'」加入新音轨？可撤销此操作。')))return false;
-    const focus={sel:result.tracks.length-1,octave:octaveFor(voice),center:true};
-    if(studyBar!==undefined)Object.assign(focus,{bar:studyBar,rewind:true});
-    if(studyBar!==undefined&&lib.db){
+    const focus={sel:result.tracks.length-1,octave:octaveFor(voice),center:true,bar:studyBar,rewind:true};
+    if(lib.db){
       // Another tab may have saved while the practice sheet was open.
       // Keep the sheet, project and undo stack intact on a failed write.
       const prior=focused();
@@ -631,14 +628,84 @@ async function insertPart(track,studyBar){
     return true;
   }
 }
+// Keep the existing project in place until an explicit, revision-checked
+// insertion. Play takes never enter the whole-project replacement flow.
+function offerPlayTake(take,original){
+  const current=()=>state.score===original&&!state.recording&&!state.playing&&!exporting&&!liveScore&&!rollDrag;
+  const stale=t('Project changed. Reopen the take.','工程已更改，请重新打开演奏片段。');
+  if(!current()||modal.open)throw Error(stale);
+  const {track,bpm,span}=take;
+  const upper=Math.min(original.bars+1,65-Math.ceil(span/4));
+  const summary=[label(track.voice),track.notes.length+t(' notes',' 个音符'),bpm+' BPM'];
+  if(original.tracks.some(part=>part.solo))summary.push(t('Existing solo will mute the new track','已有独奏，新轨暂时无声'));
+  if(track.curves)summary.push(t('Sustain','延音踏板'));
+  if(track.board)summary.push(track.board.name+(track.board.bypass?t(' (bypassed)','（已旁通）'):''));
+  dialog(t('Add a Play take','加入 Play 演奏片段'),
+    para(summary.join(' · '))+para(t('The new track follows the project tempo. One undo removes the track and extra bars.',
+      '新音轨跟随工程速度。可一步撤销新轨和增加的小节。'))+
+    (!lib.db?para(t('Storage is unavailable. Export your project before leaving.','本机存储不可用，离开前请导出工程。')):'')+
+    '<label class="field">'+t('Start at bar','起始小节')+'<input type="number" inputmode="numeric" id="playTakeBar" min="1" max="'+upper+
+    '" value="'+Math.min(state.bar+1,upper)+'" required></label><p id="playTakeExtent" role="status"></p>'+
+    row(btn('close',null,t('Cancel','取消')),'<button type="button" class="mint" id="insertPlayTake">'+
+      t('Add track','加入新轨')+'</button>'));
+  const field=$('#playTakeBar'),add=$('#insertPlayTake'),extent=$('#playTakeExtent');
+  field.oninput=()=>{
+    const extra=Math.max(0,field.valueAsNumber-1+Math.ceil(span/4)-original.bars);
+    add.disabled=!field.validity.valid;
+    extent.textContent=add.disabled?t('Choose a bar from 1 to ','请选择小节 1–')+upper:
+      extra?t('Extra bars · ','将增加小节 · ')+extra:t('Project length stays the same.','工程长度不变。');
+  };
+  field.oninput();
+  add.onclick=async()=>{
+    if(!current())return toast(stale);
+    if(add.disabled||!field.reportValidity())return;
+    const bar=field.valueAsNumber-1;
+    let result;
+    try{result=placePlayTake(original,take,bar);}catch(e){return toast(explain(e));}
+    const prior=focused();
+    const focus={sel:result.tracks.length-1,bar,rewind:true,center:true,octave:octaveFor(track.voice)};
+    if(lib.db){
+      const block=e=>e.preventDefault();
+      const controls=$$('input, button',modal);
+      controls.forEach(el=>el.disabled=true);
+      modal.addEventListener('cancel',block);
+      try{await lib.write(result);}
+      catch(e){
+        return toast(e.message==='conflict'
+          ?t('Another tab saved this project. Reopen it before adding your take.','其他页面已保存此工程，请重新打开后再加入演奏片段。')
+          :t('Could not save. Your project and file are unchanged.','保存失败，工程和文件均未更改。'));
+      }finally{
+        modal.removeEventListener('cancel',block);
+        controls.forEach(el=>el.disabled=false);
+      }
+      history.push(prior);
+      install({...prior,score:result,...focus},{persisted:true});
+    }else if(!change(result,focus))return;
+    modal.close();
+    toast(t('Play take added. Undo removes this track.','已加入 Play 演奏片段，可一步撤销。'));
+  };
+}
 async function readFile(file){
   if(!file)return;
   try{
     if(/\.strudel$/i.test(file.name)){
       if(file.size>MAX_BYTES)throw {code:'size'};
       const source=await file.text();loadScore({...fromPattern(source),source});
-    }else loadScore(await decodeScore(file));
-  }catch(e){dialog(t('Could not open this file','无法打开文件'),para(explain(e))+para(t('Your project is unchanged.','当前工程未更改。')));}
+    }else if(/\.midi?$/i.test(file.name)){
+      loadScore(await decodeScore(file));
+    }else{
+      if(file.size>MAX_BYTES)throw {code:'size'};
+      const original=state.score,takeFile=/\.bunla-take\.json$/i.test(file.name);
+      if(takeFile&&file.size>1048576)throw new RangeError('playTakeSize');
+      const source=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+      const take=readPlayTake(source,takeFile);
+      if(take)offerPlayTake(take,original);
+      else loadScore(fromJSON(source));
+    }
+  }catch(e){
+    const message=e.message==='playTakeSize'?t('Choose a Play take up to 1 MiB.','请选择不超过 1 MiB 的 Play 演奏片段。'):explain(e);
+    dialog(t('Could not open this file','无法打开文件'),para(message)+para(t('Your project is unchanged.','当前工程未更改。')));
+  }
 }
 function canonShelf(){
   const editions={
@@ -660,7 +727,8 @@ function projects(){
     btn('lesson:blank','plus',t('New project','新建工程')),
     btn('keep','save',t('Save a version','保存版本')),
     btn('versions','copy',t('My versions','我的版本')))+
-    para(t('Open Web or Bunla v3/v4 JSON, MIDI and supported .strudel files. Up to 8 MB.','支持网页版和 Bunla v3/v4 JSON、MIDI 和部分 .strudel 文件，最大 8 MB。'))+
+    para(t('Open a Bunla Play take to add a track. Also supports Web and Bunla v3/v4 JSON, MIDI and .strudel files up to 8 MB.',
+      '打开 Bunla Play 演奏片段可添加新轨。也支持网页版和 Bunla v3/v4 JSON、MIDI 和部分 .strudel 文件，最大 8 MB。'))+
     canonShelf()+'<h3>'+t('Short studies','小练习')+'</h3>'+row(
       btn('lesson:duet','piano',t('Your turn','轮到你了')),
       btn('lesson:canon','guzheng',t('Canon · Eight bars','卡农 · 八小节')),
@@ -719,13 +787,6 @@ function setTempo(score,value){
   }
   score.bpm=bpm;
   if(score.tempoMap)score.tempoMap[0]=bpm;
-}
-function resizeTempo(next,bars){
-  const lastTempo=next.tempoEnds?.at(-1)??next.tempoMap?.at(-1);
-  for(const field of ['tempoMap','tempoEnds']){
-    if(next[field])next[field]=Array.from({length:bars},(_,i)=>next[field][i]??lastTempo);
-  }
-  next.bars=bars;
 }
 function resizeBars(bars){
   if(!Number.isInteger(bars)||bars<1||bars>64)return toast(explain('bars'));

@@ -11,7 +11,7 @@ Codex integrated the interaction and visual decisions. Claude Code contributed t
 - One modal reader opens at a time. Its isolated styles do not restyle the host. The host provides a snapshot of the score and optional transport, MIDI and instrument callbacks.
 - Studio owns the arrangement clock. The web bridge interpolates between audio positions. The native bridge sends beats and instantaneous tempo, with bounded extrapolation and a decaying adjustment for small callback timing errors. An explicit seek takes effect directly. A drag previews the target locally before sending a single seek.
 - The steady guide is linear in beat position. Three trails places one marker above each visible staff, using its own distinct onset times. Equal onsets share a landing. Reduced Motion removes bounce and tails. Switching guide or theme changes only the visual layer.
-- Imported scores and practice can run independently of the project. Local preview dispatches note transitions through the host. Closing releases preview notes and drops subscriptions. Web Studio can append a selected imported part after confirmation and validation. Both Studio hosts can add a [repertoire study or loop](Repertoire.md) to a new track. Opening a code never edits the arrangement.
+- Imported scores and practice can run independently of the project. Local preview dispatches note transitions through the host. Closing releases preview notes and drops subscriptions. Studio on the web and Apple devices can append a selected imported part after confirmation and validation. Both Studio hosts can add a [repertoire study or loop](Repertoire.md) to a new track. Opening a code never edits the arrangement.
 - Appearance and motion are local preferences. A standalone Play score can stay in memory while the page is open. A PDF comparison ends when the reader closes. No file is uploaded by the reader.
 
 ## Instrument follow V2
@@ -21,9 +21,26 @@ Practice works with the selected part only. A full-width system holds up to four
 - Tap a note on the staff to move there. Choose Guitar or Piano to change the playing surface at the same location. The choice changes the input diagram only. The host keeps its original voice.
 - The solid marker is the current target. The ring shows the next onset. Toggle the light bulb to hide the preview. The layers menu and **N** cycle through hidden names, targets only, the current measure and all positions. Piano C labels help with orientation. The same pitch can appear in multiple places on a guitar.
 - The six-string diagram uses standard tuning and frets 0 through 22. A MusicXML string and fret that match the decoded pitch take priority. Otherwise the reader maximizes playable notes on different strings near the fifth fret. These positions are suggestions, with no inference of the player's real fingering or hand reach. Out-of-range chords offer a switch to piano.
-- Wait for me accepts the target pitches in any order. Follow uses the local preview clock. One- or two-bar practice loops can fade hints, dropping the preview on pass two and both instrument markers on pass three. Seeking beyond the selection cancels the loop. Closing the sheet releases local voices. None of these controls write to a project.
+- Wait for me accepts the target pitches in any order. Follow uses the local preview clock. Practice loops, including custom A–B ranges, can fade hints, dropping the preview on pass two and both instrument markers on pass three. Seeking beyond the selection cancels the loop. Closing the sheet releases local voices. None of these controls write to a project.
 
 The practice deck uses the same score, part selection, pitch input and playback lifetime as the existing reader. A separate timer or a second embedded player would drift on a seek and duplicate notes. Instrument geometry is cached between onsets and hit targets remain accessible buttons. The score, controls and touch surfaces are local assets. Roll back the practice code and its offline and native resource lists together. No data migration is needed.
+
+## Corrections and track transfer
+
+**Edit imported score** works on a local copy of a MIDI or MusicXML part, including an XML score paired with an original PDF. Select an individual chord member on the staff. Change its pitch by a semitone, halve or double its duration, or toggle a rest. These edits leave the other notes in place. Undo keeps the most recent 64 edits. A changed part stays dirty even if the oldest edit has fallen out of history. Returning to the original or replacing a file checks for unsaved changes, including those in other parts. Keep the original file for comparison.
+
+Choose the part and starting bar in Studio. Confirming creates one track at the project tempo. Undo removes that insertion in one operation. Cancel to keep editing. The reader retains a single supported GM program when the notes fit its range. Ambiguous pitched parts fall back to piano. Drum mapping can use the nearest available Studio pad. MusicXML percussion without pitched notes is unsupported.
+
+A practice code refers to a built-in study and its settings. Use a **Play take** to move an actual performance instead. In free play choose one voice and apply a board before recording. The first note selects the on-screen and computer keyboard input or one MIDI channel. Save a `.bunla-take.json` file. Open it in Studio’s score importer on Apple devices or the Web Studio project picker. The portable file carries note events, sustain and the applied board. Wheel gestures, practice effects, backing audio and device identities stay local.
+
+### Play take v1
+
+- UTF-8 JSON up to 1 MiB, kind `bunla.play.take`, version 1, one supported voice, integer tempo 40–220 BPM. Times are quarter-note beats relative to the take.
+- 1–4,096 notes in onset order with pitch, velocity, start and duration. The last note must end by beat 256.
+- The sustain list can be empty. Otherwise it starts at beat zero and contains at most 8,192 strictly increasing hold points, with values of 0 or 1. The last point releases the pedal by beat 256.
+- The optional board is validated before insertion. Each host enforces its own track and project limits. A failed import leaves the current project intact. Existing projects still open without a take.
+
+For a local regression run, use `node --test website/checks/score-edit-model.cjs website/checks/score-instruments.cjs Tests/score-repertoire.cjs`, then run the browser checks `score-ranges.cjs`, `score-correction.cjs`, `study-bridge.cjs` and `study-resume.cjs` in `website/checks`. Run `node Play/Tests/take-transfer.cjs`, `bash Play/Apple/Tests/check.sh` and `bash Tests/editor.sh` for the receiving hosts and undo behavior.
 
 ## PDF comparison and recognition
 

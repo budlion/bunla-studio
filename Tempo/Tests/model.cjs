@@ -1,8 +1,60 @@
 'use strict'
 const assert = require('node:assert/strict')
-for (const script of ['model', 'clock', 'library', 'reconcile', 'session']) require(`../Web/${script}.js`)
+for (const script of ['model', 'clock', 'library', 'reconcile', 'session', 'components']) require(`../Web/${script}.js`)
 const M = TempoModel,
   L = TempoLibrary
+// IDs were already persisted before arbitrary meters were available.
+assert.deepEqual(M.meters.slice(0, 12), [
+  '2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8', '3/8', '5/8', '7/4', '2/2',
+])
+assert.deepEqual(M.order.slice(0, 4).map((m) => M.meters[m]), ['4/4', '3/4', '6/8', '2/4'])
+assert.equal(M.order.length, new Set(M.order).size)
+assert.equal(M.meters.length, 192)
+assert.deepEqual(M.denominators, [1, 2, 4, 8, 16, 32])
+for (const denominator of M.denominators) {
+  for (let n = 1; n <= 32; n++) {
+    const m = M.meters.indexOf(n + '/' + denominator)
+    assert.ok(m >= 0)
+    const compound = M.isCompound(m)
+    const divisor = compound ? 3 : 1
+    const settings = M.normalize({ m })
+    assert.equal(settings.m, m)
+    assert.equal(settings.beat.length, n)
+    assert.equal(M.denominator(m), denominator)
+    assert.ok(M.unit(m) && !M.unit(m).includes('undefined'))
+    for (const pattern of M.groups[m] || [settings.pattern]) {
+      const accents = M.defaultBeat(m, pattern)
+      assert.equal(accents.length, n)
+      assert.equal(accents.filter(Boolean).length, pattern.split('+').length)
+    }
+    const view = TempoUI.rack(settings)
+    assert.equal(view.match(/data-act="beat[0-9]+"/g).length, n)
+    assert.ok(view.includes('data-act="meter' + m + '" class="key hit"'))
+    assert.doesNotMatch(view + TempoUI.tempoGlyph(m), /NaN|undefined/)
+    const slots = compound ? [1, 3, 6] : [1, 2, 3, 4, 2]
+    slots.forEach((perBeat, d) => {
+      const config = M.wire({ m, d })
+      assert.equal(config.length, n / divisor)
+      assert.ok(Number.isInteger(config.length))
+      assert.equal(config.pulses.length, perBeat * config.length)
+      assert.ok(config.pulses.length <= 128)
+      let last = -1
+      for (const { phase, index } of config.pulses) {
+        assert.ok(phase > last && phase < config.length && index >= 0 && index < n)
+        last = phase
+      }
+    })
+    const record = L.record(0, 90, settings)
+    assert.deepEqual(L.sanitizeRecord(JSON.parse(JSON.stringify(record))).settings, settings)
+  }
+}
+assert.equal(M.unit(M.meters.indexOf('6/4')), '附点二分音符')
+assert.equal(M.unit(M.meters.indexOf('12/16')), '附点八分音符')
+assert.equal(M.unit(M.meters.indexOf('4/16')), '十六分音符')
+assert.equal(M.wire({ m: M.meters.indexOf('4/16') }).pulses.length, 4)
+assert.equal(M.wire({ m: M.meters.indexOf('4/4'), d: 3 }).pulses.length, 16)
+assert.equal(M.wire({ m: M.meters.indexOf('32/32'), d: 3 }).pulses.length, 128)
+console.log('PASS 192 meters, subdivisions, UI selection, saved settings and legacy IDs')
 let count = 0
 for (let rate of [44100, 48000]) {
   for (const m of M.order)

@@ -30,6 +30,9 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        configuration.userContentController.addUserScript(WKUserScript(
+            source: "document.documentElement.classList.add('bunla-mac')",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient))
         let web = WKWebView(frame: .zero, configuration: configuration)
         window = makeWindow(web, title: name)
         if check == nil { NSApp.activate() }
@@ -65,6 +68,11 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
         panel.contentMinSize = NSSize(width: 420, height: 440)
         panel.title = title
         panel.appearance = NSAppearance(named: .darkAqua)
+        // Preserve the system drag area and traffic lights, including on the controller window.
+        panel.titlebarAppearsTransparent = true
+        panel.titlebarSeparatorStyle = .none
+        panel.backgroundColor = NSColor(srgbRed: 35/255, green: 32/255, blue: 68/255, alpha: 1)
+        web.underPageBackgroundColor = panel.backgroundColor
         panel.contentView = web
         panel.center()
         panel.makeKeyAndOrderFront(nil)

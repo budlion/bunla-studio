@@ -98,6 +98,7 @@ async function exercise(browser, host, width, height) {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.keyboard.press('s')
     assert.equal(await $('.note-glyph').count(), 1)
+    assert(await $('.note-glyph').isVisible(), 'the toolbar still shows notes when the compact meter is hidden')
     await $('.note-glyph').waitFor({ state: 'detached' })
     await page.emulateMedia({ reducedMotion: 'reduce' })
   }

@@ -96,7 +96,72 @@
         })
     }
   }
+  // Keep direct meter changes on the same bar-boundary path as the settings sheet.
+  function meterStrip(api) {
+    const strip = $('#meterStrip')
+    const options = (list) => list.map((n) => `<option value="${n}">${n}</option>`).join('')
+    strip.innerHTML = `
+      <div class="meterPresets" role="group" aria-label="常用拍号">
+        ${M.order.map((id) => `<button type="button" data-meter="${id}">${M.meters[id]}</button>`).join('')}
+      </div>
+      <div class="customMeter" role="group" aria-label="自定义拍号">
+        <label><select id="meterCount" aria-label="每小节拍数">${options(Array.from({length: 32}, (_, i) => i + 1))}</select></label>
+        <span aria-hidden="true">/</span>
+        <label><select id="meterUnit" aria-label="拍号分母">${options(M.denominators)}</select></label>
+      </div>`
+    const presets = strip.querySelector('.meterPresets')
+    const count = $('#meterCount'), unit = $('#meterUnit')
+    const changes = new Map()
+    function choose(m) {
+      const s = api.settings()
+      if (m === s.m || !M.meters[m]) return
+      changes.set(s.m, { d: s.d, pattern: s.pattern, beat: s.beat.slice() })
+      const defaults = {
+        d: M.isCompound(m) === M.isCompound(s.m) ? s.d : M.isCompound(m) ? 1 : 0,
+        pattern: M.group(m),
+        beat: M.defaultBeat(m),
+      }
+      api.modify({ m, ...(changes.get(m) || defaults) }, 'update')
+    }
+    presets.addEventListener('click', (e) => {
+      const key = e.target.closest('[data-meter]')
+      if (key) choose(Number(key.dataset.meter))
+    })
+    for (const select of [count, unit]) {
+      select.addEventListener('change', () => choose(M.meters.indexOf(count.value + '/' + unit.value)))
+    }
+    presets.addEventListener('keydown', (e) => {
+      const button = e.target.closest('[data-meter]')
+      if (!button || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+      e.preventDefault()
+      const next = { ArrowLeft: button.previousElementSibling, ArrowRight: button.nextElementSibling,
+        Home: presets.firstElementChild, End: presets.lastElementChild }[e.key]
+      next?.focus()
+      next?.click()
+    })
+    presets.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.deltaX || !e.deltaY || !e.cancelable) return
+      const before = presets.scrollLeft
+      presets.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : 1)
+      if (before !== presets.scrollLeft) e.preventDefault()
+    }, { passive: false })
+    return (m) => {
+      ;[count.value, unit.value] = M.meters[m].split('/')
+      for (const key of presets.children) {
+        const selected = Number(key.dataset.meter) === m
+        key.setAttribute('aria-pressed', selected)
+        key.tabIndex = selected || (!M.order.includes(m) && key === presets.firstElementChild) ? 0 : -1
+        if (!selected) continue
+        const bounds = presets.getBoundingClientRect(), rect = key.getBoundingClientRect()
+        if (rect.left < bounds.left) presets.scrollLeft -= bounds.left - rect.left + 3
+        if (rect.right > bounds.right) presets.scrollLeft += rect.right - bounds.right + 3
+      }
+      strip.classList.toggle('isCustom', !M.order.includes(m))
+    }
+  }
+
   function createView(api) {
+    const showMeter = meterStrip(api)
     const button = (action, inner, label, cls = 'circle') => btn(inner, cls, 0, action, label)
     const round = (action, icon, label) => button(action, I(icon), label, 'round')
     let afterStop
@@ -204,7 +269,7 @@
         api.stop()
         return
       }
-      if (e.target.matches('input') || (e.key === ' ' && e.target.matches('button:focus-visible'))) return
+      if (e.target.matches('input, select') || (e.key === ' ' && e.target.matches('button:focus-visible'))) return
       const cmd = { ' ': 'toggle', ArrowRight: 'up', ArrowLeft: 'down', t: 'tap', T: 'tap' }[e.key]
       if (!cmd) return
       e.preventDefault()
@@ -240,6 +305,7 @@
       }
       if (lastM !== s.m) {
         lastM = s.m
+        showMeter(s.m)
         lastBPM = null
         $('#speed i').innerHTML = tempoGlyph(s.m)
       }
@@ -261,6 +327,9 @@
       const pattern = [display.m, display.d, display.pattern, ...display.beat].join('|')
       if (lastLights !== pattern) {
         lastLights = pattern
+        const size = display.beat.length
+        $('#lights').classList.toggle('compactLights', size > 8)
+        $('#lights').style.setProperty('--count', size)
         $('#lights').innerHTML = display.beat
           .map(
             (k, i) =>

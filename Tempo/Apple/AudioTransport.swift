@@ -22,8 +22,8 @@ struct Pattern: Decodable {
     let pulses: [Pulse]
 
     func configuration() throws -> BTConfig {
-        guard (1...48).contains(pulses.count), pulses.first?.phase == 0,
-              (1...12).contains(length), (40...208).contains(bpm), (0...3).contains(voice)
+        guard (1...Int(BT_MAX_PULSES)).contains(pulses.count), pulses.first?.phase == 0,
+              (1...BT_MAX_BEATS).contains(length), (40...208).contains(bpm), (0...3).contains(voice)
         else { throw TransportFailure.badPattern }
         var c = BTConfig()
         c.bpm = bpm
@@ -45,7 +45,7 @@ struct Pattern: Decodable {
             var last = -1.0
             for (i, pulse) in pulses.enumerated() {
                 guard pulse.phase > last, pulse.phase < Double(length),
-                      (0..<12).contains(pulse.index), (0...3).contains(pulse.kind)
+                      (0..<BT_MAX_BEATS).contains(pulse.index), (0...3).contains(pulse.kind)
                 else { throw TransportFailure.badPattern }
                 let entry = BTPulse(phase: pulse.phase, index: pulse.index, kind: pulse.kind)
                 bytes.storeBytes(of: entry, toByteOffset: i * MemoryLayout<BTPulse>.stride, as: BTPulse.self)

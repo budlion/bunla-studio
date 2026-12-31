@@ -36,7 +36,7 @@ FAMILY_FILES = ('/night.css','/night.js','/product.css','/product.js','/assets/n
                 '/assets/family-play.webp','/assets/play-library.webp','/assets/play-score.webp',
                 '/assets/play-board.webp','/assets/audio-board.webp')
 PLAY_FILES = ('index.html','icon.png','play.css','language.js','instrument.js','devices.js',
-              'surfaces.js','performance.js','practice.js','board-audio.js','effects.js','voices.js','library.js')
+              'surfaces.js','take.js','performance.js','practice.js','board-audio.js','effects.js','voices.js','library.js')
 PLAY_STUDIO = ('board.js', 'board-editor.js', 'live-score.css', 'pdf-engine.js',
                'live-score-import.js', 'live-score-pdf.js', 'live-score-follow.js', 'live-score-repertoire.js', 'live-score.js')
 PLAY_SHARED = ('bank.bin','NOTICE.txt','FluidR3-License.txt','LICENSE')

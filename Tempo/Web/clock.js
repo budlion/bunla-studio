@@ -15,6 +15,7 @@ class TempoRenderer {
     this.quiet = false
     this.finished = false
     this.left = 0
+    this.modes = new Float64Array(7 * 4)
   }
   message(action, c) {
     if (action === 'update') this.pending = c
@@ -70,17 +71,54 @@ class TempoRenderer {
     this.kind = p.kind
     this.left = 0
     if (this.quiet || !p.kind) return
-    const v = c.voice
-    this.timbre = v
-    this.freq =
-      (v === 0 ? 860 : v === 1 ? 1240 : v === 2 ? 1380 : 610) *
-      (p.kind === 2 ? 1.28 : p.kind === 3 ? 0.81 : 1)
-    this.ratio = v === 0 ? 1.52 : v === 1 ? 2 : v === 2 ? 2.71 : 2.16
-    this.length = Math.min(
-      Math.round(this.edge) - this.frames,
-      Math.round(this.rate * (v === 2 ? 0.17 : v === 3 ? 0.032 : 0.062)),
-    )
-    this.left = this.length
+    this.strike(c.voice, p.kind)
+  }
+  // Hz, amplitude and decay. Mirrors Engine/TempoStrike.h, including the cut-off
+  // at low device rates and a short release before the next subdivision.
+  static voices = [
+    [1.32, .108, .00031, .17, 530, [[790,.53,68],[1193,.14,106],[2180,.17,158],[4266,.06,315]]],
+    [1.5, .045, .00020, .018, 1250, [[1100,.72,185],[2200,.15,322],[3300,.05,490]]],
+    [1.25, .42, .00050, .07, 840, [[580,.12,15],[1160,.36,17],[1167,.15,19],[1390,.09,24],
+      [2328,.14,29],[3168,.09,40],[4690,.04,72]]],
+    [1.18, .065, .00013, .41, 675, [[408,.17,130],[1625,.29,214],[2388,.16,295],[3440,.11,415],[4850,.04,490]]],
+  ]
+  strike(voice, kind) {
+    const v = TempoRenderer.voices[voice]
+    const pitch = kind === 2 ? v[0] : kind === 3 ? .86 : 1
+    this.length = this.left = Math.min(Math.round(this.edge) - this.frames, Math.round(this.rate * v[1]))
+    this.attack = 1 / (v[2] * this.rate)
+    this.seed = 123456789
+    this.previousNoise = 0
+    this.stick = v[3]
+    this.stickDecay = Math.exp(-v[4] / this.rate)
+    this.modes.fill(0)
+    for (let i = 0; i < v[5].length; i++) {
+      const m = v[5][i], hz = m[0] * pitch
+      if (hz >= this.rate * .47) continue
+      const angle = 2 * Math.PI * hz / this.rate
+      const r = Math.exp(-m[2] * (kind === 3 ? 1.3 : 1) / this.rate)
+      this.modes[i * 4] = 2 * r * Math.cos(angle)
+      this.modes[i * 4 + 1] = r * r
+      this.modes[i * 4 + 2] = -m[1] * Math.sin(angle) / r
+    }
+  }
+  sampleStrike() {
+    let body = 0
+    const bank = this.modes
+    for (let i = 0; i < bank.length; i += 4) {
+      const now = bank[i + 3]
+      body += now
+      bank[i + 3] = bank[i] * now - bank[i + 1] * bank[i + 2]
+      bank[i + 2] = now
+    }
+    this.seed = (Math.imul(1664525, this.seed) + 1013904223) >>> 0
+    const noise = this.seed / 4294967296
+    body += this.stick * (noise - this.previousNoise)
+    this.previousNoise = noise
+    this.stick *= this.stickDecay
+    const onset = Math.min(1, (this.length - this.left) * this.attack)
+    const release = Math.min(1, (this.left - 1) / (this.rate * .003))
+    return body * onset * release
   }
   render(output) {
     for (let i = 0; i < output.length; i++) {
@@ -91,13 +129,9 @@ class TempoRenderer {
       }
       let value = 0
       if (this.left > 0) {
-        const t = (this.length - this.left) / this.rate,
-          angle = 6.283185307179586 * t * this.freq
-        const a = this.timbre === 0 ? angle * (1 - 1.9 * t) : angle
-        const env = Math.min(1, t * 1800) * Math.exp(-7 * (1 - this.left / this.length))
         const c = this.c,
           level = this.kind === 2 ? c.accentGain : this.kind === 1 ? 0.68 * c.normalGain : 0.42 * c.subGain
-        value = 0.42 * c.volume * level * env * (Math.sin(a) + 0.32 * Math.sin(this.ratio * angle))
+        value = 0.59 * c.volume * level * this.sampleStrike()
         this.left--
       }
       output[i] = value

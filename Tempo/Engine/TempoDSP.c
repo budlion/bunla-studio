@@ -1,4 +1,5 @@
 #include "TempoDSP.h"
+#include "TempoStrike.h"
 #include <stdatomic.h>
 #include <math.h>
 #include <stdlib.h>
@@ -8,10 +9,11 @@
 enum { CAP = 64 };
 typedef struct { BTConfig value; bool full; } Command;
 struct BTClock {
-    double rate, edge, frequency, ratio, anchor, offset;
+    double rate, edge, anchor, offset;
+    BTStrike hit;
     int anchorBpm;
     int64_t frame;
-    int index, next, bar, cycle, remaining, duration, kind;
+    int index, next, bar, cycle, kind;
     bool pending, quiet, started, finished;
     BTConfig active, future;
     Command messages[CAP];
@@ -26,8 +28,8 @@ struct BTClock {
 static bool gain(double x) { return x >= 0 && x <= 1; }
 
 static bool valid(const BTConfig *c) {
-    if (!c || c->bpm < 40 || c->bpm > 208 || c->length < 1 || c->length > 12 ||
-        c->count < 1 || c->count > 48 || c->voice < 0 || c->voice > 3 ||
+    if (!c || c->bpm < 40 || c->bpm > 208 || c->length < 1 || c->length > BT_MAX_BEATS ||
+        c->count < 1 || c->count > BT_MAX_PULSES || c->voice < 0 || c->voice > 3 ||
         c->playBars < 1 || c->playBars > 32 || c->quietBars < 0 || c->quietBars > 32 ||
         c->rampEvery < 0 || c->rampEvery > 64 ||
         (c->rampEvery && (c->rampTarget < 40 || c->rampTarget > 208 ||
@@ -36,7 +38,7 @@ static bool valid(const BTConfig *c) {
         !gain(c->subGain) || c->pulses[0].phase != 0) return false;
     for (int i=0; i<c->count; i++) {
         BTPulse p = c->pulses[i];
-        if (!isfinite(p.phase) || p.kind<0 || p.kind>3 || p.index<0 || p.index>=12 ||
+        if (!isfinite(p.phase) || p.kind<0 || p.kind>3 || p.index<0 || p.index>=BT_MAX_BEATS ||
             c->length - p.phase < .01 ||
             (i && p.phase - c->pulses[i-1].phase < .01)) return false;
     }
@@ -81,7 +83,7 @@ bool bt_start(BTClock *b,const BTConfig *c) {
     if (!b || !valid(c)) return false;
     b->active=*c; b->frame=0; b->index=-1; b->edge=0;
     b->read=0; b->write=0;
-    b->next=b->bar=b->cycle=b->remaining=0;
+    b->next=b->bar=b->cycle=b->hit.remaining=0;
     b->pending=b->finished=b->quiet=false;
     b->started=true;
     publish(b);
@@ -116,6 +118,7 @@ static void receive(BTClock *b) {
     b->read=stop;
 }
 
+// Each mode is frequency in Hz, relative amplitude, and decay per second.
 static void pulse(BTClock *b) {
     BTConfig *c=&b->active;
     if (b->next==c->count) {
@@ -138,12 +141,9 @@ static void pulse(BTClock *b) {
         b->offset=p.phase;
     }
     b->edge=b->anchor+(end-b->offset)*b->rate*60/c->bpm;
-    b->remaining=0; b->kind=p.kind;
+    b->hit.remaining=0; b->kind=p.kind;
     if (b->quiet || !p.kind) return;
-    static const double hz[]={860,1240,1380,610}, ratio[]={1.52,2,2.71,2.16}, len[]={.062,.062,.17,.032};
-    b->frequency=hz[c->voice]*(p.kind==2?1.28:p.kind==3?.81:1);
-    b->ratio=ratio[c->voice];
-    b->duration=b->remaining=(int)fmin(round(b->edge)-b->frame,round(b->rate*len[c->voice]));
+    bt_strike(&b->hit, b->rate, c->voice, p.kind, (int)(round(b->edge)-b->frame));
 }
 
 void bt_render(BTClock *b,float *out,int32_t frames) {
@@ -156,14 +156,9 @@ void bt_render(BTClock *b,float *out,int32_t frames) {
         if (b->finished) continue;
         if (b->frame>=llround(b->edge)) pulse(b);
         if (b->finished) continue;
-        if (b->remaining>0) {
-            double t=(b->duration-b->remaining)/b->rate;
-            double phase=6.283185307179586*t*b->frequency;
-            double a=c->voice==0?phase*(1-1.9*t):phase;
-            double env=fmin(1,t*1800)*exp(-7*(1-(double)b->remaining/b->duration));
+        if (b->hit.remaining>0) {
             double gain=b->kind==2?c->accentGain:b->kind==1?.68*c->normalGain:.42*c->subGain;
-            out[i]=(float)(.42*c->volume*gain*env*(sin(a)+.32*sin(b->ratio*phase)));
-            b->remaining--;
+            out[i]=(float)(.59*c->volume*gain*bt_sample_strike(&b->hit, b->rate));
         }
         b->frame++;
     }

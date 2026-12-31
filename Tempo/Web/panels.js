@@ -150,7 +150,13 @@ globalThis.TempoPanels = function (api, notify, restore) {
     if (!dialog.open) dialog.showModal()
     redraw(false)
     dialog.scrollTop = 0
-    if (which !== 'journal') q('[data-act=cancel]')?.focus({ preventScroll: true })
+    if (which === 'rack') {
+      // Announce the sheet without drawing a focus ring over the localized Cancel label.
+      // The first Tab from the title still reaches Cancel.
+      const title = q('.param .head h2')
+      title.tabIndex = -1
+      title.focus({ preventScroll: true })
+    } else if (which !== 'journal') q('[data-act=cancel]')?.focus({ preventScroll: true })
     if (which === 'speed') {
       q('input').focus()
       q('input').select()

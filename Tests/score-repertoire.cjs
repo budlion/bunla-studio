@@ -294,6 +294,8 @@ test('practice codes and Studio transfers use the same written bars in both lang
       const state = { v: 1, id, inst, bar: barStarts.length - 2, loop: 1, speed: 1.25 }
       assert.deepEqual(fromCode(practiceCode(state)), state, id)
       assert.equal(fromCode(practiceCode({ ...state, loop: 2 })), null, id)
+      const allBars = { ...state, bar: 0, loop: barStarts.length - 1 }
+      assert.deepEqual(fromCode(practiceCode(allBars)), allBars, id)
       const take = studyTake(id, inst, inst === 'guitar')
       assert.equal(take.notes.length, tracks[0].notes.length)
       assert.equal(take.endBar, barStarts.length - 1)
@@ -307,9 +309,17 @@ test('practice codes and Studio transfers use the same written bars in both lang
   const pickup = studyTake('m931', 'guitar', true, { start: 0, end: barStarts[1] })
   assert.equal(pickup.endBar, 1)
   assert.ok(pickup.notes.every(n => n.start >= 0 && n.start + n.duration <= 0.5))
-  for (const section of [{start: 0, end: 0.1}, {start: 0, end: barStarts[3]}, {start: NaN, end: 0.5}])
+  const phrase = studyTake('m931', 'piano', false, { start: 0, end: barStarts[3] })
+  assert.deepEqual([phrase.startBar, phrase.endBar], [1, 3])
+  assert.ok(phrase.notes.length > pickup.notes.length)
+  assert.ok(phrase.notes.every(n => n.start >= 0 && n.start + n.duration <= barStarts[3] + 1e-6))
+  const held = score('m1741').barStarts
+  assert.throws(() => studyTake('m1741', 'piano', false, { start: held[2], end: held[3] }), /Empty passage/)
+  for (const section of [{start: 0, end: 0.1}, {start: barStarts[3], end: barStarts[1]},
+    {start: 0, end: barStarts.at(-1) + 1}, {start: NaN, end: 0.5}])
     assert.throws(() => studyTake('m931', 'piano', false, section))
   for (const code of ['BP2.ode.P1.1.75', 'BP1.ode.G0.0.75', 'BP1.ode.P1.1.90', 'BP1.ode.G1.0.75.extra',
+    'BP1.twinkle.G3.23.75', 'BP1.twinkle.G3.03.75', 'BP1.twinkle.G3.-3.75', 'BP1.twinkle.G3.2.5.75',
     'BP1.no-such-piece.P1.1.75', 'BP1.ode.G1.0.75' + ' '.repeat(80), null])
     assert.equal(fromCode(code), null)
 })

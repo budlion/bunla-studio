@@ -72,6 +72,10 @@
     普通: 'Normal',
     普通拍: 'Normal',
     拍号: 'Meter',
+    常用拍号: 'Common meters',
+    每小节拍数: 'Beats per bar',
+    拍号分母: 'Note value',
+    自定义拍号: 'Custom meter',
     分组: 'Grouping',
     细分: 'Subdivision',
     音色: 'Sound',
@@ -90,10 +94,16 @@
     电子: 'Electronic',
     铜铃: 'Bell',
     鼓边: 'Rim click',
+    附点二分音符: 'Dotted half note',
     附点四分音符: 'Dotted quarter note',
+    附点八分音符: 'Dotted eighth note',
+    附点十六分音符: 'Dotted sixteenth note',
+    全音符: 'Whole note',
     二分音符: 'Half note',
     四分音符: 'Quarter note',
     八分音符: 'Eighth note',
+    十六分音符: 'Sixteenth note',
+    三十二分音符: 'Thirty-second note',
     多种拍值: 'Mixed beat units',
 
     渐进加速: 'Tempo ramp',
@@ -339,7 +349,7 @@
         s
           .replace(/^输入速度，当前 (.+) (\d+) BPM$/, 'Set tempo, $1 at $2 BPM')
           .replace(/^第 (\d+) 拍，(.+)$/, 'Beat $1, $2')
-          .replace(/^每小节 (\d+) 拍$/, '$1 beats per bar')
+          .replace(/^每小节 (\d+) 拍$/, (_, n) => count(n, 'beat') + ' per bar')
           .replace(/^有一段 (.+) 的练习尚未归档。$/, 'Your $1 session hasn’t been saved.')
           .replace(
             /^已连接 (\d+) 个(?: MIDI 输入|输入端口)$/,

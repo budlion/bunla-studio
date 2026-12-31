@@ -484,7 +484,7 @@
         .join('') +
       '</nav><div class="cluster">' +
       buttons('library', 'book', tr('名曲练习', 'Repertoire')) +
-      buttons('import', 'file', tr('导入乐谱', 'Import score')) +
+      buttons('import', 'file', opts.addTake ? tr('导入乐谱或 Play 演奏', 'Import score or Play take') : tr('导入乐谱', 'Import score')) +
       buttons('pace', 'tempo', tr('播放速度', 'Tempo'), 'BPM') +
       buttons('settings', 'tune', tr('外观和选项', 'Options')) +
       '</div></header>' +
@@ -548,6 +548,7 @@
       invalidate() {
         loadToken++
       },
+      beforePair: () => confirmLeaving(),
       onOpen() {
         pause()
         clearReturnPoint()
@@ -576,7 +577,169 @@
       opts.onPreference?.(preference)
     }
     let returnPoint = null, closePicker = null
+    // Editing is local to imported copies. Keep stable indices for chords and undo.
+    const drafts = new WeakMap()
+    let editing = null, discardPrompt = null
+    const editBar = document.createElement('div')
+    editBar.className = 'score-edit'
+    editBar.hidden = true
+    $('footer').prepend(editBar)
+    const selection = document.createElement('output')
+    selection.setAttribute('aria-live', 'polite')
+    function editButton(id, text, hint, handler) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.dataset.edit = id
+      button.textContent = text
+      button.title = hint
+      button.setAttribute('aria-label', hint)
+      button.onclick = handler
+      editBar.append(button)
+      return button
+    }
+    const earlier = editButton('earlier', '‹', tr('上一个音符', 'Previous note'), () => step(-1))
+    editBar.append(selection)
+    const later = editButton('later', '›', tr('下一个音符', 'Next note'), () => step(1))
+    editButton('down', '−1', tr('降半音', 'Down a semitone'), () => amend('pitch', n => n.pitch - 1))
+    editButton('up', '+1', tr('升半音', 'Up a semitone'), () => amend('pitch', n => n.pitch + 1))
+    editButton('shorter', '½', tr('时值减半', 'Halve duration'), () => amend('duration', n => n.duration / 2))
+    editButton('longer', '×2', tr('时值加倍', 'Double duration'), () => amend('duration', n => n.duration * 2))
+    const rest = editButton('rest', tr('休止', 'Rest'), tr('切换休止', 'Toggle rest'), () => amend('rest', n => !n.rest))
+    const undoEdit = editButton('undo', '↶', tr('撤销', 'Undo'), undoNote)
+    editButton('done', tr('完成', 'Done'), tr('完成编辑', 'Finish editing'), () => { finishEdit(); refresh() })
+
+    function startEditing() {
+      pause()
+      switchMode('read')
+      if (focus < 0) focus = page
+      const track = score.tracks[focus]
+      if (!drafts.has(track)) drafts.set(track, createScoreEdits(track.notes))
+      const model = drafts.get(track)
+      const index = model.items.findIndex(n => n.start >= beat - 1e-6)
+      editing = { track, model, index: index < 0 ? model.items.length - 1 : index, hits: [] }
+      editBar.hidden = false
+      refresh()
+      step(0)
+    }
+    function finishEdit() {
+      editing = null
+      editBar.hidden = true
+    }
+    function step(delta, seek = true) {
+      const { model } = editing
+      const index = clip(editing.index + delta, 0, model.items.length - 1)
+      editing.index = index
+      const item = model.items[index]
+      earlier.disabled = index === 0
+      later.disabled = index === model.items.length - 1
+      rest.setAttribute('aria-pressed', String(item.rest))
+      undoEdit.disabled = !model.canUndo
+      selection.textContent = (item.rest ? tr('休止', 'Rest') : noteName(item.pitch)) +
+        ' · ' + Number(item.duration.toFixed(4)) + tr(' 拍', ' beats')
+      selection.title = (index + 1) + ' / ' + model.items.length
+      if (seek) locate(item.start)
+      else render()
+    }
+    function refreshEdits() {
+      // A late file read must not replace a more recent edit or undo.
+      loadToken++
+      pdf?.cancel()
+      editing.track.notes = editing.model.notes
+      fit()
+      step(0)
+    }
+    function amend(key, value) {
+      pause()
+      const { model, index } = editing
+      const item = model.items[index]
+      const next = value(item)
+      if ((key === 'duration' && item.start + next > end + 1e-6) || !model.change(index, { [key]: next })) {
+        notify(tr('请保留一个音符，避免同音重叠或超出谱面。', 'Keep one note. Avoid same-pitch overlaps and out-of-range edits.'))
+        return
+      }
+      refreshEdits()
+    }
+    function undoNote() {
+      pause()
+      const { model } = editing
+      const before = model.items
+      if (!model.undo()) return
+      editing.index = model.items.findIndex((item, i) => item !== before[i])
+      refreshEdits()
+    }
+    function markEdits(row, y, size, color) {
+      const { index, hits } = editing
+      hits.length = 0
+      const from = lowerBound(row.starts, clipStart - S / unit)
+      for (let k = from; k < row.notes.length; k++) {
+        const note = row.notes[k], x = coordinate(note.start)
+        if (x > W - R * 0.43) break
+        const cy = y + note.dy * size / 2
+        hits.push({ x, y: cy, index: note.editIndex })
+        if (note.rest) label('𝄽', x, cy, Math.max(18, size * 2), color)
+        if (note.editIndex !== index) continue
+        ctx.strokeStyle = color
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.arc(x, cy, Math.max(11, size * 0.94), 0, TAU)
+        ctx.stroke()
+      }
+    }
+    function selectHead(e) {
+      const bounds = cv.getBoundingClientRect()
+      const x = e.clientX - bounds.left, y = e.clientY - bounds.top
+      const hits = editing.hits.map(h => ({ ...h, distance: Math.hypot(h.x - x, h.y - y) }))
+        .filter(h => h.distance < Math.max(22, S)).sort((a, b) => a.distance - b.distance)
+      if (!hits.length) return false
+      pause()
+      const nearest = hits.filter(h => h.distance === hits[0].distance)
+      editing.index = nearest[(nearest.findIndex(h => h.index === editing.index) + 1) % nearest.length].index
+      step(0, false)
+      return true
+    }
+    function replacingScore(proceed) {
+      // WebKit can reopen the reader in the same input turn. Retire the old
+      // dialog synchronously unless an actual discard decision is pending.
+      const decision = confirmLeaving()
+      if (decision === true) return proceed()
+      if (decision) return decision.then(accepted => { if (accepted && !closed) proceed() })
+    }
+    function confirmLeaving(keptTrack = null, inserting = false) {
+      if (closed || discardPrompt) return false
+      const pending = [score, returnPoint?.score].some(value =>
+        value?.tracks.some(track => track !== keptTrack && drafts.get(track)?.dirty))
+      if (!pending) return true
+      pause()
+      const prompt = document.createElement('dialog')
+      discardPrompt = prompt
+      prompt.className = 'score-discard'
+      const question = document.createElement('p')
+      question.textContent = inserting
+        ? tr('加入新轨后将关闭乐谱，其他声部的改动不会保留。继续？',
+          'Adding this track closes the score and discards edits to other parts. Continue?')
+        : tr('当前改动仅用于本次预览。放弃改动并离开？', 'Discard the edits to this preview and leave?')
+      prompt.append(question)
+      for (const [text, result] of [[tr('继续编辑', 'Keep editing'), 'keep'], [inserting ? tr('继续加入', 'Continue') : tr('放弃改动', 'Discard edits'), 'discard']]) {
+        const button = document.createElement('button')
+        button.textContent = text
+        button.onclick = () => prompt.close(result)
+        prompt.append(button)
+      }
+      return new Promise(resolve => {
+        prompt.onclose = () => {
+          discardPrompt = null
+          prompt.remove()
+          const discard = prompt.returnValue === 'discard' && !closed
+          if (discard && !inserting && (remembered === score || remembered === returnPoint?.score)) remembered = null
+          resolve(discard)
+        }
+        panel.append(prompt)
+        prompt.showModal()
+      })
+    }
+
     function refresh() {
+      if (!score || panel.dataset.pdfView === 'original') finishEdit()
       panel.classList.toggle('ink', ink)
       panel.dataset.motion = motion
       panel.dataset.mode = mode
@@ -603,9 +766,7 @@
       $('#pace').hidden = !score || readingPDF
       $('#pace').disabled = usesTransport()
       $('#loop').hidden = usesTransport()
-      const repeating = mode === 'play' ? !!practiceLoop : loop
-      $('#loop').classList.toggle('on', repeating)
-      $('#loop').setAttribute('aria-pressed', repeating)
+      updateLoop()
       if (mode === 'play') updateTools()
       for (const id of ['listen', 'read', 'play']) {
         $('#' + id).setAttribute('aria-pressed', id === mode)
@@ -682,11 +843,16 @@
         button.innerHTML = violin(v) + '<span class="roman">' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][v] + '</span>'
         button.onclick = () => choosePart(page + v)
         $('#parts').append(button)
+        if (editing?.track === track) {
+          const notes = editing.model.items.map((n, editIndex) => ({ ...n, editIndex }))
+          return rowLayout({ notes }, v, spacing)
+        }
         return rowLayout(track, v, spacing)
       })
       render()
     }
     function choosePart(index) {
+      finishEdit()
       stopKeys()
       focus = focus === index && mode !== 'play' ? -1 : index
       page = Math.floor(index / 3) * 3
@@ -742,7 +908,7 @@
     // Beam adjacent, equal short values within a beat. Do not group across a
     // rest, chord, beat or bar. Durations may be slightly shortened for phrasing.
     function beamGroups(notes) {
-      const level = (n) => (n.duration < 0.19 ? 3 : n.duration < 0.37 ? 2 : n.duration < 0.74 ? 1 : 0)
+      const level = (n) => n.rest ? 0 : (n.duration < 0.19 ? 3 : n.duration < 0.37 ? 2 : n.duration < 0.74 ? 1 : 0)
       for (let i = 0; i < notes.length; ) {
         const n = notes[i],
           flags = level(n)
@@ -1037,7 +1203,8 @@
         }
         const a = Math.max(0, lowerBound(starts, clipStart - S / unit) - 1),
           b = lowerBound(starts, clipStart + span() + (2 * S) / unit)
-        for (let k = a; k < b; k++) drawNote(notes[k], v, coordinate(notes[k].start), y, s, active)
+        for (let k = a; k < b; k++) if (!notes[k].rest) drawNote(notes[k], v, coordinate(notes[k].start), y, s, active)
+        if (editing && focused === v) markEdits(row, y, s, glyph)
         if (scene && guide === 'jump') trail(row, v, x)
         ctx.restore()
       })
@@ -1165,8 +1332,7 @@
       if (practiceLoop && (position < practiceLoop.start || position >= practiceLoop.end)) {
         practiceLoop = null
         lap = 0
-        $('#loop').classList.remove('on')
-        $('#loop').setAttribute('aria-pressed', false)
+        updateLoop()
       }
       beat = position
       if (usesTransport()) {
@@ -1239,6 +1405,7 @@
       fr = requestAnimationFrame(tick)
     }
     function mount(value, isImport) {
+      finishEdit()
       practiceLoop = null
       score = value
       imported = isImport
@@ -1267,7 +1434,7 @@
       const ticket = ++loadToken
       pdf?.cancel()
       if (pdf && /\.pdf$/i.test(file.name)) return pdf.open(file)
-      if (!returnPoint && pdf?.file && /\.(mxl|xml|musicxml)$/i.test(file.name)) return pdf.pair(file)
+      if (!returnPoint && pdf?.file && /\.(mxl|xml|musicxml)$/i.test(file.name)) return pdf.pair(file, true)
       try {
         if (file.size > 8388608) throw Error(tr('请选择 8 MB 以内的乐谱。', 'Choose a score up to 8 MB.'))
         let parsed = await opts.parseFile?.(file)
@@ -1279,6 +1446,13 @@
           }
         }
         const raw = parsed || (await globalThis.BunlaScoreFiles.read(file, zh))
+        if (raw?.kind === 'bunla.play.take' && opts.addTake) {
+          if (closed || ticket !== loadToken) return
+          if (file.size > 1048576) throw Error(tr('演奏文件不能超过 1 MB。', 'Choose a take up to 1 MB.'))
+          pause()
+          if (await opts.addTake(raw)) close()
+          return
+        }
         const value = normalized(raw)
         if (closed || ticket !== loadToken) return
         pause()
@@ -1292,6 +1466,7 @@
     }
     function switchMode(next) {
       if (!score || next === mode) return
+      finishEdit()
       if (next === 'play' || mode === 'play') {
         pause()
         if (next === 'play') {
@@ -1456,23 +1631,126 @@
     function releasePointers() {
       for (const id of pointers.keys()) keyUp(id)
     }
+    function loopLabel({ first, count }) {
+      const span = count === 1 ? String(first + 1) : first + 1 + '–' + (first + count)
+      return tr('循环第 ' + span + ' 小节', (count === 1 ? 'Loop bar ' : 'Loop bars ') + span)
+    }
+    function updateLoop() {
+      const button = $('#loop')
+      const repeating = mode === 'play' ? !!practiceLoop : loop
+      button.classList.toggle('on', repeating)
+      button.setAttribute('aria-pressed', repeating)
+      button.title = mode === 'play' && practiceLoop ? loopLabel(practiceLoop) : tr('循环', 'Repeat')
+      button.setAttribute('aria-label', button.title)
+    }
+    // Written bars are inclusive in the editor, but the beat at the next bar
+    // belongs to the next passage. Pickups can be shorter than a full measure.
+    function sectionAt(first, count) {
+      if (!Number.isInteger(first) || !Number.isInteger(count) || first < 0 ||
+          first >= bars.length || first + count > bars.length)
+        return { error: tr('请输入 1 到 ' + bars.length + ' 之间的整数。', 'Enter whole numbers from 1 to ' + bars.length + '.') }
+      if (count < 1)
+        return { error: tr('结束小节不能早于起始小节。', 'The last bar must be at or after the first.') }
+      const start = bars[first], stop = bars[first + count] ?? end
+      const index = lowerBound(groupStarts, start)
+      if (!pattern[index] || pattern[index].start >= stop)
+        return { error: tr('这段没有可练习的音符', 'No notes in this passage') }
+      return { first, count, start, end: stop, index }
+    }
     function setSection(count, first = barIndex(beat)) {
-      if (!count) {
+      if (count === 0) {
         practiceLoop = null
         lap = 0
         saveStudy()
         refresh()
         return
       }
-      const start = bars[first],
-        stop = bars[first + count] ?? end
-      const index = lowerBound(groupStarts, start)
-      if (!pattern[index] || pattern[index].start >= stop)
-        return notify(tr('这段没有可练习的音符', 'No notes in this passage'))
-      practiceLoop = { start, end: stop, index, count: Math.min(count, bars.length - first) }
+      const section = sectionAt(first, count)
+      if (section.error) return notify(section.error)
+      practiceLoop = section
       lap = 0
-      locate(start)
+      locate(section.start)
       refresh()
+    }
+    function editLoop() {
+      if (handoff || mode !== 'play') return
+      const progress = [...received], source = score
+      pause()
+      // A cancelled edit must keep pitches already accepted in a chord.
+      for (const pitch of progress) received.add(pitch)
+      showKeys()
+      const first = practiceLoop?.first ?? barIndex(beat)
+      const sheet = document.createElement('dialog')
+      sheet.className = 'repertoire study-share loop-range'
+      sheet.setAttribute('aria-labelledby', 'loop-title')
+      const row = id => '<div class="loop-endpoint"><label for="' + id + '"></label><div class="bar-step">' +
+        '<button type="button">−</button><input class="rp-input" id="' + id + '" type="number" ' +
+        'min="1" step="1" required inputmode="numeric" aria-describedby="loop-preview">' +
+        '<button type="button">+</button></div></div>'
+      sheet.innerHTML = '<div class="rp-head"><h2 class="rp-title" id="loop-title"></h2><span></span></div>' +
+        '<form novalidate>' + row('loop-a') + row('loop-b') + '<p id="loop-preview" role="status"></p>' +
+        '<div class="study-actions"><button type="button"></button><button type="submit"></button></div></form>'
+      const get = selector => sheet.querySelector(selector)
+      get('h2').textContent = tr('A–B 循环', 'A–B loop')
+      get('.rp-head span').textContent = tr('第 1–' + bars.length + ' 小节', 'Bars 1–' + bars.length)
+      function endpoint(id, label, bar) {
+        const field = get(id), less = field.previousElementSibling, more = field.nextElementSibling
+        field.max = bars.length
+        field.value = bar
+        get('label[for="' + field.id + '"]').textContent = label
+        less.setAttribute('aria-label', label + tr('减一', ' minus one'))
+        more.setAttribute('aria-label', label + tr('加一', ' plus one'))
+        less.onclick = () => { field.stepDown(); preview() }
+        more.onclick = () => { field.stepUp(); preview() }
+        field.oninput = preview
+        return () => {
+          const valid = field.validity.valid && /^\d+$/.test(field.value)
+          const value = field.valueAsNumber
+          less.disabled = !valid || value <= 1
+          more.disabled = !valid || value >= bars.length
+          field.setAttribute('aria-invalid', !valid)
+          return valid ? value : NaN
+        }
+      }
+      const start = endpoint('#loop-a', tr('A 起始小节', 'A · First bar'), first + 1)
+      const finish = endpoint('#loop-b', tr('B 结束小节', 'B · Last bar'), first + (practiceLoop?.count ?? 1))
+      const [cancel, submit] = sheet.querySelectorAll('.study-actions button')
+      cancel.textContent = tr('取消', 'Cancel')
+      submit.textContent = tr('应用循环', 'Apply loop')
+      function preview() {
+        const a = start(), b = finish()
+        const section = sectionAt(a - 1, b - a + 1)
+        submit.disabled = !!section.error
+        get('#loop-preview').textContent = section.error ?? loopLabel(section)
+        return section
+      }
+      function finishEditing() {
+        sheet.close()
+        sheet.remove()
+        handoff = null
+        if (!closed) $('#loop').focus()
+      }
+      cancel.onclick = finishEditing
+      sheet.oncancel = event => {
+        event.preventDefault()
+        finishEditing()
+      }
+      sheet.onkeydown = event => event.stopPropagation()
+      get('form').onsubmit = event => {
+        event.preventDefault()
+        const section = preview()
+        if (section.error) return
+        finishEditing()
+        if (!closed && mode === 'play' && score === source) setSection(section.count, section.first)
+      }
+      preview()
+      panel.append(sheet)
+      handoff = sheet
+      sheet.showModal()
+      if (matchMedia('(pointer: fine)').matches) {
+        get('#loop-a').focus()
+        get('#loop-a').select()
+      }
     }
     let firstBars = []
     function fitPractice() {
@@ -1766,7 +2044,7 @@
             item('layers', label, () => setLayer(i), i === layer, 'layer-' + i),
           )
         } else {
-          section(tr('循环练习', 'Practice loop'))
+          section(practiceLoop ? loopLabel(practiceLoop) : tr('循环练习', 'Practice loop'))
           for (const [i, title] of [
             tr('关闭循环', 'Off'),
             tr('本小节', 'One bar'),
@@ -1775,6 +2053,7 @@
             if (i === 2 && barIndex(beat) + 1 >= bars.length) continue
             item('loop', title, () => setSection(i), (practiceLoop?.count ?? 0) === i, 'loop-' + i)
           }
+          item('loop', tr('A–B 循环…', 'A–B loop…'), editLoop, practiceLoop?.count > 2, 'loop-range')
           item(
             'hint',
             tr('逐轮减少提示', 'Fade hints each pass'),
@@ -1841,12 +2120,13 @@
             key,
           )
         }
+        if (!returnPoint && imported && score && panel.dataset.pdfView !== 'original')
+          item('tune', tr('编辑导入谱', 'Edit imported score'), startEditing, null, 'edit-score')
         if (!returnPoint && imported && original)
           item('back', tr('返回当前工程', 'Current project'), () => {
             pause()
             loadToken++
-            pdf?.close()
-            mount(original, false)
+            replacingScore(() => { pdf?.close(); mount(original, false) })
           })
         if (!returnPoint && imported && score && opts.addTrack)
           item('group', tr('将所选声部加入新轨', 'Add selected part as new track'), async () => {
@@ -1858,14 +2138,19 @@
             try {
               // Fretboard annotations belong to the reader, not the project file.
               const track = score.tracks[Math.max(focus, 0)]
+              if (!await confirmLeaving(track, true)) return
               const notes = track.notes.map(({ pitch, start, duration, velocity }) => ({
                 pitch, start, duration, velocity,
               }))
-              if ((await opts.addTrack({ ...track, notes }, score)) !== false) close()
+              const part = { ...track, notes }
+              const added = opts.studyPlacement
+                ? await placeStudy(part, destination => opts.addTrack(part, score, destination))
+                : await opts.addTrack(part, score)
+              if (added) close()
             } catch (e) {
               fail(e)
             }
-          })
+          }, null, 'add-track')
       }
       popup.querySelector('button')?.focus()
     }
@@ -1888,7 +2173,7 @@
       try {
         const { v, id, inst, bar, loop, speed } = value
         if (v !== 1 || !['guitar', 'piano'].includes(inst) || !tempoSteps.includes(speed) ||
-            !Number.isInteger(bar) || bar < 0 || ![0, 1, 2].includes(loop)) return null
+            !Number.isInteger(bar) || bar < 0 || !Number.isInteger(loop) || loop < 0) return null
         const { barStarts, tracks } = globalThis.BunlaRepertoire.score(id)
         const endBar = bar + Math.max(1, loop)
         if (endBar >= barStarts.length || !tracks[0].notes.some(
@@ -1940,6 +2225,7 @@
       pause()
       addingStudy = true
       try {
+        if (!await confirmLeaving(null, true)) return
         const take = globalThis.BunlaRepertoire.studyTake(panel.dataset.repertoire, kind, zh, practiceLoop)
         // Apple presents its own sheet using the project's variable meter.
         const added = opts.studyPlacement ? await placeStudy(take) : await opts.addStudy(take)
@@ -1950,8 +2236,8 @@
         addingStudy = false
       }
     }
-    function placeStudy(take) {
-      const { bars, span, limit, temporary } = opts.studyPlacement(take)
+    function placeStudy(take, addPart) {
+      const { bars, span, limit, temporary, solo } = opts.studyPlacement(take)
       const max = Math.min(limit, bars + 1)
       const sheet = document.createElement('dialog')
       sheet.className = 'repertoire study-share study-insert'
@@ -1966,7 +2252,9 @@
       const field = get('input'), [less, more, cancel, submit] = sheet.querySelectorAll('button')
       get('h2').textContent = tr('加入新轨', 'Add as new track')
       const range = take.startBar === take.endBar ? take.startBar : take.startBar + '–' + take.endBar
-      get('.source').textContent = take.title + tr(' · 原谱第 ' + range + ' 小节',
+      get('.source').textContent = addPart
+        ? take.name + ' · ' + take.notes.length + tr(' 个音符', ' notes')
+        : take.title + tr(' · 原谱第 ' + range + ' 小节',
         (take.startBar === take.endBar ? ' · Source bar ' : ' · Source bars ') + range)
       get('label').textContent = tr('工程起始小节', 'Start at project bar') + '  (1–' + max + ')'
       field.max = max
@@ -1974,6 +2262,11 @@
       more.setAttribute('aria-label', tr('下一小节', 'Next bar'))
       cancel.textContent = tr('取消', 'Cancel')
       submit.textContent = tr('加入音轨', 'Add track')
+      if (solo) {
+        const warning = document.createElement('p')
+        warning.textContent = tr('已有独奏，新轨暂时无声。', 'Existing solo will mute the new track.')
+        get('.source').after(warning)
+      }
       if (temporary) {
         const warning = document.createElement('p')
         warning.textContent = tr('当前无法保存到本机，加入后请导出工程。', 'Local saving is unavailable. Export the project after adding.')
@@ -2006,7 +2299,7 @@
         if (pending || submit.disabled) return
         pending = true
         for (const control of get('form').elements) control.disabled = true
-        try { added = await opts.addStudy(take, field.valueAsNumber) }
+        try { added = await (addPart ? addPart(field.valueAsNumber) : opts.addStudy(take, field.valueAsNumber)) }
         catch (error) { failure = error }
         finally { sheet.close() }
       }
@@ -2082,7 +2375,7 @@
       const speed = tempoSteps.find(step => score.bpm * step === bpm) ?? 1
       // Resume a loop at its start. After completing a piece, start again.
       // For a silent bar, wait at the next possible onset.
-      const bar = practiceLoop ? barIndex(practiceLoop.start)
+      const bar = practiceLoop ? practiceLoop.first
         : beat >= end ? 0 : pattern[lowerBound(groupStarts, bars[barIndex(beat)])]?.bar ?? 0
       return { v: 1, id, inst: kind, bar, loop: practiceLoop?.count ?? 0, speed }
     }
@@ -2185,7 +2478,7 @@
     $('#file').onchange = (e) => {
       const file = e.target.files[0]
       e.target.value = ''
-      if (file) importScore(file)
+      if (file) replacingScore(() => importScore(file))
     }
     $('#toggle').onclick = toggle
     $('#loop').onclick = () => {
@@ -2223,6 +2516,7 @@
       locate(next)
     }
     cv.onpointerdown = (e) => {
+      if (editing && !drag && e.button === 0 && selectHead(e)) return
       beginDrag(e)
       moveDrag(e)
     }
@@ -2244,6 +2538,7 @@
       if (playing) saveStudy()
       closed = true
       handoff?.close()
+      discardPrompt?.close()
       closePicker?.()
       operation++
       loadToken++
@@ -2259,18 +2554,31 @@
       current = null
       opts.onClose?.()
     }
-    $('#back').onclick = () => returnPoint ? restoreScore() : close()
+    $('#back').onclick = () => returnPoint ? restoreScore() : replacingScore(close)
     dialog.oncancel = (e) => {
       e.preventDefault()
+      if (discardPrompt) return
       if (!popup.hidden) dismiss()
       else if (returnPoint) restoreScore()
-      else close()
+      else if (editing) { finishEdit(); refresh() }
+      else replacingScore(close)
     }
     dialog.onclose = close
     root.addEventListener(
       'keydown',
       (e) => {
         if (e.defaultPrevented || e.target.closest?.('#pdf-viewer')) return
+        if (discardPrompt || e.isComposing) return
+        if (editing && popup.hidden && e.target !== range && !e.altKey) {
+          const action = e.metaKey || e.ctrlKey
+            ? (!e.shiftKey && e.code === 'KeyZ' ? 'undo' : null)
+            : ({ ArrowLeft: 'earlier', ArrowRight: 'later', ArrowUp: 'up', ArrowDown: 'down' })[e.code]
+          if (action) {
+            e.preventDefault()
+            editBar.querySelector('[data-edit="' + action + '"]').click()
+            return
+          }
+        }
         if (e.metaKey || e.ctrlKey || e.altKey || !score || !popup.hidden) return
         if (mode === 'play' && e.code === 'KeyN' && !e.repeat && !e.isComposing) {
           e.preventDefault()
@@ -2336,5 +2644,79 @@
       throw error
     }
   }
-  globalThis.BunlaLiveScore = { open }
+  // Edits pitch, duration and rest over a fixed note list; start and velocity never change.
+  // An item that returns to its original pitch regains its original string/fret, so edits
+  // that land back on the source values leave the score clean. Rested items stay editable;
+  // overlap is checked whenever the edited item sounds.
+  function createScoreEdits(notes) {
+    const UNDO_LIMIT = 64, MIN_DURATION = 1 / 3840, MAX_END = 4096;
+    const build = (src, pitch, duration, rest) => {
+      const item = { pitch, start: src.start, duration, velocity: src.velocity };
+      if (pitch === src.pitch && src.string != null) item.string = src.string;
+      if (pitch === src.pitch && src.fret != null) item.fret = src.fret;
+      item.rest = rest;
+      return Object.freeze(item);
+    };
+    const original = notes.map((note) => build(note, note.pitch, note.duration, false));
+    const checks = {
+      pitch: (value) => Number.isInteger(value) && value >= 0 && value <= 127,
+      duration: (value, item) => Number.isFinite(value) && value >= MIN_DURATION
+        && item.start + value <= MAX_END,
+      rest: (value) => typeof value === 'boolean',
+    };
+    let items, view, history, changed, active;
+
+    const reset = () => {
+      items = original.slice();
+      view = null;
+      history = [];
+      changed = 0;
+      active = items.length;
+    };
+    const put = (index, next) => {
+      const prev = items[index];
+      changed += (next !== original[index]) - (prev !== original[index]);
+      active += prev.rest - next.rest;
+      items[index] = next;
+      view = null;
+      return prev;
+    };
+    const collides = (index, next) => items.some((other, i) => i !== index && !other.rest
+      && other.pitch === next.pitch
+      && other.start < next.start + next.duration && next.start < other.start + other.duration);
+    const change = (index, patch) => {
+      if (!Number.isInteger(index) || index < 0 || index >= items.length) return false;
+      if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) return false;
+      const keys = Reflect.ownKeys(patch), key = keys[0];
+      if (keys.length !== 1 || !Object.hasOwn(checks, key)) return false;
+      const value = patch[key], current = items[index], base = original[index];
+      if (!checks[key](value, current) || value === current[key]) return false;
+      const { pitch, duration, rest } = { ...current, [key]: value };
+      const clean = pitch === base.pitch && duration === base.duration && !rest;
+      const next = clean ? base : build(base, pitch, duration, rest);
+      if (key === 'rest' && value && active === 1) return false;
+      if (!next.rest && collides(index, next)) return false;
+      history.push([index, put(index, next)]);
+      if (history.length > UNDO_LIMIT) history.shift();
+      return true;
+    };
+    const undo = () => {
+      if (!history.length) return false;
+      put(...history.pop());
+      return true;
+    };
+
+    reset();
+    return Object.freeze({
+      get items() { return view || (view = Object.freeze(items.slice())); },
+      get notes() {
+        return items.filter((item) => !item.rest).map(({ rest, ...note }) => note)
+          .sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+      },
+      get dirty() { return changed > 0; },
+      get canUndo() { return history.length > 0; },
+      change, undo, reset,
+    });
+  }
+  globalThis.BunlaLiveScore = { open, createScoreEdits }
 })()

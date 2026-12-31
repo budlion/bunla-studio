@@ -1,26 +1,41 @@
 'use strict'
 globalThis.TempoModel = (() => {
+  // Saved settings, presets and practice history use numeric IDs. Keep the
+  // original twelve, then append in fixed denominator and numerator order.
+  // Reorder the shortcuts below without ever renumbering the catalog.
   const meters = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8', '3/8', '5/8', '7/4', '2/2']
-  const order = [2, 1, 4, 0, 7, 8, 11, 3, 9, 5, 6, 10]
+  const denominators = [1, 2, 4, 8, 16, 32]
+  for (const denominator of denominators) {
+    for (let n = 1; n <= 32; n++) {
+      const name = n + '/' + denominator
+      if (!meters.includes(name)) meters.push(name)
+    }
+  }
+  const order = [
+    '4/4', '3/4', '6/8', '2/4', '12/8', '3/8', '2/2', '5/4', '5/8', '7/8', '9/8', '7/4',
+    '3/2', '4/2', '1/4', '6/4', '8/4', '9/4', '12/4', '2/8', '4/8', '8/8', '10/8', '11/8',
+    '2/16', '3/16', '4/16', '5/16', '6/16', '7/16', '9/16', '12/16',
+  ].map((name) => meters.indexOf(name))
   const subs = ['整拍', '二等分', '三等分', '四等分', '长短拍']
   const sounds = ['木块', '电子', '铜铃', '鼓边']
-  const patterns = ['2', '3', '4', '3+2', '3+3', '2+2+3', '3+3+3', '3+3+3+3', '3', '2+3', '4+3', '2']
-  const groups = {
-    3: ['3+2', '2+3'],
-    5: ['2+2+3', '2+3+2', '3+2+2'],
-    9: ['2+3', '3+2'],
-    10: ['4+3', '3+4', '2+2+3', '3+2+2'],
-  }
+  const unitNames = { 1: '全音符', 2: '二分音符', 4: '四分音符', 8: '八分音符', 16: '十六分音符', 32: '三十二分音符' }
+  const values = meters.map((name) => name.split('/').map(Number))
+  const denominator = (m) => values[m][1]
+  // In compound time each BPM tick spans three written notes. Other custom
+  // meters, including odd meters, count one denominator note per tick.
+  const isCompound = (m) => denominator(m) >= 4 && [6, 9, 12].includes(values[m][0])
+  const unit = (m) => isCompound(m) ? '附点' + unitNames[denominator(m) / 2] : unitNames[denominator(m)]
+  const groups = {}
+  const patterns = values.map(([n, d], m) => {
+    if (isCompound(m)) return Array(n / 3).fill('3').join('+')
+    if (n === 5) groups[m] = d >= 8 ? ['2+3', '3+2'] : ['3+2', '2+3']
+    if (n === 7) groups[m] = d >= 8 ? ['2+2+3', '2+3+2', '3+2+2'] : ['4+3', '3+4', '2+2+3', '3+2+2']
+    if (n === 8) groups[m] = d >= 8 ? ['3+3+2', '3+2+3', '2+3+3', '4+4'] : ['4+4', '3+3+2']
+    if (n === 10) groups[m] = ['3+3+2+2', '2+2+3+3', '5+5']
+    if (n === 11) groups[m] = ['3+3+3+2', '2+3+3+3', '5+6', '6+5']
+    return groups[m]?.[0] ?? String(n)
+  })
   const group = (m, pattern) => (groups[m]?.includes(pattern) ? pattern : patterns[m])
-  const isCompound = (m) => [4, 6, 7].includes(m)
-  const unit = (m) =>
-    isCompound(m)
-      ? '附点四分音符'
-      : m === 11
-        ? '二分音符'
-        : meters[m].endsWith('/8')
-          ? '八分音符'
-          : '四分音符'
   const defaultBeat = (m, pattern) =>
     group(m, pattern)
       .split('+')
@@ -29,7 +44,7 @@ globalThis.TempoModel = (() => {
   const int = (...args) => Math.round(finite(...args))
   function normalize(s = {}) {
     s = s || {}
-    const m = int(s.m, 0, 11, 2),
+    const m = int(s.m, 0, meters.length - 1, 2),
       pattern = group(m, s.pattern)
     const beat = defaultBeat(m, pattern).map((k, i) =>
       ['', 'ac', 'no'].includes(s.beat?.[i]) ? s.beat[i] : k,
@@ -92,6 +107,8 @@ globalThis.TempoModel = (() => {
     [Math.floor(seconds / 60), Math.floor(seconds % 60)].map((x) => String(x).padStart(2, '0')).join(':')
   return {
     meters,
+    denominators,
+    denominator,
     order,
     sounds,
     subs,

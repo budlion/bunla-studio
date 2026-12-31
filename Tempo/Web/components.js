@@ -1,6 +1,6 @@
 'use strict'
 globalThis.TempoUI = (() => {
-  const { meters, subs, sounds, order, isCompound, groups } = TempoModel
+  const { meters, subs, sounds, order, isCompound, denominator, groups } = TempoModel
   function groupPicker(s) {
     if (!groups[s.m]) return ''
     return (
@@ -41,18 +41,6 @@ globalThis.TempoUI = (() => {
   }
   function I(k, w = 21) {
     return `<svg width="${w}" height="${w}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="${['play', 'stop'].includes(k) ? 'currentColor' : 'none'}"><path d="${icons[k]}"/></svg>`
-  }
-  function notes(count, dot = false) {
-    let gap = count == 4 ? 10 : 13,
-      x = 22 - ((count - 1) * gap) / 2
-    return `<svg width="47" height="34" viewBox="0 0 48 38" fill="currentColor">${seq(count)
-      .map(
-        (i) =>
-          `<g transform="translate(${x + i * gap} ${count == 1 ? 0 : -(i * 2)})"><ellipse cx="0" cy="29" rx="5.2" ry="3.8" transform="rotate(-22 0 29)"/><rect x="3.2" y="${count === 3 ? 13 : 8}" width="1.8" height="${count === 3 ? 16 : 21}"/></g>`,
-      )
-      .join(
-        '',
-      )}${count > 1 ? `<path transform="translate(${x + 3.2} ${count == 3 ? 13 : 8})" d="M0 0l${(count - 1) * gap + 1.8} -${(count - 1) * 2}v4L0 4Z${count == 4 ? ' M0 7l31.8 -6v4L0 11Z' : ''}"/>` : ''}${count == 3 ? '<text x="25" y="8.5" font-size="10" font-weight="700" text-anchor="middle">3</text>' : ''}${dot ? '<circle cx="31" cy="28" r="2"/>' : ''}</svg>`
   }
   function obj(k) {
     return `<svg width="64" height="49" class="obj" viewBox="0 0 80 60"><defs>${[
@@ -108,36 +96,59 @@ globalThis.TempoUI = (() => {
     if (k <= 1) return obj(k)
     return `<svg viewBox="0 0 70 54" width="54" height="50" class="obj"><defs><linearGradient id="bell"><stop stop-color="#934d13"/><stop offset=".22" stop-color="#f1ad4b"/><stop offset=".4" stop-color="#fff3ac"/><stop offset=".78" stop-color="#b26628"/><stop offset="1" stop-color="#fbb749"/></linearGradient><linearGradient id="dr"><stop stop-color="#40336b"/><stop offset=".4" stop-color="#a09ad2"/><stop offset=".78" stop-color="#382961"/><stop offset="1" stop-color="#4b4075"/></linearGradient></defs>${k === 2 ? '<g transform="rotate(12 35 27)"><circle cx="35" cy="9" r="6" fill="none" stroke="#e6ab51" stroke-width="4"/><circle cx="35" cy="42" r="8" fill="url(#bell)"/><path fill="url(#bell)" stroke="#f4bb64" d="M10 42Q7 39 14 36C22 35 12 10 35 10S48 35 56 36Q63 39 60 42Z"/><path d="M16 36h38" stroke="#904f2a"/><path d="M21 27q2-12 9-13" stroke="#ffdda0" stroke-width="2" fill="none"/></g>' : '<path d="M7 25v15a28 9 0 0 0 56 0V25Z" fill="url(#dr)" stroke="#cec6f0" stroke-width="2"/><ellipse cx="35" cy="25" rx="28" ry="9" stroke="#faf2e2" stroke-width="3" fill="#d4bb9c"/><path d="M14 33v10m14-9v12m14-12v12m14-13v10" stroke="#dedbea" stroke-width="3"/><path d="M8 6l38 22M62 5L24 30" stroke="#86553b" stroke-width="5" stroke-linecap="round"/><path d="M8 5l38 22M62 4L24 29" stroke="#ffce8d" stroke-width="3" stroke-linecap="round"/>'}</svg>`
   }
-  function glyph(i, eighth = false, half = false) {
-    if (!eighth && !half && i < 4) return notes(i + 1)
-    let cnt = i === 4 ? 2 : i + 1,
-      gap = cnt === 4 ? 10 : 14,
-      start = 24 - ((cnt - 1) * gap) / 2 - 1,
-      b = half ? -1 : eighth ? 1 : 0
-    let beams = [0, 1, 1, 2, 1][i] + b
-    return `<svg width="47" height="34" viewBox="0 0 48 38" fill="currentColor">${seq(cnt)
-      .map(
-        (j) =>
-          `<g transform="translate(${start + j * gap} ${-j * 1.5})"><ellipse cx="0" cy="29" rx="4.8" ry="3.3" fill="${beams < 0 ? 'none' : 'currentColor'}" stroke="currentColor" stroke-width="1" transform="rotate(-22 0 29)"/><rect x="3.3" y="${i === 2 ? 12 : 7}" width="1.8" height="${i === 2 ? 17 : 22}"/></g>`,
+  // A dotted beat is worth three written notes. Its subdivision symbols
+  // therefore use the original denominator (or half that length for six).
+  function glyph(m, subdivision) {
+    const compound = isCompound(m)
+    const dottedPair = !compound && subdivision === 4
+    const triplet = !compound && subdivision === 2
+    const count = compound ? [1, 3, 6][subdivision] : dottedPair ? 2 : subdivision + 1
+    const value = denominator(m) * (compound ? [0.5, 1, 2] : [1, 2, 2, 4, 2])[subdivision]
+    const dot = (compound && !subdivision) || dottedPair
+    const gap = count === 6 ? 10 : count === 4 ? 10.5 : dottedPair ? 20 : 14
+    const width = count === 6 ? 64 : 48
+    const span = (count - 1) * gap
+    const x = (width - span) / 2 - 2
+    const beams = Math.max(0, Math.log2(value) - 2)
+    const top = triplet ? 13 : beams === 5 ? 5 : 7
+    const spacing = triplet && beams === 4 ? 3.5 : 4.2
+    const slope = count > 1 ? -4 / (count - 1) : 0
+    const notes = seq(count).map((j) => {
+      const length = dottedPair && j ? value * 2 : value
+      const hollow = length <= 2
+      const stem = length === 1 ? '' : `<rect x="3.2" y="${top}" width="1.8" height="${29 - top}"/>`
+      const head = `<ellipse cy="29" rx="4.4" ry="3.1" fill="${hollow ? 'none' : 'currentColor'}" stroke="currentColor" stroke-width="${hollow ? 1.8 : 1}" transform="rotate(-22 0 29)"/>`
+      const point = dot && !j ? '<circle cx="9" cy="28" r="1.8"/>' : ''
+      const flags =
+        count === 1 || (dottedPair && j && !beams)
+          ? seq(Math.max(0, Math.log2(length) - 2))
+              .map((i) => `<path transform="translate(3.2 ${top + i * 5})" d="M0 0q14 6 8 14Q10 9 0 4Z"/>`)
+              .join('')
+          : ''
+      return `<g transform="translate(${x + gap * j} ${slope * j})">${head + stem + point + flags}</g>`
+    })
+    const bars =
+      count > 1
+        ? seq(beams).map(
+            (i) =>
+              `<path transform="translate(${x + 3.2} ${top + i * spacing})" d="M0 0l${span + 1.8} -4v2.8L0 2.8Z"/>`,
+          )
+        : []
+    if (dottedPair && beams)
+      bars.push(
+        `<path transform="translate(${x + 3.2 + span} ${top - 4 + beams * spacing})" d="M0 0l-7 1.4v2.8L0 2.8Z"/>`,
       )
-      .join('')}${
-      i === 0 && eighth
-        ? '<path d="M26 7q12 8 7 16c1-7-6-7-7-12Z"/>'
-        : seq(Math.max(0, beams))
-            .map(
-              (j) =>
-                `<path transform="translate(${start + 3.3} ${(i === 2 ? 12 : 7) + j * 4.8})" d="M0 0l${gap * (cnt - 1) + 1.8} -${(cnt - 1) * 1.5}v3.1L0 3.1Z"/>`,
-            )
-            .join('')
-    }${i === 2 ? '<text x="25" y="8.5" font-size="10" font-weight="700" text-anchor="middle">3</text>' : ''}${i === 4 ? `<circle cx="24" cy="27" r="1.6"/>${half ? '' : `<path d="M29 ${6 + beams * 5}l7-1v3.2l-7 1z"/>`}` : ''}</svg>`
+    const numeral = triplet
+      ? '<text x="24" y="8" font-size="10" font-weight="700" text-anchor="middle">3</text>'
+      : ''
+    return `<svg width="${width}" height="34" viewBox="0 0 ${width} 38" fill="currentColor" aria-hidden="true">${notes.join('')}${bars.join('')}${numeral}</svg>`
   }
   function lane(name, idx, title, items, extra) {
     return `<div class="section lanehead"><div class="mid" style="gap:9px">${title}${extra || ''}</div><div class="mid navpair" ${items.split('button ').length <= 4 ? 'hidden' : ''}>${btn(I('left', 16), 'side', 0, name + 'prev', '向左浏览' + title)}${btn(I('right', 16), 'side', 0, name + 'next', '向右浏览' + title)}</div></div><div class="edge"><div data-lane="${name}" data-index="${idx}" class="swipe ${name}">${items}</div></div>`
   }
   function rack(s) {
-    const { m, d, v, beat, playing, frame } = s,
-      eighth = meters[m].endsWith('/8'),
-      half = m === 11
+    const { m, d, v, beat, playing, frame } = s
+    const choices = order.includes(m) ? order : [m, ...order]
     const g = s.pattern.split('+').map(Number),
       marks = g.map((_, i) => g.slice(0, i).reduce((a, b) => a + b, 0))
     const compound = isCompound(m),
@@ -153,13 +164,23 @@ globalThis.TempoUI = (() => {
         ),
       )
       .join('')
-    const unit = half ? '二分音符' : eighth ? '八分音符' : '四分音符'
+    const dense = beat.length >= 8 && ![9, 12].includes(beat.length)
+    const slots = compound ? (d === 2 ? 2 : 1) : d === 4 ? 2 : d + 1
+    const visible = Math.min(beat.length, Math.floor(12 / slots))
+    const rail =
+      beat
+        .slice(0, visible)
+        .map(
+          (k, j) =>
+            `<span class="${k} ${compound && d === 0 && j % 3 ? 'no' : ''}">${'<em></em>'.repeat(slots)}</span>`,
+        )
+        .join('') + (beat.length > visible ? '…' : '')
     return `<div class="sheet param"><div class="handle"></div><div class="row head"><h2>节拍设置</h2><div class="flex gap">${btn('取消', 'labelkey', 0, 'cancel')}${btn('应用', 'pri pill', 0, 'apply')}</div></div>
 <div class="rack"><div class="section barhead"><span>拍点</span><div class="mid legend">${['重拍', '普通', '静音'].map((t, i) => `<span class="mid">${light(['ac', '', 'no'][i])}${t}</span>`).join('')}</div></div>
-<div class="bank bank${beat.length} ${compound ? 'compound' : ''}">${buttons}</div>
-${lane('meter', order.indexOf(m), '拍号', order.map((i) => btn(meters[i], 'key ' + (i === m ? 'hit' : ''), 0, 'meter' + i)).join(''), `<small>${g.length > 1 ? s.pattern.replaceAll('+', ' + ') : '每小节 ' + beat.length + ' 拍'}</small>`)}
+<div class="bank bank${beat.length} ${dense ? 'bankDense' : ''} ${compound ? 'compound' : ''}">${buttons}</div>
+${lane('meter', choices.indexOf(m), '拍号', choices.map((i) => btn(meters[i], 'key ' + (i === m ? 'hit' : ''), 0, 'meter' + i)).join(''), `<small>${g.length > 1 ? s.pattern.replaceAll('+', ' + ') : '每小节 ' + beat.length + ' 拍'}</small>`)}
 ${groupPicker(s)}
-${lane('div', d, '细分', options.map((t, i) => btn((compound ? compoundIcon(i) : glyph(i, eighth, half)) + t, 'key division stack ' + (i === d ? 'hit' : ''), 0, 'div' + i)).join(''), `<div class="rail">${beat.map((k, j) => `<span class="${k} ${compound && d === 0 && j % 3 ? 'no' : ''}">${'<em></em>'.repeat(compound ? (d === 2 ? 2 : 1) : d === 4 ? 2 : d + 1)}</span>`).join('')}</div>`)}
+${lane('div', d, '细分', options.map((t, i) => btn(glyph(m, i) + t, 'key division stack ' + (i === d ? 'hit' : ''), 0, 'div' + i)).join(''), `<div class="rail">${rail}</div>`)}
 ${lane('voice', v, '音色', sounds.map((t, i) => btn(voice(i) + t + (v === i ? '<span class="check">' + I('tick', 16) + '</span>' : ''), 'key voice ' + (i === v ? 'hit' : ''), 0, 'voice' + i)).join(''), s.live ? '<small>下一小节生效</small>' : btn(I(playing ? 'stop' : 'sound', 17) + (playing ? '停止试听' : silent(s) ? '预览拍灯' : '试听一小节'), 'audition', 0, 'audition'))}
 </div></div>`
   }
@@ -172,7 +193,7 @@ ${lane('voice', v, '音色', sounds.map((t, i) => btn(voice(i) + t + (v === i ? 
     return `<div class="sheetbg"></div><div class="floating">${ruler(s.bpm)}<div class="mid summary">${btn(I('minus', 18), 'circle', 0, 'dec', '减速')}<div class="mid">${tempoGlyph(s.m)}<b>${s.bpm}</b><small>BPM</small></div>${btn(I('plus', 18), 'circle', 0, 'inc', '加速')}</div><div class="pinfo">${s.live ? btn(I('stop', 15) + ' 停止练习', 'pill liveStop', 0, 'liveStop') : silent(s) ? btn("仅拍灯　<span class='mint'>恢复声音</span>", 'pill keybg', 0, 'restore') : meters[s.m] + '　·　' + (isCompound(s.m) ? ['大拍', '三等分', '六等分'] : subs)[s.d] + '　·　' + sounds[s.v]}</div></div>`
   }
   function positionRails(old = {}) {
-    for (let el of document.querySelectorAll('.swipe')) {
+    for (let el of document.querySelectorAll('.swipe[data-lane][data-index]')) {
       let idx = +el.dataset.index,
         cur = el.children[idx],
         pos = Math.round(cur.offsetLeft - (el.clientWidth - cur.offsetWidth) / 2)
@@ -187,17 +208,7 @@ ${lane('voice', v, '音色', sounds.map((t, i) => btn(voice(i) + t + (v === i ? 
   }
 
   function tempoGlyph(m) {
-    return isCompound(m) ? notes(1, true) : glyph(0, meters[m].endsWith('/8'), m === 11)
-  }
-  function compoundIcon(i) {
-    if (!i) return notes(1, true)
-    if (i === 1) return notes(3).replace(/<text [^>]*>3<\/text>/, '')
-    return `<svg width="56" height="33" viewBox="0 0 60 37" fill="currentColor">${seq(6)
-      .map(
-        (i) =>
-          `<g transform="translate(${i * 9 + 5} ${-i})"><ellipse rx="4.2" ry="3.1" cy="30" transform="rotate(-19 0 30)"/><path d="M2.4 30V9h1.7v21z"/></g>`,
-      )
-      .join('')}<path d="M7.5 9l46.6-5v3.3l-46.6 5ZM7.5 14l46.6-5v3.3l-46.6 5Z"/></svg>`
+    return glyph(m, 0)
   }
   Object.assign(icons, {
     training: 'M3 19h5v-5h5V9h5V4h3M4 9l5-5M4 4h5v5',

@@ -1,6 +1,17 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+private extension StudioSkin {
+  /// Bundled pages use Candy Purple. Match the Mac window and loading
+  /// surface without changing Studio's saved skin or Dock icon.
+  func forWorkspace(_ workspace: SuiteWorkspace3?) -> StudioSkin {
+    #if os(macOS)
+      if workspace?.isWeb == true { return .candy }
+    #endif
+    return self
+  }
+}
+
 #if os(macOS)
   /// AppKit owns the window title, traffic lights and drag area.
   final class StudioTitle3: NSTitlebarAccessoryViewController {
@@ -86,13 +97,14 @@ import UniformTypeIdentifiers
           NSApp.applicationIconImage = skin.dockImageName.flatMap { NSImage(named: $0) }
           Self.appliedIcon = skin
         }
-        let color = NSColor(skin.base)
+        let titleSkin = skin.forWorkspace(suite?.current)
+        let color = NSColor(titleSkin.base)
         if window.backgroundColor != color { window.backgroundColor = color }
         if !window.titlebarAppearsTransparent { window.titlebarAppearsTransparent = true }
         if window.titlebarSeparatorStyle != .none { window.titlebarSeparatorStyle = .none }
-        let name: NSAppearance.Name = skin.isLight ? .aqua : .darkAqua
+        let name: NSAppearance.Name = titleSkin.isLight ? .aqua : .darkAqua
         if window.appearance?.name != name { window.appearance = NSAppearance(named: name) }
-        StudioTitle3.apply(skin, name: brandTitle, suite: suite, to: window)
+        StudioTitle3.apply(titleSkin, name: brandTitle, suite: suite, to: window)
       }
     }
     func makeNSView(context: Context) -> Host { Host() }
@@ -199,7 +211,8 @@ struct Root3: View {
   }
 
   private var auxiliary: some View {
-    VStack(spacing: 0) {
+    let palette = skin.forWorkspace(s.suite.overlay)
+    return VStack(spacing: 0) {
       #if os(iOS)
         HStack(spacing: 6) {
           SuiteSwitchButton3()
@@ -232,8 +245,8 @@ struct Root3: View {
         get: { switchIssue != nil }, set: { if !$0 { switchIssue = nil } })
       ) { Button(tr("好", "OK")) { switchIssue = nil } } message: { Text(switchIssue ?? "") }
     #endif
-    .environment(\.studioSkin, skin).environment(\.colorScheme, skin.scheme)
-    .tint(skin.accent).background { skin.base.ignoresSafeArea() }
+    .environment(\.studioSkin, palette).environment(\.colorScheme, palette.scheme)
+    .tint(palette.accent).background { palette.base.ignoresSafeArea() }
   }
 
   private var nativeDesks: some View {
@@ -258,6 +271,7 @@ struct Root3: View {
         // The SwiftUI scene reapplies its own title bar material after NSView updates.
         // Keep it transparent so the palette reaches the entire native bar on both desks.
         .toolbarBackground(Color.clear, for: .windowToolbar)
+        .preferredColorScheme(skin.forWorkspace(s.suite.overlay).scheme)
         .toolbar(removing: StudioTitle3.defaultItem)
       #endif
       .onAppear { s.desk = d }
