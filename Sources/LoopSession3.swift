@@ -430,11 +430,14 @@ extension Desk3 {
       let uid = outputUID(rack)
       guard let port = LoopEndpoints3.unique(uid, in: outputs), port.channels >= (rack.profile.outputPair + 1) * 2
       else { throw PlaybackError3.output }
-      try PlaybackDesk3.check(id: rack.bundleID, output: uid, outputs: outputs,
-        capturing: locked ? edits.patch : nil)
+      let busPlan = try playback.busPlan(rack)
+      for destination in busPlan?.devices.map(\.uid) ?? [uid] {
+        try PlaybackDesk3.check(id: rack.bundleID, output: destination, outputs: outputs,
+          capturing: locked ? edits.patch : nil)
+      }
       try claimAudio()
       playback.onIdle = { [weak self] in self?.releaseAudio() }
-      playback.start(rack)
+      playback.start(rack, busPlan: busPlan)
     } catch { playback.notice = error.localizedDescription }
   }
 

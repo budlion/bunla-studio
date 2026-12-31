@@ -21,7 +21,7 @@ struct PlayApp: App {
   }
 }
 
-private struct BoardFile: FileDocument {
+private struct PlayFile: FileDocument {
   static let readableContentTypes: [UTType] = [.json]
   let data: Data
   init(_ json: String) { data = Data(json.utf8) }
@@ -39,7 +39,8 @@ private struct BoardFile: FileDocument {
 private struct PlayView: View {
   @State private var importing = false
   @State private var exporting = false
-  @State private var document: BoardFile?
+  @State private var document: PlayFile?
+  @State private var takeReply: ((Bool) -> Void)?
   @State private var reply: ((String?) -> Void)?
   @Environment(\.scenePhase) private var phase
   @State private var failed = false
@@ -59,9 +60,14 @@ private struct PlayView: View {
           guard !importing && !exporting else { return }
           reply = finish
           if let text {
-            document = BoardFile(text)
+            document = PlayFile(text)
             exporting = true
           } else { importing = true }
+        } takeRequest: { text, finish in
+          guard !importing && !exporting && takeReply == nil else { finish(false); return }
+          takeReply = finish
+          document = PlayFile(text)
+          exporting = true
         }
       }
     }
@@ -82,12 +88,14 @@ private struct PlayView: View {
         reply?(text)
       } catch { reply?(nil) }
     }
-    .fileExporter(isPresented: $exporting, document: document, contentType: .json,
-      defaultFilename: "Bunla Board") { result in
-      if case .failure = result { reply?(nil) }
-      reply = nil
-      document = nil
-    }
+    .fileExporter(isPresented: $exporting, document: document, contentTypes: [.json],
+      defaultFilename: takeReply == nil ? "Bunla Board" : "Bunla Play.bunla-take.json",
+      onCompletion: { result in
+        switch result {
+        case .success: finishExport(true)
+        case .failure: finishExport(false)
+        }
+      }, onCancellation: { finishExport(false) })
     #if os(macOS)
       // The panel reserves the leading 86 and trailing 60 points of its first row.
       .overlay(alignment: .topLeading) {
@@ -101,6 +109,14 @@ private struct PlayView: View {
     #endif
     .preferredColorScheme(.dark)
     .background(Color(red: 0.12, green: 0.11, blue: 0.21).ignoresSafeArea())
+  }
+
+  private func finishExport(_ success: Bool) {
+    takeReply?(success)
+    if !success { reply?(nil) }
+    takeReply = nil
+    reply = nil
+    document = nil
   }
 }
 
@@ -167,9 +183,12 @@ private struct PlayWebView: HostView {
   @Binding var chinese: Bool
   let boardRequest: (String?, @escaping (String?) -> Void) -> Void
 
+  let takeRequest: (String, @escaping (Bool) -> Void) -> Void
+
   func makeCoordinator() -> WebCoordinator {
     let coordinator = WebCoordinator(languageChanged: { chinese = $0 }) { failed = true }
     coordinator.boardRequest = boardRequest
+    coordinator.takeRequest = takeRequest
     return coordinator
   }
   #if os(macOS)

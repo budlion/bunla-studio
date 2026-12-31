@@ -456,7 +456,9 @@ private struct ConsoleLimiter3: View {
         .background(skin.grid.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
         .contentShape(Rectangle())
     }.buttonStyle(.plain).accessibilityAddTraits(desk.limiterEnabled ? .isSelected : [])
-      .help(tr("每个接管通道限幅至 −1 dBFS", "Limit each routed channel to −1 dBFS"))
+      .help(desk.sharedOutputs
+        ? tr("每对输出声道混合后限幅至 −1 dBFS", "Limit each stereo output mix to −1 dBFS")
+        : tr("每个接管通道限幅至 −1 dBFS", "Limit each routed channel to −1 dBFS"))
   }
 }
 

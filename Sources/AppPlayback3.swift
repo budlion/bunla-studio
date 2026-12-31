@@ -81,7 +81,8 @@ final class AppPlayback3: @unchecked Sendable {
   }
 
   func start(bundleID: String, outputUID: String, pair: Int = 0,
-             expectedClients: [UInt32: pid_t]? = nil, makeProcess: (Double) -> Process,
+             expectedClients: [UInt32: pid_t]? = nil, bus: PlaybackBusRoute3? = nil,
+             makeProcess: (Double) -> Process,
              failed: @escaping Failure) throws {
     guard #available(macOS 14.2, *) else { throw PlaybackError3.unsupported }
     guard (0..<48).contains(pair) else { throw PlaybackError3.streams }
@@ -93,6 +94,7 @@ final class AppPlayback3: @unchecked Sendable {
     #endif
     let driver = PlaybackHAL3()
     driver.pair = pair
+    driver.bus = bus
     driver.requestedOutput = outputUID
     driver.expectedClients = expectedClients
     try connect(driver, bundleID: bundleID, outputUID: outputUID,
@@ -462,14 +464,15 @@ final class PlaybackRender3: @unchecked Sendable {
 enum PlaybackComposition3 {
   /// Avoid registering a microphone even temporarily. The device is only
   /// eligible as a clocked subdevice if its input inventory is known empty.
-  static func base(output: String, physicalInputs: [AudioObjectID]?, tap: String) throws -> [String: Any] {
+  static func base(output: String, physicalInputs: [AudioObjectID]?, tap: String,
+                   tapOnly: Bool = false) throws -> [String: Any] {
     guard let physicalInputs, !tap.isEmpty else { throw PlaybackError3.isolation }
     var properties: [String: Any] = [
       kAudioAggregateDeviceUIDKey: AppPlayback3.prefix + UUID().uuidString,
       kAudioAggregateDeviceNameKey: "Bunla Audio",
       kAudioAggregateDeviceIsPrivateKey: true
     ]
-    if !physicalInputs.isEmpty {
+    if tapOnly || !physicalInputs.isEmpty {
       // Do not block Restore or Quit when a player pauses during setup.
       properties[kAudioAggregateDeviceTapAutoStartKey] = false
       return attaching(tap, to: properties)
@@ -505,6 +508,7 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
   private static let output = kAudioDevicePropertyScopeOutput
   var pair = 0
   var requestedOutput = ""
+  var bus: PlaybackBusRoute3?
   private var nativeStream: AudioObjectID?
   var expectedClients: [UInt32: pid_t]?
   private(set) var clients = [AudioObjectID: pid_t]()
@@ -621,7 +625,7 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
       Self.application(bundleID) != nil else { throw PlaybackError3.source }
     clients = selected
     app = bundleID
-    if pair == 0, let target = Self.ids(Self.system, kAudioHardwarePropertyDevices)?.first(where: {
+    if bus == nil, pair == 0, let target = Self.ids(Self.system, kAudioHardwarePropertyDevices)?.first(where: {
       Self.text($0, kAudioDevicePropertyDeviceUID) == requestedOutput
     }) {
       nativeStream = Self.dacStream(target, clients: clients)
@@ -644,8 +648,13 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
     device = target
     uid = outputUID
     rate = nativeRate
-    let properties = try PlaybackComposition3.base(output: uid, physicalInputs: physical, tap: tapUID)
-    if !physical.isEmpty {
+    if let bus {
+      guard let first = bus.plan.devices.first, first.object == target, first.uid == uid,
+        first.rate == nativeRate, first.pairs.first == pair else { throw PlaybackError3.output }
+    }
+    let properties = try PlaybackComposition3.base(output: uid, physicalInputs: physical, tap: tapUID,
+                                                   tapOnly: bus != nil)
+    if bus != nil || !physical.isEmpty {
       guard nativeStream == nil else { throw PlaybackError3.isolation }
       separatedTap = tapUID
     }
@@ -816,9 +825,19 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
     routedOutputs = outputs
     formats = pinned
     let output = try IsolatedPlaybackOutput3(device: device, pair: pair, channels: channels,
-      inputRate: sourceRate, outputRate: rate, process: makeProcess(sourceRate), fault: fault)
+      inputRate: sourceRate, outputRate: rate, process: makeProcess(sourceRate), fault: fault, bus: bus)
     speaker = output
     try output.prepare()
+    if let bus {
+      guard bus.plan.devices.first?.channels == channels else { throw PlaybackError3.streams }
+      // Every destination gets the same immediate format listener as the primary.
+      for snapshot in bus.hardware.dropFirst() {
+        for (id, format) in snapshot.formats {
+          guard formats[id] == nil else { throw PlaybackError3.streams }
+          formats[id] = format
+        }
+      }
+    }
     return output
   }
 
@@ -826,9 +845,10 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
                _ failed: @escaping AppPlayback3.Failure) throws {
     let fault = DispatchSource.makeUserDataAddSource(queue: .global(qos: .userInitiated))
     let message = PlaybackError3.interrupted.localizedDescription
-    fault.setEventHandler {
+    fault.setEventHandler { [gate = bus?.gate] in
       guard !fault.isCancelled else { return }
       fault.cancel()
+      gate?.retire()
       failed(message)
     }
     fault.activate()
@@ -854,6 +874,7 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
     guard let callback, let signal else { throw PlaybackError3.output }
     let inputRate = speaker?.inputRate ?? rate
     let destination = speaker == nil ? aggregate : device
+    let busHardware = bus?.hardware ?? []
     let check = { [clients, app, device, uid, aggregate, rate, routedInputs, routedOutputs, formats, nativeStream, tap, separatedTap] in
       if let nativeStream {
         guard Self.dacStream(device, clients: clients) == nativeStream,
@@ -861,7 +882,7 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
         else { return false }
       }
       if let separatedTap {
-        guard Self.tapOnly(aggregate, uid: separatedTap) else { return false }
+        guard Self.tapOnly(aggregate, uid: separatedTap), busHardware.allSatisfy({ $0.valid() }) else { return false }
       } else {
         guard Self.text(aggregate, kAudioAggregateDevicePropertyMainSubDevice) == uid,
               Self.ids(device, kAudioDevicePropertyStreams, Self.input) == [] else { return false }

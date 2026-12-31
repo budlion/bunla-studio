@@ -2,6 +2,9 @@
 
 ## Unreleased · Studio, practice tools and Mac downloads
 
+- Mac title bars now follow the window theme. The six companion tools have separate iPhone and iPad development targets. Product names use consistent spacing across devices.
+- In Tempo, swipe through 32 common meters or set both values on the main screen. Changes during playback take effect at the next bar. The settings sheet keeps Cancel visible on small phones.
+
 - Use the Tempo panel for click accents, quiet beats, subdivisions, sound and level. The Studio rack, four-bar take, Set and Sessions keep their own clock. Open the full Tempo trainer below the workspace grid. Leaving it stops practice without changing project speed.
 - Sketch, Sessions, Set, Remote, Review and Reel each have a standalone Apple silicon application. DMG downloads appear after notarization and release verification. Existing Studio, Play and Audio update feeds keep their original ZIPs.
 
@@ -23,6 +26,10 @@
 
 - Open Bunla Set from Web Studio or Web Play. Prepare a Chinese rehearsal handout for one part with a revision, personal cue and optional reference mix. Practice from two bars before entry or use elapsed time.
 - In Bunla Sketch, compare up to three local recordings and export only the selected frames as PCM WAV. The matching Mac and iOS Studio builds preview named Sketch files under **Import audio** and insert one new track with one-step undo.
+
+- Play and Studio can repeat a custom range of bars, edit imported notes in place and undo corrections. A practice code shares a repertoire position and settings.
+- Record a single instrument in Play and save the performance with velocity, sustain and the applied effects board. In Studio, choose a starting bar for a take or an imported part. Undo removes the new track in one step.
+- On Mac, Audio and Studio can play one app through several fixed stereo outputs. In shared mode, Master limits the combined signal of each output pair.
 
 ## Studio and Audio 3.4.1 · Play 1.1.1
 

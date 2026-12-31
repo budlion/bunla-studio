@@ -323,7 +323,7 @@
     return { show, go, zoom, fit, destroy }
   }
 
-  function create({ panel, stage, zh, tr, notify, normalized, onOpen, onPair, onView, invalidate }) {
+  function create({ panel, stage, zh, tr, notify, normalized, beforePair, onOpen, onPair, onView, invalidate }) {
     let session,
       pending,
       operation = 0,
@@ -532,7 +532,8 @@
       }
     }
 
-    async function pair(file) {
+    async function pair(file, confirmed = false) {
+      if (!session || (!confirmed && beforePair && !(await beforePair()))) return
       if (!session) return
       invalidate()
       cancel()

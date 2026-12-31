@@ -53,6 +53,9 @@
       throw Error('save')
     }
   }
+  // Export only an applied instrument board. Live auditions and the practice
+  // rack belong to this window and are never copied into a take.
+  host.appliedBoard = () => state.now.board && window.BunlaBoard.validate(state.now.board)
   function applyBoard(board) {
     persist(board)
     change((o) => {

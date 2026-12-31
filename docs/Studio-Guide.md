@@ -614,11 +614,11 @@ The original code, documentation and artwork are licensed under the [Apache Lice
 
 ## Live Score
 
-Open PDF, MIDI or MusicXML in Play’s **Score** or Studio’s **Live score** (web transport or All Tools). Studio follows your arrangement. Opening a file leaves it intact. Only Web Studio can add an imported file part after confirmation.
+Open PDF, MIDI or MusicXML in Play’s **Score** or Studio’s **Live score**. Select a part. In **Options → Edit imported score**, tap a note to change pitch, duration or rest. Undo is local to this preview. Studio can add the corrected part as a new track.
 
 Search **Repertoire** for 200 offline melodies, graded for piano and guitar. **Continue** recalls each piece’s bar, instrument, speed and loop, paused. × clears just that piece.
 
-In Play, choose **Options → Open in Studio**. Follow the link or paste the code into Studio’s Repertoire search. Add the study or loop to a new track. Pick a start bar (default 1) and confirm. Undo removes it.
+In Play, **Options → Open in Studio** shares a practice code. For your own performance, record in free play and choose **Save take**. Open it in Studio’s score importer or Web Studio’s project picker. Choose a start bar and confirm. Undo removes the track.
 
 ### Playback and practice
 
@@ -626,7 +626,7 @@ In **Listen**, tap the bottom-right guide to switch between **Steady line** and 
 
 **Score** keeps a simple position line. In **Practice**, choose a part and tap **Piano** or **Guitar** to switch surfaces. Mint marks the current note, violet the next. Tap the layers button or press **N** to change note names. Guitar positions are suggestions unless the file supplies matching string and fret numbers.
 
-**Wait for me** advances after all pitches in the chord arrive by touch or MIDI. Tap it to switch to **Follow**, then press Play. Repeat one or two bars and optionally fade hints on each pass. Standalone previews use the first tempo. Complex notation may differ from the original.
+**Wait for me** advances after all pitches in the chord arrive by touch or MIDI. Tap it to switch to **Follow**, then press Play. Set first and last bars in **A–B loop** or repeat one or two bars. Standalone previews use the first tempo. Complex notation may differ from the original.
 
 ### Compare a PDF with the transcription
 

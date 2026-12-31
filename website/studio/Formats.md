@@ -14,6 +14,7 @@ A **Board** preset is a separate JSON document. Import it through **Board → �
 | --- | --- | --- |
 | Web score JSON | Title, tempo map, all notes and tracks, instruments, inserts, mixer, rooms, master, automation and scenes | This is the full editable web score. Editor selection, undo history and text drafts sit outside the score. |
 | Bunla Studio v3 / v4 JSON | Bar tempos and ramps, section labels, key signatures, tracks, notes, two sends, channel EQ, sidechain, insert graphs, rooms, master, automation and scenes | Native instruments map to the 40 web voices. The web timeline uses 4/4 and 40–220 BPM. |
+| Play take · v1 | One performed instrument, note velocities, sustain and the applied effects board in a `.bunla-take.json` file | Opens as a proposed new track at the project tempo. Choose its start bar. Up to 1 MiB, 4,096 notes and 256 beats. |
 | Last take · v3 | One v3 note track from a recording or an accepted Learn answer. Leading rests start at the recording origin. | No backing, source mix or audio. Download before changing projects or reloading. Native **Insert part from JSON** plays at the destination tempo. |
 | Standard MIDI | Tempo steps, track names, notes, velocities, initial program, volume, pan and reverb send | Playback depends on the receiving instrument. Editing a MIDI file does not preserve arbitrary controller data. |
 | Strudel | Note events, instrument assignments, tempo and cycles in Bunla's supported notation | Generated code contains the rendered events. Save a separate copy of your source to keep comments and musical structure. |
@@ -156,6 +157,8 @@ Use `~` for a rest, square brackets for subdivisions, commas for simultaneous no
 The reader parses text locally and never runs it as JavaScript. It accepts up to 256 KiB of source, 24 parts and 8,192 expanded notes, with limits on nesting and expansion work. The exporter supports up to 2,048 notes, every track needs at least one note, and drum keys must match the kit. An explicit sound such as `.s("erhu")` or `.s("gm_accordion")` changes the selected track on Apply. Unassigned melodies keep its current sound. Export uses the native pattern vocabulary. Strings use a violin, viola or cello within range. Electric piano, alto sax, vibraphone, marimba, kalimba, yangqin, xiao, sheng and suona map to piano with a warning. Web JSON, MIDI and in-range native projects preserve these choices. Generated code is read back to check pitch, velocity and timing before export.
 
 ## 中文格式说明
+
+从 Play 转入实弹时，选择 `.bunla-take.json` 文件，指定起始小节后确认。Studio 按当前工程速度加入一条新轨，保留音符、力度、延音踏板和已应用的效果器板。文件上限为 1 MiB、4,096 个音符和 256 拍。取消后原工程保持不变，加入后可以一次撤销。
 
 在 **工程 → 打开文件** 中选择源文件。导出时，请先根据下一步的用途选择格式。
 

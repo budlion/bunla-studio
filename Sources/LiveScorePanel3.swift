@@ -28,8 +28,10 @@ struct StudyResume3: Codable {
   }
 
   private var valid: Bool {
+    // The reader checks the catalog's written measures. Bound the zero-based
+    // start before subtraction so an untrusted count cannot overflow.
     v == 1 && Self.validID(id) && ["piano", "guitar"].contains(inst) &&
-      (0..<512).contains(bar) && (0...2).contains(loop) &&
+      (0..<512).contains(bar) && (0...(512 - bar)).contains(loop) &&
       [0.5, 0.75, 1, 1.25, 1.5].contains(speed)
   }
 
@@ -133,6 +135,113 @@ struct StudyResume3: Codable {
     _ = try placement(atBar: 1)
   }
 
+  // The native instrument indices are the first column in engine/instruments.js.
+  private static let voices: [String: Int] = [
+    "piano": 0, "epiano": 0, "guzheng": 7, "guitar": 1, "bass": 2,
+    "strings": 32, "drums": 3, "organ": 5, "harp": 6, "erhu": 8,
+    "violin": 9, "viola": 10, "cello": 11, "contrabass": 12, "flute": 13,
+    "oboe": 14, "clarinet": 15, "bassoon": 16, "horn": 17, "trumpet": 18,
+    "trombone": 19, "tuba": 20, "timpani": 21, "accordion": 22, "harmonica": 23,
+    "harpsichord": 26, "celesta": 28, "nylon": 37, "overdrive": 40, "distortion": 41,
+    "sax": 51, "vibraphone": 63, "marimba": 64, "kalimba": 76, "guqin": 79,
+    "pipa": 80, "yangqin": 85, "xiao": 95, "sheng": 98, "suona": 99,
+  ]
+
+  private struct Import: Decodable {
+    let kind: String
+    let version: Int
+    let voice: String
+    let name: String?
+    let bpm: Int?
+    let notes: [Passage.Note]
+    let sustain: [Knot3]?
+  }
+
+  /// Imported parts and recorded takes share placement and the save-first
+  /// transaction. They never use the monophonic repertoire message.
+  init(imported message: String, desk: Desk3, revision: UUID, stageReady: Bool) throws {
+    try Self.requireAvailable(desk, revision: revision, stageReady: stageReady)
+    let invalid = OpusError(tr("声部或演奏文件无效，请检查格式和数值。", "Invalid part or performance file. Check its format and values."))
+    guard message.utf8.count <= 2_097_152 else { throw invalid }
+    let data = Data(message.utf8)
+    guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+      let payload = try? JSONDecoder().decode(Import.self, from: data), payload.version == 1,
+      let instrument = Self.voices[payload.voice] else { throw invalid }
+    let take = payload.kind == "bunla.play.take"
+    let common: Set<String> = ["kind", "version", "voice", "notes"]
+    let allowed = common.union(take ? ["bpm", "sustain", "board"] : ["name"])
+    guard take || payload.kind == "bunla.score.part", Set(object.keys).isSubset(of: allowed),
+      (1...(take ? 4096 : 16384)).contains(payload.notes.count),
+      let events = object["notes"] as? [[String: Any]],
+      events.allSatisfy({ Set($0.keys) == ["pitch", "start", "duration", "velocity"] }),
+      let last = desk.score.bars.last, last.validMeter else { throw invalid }
+    let title = take ? "Bunla Play" : payload.name ?? ""
+    guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, title.utf8.count <= 256,
+      title.rangeOfCharacter(from: .controlCharacters) == nil else { throw invalid }
+    guard desk.score.parts.count < Opus.trackLimit, desk.score.noteCount + events.count <= 100000 else {
+      throw OpusError(tr("工程已达轨道或音符上限。", "Track or note limit reached."))
+    }
+    var part = Part3(name: title, instrument: instrument)
+    if payload.voice == "epiano" { part.piano = .tines }
+    var mappedDrums = false
+    var end = 0.0, previous = 0.0
+    for note in payload.notes {
+      var pitch = note.pitch
+      if instrument == 3 {
+        // Play pads and GM kits use MIDI numbers. Translate once, just like MIDI import.
+        guard (35...81).contains(note.pitch) else { throw invalid }
+        mappedDrums = mappedDrums || !drums.contains(note.pitch)
+        pitch = Exchange3.drumIndex(note.pitch)
+      }
+      guard (low[instrument]...high[instrument]).contains(pitch) else {
+        throw OpusError(tr("音符超出乐器音域，请先调整音高。", "A note is outside this instrument’s range. Edit the pitch first."))
+      }
+      guard (1...127).contains(note.velocity), note.start >= previous, note.duration >= 1.0 / 3840,
+        note.start + note.duration <= (take ? 256 : 4096) else { throw invalid }
+      part.notes.append(Tone3(pitch: pitch, start: note.start, duration: note.duration, velocity: note.velocity))
+      previous = note.start
+      end = max(end, note.start + note.duration)
+    }
+    if take {
+      guard data.count <= 1_048_576, let bpm = payload.bpm, (40...220).contains(bpm),
+        let points = payload.sustain, points.count <= 8192,
+        let knots = object["sustain"] as? [[String: Any]],
+        knots.allSatisfy({ Set($0.keys) == ["beat", "value", "shape"] }) else { throw invalid }
+      if !points.isEmpty {
+        guard points.first?.beat == 0, points.last?.value == 0 else { throw invalid }
+        var prior = -1.0
+        for point in points {
+          guard point.beat > prior, point.beat <= 256, point.shape == "hold",
+            point.value == 0 || point.value == 1 else { throw invalid }
+          prior = point.beat
+        }
+        part.curves["sustain"] = points
+        end = max(end, prior)
+      }
+      if let board = object["board"] {
+        guard JSONSerialization.isValidJSONObject(board),
+          let preset = try? FXPreset3.decode(JSONSerialization.data(withJSONObject: board)),
+          FXPreset3.withinInstrumentBudget(desk.score.parts.compactMap(\.board) + [preset]) else {
+          throw OpusError(tr("效果器编排无效或超出工程上限。", "Invalid board or project effect budget exceeded."))
+        }
+        part.board = preset
+      }
+    }
+    clock = desk.score.clock
+    tail = Bar3(n: last.n, d: last.d, bpm: last.endBPM, endBPM: last.endBPM)
+    passageEnd = end
+    track = part
+    self.revision = revision
+    control = desk.controlRevision
+    let warning = desk.score.parts.contains(where: \.solo)
+      ? tr("已有独奏，新轨暂时无声。", "Existing solo will mute this track. ") : ""
+    let instrumentName = payload.voice == "epiano" ? tr("电钢琴", "Electric piano") : tr(cn[instrument], en[instrument])
+    let kitWarning = mappedDrums ? tr("部分鼓音使用相近鼓位。", "Some drum sounds use nearby pads. ") : ""
+    summary = warning + kitWarning + "\(title) · \(instrumentName) · " + tr("\(events.count) 个音符", "\(events.count) notes")
+      + (part.board.map { " · " + $0.name } ?? "")
+    _ = try placement(atBar: 1)
+  }
+
   /// A one-based target may be the first bar after the project. Never let
   /// BeatClock3's clamping silently move an invalid request to another bar.
   func placement(atBar bar: Int) throws -> Placement {
@@ -159,6 +268,10 @@ struct StudyResume3: Codable {
     var candidate = desk.score
     var part = track
     for index in part.notes.indices { part.notes[index].start += target.beat }
+    if var pedal = part.curves["sustain"] {
+      for index in pedal.indices { pedal[index].beat += target.beat }
+      part.curves["sustain"] = pedal
+    }
     candidate.bars.append(contentsOf: repeatElement(tail, count: target.extra))
     candidate.parts.append(part)
     guard try desk.commit(.score(candidate, .addTrack), persistFirst: true) else {
@@ -167,8 +280,8 @@ struct StudyResume3: Codable {
     desk.focus = track.id
     desk.at = target.beat
     desk.tab = 0
-    desk.hint = tr("已从第 \(bar) 小节添加练习音轨，可一步撤销。",
-      "Practice track added at bar \(bar). Undo removes it.")
+    desk.hint = tr("已从第 \(bar) 小节添加音轨，可一步撤销。",
+      "Track added at bar \(bar). Undo removes it.")
   }
 }
 
@@ -202,7 +315,7 @@ private struct StudyConfirmation3: View {
     let position = Result { try draft.placement(atBar: bar) }
     return VStack(alignment: .leading, spacing: 12) {
       Text(tr("加入编曲？", "Add to arrangement?")).font(.headline)
-      Text(draft.summary).lineLimit(2)
+      Text(draft.summary).lineLimit(4).fixedSize(horizontal: false, vertical: true)
       HStack {
         VStack(alignment: .leading, spacing: 2) {
           Text(label)
@@ -364,7 +477,9 @@ struct LiveScorePanel3: View {
       config.websiteDataStore = .nonPersistent()
       config.preferences.javaScriptCanOpenWindowsAutomatically = false
       config.userContentController.add(self, name: "liveScore")
-      config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "addStudy")
+      for action in ["addStudy", "addPart"] {
+        config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: action)
+      }
       let view = WKWebView(frame: .zero, configuration: config)
       web = view
       #if os(macOS)
@@ -489,6 +604,11 @@ struct LiveScorePanel3: View {
           return window.webkit.messageHandlers.addStudy.postMessage(
             JSON.stringify({id, title, voice, startBar, endBar, notes}));
         };
+        const offer = data => window.webkit.messageHandlers.addPart.postMessage(JSON.stringify(data));
+        options.addTrack = ({name, voice, notes}) => offer({
+          kind: 'bunla.score.part', version: 1, name, voice: voice || 'piano', notes
+        });
+        options.addTake = offer;
         options.onPractice = enabled => send('practice', {enabled});
         options.sound = (pitch,down,velocity) => send('sound', {pitch,down,velocity:velocity ?? 96});
         options.silence = () => send('silence');
@@ -570,14 +690,16 @@ struct LiveScorePanel3: View {
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
       replyHandler: @escaping @MainActor (Any?, String?) -> Void) {
-      guard message.name == "addStudy", let view = web, message.webView === view, message.frameInfo.isMainFrame,
+      guard ["addStudy", "addPart"].contains(message.name), let view = web, message.webView === view, message.frameInfo.isMainFrame,
         view.url?.absoluteString == "about:blank", active, ready, studyReply == nil,
         let body = message.body as? String else {
         replyHandler(nil, tr("暂时无法加入编曲。", "Cannot add a track right now."))
         return
       }
       do {
-        let draft = try StudyDraft3(body, desk: desk, revision: revision, stageReady: panel.stageReady())
+        let draft = message.name == "addStudy"
+          ? try StudyDraft3(body, desk: desk, revision: revision, stageReady: panel.stageReady())
+          : try StudyDraft3(imported: body, desk: desk, revision: revision, stageReady: panel.stageReady())
         studyReply = replyHandler
         preview.silence()
         let request = UUID()
@@ -611,7 +733,9 @@ struct LiveScorePanel3: View {
       ready = false
       studyReply?(false, nil)
       studyReply = nil
-      view.configuration.userContentController.removeScriptMessageHandler(forName: "addStudy", contentWorld: .page)
+      for action in ["addStudy", "addPart"] {
+        view.configuration.userContentController.removeScriptMessageHandler(forName: action, contentWorld: .page)
+      }
       #if os(macOS)
         recognition?.finish()
         recognition = nil

@@ -12,7 +12,7 @@ final class PlayMIDI: MIDIService {
 
   enum Output {
     case devices([InputSource])
-    case input(String, [[UInt8]])
+    case input(String, [[UInt8]], timestamps: [UInt64] = [])
     case error
   }
 
@@ -88,11 +88,11 @@ final class PlayMIDI: MIDIService {
     let token = UUID()
     let status = MIDIInputPortCreateWithProtocol(client, "Play Input" as CFString, ._1_0, &port) {
       [weak self] events, _ in
-      let batch = MIDIBytes.decode(events)
-      guard !batch.isEmpty else { return }
+      let batch = MIDIBytes.timed(events)
+      guard !batch.messages.isEmpty else { return }
       self?.queue.async { [weak self] in
         guard let self, token == self.portToken else { return }
-        self.emit(.input(source.id, batch))
+        self.emit(.input(source.id, batch.messages, timestamps: batch.timestamps))
       }
     }
     guard status == noErr, MIDIPortConnectSource(port, source.endpoint, nil) == noErr else {

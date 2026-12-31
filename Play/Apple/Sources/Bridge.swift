@@ -65,9 +65,18 @@ struct InputSource: Equatable {
 enum MIDIBytes {
   // Parse the entire list while it is owned by Core MIDI, including mixed-size UMPs.
   static func decode(_ events: UnsafePointer<MIDIEventList>) -> [[UInt8]] {
-    var batch = [[UInt8]]()
+    timed(events).messages
+  }
+
+  struct Batch {
+    var messages = [[UInt8]]()
+    var timestamps = [UInt64]()
+  }
+
+  static func timed(_ events: UnsafePointer<MIDIEventList>) -> Batch {
+    var batch = Batch()
     withUnsafeMutablePointer(to: &batch) { pointer in
-      MIDIEventListForEachEvent(events, { context, _, message in
+      MIDIEventListForEachEvent(events, { context, stamp, message in
         guard let context, message.type == .channelVoice1 else { return }
         let voice = message.channelVoice1
         let a: UInt8
@@ -86,9 +95,26 @@ enum MIDIBytes {
         }
         guard a < 128, b < 128, voice.channel < 16 else { return }
         let status = UInt8(voice.status.rawValue << 4) | voice.channel
-        context.assumingMemoryBound(to: [[UInt8]].self).pointee.append([status, a, b])
+        let output = context.assumingMemoryBound(to: Batch.self)
+        output.pointee.messages.append([status, a, b])
+        output.pointee.timestamps.append(stamp == 0 ? mach_absolute_time() : stamp)
       }, pointer)
     }
     return batch
+  }
+}
+
+/// Only the bundled main frame may ask for a system export panel. A take
+/// cannot specify a filename, a filesystem location or a different action.
+struct PlayTakeExport {
+  let json: String
+  init?(_ body: Any) {
+    guard let text = body as? String, text.utf8.count <= 1_048_576,
+      let take = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+      Set(take.keys).isSubset(of: ["kind", "version", "voice", "bpm", "notes", "sustain", "board"]),
+      take["kind"] as? String == "bunla.play.take", take["version"] as? Int == 1,
+      let notes = take["notes"] as? [Any], (1...4096).contains(notes.count),
+      let points = take["sustain"] as? [Any], points.count <= 8192 else { return nil }
+    json = text
   }
 }

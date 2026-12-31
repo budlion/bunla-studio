@@ -198,8 +198,28 @@ async function check(page) {
   assert.deepEqual(await page.evaluate(() => window.sound), [])
   await close()
 
+  // Resume a longer range ending on the final bar without starting sound.
+  const long = { ...expected, loop: 22 }
+  await open('Studio', 'zh', JSON.stringify(long))
+  await tap('#library')
+  assert.match(await get('.rp-resume').innerText(), /循环 3–24 小节/)
+  await tap('.rp-resume')
+  assert.equal(await get('#loop').getAttribute('aria-label'), '循环第 3–24 小节')
+  assert.equal(await get('.range input').inputValue(), pos)
+  assert.deepEqual(await page.evaluate(() => window.sound), [])
+  await tap('#loop')
+  await tap('[data-option=loop-range]')
+  assert.deepEqual(errors, [])
+  assert.equal(await get('#loop-a').inputValue(), '3')
+  assert.equal(await get('#loop-b').inputValue(), '24')
+  await get('#loop-b').fill('5')
+  await get('#loop-b').press('Enter')
+  assert.deepEqual(await page.evaluate(() => JSON.parse(window.writes.at(-1))), { ...expected, loop: 3 })
+  await close()
+
   // Ignore stale or corrupt bookmarks. Denied storage must not block playing.
-  for (const bad of ['{', { id: 'removed' }, { speed: 1.1 }, { v: 2 }, { bar: 23 }, { loop: 3 }, { inst: 'banjo' }]) {
+  for (const bad of ['{', { id: 'removed' }, { speed: 1.1 }, { v: 2 }, { bar: 23 }, { loop: 23 },
+    { loop: -1 }, { loop: 2.5 }, { loop: '3' }, { id: 'lc5004835', bar: 4, loop: 1 }, { inst: 'banjo' }]) {
     await open('Studio', 'zh', typeof bad === 'string' ? bad : JSON.stringify({ ...expected, ...bad }))
     await tap('#library')
     assert.equal(await get('.rp-resume').count(), 0)

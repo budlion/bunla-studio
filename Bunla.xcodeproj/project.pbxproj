@@ -92,6 +92,8 @@
 		28C43C56E5A06FBF4C464FC1 /* PhraseRecording3.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC5FC44F380C6CE970F06704 /* PhraseRecording3.swift */; };
 		292F93A2856309DE8FFE71B4 /* Zheng53.wav in Resources */ = {isa = PBXBuildFile; fileRef = B7059CAF3FE90DF753EFC3FF /* Zheng53.wav */; };
 		2986E81276B9156F1718B1C4 /* HallDSP.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A8CCDF643FF010AFE254ACB /* HallDSP.swift */; };
+		2C1AB6DB924FD523821AC2C6 /* PlaybackBusHAL3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4610266EB55741F6F5B50014 /* PlaybackBusHAL3.swift */; };
+		2CF0245974D416EF14447413 /* PlaybackBusHAL3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4610266EB55741F6F5B50014 /* PlaybackBusHAL3.swift */; };
 		2D45044093B4F93EB88682A4 /* Roll.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1C644CF30A6E5101DE8AABD /* Roll.swift */; };
 		2E9AFC7276C2A259E0E292E0 /* ToolCatalog3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 619C43E8BE363A50F97DA44F /* ToolCatalog3.swift */; };
 		301787568163636F1D01A9B8 /* LessonCatalog3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DECAEA16F82131943D52103 /* LessonCatalog3.swift */; };
@@ -148,6 +150,7 @@
 		4B8FCD7173F0C4EA29DEBFC3 /* StudioRemote3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 407FDDECDAD3CDBAE50821C8 /* StudioRemote3.swift */; };
 		4C3931CB40F2D35CEBEA5669 /* LiveScorePanel3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC3937D0CB6ADB668A007F9 /* LiveScorePanel3.swift */; };
 		4CFA08F74841ED381E5CF8E8 /* OverviewSource3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BACEAD8E4BE5142870D3542 /* OverviewSource3.swift */; };
+		4D0C6C2780ECF6D88C6E1C31 /* PlaybackBus3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E915B9263E605FE3B171A3 /* PlaybackBus3.swift */; };
 		4D3741DC2FD2022E2278A0F5 /* Audition3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89B85801D4B8231B3DA291CB /* Audition3.swift */; };
 		4D7D64AB1EDEC7A4E626F449 /* IdeaSession3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B2A9DAF7984F627A5CB8311 /* IdeaSession3.swift */; };
 		4D8467228FEB8EA43CAA0D7B /* CommandLedger3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 899D4FCA34C45769CC485E06 /* CommandLedger3.swift */; };
@@ -349,6 +352,7 @@
 		BA662C11A2F2AF55C6F5F586 /* RecordingCredits.txt in Resources */ = {isa = PBXBuildFile; fileRef = 961F06C78CC53E1C2CD69846 /* RecordingCredits.txt */; };
 		BA923E6D085AAD91C891E377 /* PhraseSession3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D17A4C8D32E803122B2B29B /* PhraseSession3.swift */; };
 		BB08A3404D932F64A14C2A8F /* LoopSession3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73F71E31004503C968DE8EA2 /* LoopSession3.swift */; };
+		BD530363BEFBA71A9E95E5DB /* PlaybackBus3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E915B9263E605FE3B171A3 /* PlaybackBus3.swift */; };
 		BF450CDAC62FD01F3548C650 /* LoopbackGraph3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6542AF5654196DEC88EAB4F3 /* LoopbackGraph3.swift */; };
 		C1BEE2C6EF8C9812F79B40CE /* Erhu81.wav in Resources */ = {isa = PBXBuildFile; fileRef = 0FA991D3518990A7B5E3F0AE /* Erhu81.wav */; };
 		C256DAD5FB7B964583A065BB /* CommandLedger3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 899D4FCA34C45769CC485E06 /* CommandLedger3.swift */; };
@@ -524,6 +528,7 @@
 		42042B441229A665F69A397B /* StudioHistory3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioHistory3.swift; sourceTree = "<group>"; };
 		42E4D98C073C305CF7632CA7 /* RigSession3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RigSession3.swift; sourceTree = "<group>"; };
 		4380EEDB8ECAFA611CB72DB8 /* AudioCompanion3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCompanion3.swift; sourceTree = "<group>"; };
+		4610266EB55741F6F5B50014 /* PlaybackBusHAL3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackBusHAL3.swift; sourceTree = "<group>"; };
 		466D959A8FA7E6407A1EE2AB /* MacUpdates3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacUpdates3.swift; sourceTree = "<group>"; };
 		474B88158FDBFCC3F2B4A486 /* IsolatedPlaybackOutput3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsolatedPlaybackOutput3.swift; sourceTree = "<group>"; };
 		481F00726AEA02F5151C4F1E /* Zheng48.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Zheng48.wav; sourceTree = "<group>"; };
@@ -587,6 +592,7 @@
 		8E5C6C641DA7597525A1A2D2 /* AudioOverview3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOverview3.swift; sourceTree = "<group>"; };
 		8EC064B030FD07EDFB4AD766 /* WorkspaceLayout3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceLayout3.swift; sourceTree = "<group>"; };
 		93750FA43910954C5B5A4FFC /* acorn-License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "acorn-License.txt"; sourceTree = "<group>"; };
+		93E915B9263E605FE3B171A3 /* PlaybackBus3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackBus3.swift; sourceTree = "<group>"; };
 		94E44EFBC3EBE36F962B45A4 /* FXGraphTouch3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FXGraphTouch3.swift; sourceTree = "<group>"; };
 		9531820F3D654F290B443AB7 /* Jade.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Jade.json; sourceTree = "<group>"; };
 		9573F9A3331B54A607E687B7 /* AppAudioCapture3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAudioCapture3.swift; sourceTree = "<group>"; };
@@ -836,6 +842,8 @@
 				BC5FC44F380C6CE970F06704 /* PhraseRecording3.swift */,
 				1D17A4C8D32E803122B2B29B /* PhraseSession3.swift */,
 				10C70513858F80F3863D508A /* Playback3.swift */,
+				93E915B9263E605FE3B171A3 /* PlaybackBus3.swift */,
+				4610266EB55741F6F5B50014 /* PlaybackBusHAL3.swift */,
 				E893A61C1B24AA48984C579B /* PlaybackDesk3.swift */,
 				C03439D562411981C39EB6DA /* PlaybackRack3.swift */,
 				588255825365FB7E894DD0D0 /* PlaybackRackDSP3.swift */,
@@ -1301,6 +1309,8 @@
 				28C43C56E5A06FBF4C464FC1 /* PhraseRecording3.swift in Sources */,
 				D1F516DCC638E25124D60A61 /* PhraseSession3.swift in Sources */,
 				4B36DF7CEF089415390F31DF /* Playback3.swift in Sources */,
+				4D0C6C2780ECF6D88C6E1C31 /* PlaybackBus3.swift in Sources */,
+				2C1AB6DB924FD523821AC2C6 /* PlaybackBusHAL3.swift in Sources */,
 				253FB784A0487A6D014328EF /* PlaybackDesk3.swift in Sources */,
 				ACA361AB4F4CEFE4857A70F6 /* PlaybackRack3.swift in Sources */,
 				F8D3B586CF38FDDD33CBC2EA /* PlaybackRackDSP3.swift in Sources */,
@@ -1468,6 +1478,8 @@
 				1E66A255A586A6B5CD17817B /* PhraseRecording3.swift in Sources */,
 				BA923E6D085AAD91C891E377 /* PhraseSession3.swift in Sources */,
 				F9180B5871FFD0B53E0AF6F9 /* Playback3.swift in Sources */,
+				BD530363BEFBA71A9E95E5DB /* PlaybackBus3.swift in Sources */,
+				2CF0245974D416EF14447413 /* PlaybackBusHAL3.swift in Sources */,
 				EE6049BFEC5B18E0AFA26A9E /* PlaybackDesk3.swift in Sources */,
 				06B4A0C2B8AB236BB8EBE921 /* PlaybackRack3.swift in Sources */,
 				10463D546AF34447F4D54BDD /* PlaybackRackDSP3.swift in Sources */,

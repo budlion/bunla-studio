@@ -75,7 +75,7 @@ extension LoopSession3 {
     guard canAdjustPlayback, playback.rack(rack.bundleID) === rack, !rack.outputLocked, (0..<48).contains(pair)
     else { return }
     if automatic {
-      guard uid.isEmpty, !outputOrder.isEmpty,
+      guard !playback.sharedOutputs, uid.isEmpty, !outputOrder.isEmpty,
         pair == 0 || devices.settings.preferred(in: outputs, pair: pair) != nil else { return }
     } else if !uid.isEmpty {
       guard DevicePreferences3.eligible(uid), outputs.contains(where: { $0.id == uid && $0.channels >= (pair + 1) * 2 })
@@ -83,7 +83,9 @@ extension LoopSession3 {
     }
     playback.select(rack.bundleID)
     rack.drag(false)
+    let previous = rack.profile
     rack.edit { $0.outputUID = uid; $0.automaticOutput = automatic; $0.outputPair = pair }
+    if !rack.profile.sameOutput(as: previous) { playback.clearDestinations(rack) }
   }
 
   func addOutput(_ port: AudioPort3) {

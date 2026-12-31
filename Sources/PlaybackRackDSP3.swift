@@ -158,7 +158,8 @@ final class PlaybackRackDSP3: @unchecked Sendable {
       graph === other.graph && tone == other.tone && dynamics == other.dynamics && eqFirst == other.eqFirst
     }
 
-    @inline(__always) mutating func run(_ input: SIMD2<Double>, gain: SIMD2<Double>, limit: Double) -> SIMD2<Double> {
+    @inline(__always) mutating func run(_ input: SIMD2<Double>, gain: SIMD2<Double>, limit: Double)
+      -> (limited: SIMD2<Double>, raw: SIMD2<Double>) {
       var pair = graph?.process(input) ?? input
       if eqFirst, let result = filter?.run(pair.x, pair.y) { pair = result }
       if dynamics != nil {
@@ -172,7 +173,7 @@ final class PlaybackRackDSP3: @unchecked Sendable {
       // other clients. Disabling it keeps the existing 0 dBFS safety guard.
       let peak = max(abs(pair.x), abs(pair.y))
       ceiling = min(peak > limit ? limit / peak : 1, ceiling + (1 - ceiling) * recovery)
-      return pair * ceiling
+      return (pair * ceiling, pair)
     }
   }
 
@@ -273,8 +274,11 @@ final class PlaybackRackDSP3: @unchecked Sendable {
     }
   }
 
-  func process(_ left: UnsafeMutableBufferPointer<Float>, _ right: UnsafeMutableBufferPointer<Float>) {
-    guard left.count == right.count else {
+  // The recording feed and direct path retain the original per-route ceiling.
+  // Shared destinations take a separate, pre-ceiling copy from the same FX pass.
+  func process(_ left: UnsafeMutableBufferPointer<Float>, _ right: UnsafeMutableBufferPointer<Float>,
+               preLimit: PlaybackBusPlanes3? = nil) {
+    guard left.count == right.count, preLimit == nil || left.count <= PlaybackBusPlanes3.capacity else {
       left.update(repeating: 0)
       right.update(repeating: 0)
       return
@@ -289,14 +293,20 @@ final class PlaybackRackDSP3: @unchecked Sendable {
       var out = current.run(pair, gain: gain, limit: limit)
       if remainingFade > 0 {
         let dry = previous.run(pair, gain: gain, limit: limit)
-        out += (dry - out) * (Double(remainingFade) / Double(fade))
+        let weight = Double(remainingFade) / Double(fade)
+        out.limited += (dry.limited - out.limited) * weight
+        out.raw += (dry.raw - out.raw) * weight
         remainingFade -= 1
         // A large block may outlast a complete transition. Start the latest
         // queued chain at the boundary instead of waiting another whole block.
         if remainingFade == 0 { receive() }
       }
-      left[i] = Float(out.x)
-      right[i] = Float(out.y)
+      if let preLimit {
+        preLimit.left[i] = Float(out.raw.x)
+        preLimit.right[i] = Float(out.raw.y)
+      }
+      left[i] = Float(out.limited.x)
+      right[i] = Float(out.limited.y)
     }
     meter.capture(left, right)
   }

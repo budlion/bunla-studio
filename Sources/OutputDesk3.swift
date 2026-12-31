@@ -35,7 +35,15 @@ extension LoopSession3 {
     }
     let name = outputName3(port)
     if (pair + 1) * 2 > port.channels { return name + tr(" · 声道不可用", " · Pair unavailable") }
-    return withPair && port.channels > 2 ? name + " · " + outputPairTitle3(pair) : name
+    let label = withPair && port.channels > 2 ? name + " · " + outputPairTitle3(pair) : name
+    let count = playback.destinations(rack).count
+    return count > 1 ? label + " +\(count - 1)" : label
+  }
+
+  fileprivate func destinationLabel3(_ destination: PlaybackBusDestination3) -> String {
+    let port = LoopEndpoints3.unique(destination.uid, in: stereoPorts3)
+    let name = port.map { outputName3($0) } ?? tr("离线", "Offline")
+    return name + " · " + outputPairTitle3(destination.pair)
   }
 }
 
@@ -54,6 +62,61 @@ private struct PlayerPairs3: View {
         if pair == rack.profile.outputPair { Label(outputPairTitle3(pair), systemImage: "checkmark") }
         else { Text(outputPairTitle3(pair)) }
       }
+    }
+  }
+}
+
+private struct SharedOutputOptions3: View {
+  @ObservedObject var session: LoopSession3
+  @ObservedObject var rack: PlaybackRack3
+  private var desk: PlaybackDesk3 { session.playback }
+
+  var body: some View {
+    let selected = desk.destinations(rack)
+    Toggle(tr("共享输出 · 本次会话", "Shared outputs · This session"),
+      isOn: Binding(get: { desk.sharedOutputs }, set: { enabled in
+        guard session.canAdjustPlayback else { return }
+        desk.setSharedOutputs(enabled)
+      })).disabled(desk.active).accessibilityIdentifier("audio.output.shared")
+    if desk.sharedOutputs {
+      if selected.isEmpty {
+        Text(tr("请先指定主输出设备。", "Choose a fixed primary output first."))
+      } else if rack.outputLocked {
+        ForEach(selected, id: \.self) { destination in
+          Text(session.destinationLabel3(destination))
+        }
+      } else {
+        Menu(tr("同时输出到…", "Also play through…")) {
+          Text(tr("含主输出最多 4 对声道", "Up to four pairs including the primary"))
+          ForEach(session.stereoPorts3) { port in
+            Menu(session.outputName3(port)) {
+              ForEach(0..<(min(96, port.channels) / 2), id: \.self) { pair in
+                let target = PlaybackBusDestination3(uid: port.id, pair: pair)
+                let included = selected.contains(target)
+                Button {
+                  guard session.canAdjustPlayback, selected == desk.destinations(rack) else { return }
+                  desk.toggleDestination(target, rack: rack)
+                } label: {
+                  if included { Label(outputPairTitle3(pair), systemImage: "checkmark") }
+                  else { Text(outputPairTitle3(pair)) }
+                }.disabled(target == selected.first || (!included && selected.count >= PlaybackBusMixer3.maximumDestinations))
+              }
+            }
+          }
+          if selected.count > 1 {
+            Divider()
+            ForEach(Array(selected.dropFirst()), id: \.self) { target in
+              Button(tr("移除 · ", "Remove · ") + session.destinationLabel3(target)) {
+                guard session.canAdjustPlayback, selected == desk.destinations(rack) else { return }
+                desk.toggleDestination(target, rack: rack)
+              }
+            }
+          }
+        }.accessibilityIdentifier("audio.output.additional")
+      }
+    }
+    if desk.active {
+      Text(tr("还原所有应用后可切换共享模式。", "Restore all apps to change shared mode."))
     }
   }
 }
@@ -81,7 +144,7 @@ struct PlayerOutputOptions3: View {
       } label: {
         Label(tr("自动 · 按优先级", "Auto · Priority order"),
           systemImage: automatic ? "checkmark" : "arrow.triangle.2.circlepath")
-      }.disabled(session.outputOrder.isEmpty)
+      }.disabled(session.outputOrder.isEmpty || session.playback.sharedOutputs)
       Divider()
       ForEach(ports) { port in
         let pinned = !automatic && port.id == uid
@@ -101,6 +164,8 @@ struct PlayerOutputOptions3: View {
       Button(tr("清除选择", "Clear selection")) { session.selectOutput(rack, uid: "") }
         .disabled(!automatic && uid.isEmpty)
     }
+    Divider()
+    SharedOutputOptions3(session: session, rack: rack)
     if !inSheet {
       Divider()
       Button(tr("音频路径…", "Audio path…"), systemImage: "waveform.path.ecg") {
@@ -193,7 +258,15 @@ struct PlaybackPathSheet3: View {
               info: desk.outputInfo(id), ports: session.outputs))
             Divider()
             row(tr("效果配置", "FX settings"), PlaybackPath3.effects(rack.profile))
-            row(tr("主控限幅器", "Master limiter"), desk.limiterEnabled ? tr("开启", "On") : tr("关闭", "Off"))
+            if desk.sharedOutputs {
+              ForEach(Array(desk.destinations(rack).dropFirst()), id: \.self) { target in
+                row(tr("附加输出", "Additional output"), session.destinationLabel3(target))
+              }
+              row(tr("每对声道混合后限幅", "Limiter after each pair’s mix"),
+                desk.limiterEnabled ? tr("开启", "On") : tr("关闭", "Off"))
+            } else {
+              row(tr("主控限幅器", "Master limiter"), desk.limiterEnabled ? tr("开启", "On") : tr("关闭", "Off"))
+            }
             if !rack.error.isEmpty { Text(rack.error).foregroundStyle(skin.accent) }
           } else {
             Text(tr("此应用已移除，请重新选择。", "This app was removed. Select it again."))

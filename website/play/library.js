@@ -102,7 +102,7 @@
     dialog.style.setProperty('--anchor-y', Math.max(12, bottom + 6) + 'px')
   }
   function open() {
-    if (document.querySelector('dialog[open]')) return
+    if (opener.disabled || document.querySelector('dialog[open]')) return
     family = 'all'
     search.value = ''
     search.placeholder = text('Search by English or Chinese name', '搜索乐器中文名或英文名')

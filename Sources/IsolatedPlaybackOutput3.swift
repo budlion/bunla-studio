@@ -10,12 +10,13 @@ final class IsolatedPlaybackOutput3: @unchecked Sendable {
   private let device: AudioDeviceID
   private let channels: Int
   private let left: Int
-  private let fifo: IsolatedPlaybackBuffer3
+  private let fifo: IsolatedPlaybackBuffer3?
+  private let bus: PlaybackBusRoute3?
   private let scratch: AVAudioPCMBuffer
   private var inputClock = PlaybackInputClock3()
   private let process: AppPlayback3.Process
   private let fault: DispatchSourceUserDataAdd
-  private var unit: AudioUnit?
+  private var output: PlaybackOutputUnit3?
   let inputRate: Double
   private let outputRate: Double
 
@@ -26,7 +27,8 @@ final class IsolatedPlaybackOutput3: @unchecked Sendable {
   }
 
   init(device: AudioDeviceID, pair: Int, channels: Int, inputRate: Double, outputRate: Double,
-       process: @escaping AppPlayback3.Process, fault: DispatchSourceUserDataAdd) throws {
+       process: @escaping AppPlayback3.Process, fault: DispatchSourceUserDataAdd,
+       bus: PlaybackBusRoute3? = nil) throws {
     guard let left = Self.firstLane(pair: pair, channels: channels),
           let format = AVAudioFormat(standardFormatWithSampleRate: inputRate, channels: 2),
           let scratch = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8192)
@@ -39,7 +41,8 @@ final class IsolatedPlaybackOutput3: @unchecked Sendable {
     self.process = process
     self.fault = fault
     self.scratch = scratch
-    fifo = IsolatedPlaybackBuffer3(inputRate: inputRate, outputRate: outputRate)
+    self.bus = bus
+    fifo = bus == nil ? IsolatedPlaybackBuffer3(inputRate: inputRate, outputRate: outputRate) : nil
   }
 
   func receive(_ input: UnsafePointer<AudioBufferList>, time: AudioTimeStamp) {
@@ -49,8 +52,11 @@ final class IsolatedPlaybackOutput3: @unchecked Sendable {
     packet.copy(offset: 0, count: packet.frames, into: planes)
     let l = UnsafeMutableBufferPointer(start: planes[0], count: packet.frames)
     let r = UnsafeMutableBufferPointer(start: planes[1], count: packet.frames)
-    process(l, r, inputRate, inputClock.resolve(time, frames: packet.frames, rate: inputRate))
-    if !fifo.push(l, r) { fault.add(data: 1) }
+    let stamp = inputClock.resolve(time, frames: packet.frames, rate: inputRate)
+    process(l, r, inputRate, stamp)
+    if let bus {
+      if !bus.send(frames: packet.frames, at: stamp.mHostTime) { fault.add(data: 1) }
+    } else if fifo?.push(l, r) != true { fault.add(data: 1) }
   }
 
   // The audio unit owns the planes. Silence every channel before selecting a
@@ -65,7 +71,7 @@ final class IsolatedPlaybackOutput3: @unchecked Sendable {
       memset(p, 0, frames * 4)
     }
     if fault.isCancelled { return noErr }
-    guard let a = buffers[left].mData, let b = buffers[left + 1].mData, a != b,
+    guard let fifo, let a = buffers[left].mData, let b = buffers[left + 1].mData, a != b,
           fifo.pull(.init(start: a.assumingMemoryBound(to: Float.self), count: frames),
                     .init(start: b.assumingMemoryBound(to: Float.self), count: frames))
     else { return kAudio_ParamError }
@@ -78,6 +84,49 @@ final class IsolatedPlaybackOutput3: @unchecked Sendable {
       }
     }
     return noErr
+  }
+
+  func prepare() throws {
+    if let bus {
+      try bus.prepare(inputRate: inputRate, fault: fault)
+      return
+    }
+    let output = PlaybackOutputUnit3(device: device, channels: channels, outputRate: outputRate,
+      fault: fault) { [unowned self] data, frames in fill(data, frames: frames) }
+    self.output = output
+    try output.prepare()
+  }
+
+  func begin() throws {
+    if let bus { try bus.begin(); return }
+    guard let output else { throw PlaybackError3.output }
+    try output.begin()
+  }
+
+  func stop() {
+    output?.stop()
+    output = nil
+    bus?.stop()
+  }
+}
+
+/// The direct path and shared outputs enforce the exact same AUHAL input
+/// isolation, device pinning, planar layout and startup checks.
+final class PlaybackOutputUnit3: @unchecked Sendable {
+  private let device: AudioDeviceID
+  private let channels: Int
+  private let outputRate: Double
+  private let fault: DispatchSourceUserDataAdd
+  private let render: @Sendable (UnsafeMutablePointer<AudioBufferList>, Int) -> OSStatus
+  private var unit: AudioUnit?
+
+  init(device: AudioDeviceID, channels: Int, outputRate: Double, fault: DispatchSourceUserDataAdd,
+       render: @escaping @Sendable (UnsafeMutablePointer<AudioBufferList>, Int) -> OSStatus) {
+    self.device = device
+    self.channels = channels
+    self.outputRate = outputRate
+    self.fault = fault
+    self.render = render
   }
 
   private func value(_ key: AudioUnitPropertyID, _ scope: AudioUnitScope, _ bus: UInt32) -> UInt32? {
@@ -115,8 +164,8 @@ final class IsolatedPlaybackOutput3: @unchecked Sendable {
       mBytesPerPacket: 4, mFramesPerPacket: 1, mBytesPerFrame: 4, mChannelsPerFrame: UInt32(channels),
       mBitsPerChannel: 32, mReserved: 0)
     var callback = AURenderCallbackStruct(inputProc: { ref, _, _, _, count, data in
-      let output = Unmanaged<IsolatedPlaybackOutput3>.fromOpaque(ref).takeUnretainedValue()
-      let status = data.map { output.fill($0, frames: Int(count)) } ?? kAudio_ParamError
+      let output = Unmanaged<PlaybackOutputUnit3>.fromOpaque(ref).takeUnretainedValue()
+      let status = data.map { output.render($0, Int(count)) } ?? kAudio_ParamError
       if status != noErr { output.fault.add(data: 1) }
       return status
     }, inputProcRefCon: Unmanaged.passUnretained(self).toOpaque())
