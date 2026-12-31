@@ -625,6 +625,11 @@ import SwiftUI
         profile.muted = i == 3
       }
     }
+    for english in [false, true] {
+      StudioLanguage.shared.english = english
+      try check(LoopWorkspace3.routingTitle == (english ? "Audio routing" : "音频路由"),
+        "The recording entry and routing workspace share the localized title")
+    }
     let idleSize = CGSize(width: 880, height: 480)
     StudioLanguage.shared.english = true
     try render(LoopWorkspace3(session: LoopSession3(testPresetURL: URL(filePath: "Welcome.json")), done: {}), "EditorWelcome", idleSize)

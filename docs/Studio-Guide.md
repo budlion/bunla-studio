@@ -297,7 +297,7 @@ Detection runs locally on selections of at least 80 ms. The stronger stereo chan
 
 ## Patch an app and an interface on Mac
 
-Open **Record → Audio → Audio routing** in Studio or **Routing** (⌘1) in Audio. Only one host can route. In Studio, use **Guided setup** to record dry with a reference or record two parts separately. Check the source app’s own output to avoid hearing it twice. Stop and **Review takes** before insertion. After a disconnect, review the partial take before **Retry**.
+Studio uses **Record → Audio → Audio routing**, Audio uses **Routing** (⌘1). Use one at a time. In 3.2 Previews 1–2, look for **Loopback → Blueprint**. Studio’s **Guided setup** records dry with a reference or splits two parts. Check the source app for double monitoring. Stop and **Review takes** before insertion. If disconnected, review the partial take before **Retry**.
 
 1. Choose **Add source** and an interface. In **Input channels**, pick a bus and inputs. Pair adjacent inputs with **Stereo**, then click **Apply**. Use the waveform button for more interfaces, apps or **System audio**.
 2. Mix guitar and keys together or choose **… → Add bus** to record separately. On a hardware card, edit **… → Input channels**. Audio also offers **… → Send to**. Drag cables or click both ends. Escape cancels. Select a cable to adjust or disconnect it.

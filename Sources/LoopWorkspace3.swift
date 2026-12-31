@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 /// The two hosts share controls and command scope. Closing the embedded host
 /// never changes a score unless the user explicitly accepts a finished take.
 struct LoopWorkspace3: View {
+  static var routingTitle: String { tr("音频路由", "Audio routing") }
+
   @ObservedObject var session: LoopSession3
   var windowToolbar = false
   var desk: Desk3?
@@ -275,11 +277,11 @@ struct LoopWorkspace3: View {
   private var routing: Bool { session.pane == .canvas }
 
   private var workspaceTitle: some View {
-    let title = routing ? tr("音频路由", "Audio routing") : tr("应用混音", "App mixer")
+    let title = routing ? LoopWorkspace3.routingTitle : tr("应用混音", "App mixer")
     let status = session.audioSummary
     return Menu {
       Picker(tr("音频工作区", "Audio workspace"), selection: $session.pane) {
-        Label(tr("音频路由", "Audio routing"), systemImage: "point.3.connected.trianglepath.dotted")
+        Label(LoopWorkspace3.routingTitle, systemImage: "point.3.connected.trianglepath.dotted")
           .tag(LoopSession3.Pane.canvas)
         Label(tr("应用混音", "App mixer"), systemImage: "slider.horizontal.3")
           .tag(LoopSession3.Pane.playback)
@@ -1270,7 +1272,7 @@ private struct AudioWorkspaces3: View {
   var body: some View {
     HStack(spacing: 0) {
       tab(.canvas, title: tr("路由", "Routing"), detail: routingDetail,
-        label: tr("音频路由", "Audio routing"), symbol: "point.3.connected.trianglepath.dotted", key: "⌘1")
+        label: LoopWorkspace3.routingTitle, symbol: "point.3.connected.trianglepath.dotted", key: "⌘1")
       tab(.playback, title: tr("混音", "Mixer"), detail: mixerDetail,
         label: tr("应用混音", "App mixer"), symbol: "slider.vertical.3", key: "⌘2")
       if AppPlayback3.supported {
