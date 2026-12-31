@@ -198,7 +198,8 @@
   label()
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  const live = $('liveMini')
+  // Compact layouts hide the meter. Keep note animations on the visible toolbar.
+  const live = $('miniBar')
   let last = -Infinity, sequence = 0
   document.addEventListener('bunla-note', ({detail}) => {
     const now = performance.now()

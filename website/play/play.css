@@ -1802,6 +1802,7 @@ footer {
   color: #16142e;
 }
 #miniBar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -2038,7 +2039,6 @@ header .midi .dropdown:has(.lit) select {
 }
 #libraryVoice { max-width: 135px; text-overflow: ellipsis; overflow: hidden; }
 #libraryOpen svg:last-child { width: 12px; }
-#liveMini { position: relative; }
 .note-glyph {
   position: absolute;
   left: 30px;
