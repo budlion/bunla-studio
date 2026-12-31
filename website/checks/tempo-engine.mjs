@@ -175,8 +175,7 @@ engine.node={port:{postMessage:msg=>processor.command(structuredClone(msg))}};
 // a 3:1 long-short beat, and all four voices at Studio's 220 BPM ceiling.
 const monitor={voice:0,division:0,volume:.7,beats:[2,0,1,1]};
 const fastest={bars:1,bpm:220,tracks:silent.tracks};
-for (let division=0;division<=4;division++) {
-  const voice=division%4;
+for (let voice=0;voice<4;voice++) for (let division=0;division<=4;division++) {
   engine.configureClick({...monitor,division,voice});
   engine.metronome(true);
   await engine.play(fastest,0,true);
@@ -188,7 +187,7 @@ for (let division=0;division<=4;division++) {
   const actual=samples(length+128,128,processor.core);
   let error=0;
   for(let i=0;i<length;i++)error=Math.max(error,Math.abs(actual[i]-expected[i]));
-  assert.ok(error<.0001,"Tempo voice "+voice+" waveform error "+error);
+  assert.ok(error<.0001,"Tempo voice "+voice+" division "+division+" waveform error "+error);
   assert.equal(peak(actual.subarray(Math.round(length/4),Math.round(length/2))),0);
   assert.deepEqual(actual.subarray(length),actual.subarray(0,128));
   engine.stop();

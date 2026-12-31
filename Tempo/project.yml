@@ -29,6 +29,7 @@ targetTemplates:
         excludes: ["*.plist", "*.entitlements", "Checks"]
       - Assets.xcassets
       - Engine/TempoDSP.h
+      - Engine/TempoStrike.h
       - Engine/TempoDSP.c
       - path: Web
         type: folder

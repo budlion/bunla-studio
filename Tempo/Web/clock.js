@@ -73,7 +73,7 @@ class TempoRenderer {
     if (this.quiet || !p.kind) return
     this.strike(c.voice, p.kind)
   }
-  // Hz, amplitude and decay. Mirrors Engine/TempoDSP.c, including the cut-off
+  // Hz, amplitude and decay. Mirrors Engine/TempoStrike.h, including the cut-off
   // at low device rates and a short release before the next subdivision.
   static voices = [
     [1.32, .108, .00031, .17, 530, [[790,.53,68],[1193,.14,106],[2180,.17,158],[4266,.06,315]]],

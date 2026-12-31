@@ -1,4 +1,5 @@
 #include "TempoDSP.h"
+#include "TempoStrike.h"
 #include <stdatomic.h>
 #include <math.h>
 #include <stdlib.h>
@@ -9,13 +10,10 @@ enum { CAP = 64 };
 typedef struct { BTConfig value; bool full; } Command;
 struct BTClock {
     double rate, edge, anchor, offset;
-    // Two state values per damped resonator. No tables or allocation on the audio thread.
-    struct { double previous, now, a, b; } mode[7];
-    double attack, stick, stickDecay, previousNoise;
-    uint32_t seed;
+    BTStrike hit;
     int anchorBpm;
     int64_t frame;
-    int index, next, bar, cycle, remaining, duration, kind;
+    int index, next, bar, cycle, kind;
     bool pending, quiet, started, finished;
     BTConfig active, future;
     Command messages[CAP];
@@ -85,7 +83,7 @@ bool bt_start(BTClock *b,const BTConfig *c) {
     if (!b || !valid(c)) return false;
     b->active=*c; b->frame=0; b->index=-1; b->edge=0;
     b->read=0; b->write=0;
-    b->next=b->bar=b->cycle=b->remaining=0;
+    b->next=b->bar=b->cycle=b->hit.remaining=0;
     b->pending=b->finished=b->quiet=false;
     b->started=true;
     publish(b);
@@ -121,61 +119,6 @@ static void receive(BTClock *b) {
 }
 
 // Each mode is frequency in Hz, relative amplitude, and decay per second.
-// Keep these physical parameters paired with TempoRenderer in Web/clock.js.
-// Tests/voices.cjs compares the actual rendered samples on both backends.
-static void strike(BTClock *b, int voice, int kind) {
-    static const double modes[4][7][3] = {
-        {{790,.53,68},{1193,.14,106},{2180,.17,158},{4266,.06,315}}, // hollow block
-        {{1100,.72,185},{2200,.15,322},{3300,.05,490}}, // quartz
-        {{580,.12,15},{1160,.36,17},{1167,.15,19},{1390,.09,24},
-         {2328,.14,29},{3168,.09,40},{4690,.04,72}}, // beating bronze partials
-        {{408,.17,130},{1625,.29,214},{2388,.16,295},{3440,.11,415},{4850,.04,490}}
-    };
-    static const double accent[]={1.32,1.5,1.25,1.18}, lengths[]={.108,.045,.42,.065};
-    static const double rise[]={.00031,.00020,.00050,.00013};
-    static const double attack[]={.17,.018,.07,.41}, decay[]={530,1250,840,675};
-    double pitch=kind==2?accent[voice]:kind==3?.86:1;
-    b->duration=b->remaining=(int)fmin(round(b->edge)-b->frame, round(b->rate*lengths[voice]));
-    b->attack=1/(rise[voice]*b->rate);
-    b->seed=123456789u;
-    b->previousNoise=0;
-    b->stick=attack[voice];
-    b->stickDecay=exp(-decay[voice]/b->rate);
-    for (int i=0; i<7; i++) {
-        const double *m=modes[voice][i];
-        double hz=m[0]*pitch;
-        b->mode[i].now=0;
-        if (!hz || hz>=b->rate*.47) {
-            b->mode[i].a=b->mode[i].b=b->mode[i].previous=0;
-            continue;
-        }
-        double angle=6.283185307179586*hz/b->rate;
-        double r=exp(-m[2]*(kind==3?1.3:1)/b->rate);
-        b->mode[i].a=2*r*cos(angle);
-        b->mode[i].b=r*r;
-        b->mode[i].previous=-m[1]*sin(angle)/r;
-    }
-}
-
-static double sampleStrike(BTClock *b) {
-    double body=0;
-    for (int i=0; i<7; i++) {
-        double now=b->mode[i].now;
-        body+=now;
-        b->mode[i].now=b->mode[i].a*now-b->mode[i].b*b->mode[i].previous;
-        b->mode[i].previous=now;
-    }
-    // A very brief high-passed stick impact. Native and Web use the same seed.
-    b->seed=1664525u*b->seed+1013904223u;
-    double noise=(double)b->seed/4294967296.;
-    body+=b->stick*(noise-b->previousNoise);
-    b->previousNoise=noise;
-    b->stick*=b->stickDecay;
-    double onset=fmin(1,(b->duration-b->remaining)*b->attack);
-    double release=fmin(1,(b->remaining-1)/(b->rate*.003));
-    return body*onset*release;
-}
-
 static void pulse(BTClock *b) {
     BTConfig *c=&b->active;
     if (b->next==c->count) {
@@ -198,9 +141,9 @@ static void pulse(BTClock *b) {
         b->offset=p.phase;
     }
     b->edge=b->anchor+(end-b->offset)*b->rate*60/c->bpm;
-    b->remaining=0; b->kind=p.kind;
+    b->hit.remaining=0; b->kind=p.kind;
     if (b->quiet || !p.kind) return;
-    strike(b,c->voice,p.kind);
+    bt_strike(&b->hit, b->rate, c->voice, p.kind, (int)(round(b->edge)-b->frame));
 }
 
 void bt_render(BTClock *b,float *out,int32_t frames) {
@@ -213,10 +156,9 @@ void bt_render(BTClock *b,float *out,int32_t frames) {
         if (b->finished) continue;
         if (b->frame>=llround(b->edge)) pulse(b);
         if (b->finished) continue;
-        if (b->remaining>0) {
+        if (b->hit.remaining>0) {
             double gain=b->kind==2?c->accentGain:b->kind==1?.68*c->normalGain:.42*c->subGain;
-            out[i]=(float)(.59*c->volume*gain*sampleStrike(b));
-            b->remaining--;
+            out[i]=(float)(.59*c->volume*gain*bt_sample_strike(&b->hit, b->rate));
         }
         b->frame++;
     }

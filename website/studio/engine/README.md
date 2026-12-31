@@ -137,6 +137,13 @@ A dedicated worker renders WAV in 2,048-frame blocks. Export includes 1.5 second
 
 ## Rebuild and test
 
+Studio’s WebAssembly click and the native Tempo clock share the strike model in
+`Tempo/Engine/TempoStrike.h` at the repository root. Each host schedules its own
+attacks. Keep the model in sync with `Tempo/Web/clock.js`. When changing a voice,
+rebuild the renderer, regenerate the offline manifests and run both
+`node checks/tempo-engine.mjs` from `website/` and `node Tests/voices.cjs`
+from `Tempo/`. These tests compare the rendered samples with Tempo’s web clock.
+
 A checkout already includes the runtime binary and bank. To rebuild from `website/`, install a Clang with the wasm32 target and either `wasm-ld` or a stable Rust toolchain with `rust-lld`. Set `CC` or `WASM_LD` to choose a specific compiler or standalone WebAssembly linker. Regenerating the bank also requires Node.js 22.12+, Python 3 and the native app's `Art` directory.
 
 ```sh
