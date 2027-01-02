@@ -7,9 +7,13 @@
       if (event.source !== window.parent || event.origin !== location.origin) return
       if (event.data?.type === 'bunla-suite-pause') {
         workspacePaused = true
+        prepareInput()
         stopNotes()
         dispatchEvent(new Event('bunla-suite-pause'))
-      } else if (event.data?.type === 'bunla-suite-resume') workspacePaused = false
+      } else if (event.data?.type === 'bunla-suite-resume') {
+        workspacePaused = false
+        prepareInput()
+      }
     })
   }
   const $ = (id) => document.getElementById(id)
@@ -89,7 +93,20 @@
     el.classList.toggle('held', !!v && v.held)
     if (v) el.style.setProperty('--v', Math.round((v.velocity * 100) / 127) + '%')
   }
+  // Keep MIDI messages and recording synchronous. A chord only needs one
+  // keyboard/meter repaint, even when the host dispatches several packets.
+  let midiFrame = null
+  function drawNote(source) {
+    if (source !== 'midi') return draw()
+    if (liveScore || midiFrame !== null) return
+    midiFrame = requestAnimationFrame(() => {
+      midiFrame = null
+      draw()
+    })
+  }
   function draw() {
+    if (midiFrame !== null) cancelAnimationFrame(midiFrame)
+    midiFrame = null
     if (liveScore) return
     const sounding = new Map(),
       physical = new Map()
@@ -156,7 +173,7 @@
     voices.set(id, v)
     window.PlaySound?.start(view, v)
     last = v
-    draw()
+    drawNote(source)
     fire('note', v)
   }
   function release(id, force = false, time) {
@@ -169,7 +186,7 @@
       voices.delete(id)
       window.PlaySound?.release(id, force)
     }
-    draw()
+    drawNote(v.source)
     if (!wasHeld) fire('note', { ...v, velocity: 0, cancelled: force })
   }
   function clearWhere(test) {
@@ -459,6 +476,7 @@
     draw()
     applyHint()
     fire('instrument', { instrument: kind })
+    prepareInput()
   }
   document
     .querySelectorAll('[data-instrument]')
@@ -597,12 +615,16 @@
       }
     } else if (kind === 224) setWheel('bend', (v << 7) + n - 8192, ch)
   }
+  function prepareInput() {
+    window.PlaySound?.prepareMIDI?.(port && !workspacePaused && !document.hidden ? view : null)
+  }
   function detach() {
     if (port) {
       port.onmidimessage = null
       fire('midi-disconnect')
     }
     port = null
+    prepareInput()
     clearMidi()
     $('signal').classList.remove('lit')
   }
@@ -648,6 +670,7 @@
         next.onmidimessage = (e) => {
           if (!workspacePaused && port === next && next.state !== 'disconnected') midiData(e)
         }
+        prepareInput()
         $('signal').classList.add('lit')
       }
     }
@@ -802,6 +825,7 @@
   })
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) panic()
+    prepareInput()
   })
   addEventListener('pagehide', panic)
   // On iPad a tap opens the system picker during click. Blurring its select

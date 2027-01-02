@@ -93,6 +93,7 @@
       }
       buffers.set(first, buf)
     }
+    prepared.delete(first)
     const patch = 16 + v * 20
     return {
       buffer: buffers.get(first),
@@ -105,6 +106,50 @@
       decay: bank.getFloat32(patch + 12, true),
       cutoff: bank.getFloat32(patch + 16, true),
     }
+  }
+  // Only prepare the current controller voice. Changing port, hiding Play or
+  // muting invalidates outstanding work. A live note can always decode first.
+  let midiVoice = null, warmGeneration = 0
+  const prepared = new Set()
+  function prepareMIDI(kind) {
+    const generation = ++warmGeneration
+    // Keep samples actually used. Drop unused prefetches when changing instruments.
+    if (kind !== midiVoice) {
+      for (const key of prepared) buffers.delete(key)
+      prepared.clear()
+    }
+    midiVoice = kind
+    if (!kind || !Object.hasOwn(voice, kind) || muted || document.hidden) return
+    enable()
+    if (!context || !loading) return
+    const index = voice[kind].index
+    const current = () => generation === warmGeneration && !muted && !document.hidden
+    loading.then(() => {
+      if (!current() || !bank) return
+      const pitches = Array.from({ length: 88 }, (_, n) => n + 21)
+      pitches.sort((a, b) => Math.abs(a - 60) - Math.abs(b - 60))
+      let next = 0
+      function step() {
+        if (!current()) return
+        while (next < pitches.length) {
+          const pitch = pitches[next++]
+          const z = zones + (128 * index + pitch) * 24
+          const key = bank.getUint32(z, true)
+          if (buffers.has(key)) continue
+          try {
+            region(index, pitch)
+            prepared.add(key)
+          } catch { /* Report an invalid sample only if the musician plays it. */ }
+          schedule()
+          break
+        }
+      }
+      function schedule() {
+        if (window.requestIdleCallback) window.requestIdleCallback(step, { timeout: 100 })
+        else setTimeout(step, 8)
+      }
+      schedule()
+    })
   }
   const stages = (rack) => (rack.dry ? [] : rack.slots.filter((slot) => slot.on))
   const amount = (slot) => clamp(slot.value, 0, 100) / 100
@@ -291,6 +336,7 @@
       enable()
       return loading
     },
+    prepareMIDI,
     start,
     panic,
     release(id, force) {
@@ -333,7 +379,10 @@
   }
   button.onclick = () => {
     muted = !bank && !loading ? false : !muted
-    if (muted) panic()
+    if (muted) {
+      ++warmGeneration
+      panic()
+    } else if (midiVoice) prepareMIDI(midiVoice)
     else enable()
     button.textContent = muted ? 'Sound off' : 'Sound on'
     button.setAttribute('aria-pressed', !muted)
