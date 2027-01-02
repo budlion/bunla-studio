@@ -87,18 +87,37 @@ struct LoopCable3: Codable, Equatable, Identifiable {
   var muted = false
   // Omitted for legacy and dry sends. A stereo sibling carries the same value.
   var fx: SendFX3?
+  // An app/system wire owns just its own pre-insert, even if panned across.
+  var sideFX: FXSide3?
+
+  func supportsFX(_ channel: FXChannel3) -> Bool {
+    switch (channel, source) {
+    case (.stereo, _), (.left, .system(0)), (.left, .application(_, 0)),
+      (.right, .system(1)), (.right, .application(_, 1)): return true
+    default: return false
+    }
+  }
+
+  func sendFX(_ channel: FXChannel3) -> SendFX3 {
+    if channel == .stereo { return fx ?? SendFX3() }
+    guard supportsFX(channel), let sideFX else { return SendFX3() }
+    return SendFX3(bypass: sideFX.bypassed, graph: sideFX.graph)
+  }
 
   func sameSend(as other: Self) -> Bool {
     bus == other.bus && source.mixKey == other.source.mixKey
   }
 
   func sameFXTopology(as other: Self) -> Bool {
-    guard fx?.order == other.fx?.order else { return false }
-    switch (fx?.graph, other.fx?.graph) {
-    case (nil, nil): return true
-    case let (a?, b?): return a.sameTopology(as: b)
-    default: return false
+    func match(_ current: FXGraph3?, _ next: FXGraph3?) -> Bool {
+      switch (current, next) {
+      case (nil, nil): return true
+      case let (a?, b?): return a.sameTopology(as: b)
+      default: return false
+      }
     }
+    return fx?.order == other.fx?.order && match(fx?.graph, other.fx?.graph)
+      && match(sideFX?.graph, other.sideFX?.graph)
   }
 }
 
@@ -125,27 +144,34 @@ struct LoopGraph3: Codable, Equatable {
   private(set) var sourceMix: [LoopSource3: LoopSourceMix3]?
 
   mutating func setFX(_ fx: SendFX3, for cable: LoopCable3) {
-    guard cables.contains(where: { $0.id == cable.id && $0.sameSend(as: cable) }) else { return }
+    guard cables.contains(where: { $0.id == cable.id && $0.source == cable.source && $0.bus == cable.bus })
+    else { return }
     for i in cables.indices where cables[i].sameSend(as: cable) {
       cables[i].fx = fx.isEmpty ? nil : fx
     }
   }
 
+  mutating func setSideFX(_ fx: FXSide3?, for cable: LoopCable3) {
+    guard cable.source.inputIndex == nil,
+      let i = cables.firstIndex(where: { $0.id == cable.id && $0.source == cable.source && $0.bus == cable.bus })
+    else { return }
+    cables[i].sideFX = fx
+  }
+
   var invalidSend: LoopCable3? {
     cables.first { c in
+      if let side = c.sideFX, !side.valid || !(c.supportsFX(.left) || c.supportsFX(.right)) { return true }
       guard let fx = c.fx else { return false }
       return !fx.valid || cables.contains { c.sameSend(as: $0) && $0.fx != fx }
     }
   }
 
-  /// Time effects reserve a stereo history even while bypassed. A stereo
-  /// send has just one processor, regardless of which cable was added first.
+  /// Each side reserves its own history, even when bypassed. Count the
+  /// shared processor once regardless of which wire was added first.
   var withinSendMemoryBudget: Bool {
     var seen = [UUID: Set<LoopSource3>]()
     var count = 0
-    for cable in cables {
-      guard let graph = cable.fx?.graph,
-        seen[cable.bus, default: []].insert(cable.source.mixKey).inserted else { continue }
+    func reserve(_ graph: FXGraph3) -> Bool {
       for node in graph.nodes {
         switch node.kind {
         case .delay, .chorus, .flanger, .reverb: count += 1
@@ -153,6 +179,12 @@ struct LoopGraph3: Codable, Equatable {
         }
         if count > 64 { return false }
       }
+      return true
+    }
+    for cable in cables {
+      if let side = cable.sideFX, !reserve(side.graph) { return false }
+      if let graph = cable.fx?.graph, seen[cable.bus, default: []].insert(cable.source.mixKey).inserted,
+        !reserve(graph) { return false }
     }
     return true
   }
@@ -328,6 +360,7 @@ struct LoopPatch3: Codable, Equatable {
     for i in other.graph.cables.indices where i < graph.cables.count {
       guard other.graph.cables[i].sameFXTopology(as: graph.cables[i]) else { return false }
       other.graph.cables[i].fx = graph.cables[i].fx
+      other.graph.cables[i].sideFX = graph.cables[i].sideFX
       other.graph.cables[i].pan = graph.cables[i].pan
       other.graph.cables[i].gainDB = graph.cables[i].gainDB
       other.graph.cables[i].muted = graph.cables[i].muted
@@ -457,12 +490,15 @@ struct StudioRecipe3: Equatable {
 }
 
 extension LoopGraph3 {
-  var hasAdvancedFX: Bool { cables.contains { $0.fx?.graph != nil } }
+  var hasAdvancedFX: Bool { cables.contains { $0.fx?.graph != nil || $0.sideFX != nil } }
 
   var recordingFX: [LoopBus3] {
     buses.filter { bus in
       bus.record && cables.contains { wire in
-        guard wire.bus == bus.id, let fx = wire.fx, !fx.bypass else { return false }
+        guard wire.bus == bus.id else { return false }
+        if let side = wire.sideFX, !side.bypassed,
+          side.graph.nodes.contains(where: { $0.kind != .blend && !$0.bypassed }) { return true }
+        guard let fx = wire.fx, !fx.bypass else { return false }
         if let graph = fx.graph {
           return graph.nodes.contains { $0.kind != .blend && !$0.bypassed }
         }

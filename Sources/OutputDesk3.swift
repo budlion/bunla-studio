@@ -218,11 +218,20 @@ enum PlaybackPath3 {
   }
 
   static func effects(_ profile: PlaybackProfile3) -> String {
-    guard let nodes = profile.editableGraph.ordered else { return tr("配置无效", "Invalid graph") }
+    if profile.hasSideFX {
+      return FXChannel3.allCases.map { channel in
+        channel.name + " · " + describeBoard(profile.editableGraph(for: channel), off: profile.bypassed(for: channel))
+      }.joined(separator: "   /   ")
+    }
+    return describeBoard(profile.editableGraph, off: profile.bypassed)
+  }
+
+  private static func describeBoard(_ graph: FXGraph3, off: Bool) -> String {
+    guard let nodes = graph.ordered else { return tr("配置无效", "Invalid graph") }
     guard !nodes.isEmpty else { return tr("直通", "Dry") }
     let branched = nodes.contains { $0.kind == .blend }
     let labels = nodes.map { $0.kind.label + ($0.bypassed ? tr("（旁通）", " (off)") : "") }
-    let prefix = profile.bypassed ? tr("全部旁通 · ", "Bypassed · ") : ""
+    let prefix = off ? tr("全部旁通 · ", "Bypassed · ") : ""
     return prefix + (branched ? tr("含并联 · ", "Branched · ") : "") + labels.joined(separator: branched ? " · " : " → ")
   }
 }

@@ -9,6 +9,11 @@ struct LoopWorkspace3: View {
 
   @ObservedObject var session: LoopSession3
   var windowToolbar = false
+  struct WindowHost {
+    let discover: Bool
+    let presents: () -> Bool
+  }
+  var windowHost: WindowHost?
   var desk: Desk3?
   var done: (() -> Void)?
   var accepted: (() -> Void)?
@@ -40,7 +45,15 @@ struct LoopWorkspace3: View {
   }
   private var overview: Bool { windowToolbar && AppPlayback3.supported && session.pane == .overview }
   private var showsPlayers: Bool {
-    session.ownsWorkspace && AppPlayback3.supported && (session.pane == .playback || overview)
+    windowHost?.discover != false && session.ownsWorkspace && AppPlayback3.supported &&
+      (session.pane == .playback || overview)
+  }
+  // Read ownership at presentation and dismissal time. An inactive window's
+  // stale binding must never clear another window's live editor.
+  private func shared<Value>(_ source: Binding<Value>, idle: Value) -> Binding<Value> {
+    guard let windowHost else { return source }
+    return Binding(get: { windowHost.presents() ? source.wrappedValue : idle },
+      set: { if windowHost.presents() { source.wrappedValue = $0 } })
   }
   private var empty: Bool { session.edits.patch.sources.isEmpty && session.graph.buses.count == 1 && !session.protectsTake }
   private var active: LoopCable3? { session.graph.cables.first { $0.id == session.selected } }
@@ -146,11 +159,11 @@ struct LoopWorkspace3: View {
         }
       }
     }
-    .sheet(isPresented: $session.showOutputDesk) { OutputDesk3(session: session) }
-    .sheet(item: $session.pathInspection) { inspection in
+    .sheet(isPresented: shared($session.showOutputDesk, idle: false)) { OutputDesk3(session: session) }
+    .sheet(item: shared($session.pathInspection, idle: nil)) { inspection in
       PlaybackPathSheet3(session: session, rack: inspection.rack).environment(\.studioSkin, skin)
     }
-    .sheet(item: $session.sendEditor) { editor in
+    .sheet(item: shared($session.sendEditor, idle: nil)) { editor in
       SendFXSheet3(session: session, editor: editor).environment(\.studioSkin, skin)
     }
     .sheet(item: $setup) { start in
@@ -190,6 +203,8 @@ struct LoopWorkspace3: View {
       }
     }
     .onDisappear {
+      // The standalone window coordinator releases the session on last close.
+      guard windowHost == nil else { return }
       session.pathInspection = nil
       if windowToolbar { session.closeWindow() } else { session.close() }
     }

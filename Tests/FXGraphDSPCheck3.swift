@@ -9,12 +9,52 @@ enum FXGraphDSPCheck3 {
 
   static func run(_ check: (Bool, String) throws -> Void) throws {
     try legacySend(check)
+    try playbackSides(check)
     for rate in [44_100.0, 48_000, 192_000] {
       try parallel(rate, check)
       try echo(rate, check)
       try impulse(rate, check)
     }
     try updates(check)
+  }
+
+  private static func playbackSides(_ check: Check) throws {
+    let input = (0..<512).map { probe($0) * 0.35 }
+    func eq(_ db: Double) -> Graph {
+      Graph(nodes: [.init(id: 1, kind: .eq, a: 0, values: [db, -2, -4])], output: 1)
+    }
+    let left = eq(-5), right = eq(-8)
+    let shared = Graph(nodes: [.init(id: 1, kind: .compressor, a: 0, values: [-34, 4, 1, 80])], output: 1)
+    for rate in [44100.0, 48000.0] {
+      let dryL = input.map { Float($0.x) }, dryR = input.map { Float($0.y) }
+      func runRack(_ profile: PlaybackProfile3) -> ([Float], [Float]) {
+        let rack = PlaybackRackDSP3(sampleRate: rate, profile: profile)
+        var outL = dryL, outR = dryR
+        outL.withUnsafeMutableBufferPointer { lBuf in
+          outR.withUnsafeMutableBufferPointer { rBuf in rack.process(lBuf, rBuf) }
+        }
+        return (outL, outR)
+      }
+      var profile = PlaybackProfile3()
+      profile.leftFX = FXSide3(graph: left)
+      let (wetL, straightR) = runRack(profile)
+      try check(straightR == dryR && wetL != dryL, "Left FX · right is sample-exact at \(rate)")
+      profile.leftFX?.bypassed = true
+      profile.rightFX = FXSide3(graph: right)
+      let (straightL, wetR) = runRack(profile)
+      try check(straightL == dryL && wetR != dryR, "Right FX · left bypass is sample-exact at \(rate)")
+      profile.leftFX?.bypassed = false
+      profile.graph = shared
+      let (outL, outR) = runRack(profile)
+      let refL = FXGraphDSP3(left, rate: rate), refR = FXGraphDSP3(right, rate: rate)
+      let refShared = FXGraphDSP3(shared, rate: rate)
+      let matches = input.indices.allSatisfy { i in
+        let l = refL.process(Pair(repeating: Double(dryL[i]))).x
+        let r = refR.process(Pair(repeating: Double(dryR[i]))).y
+        return peak(refShared.process(Pair(l, r)) - Pair(Double(outL[i]), Double(outR[i]))) < 1e-5
+      }
+      try check(matches && wetL != outL && wetR != outR, "Independent boards precede one stereo pass at \(rate)")
+    }
   }
 
   private static func peak(_ pair: Pair) -> Double {

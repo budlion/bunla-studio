@@ -73,6 +73,8 @@ extension Desk3 {
   struct SendEditor: Identifiable {
     let id = UUID()
     let cable: LoopCable3
+    let channel: FXChannel3
+    let pane: Pane
     let draftKey: String
     let title: String
     let scope: String
@@ -517,24 +519,32 @@ extension Desk3 {
   /// A versioned envelope prevents an older build from silently deleting all
   /// graph fields when writing an unrelated preset. Legacy banks stay unwrapped.
   private struct PresetBank: Codable {
-    let presets: [String: LoopPatch3]
+    var presets = [String: LoopPatch3]()
+    let originalVersion: Int
+    var version: Int {
+      if presets.values.contains(where: { $0.graph.cables.contains { $0.sideFX != nil } }) { return 3 }
+      return presets.values.contains(where: { $0.graph.hasAdvancedFX }) ? 2 : 1
+    }
     private enum Keys: String, CodingKey { case version, presets }
-    init(_ presets: [String: LoopPatch3]) { self.presets = presets }
+    init() { originalVersion = 1 }
 
     init(from decoder: Decoder) throws {
       let container = try decoder.container(keyedBy: Keys.self)
       if let version = try? container.decode(Int.self, forKey: .version) {
-        guard version == 2 else { throw Failure.invalid }
+        guard version == 2 || version == 3 else { throw Failure.invalid }
+        originalVersion = version
         presets = try container.decode([String: LoopPatch3].self, forKey: .presets)
       } else {
+        originalVersion = 1
         presets = try [String: LoopPatch3](from: decoder)
       }
     }
 
     func encode(to encoder: Encoder) throws {
-      if presets.values.contains(where: { $0.graph.hasAdvancedFX }) {
+      let version = self.version
+      if version > 1 {
         var container = encoder.container(keyedBy: Keys.self)
-        try container.encode(2, forKey: .version)
+        try container.encode(version, forKey: .version)
         try container.encode(presets, forKey: .presets)
       } else {
         try presets.encode(to: encoder)
@@ -542,11 +552,11 @@ extension Desk3 {
     }
   }
 
-  private func presets() throws -> [String: LoopPatch3] {
-    if !FileManager.default.fileExists(atPath: presetURL.path(percentEncoded: false)) { return [:] }
+  private func readBank() throws -> PresetBank {
+    if !FileManager.default.fileExists(atPath: presetURL.path(percentEncoded: false)) { return PresetBank() }
     let data = try Data(contentsOf: presetURL, options: .mappedIfSafe)
     guard data.count <= 4 * 1024 * 1024 else { throw Failure.invalid }
-    do { return try JSONDecoder().decode(PresetBank.self, from: data).presets }
+    do { return try JSONDecoder().decode(PresetBank.self, from: data) }
     catch let problem as DecodingError {
       let context: DecodingError.Context
       switch problem {
@@ -559,7 +569,7 @@ extension Desk3 {
         path.removeFirst()
       }
       if path.count >= 5, path[2].stringValue == "cables", let index = path[3].intValue,
-        path[4].stringValue == "fx" {
+        path[4].stringValue == "fx" || path[4].stringValue == "sideFX" {
         let name = path[0].stringValue
         throw OpusError(tr("「\(name)」的第 \(index + 1) 条连线无法读取效果器。原接线已保留。",
           "Could not read effects on connection \(index + 1) in “\(name)”. The current patch is unchanged."))
@@ -572,39 +582,39 @@ extension Desk3 {
     do {
       try edits.patch.validate()
       let key = name.trimmingCharacters(in: .whitespacesAndNewlines)
-      var bank = try presets()
-      guard !key.isEmpty, key.utf8.count <= 100, bank[key] == nil, bank.count < 32 else {
+      var bank = try readBank()
+      guard !key.isEmpty, key.utf8.count <= 100, bank.presets[key] == nil, bank.presets.count < 32 else {
         throw OpusError(tr("名称重复或预设已满。最多 32 个。", "Use a new name. Up to 32 presets are allowed."))
       }
-      let upgrading = graph.hasAdvancedFX && !bank.values.contains { $0.graph.hasAdvancedFX }
-      bank[key] = edits.patch
-      try write(bank, upgrading: upgrading)
+      bank.presets[key] = edits.patch
+      try write(bank)
     } catch { message = error.localizedDescription }
   }
   func removePreset(_ name: String) {
     guard readyToEdit else { return }
     do {
-      var bank = try presets()
-      bank.removeValue(forKey: name)
+      var bank = try readBank()
+      bank.presets.removeValue(forKey: name)
       try write(bank)
     } catch { message = error.localizedDescription }
   }
-  private func write(_ bank: [String: LoopPatch3], upgrading: Bool = false) throws {
+  private func write(_ bank: PresetBank) throws {
     let file = presetURL
     let files = FileManager.default
     try files.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-    let data = try JSONEncoder().encode(PresetBank(bank))
-    guard data.count <= 4 * 1024 * 1024, bank.values.allSatisfy({ $0.graph.invalidSend == nil })
+    let data = try JSONEncoder().encode(bank)
+    guard data.count <= 4 * 1024 * 1024,
+      bank.presets.values.allSatisfy({ $0.graph.invalidSend == nil && $0.graph.withinSendMemoryBudget })
     else { throw Failure.invalid }
-    if upgrading && files.fileExists(atPath: file.path(percentEncoded: false)) {
+    if bank.version > bank.originalVersion && files.fileExists(atPath: file.path(percentEncoded: false)) {
       let backup = file.deletingLastPathComponent()
-        .appending(path: file.deletingPathExtension().lastPathComponent + "-v1.json")
+        .appending(path: file.deletingPathExtension().lastPathComponent + "-v\(bank.originalVersion).json")
       if !files.fileExists(atPath: backup.path(percentEncoded: false)) {
         try files.copyItem(at: file, to: backup)
       }
     }
     try data.write(to: file, options: .atomic)
-    presetNames = bank.keys.sorted()
+    presetNames = bank.presets.keys.sorted()
     dryPreset = nil
     message = ""
   }
@@ -612,9 +622,9 @@ extension Desk3 {
     guard readyToEdit else { return }
     dryPreset = nil
     do {
-      guard let saved = try presets()[name] else { throw Failure.invalid }
+      guard let saved = try readBank().presets[name] else { throw Failure.invalid }
       try saved.validate()
-      for (index, wire) in saved.graph.cables.enumerated() where wire.fx != nil {
+      for (index, wire) in saved.graph.cables.enumerated() where wire.fx != nil || wire.sideFX != nil {
         let bus = saved.graph.buses.first { $0.id == wire.bus }
         if !sendAvailable(wire, in: saved.graph) {
           let path = "\(index + 1) → \(bus?.displayName ?? "?")"
@@ -641,13 +651,18 @@ extension Desk3 {
       let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw Failure.invalid }
     let bank: [String: Any]
     if let version = root["version"] as? Int {
-      guard version == 2, let wrapped = root["presets"] as? [String: Any] else { throw Failure.invalid }
+      guard version == 2 || version == 3, let wrapped = root["presets"] as? [String: Any]
+      else { throw Failure.invalid }
       bank = wrapped
     } else { bank = root }
     guard var value = bank[name] as? [String: Any], var graph = value["graph"] as? [String: Any],
-      var cables = graph["cables"] as? [[String: Any]], cables.contains(where: { $0["fx"] != nil })
+      var cables = graph["cables"] as? [[String: Any]],
+      cables.contains(where: { $0["fx"] != nil || $0["sideFX"] != nil })
     else { throw Failure.invalid }
-    for i in cables.indices { cables[i]["fx"] = nil }
+    for i in cables.indices {
+      cables[i]["fx"] = nil
+      cables[i]["sideFX"] = nil
+    }
     graph["cables"] = cables
     value["graph"] = graph
     let patch = try JSONDecoder().decode(LoopPatch3.self, from: JSONSerialization.data(withJSONObject: value))
@@ -657,7 +672,8 @@ extension Desk3 {
 
   func openDryCopy(_ preview: DryPreset) {
     guard readyToEdit, preview.revision == patchRevision, dryPreset?.name == preview.name,
-      dryPreset?.patch == preview.patch, preview.patch.graph.cables.allSatisfy({ $0.fx == nil }) else { return }
+      dryPreset?.patch == preview.patch, preview.patch.graph.cables.allSatisfy({ $0.fx == nil && $0.sideFX == nil })
+    else { return }
     edit { $0 = preview.patch }
     selected = nil
     message = tr("已打开无效果副本。请核对音源和监听，再手动启动。",
@@ -673,7 +689,7 @@ extension Desk3 {
       message = ""
       watchDevices()
       refresh()
-      presetNames = try presets().keys.sorted()
+      presetNames = try readBank().presets.keys.sorted()
     } catch { message = error.localizedDescription }
   }
   func refresh() {
@@ -787,18 +803,27 @@ extension Desk3 {
     }
   }
 
-  func openSendEditor(_ cable: LoopCable3, title: String, scope: String) {
-    guard sendEditor == nil, pane == .canvas, canMix, graph.cables.contains(cable) else { return }
+  func openSendEditor(_ cable: LoopCable3, title: String, scope: String, channel: FXChannel3 = .stereo) {
+    guard sendEditor == nil, pane == .canvas || pane == .overview, canMix, !devices.quitting,
+      cable.supportsFX(channel), graph.cables.contains(cable) else { return }
+    focusOverview(.routing)
     drag(false)
-    let ids = graph.cables.filter { $0.sameSend(as: cable) }.map { $0.id.uuidString }.sorted()
-    sendEditor = SendEditor(cable: cable, draftKey: "send." + ids.joined(separator: "."),
+    let key: String
+    if channel == .stereo {
+      let ids = graph.cables.filter { $0.sameSend(as: cable) }.map { $0.id.uuidString }.sorted()
+      key = "send." + ids.joined(separator: ".")
+    } else {
+      key = "send.\(cable.id.uuidString).\(channel.rawValue)"
+    }
+    sendEditor = SendEditor(cable: cable, channel: channel, pane: pane, draftKey: key,
       title: title, scope: scope, revision: patchRevision)
   }
 
   func sendEditorAvailable(_ id: UUID) -> Bool {
     guard let current = sendEditor, current.id == id, current.revision == patchRevision,
-      pane == .canvas, canMix, !devices.quitting,
-      let wire = graph.cables.first(where: { $0.id == current.cable.id && $0.sameSend(as: current.cable) })
+      current.pane == pane, canMix, !devices.quitting,
+      let wire = graph.cables.first(where: { $0.id == current.cable.id }),
+      wire.source == current.cable.source, wire.bus == current.cable.bus, wire.supportsFX(current.channel)
     else { return false }
     return sendAvailable(wire, in: graph)
   }
@@ -813,24 +838,32 @@ extension Desk3 {
         "Routing or devices changed. Check the source and reopen Graph.")
       return false
     }
-    guard let settings = (wire.fx ?? SendFX3()).applying(next, bypassed: bypassed, live: live) else {
+    guard let settings = wire.sendFX(current.channel).applying(next, bypassed: bypassed, live: live) else {
       message = tr("请检查效果器连接。采集中只能调整参数或旁通。",
         "Check effect connections. During capture, adjust parameters or bypass only.")
       return false
     }
     var patch = edits.patch
-    patch.graph.setFX(settings, for: wire)
+    func assign(_ value: SendFX3) {
+      if current.channel == .stereo {
+        patch.graph.setFX(value, for: wire)
+      } else {
+        let side = value.graph.map { FXSide3(graph: $0, bypassed: value.bypass) }
+        patch.graph.setSideFX(side, for: wire)
+      }
+    }
+    assign(settings)
     // A layout-only edit on a live compact rack has no host representation.
     // Undo it locally without moving a past or future host command.
     if patch == edits.patch { return true }
     if let forward {
       guard let destination = edits.graphDestination(forward, editor: editor),
         let saved = destination.graph.cables.first(where: { $0.id == wire.id }) else { return false }
-      let target = saved.fx ?? SendFX3()
+      let target = saved.sendFX(current.channel)
       guard target.bypass == (!next.nodes.isEmpty && bypassed),
-        target.editorGraph.matchesEditor(next) || (live && target.graph == nil && saved.fx == settings)
+        target.editorGraph.matchesEditor(next) || (current.channel == .stereo && live && target.graph == nil && saved.fx == settings)
       else { return false }
-      patch.graph.setFX(target, for: wire)
+      assign(target)
       guard patch == destination else { return false }
     }
     guard !live || patch.topologyMatches(edits.patch) else {

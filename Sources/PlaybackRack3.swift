@@ -28,6 +28,8 @@ struct PlaybackProfile3: Codable, Equatable, Sendable {
   var eq = EQ()
   var compressor = Compressor()
   var graph: FXGraph3? = nil
+  var leftFX: FXSide3? = nil
+  var rightFX: FXSide3? = nil
 
   /// The editor can inspect a legacy chain without migrating the saved profile.
   var editableGraph: FXGraph3 {
@@ -46,9 +48,30 @@ struct PlaybackProfile3: Codable, Equatable, Sendable {
     return FXGraph3(nodes: nodes, output: nodes.count)
   }
 
+  func editableGraph(for channel: FXChannel3) -> FXGraph3 {
+    switch channel {
+    case .left: return leftFX?.graph ?? FXGraph3()
+    case .right: return rightFX?.graph ?? FXGraph3()
+    case .stereo: return editableGraph
+    }
+  }
+
+  func bypassed(for channel: FXChannel3) -> Bool {
+    switch channel {
+    case .left: return leftFX?.bypassed ?? false
+    case .right: return rightFX?.bypassed ?? false
+    case .stereo: return bypassed
+    }
+  }
+
   var effectsActive: Bool {
+    func active(_ graph: FXGraph3) -> Bool {
+      graph.nodes.contains { !$0.bypassed && $0.kind != .blend }
+    }
+    if let leftFX, !leftFX.bypassed, active(leftFX.graph) { return true }
+    if let rightFX, !rightFX.bypassed, active(rightFX.graph) { return true }
     guard !bypassed else { return false }
-    if let graph { return graph.nodes.contains { !$0.bypassed && $0.kind != .blend } }
+    if let graph { return active(graph) }
     return inserts.contains { $0 == .eq ? !eq.bypassed : !compressor.bypassed }
   }
 
@@ -61,6 +84,7 @@ struct PlaybackProfile3: Codable, Equatable, Sendable {
 
   var valid: Bool {
     if let graph, !inserts.isEmpty || graph.nodes.isEmpty || !graph.valid { return false }
+    if leftFX?.valid == false || rightFX?.valid == false { return false }
     return (0...1).contains(gain) && (-1...1).contains(pan) && outputUID.utf8.count <= 512
       && (0..<48).contains(outputPair) && (!automaticOutput || outputUID.isEmpty)
       && outputUID.rangeOfCharacter(from: .controlCharacters) == nil
@@ -92,6 +116,8 @@ extension PlaybackProfile3 {
     eq = try data.decode(EQ.self, forKey: .eq)
     compressor = try data.decode(Compressor.self, forKey: .compressor)
     graph = data.contains(.graph) ? try data.decode(FXGraph3.self, forKey: .graph) : nil
+    leftFX = data.contains(.leftFX) ? try data.decode(FXSide3.self, forKey: .leftFX) : nil
+    rightFX = data.contains(.rightFX) ? try data.decode(FXSide3.self, forKey: .rightFX) : nil
   }
 }
 
@@ -115,9 +141,12 @@ private struct PlaybackProfiles3: Codable {
     return saved
   }
 
-  /// Older hosts reject version 2 instead of silently dropping graph nodes on
-  /// their next fader edit. The last graph's removal makes the file v1 again.
-  private var requiredVersion: Int { profiles.values.contains { $0.graph != nil } ? 2 : 1 }
+  /// Older hosts must reject files containing boards they would drop on save.
+  /// Return to the oldest compatible schema when the last such board is removed.
+  private var requiredVersion: Int {
+    if profiles.values.contains(where: { $0.leftFX != nil || $0.rightFX != nil }) { return 3 }
+    return profiles.values.contains { $0.graph != nil } ? 2 : 1
+  }
 
   mutating func write(_ url: URL) throws {
     guard profiles.count <= 128 else { throw Failure.invalid }
@@ -127,9 +156,9 @@ private struct PlaybackProfiles3: Codable {
     guard bytes.count <= Self.maxBytes else { throw Failure.invalid }
     let files = FileManager.default
     try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-    if previous == 1, version == 2, files.fileExists(atPath: url.path(percentEncoded: false)) {
+    if previous < version, files.fileExists(atPath: url.path(percentEncoded: false)) {
       let backup = url.deletingLastPathComponent()
-        .appending(path: url.deletingPathExtension().lastPathComponent + "-v1.json")
+        .appending(path: url.deletingPathExtension().lastPathComponent + "-v\(previous).json")
       if !files.fileExists(atPath: backup.path(percentEncoded: false)) {
         try files.copyItem(at: url, to: backup)
       }
@@ -147,7 +176,8 @@ private struct PlaybackProfiles3: Codable {
   var mayApplyGraph: (() -> Bool)?
   private(set) var revision = 0
   private let url: URL
-  private var commands = CommandHistory3<PlaybackProfile3, String>(equivalent: ==)
+  private enum Action: Equatable { case playback, graph(UUID, FXChannel3) }
+  private var commands = CommandHistory3<PlaybackProfile3, Action>(equivalent: ==)
   private var dragOrigin: PlaybackProfile3?
   @Published private var problem: Problem?
   private enum Problem { case invalid, read, save, changed, locked, capture }
@@ -188,6 +218,8 @@ private struct PlaybackProfiles3: Codable {
 
   private func allowsConnections(_ next: PlaybackProfile3) -> Bool {
     if mayApplyGraph?() != false { return true }
+    guard profile.editableGraph(for: .left).sameTopology(as: next.editableGraph(for: .left)),
+      profile.editableGraph(for: .right).sameTopology(as: next.editableGraph(for: .right)) else { return false }
     if profile.graph == nil, next.graph == nil { return profile.inserts == next.inserts }
     return profile.editableGraph.sameTopology(as: next.editableGraph)
   }
@@ -222,26 +254,35 @@ private struct PlaybackProfiles3: Codable {
   /// Keep all mixer controls and device choices. An editor invalidated by an
   /// intervening edit (even edit → undo) must reopen against a fresh snapshot.
   func applyGraph(_ graph: FXGraph3, bypassed: Bool, expecting version: Int,
-    editor: UUID? = nil, forward: Bool? = nil) -> Bool {
+    editor: UUID? = nil, forward: Bool? = nil, channel: FXChannel3 = .stereo) -> Bool {
     guard version == revision, !transitioning, dragOrigin == nil, graph.valid else { return false }
+    let bypass = !graph.nodes.isEmpty && bypassed
     if let forward {
-      // Never consume a mixer edit, or a command made by an earlier sheet.
+      // A sheet can own multiple boards. Their graphs may even be identical.
       let owner = forward ? commands.redoAction : commands.undoAction
-      guard let editor, editor.uuidString == owner, let target = commands.next(forward: forward),
-        target.bypassed == (!graph.nodes.isEmpty && bypassed), target.editableGraph.matchesEditor(graph)
+      guard let editor, owner == .graph(editor, channel), let target = commands.next(forward: forward),
+        target.bypassed(for: channel) == bypass, target.editableGraph(for: channel).matchesEditor(graph)
       else { return false }
       history(forward)
       return profile == target
     }
     var next = profile
-    if !profile.editableGraph.matchesEditor(graph) {
-      next.inserts = []
-      next.eq = .init()
-      next.compressor = .init()
-      next.graph = graph.nodes.isEmpty ? nil : graph
+    let existing = profile.editableGraph(for: channel)
+    switch channel {
+    case .stereo:
+      let unchanged = profile.graph == nil ? existing.matchesEditor(graph) : existing == graph
+      if !unchanged {
+        next.inserts = []
+        next.eq = .init()
+        next.compressor = .init()
+        next.graph = graph.nodes.isEmpty ? nil : graph
+      }
+      next.bypassed = bypass
+    case .left, .right:
+      let side = graph.nodes.isEmpty ? nil : FXSide3(graph: graph, bypassed: bypass)
+      if channel == .left { next.leftFX = side } else { next.rightFX = side }
     }
-    next.bypassed = !graph.nodes.isEmpty && bypassed
-    commit(next, graphEditor: editor)
+    commit(next, action: editor.map { .graph($0, channel) } ?? .playback)
     return profile == next
   }
 
@@ -252,10 +293,10 @@ private struct PlaybackProfiles3: Codable {
     commit(next)
   }
 
-  private func commit(_ next: PlaybackProfile3, graphEditor: UUID? = nil) {
+  private func commit(_ next: PlaybackProfile3, action: Action = .playback) {
     guard next != profile, canApply(next) else { return }
     guard dragOrigin != nil || save(next, replacing: profile) else { return }
-    commands.record(from: profile, to: next, label: graphEditor?.uuidString ?? "Playback")
+    commands.record(from: profile, to: next, label: action)
     apply(next)
   }
 
@@ -268,7 +309,7 @@ private struct PlaybackProfiles3: Codable {
     } else if let start = dragOrigin {
       dragOrigin = nil
       if start != profile && !save(profile, replacing: start) {
-        commands.record(from: profile, to: start, label: "Playback")
+        commands.record(from: profile, to: start, label: .playback)
         apply(start)
       }
       commands.finish()

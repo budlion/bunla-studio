@@ -11,11 +11,11 @@ struct AppMixerPanel3: View {
   @Binding var choosingApp: Bool
   @State private var graphEdit: PlaybackGraphEdit3?
 
-  private func openGraph(_ rack: PlaybackRack3) {
+  private func openGraph(_ rack: PlaybackRack3, _ channel: FXChannel3) {
     guard session.canAdjustPlayback, desk.rack(rack.bundleID) === rack, !rack.transitioning else { return }
     desk.select(rack.bundleID)
     rack.drag(false)
-    graphEdit = PlaybackGraphEdit3(rack, in: session)
+    graphEdit = PlaybackGraphEdit3(rack, in: session, channel: channel)
   }
 
   private var addFavorite: some View {
@@ -171,7 +171,7 @@ private struct AppMixRow3: View {
   @ObservedObject var rack: PlaybackRack3
   let index: Int
   let metrics: AppMixColumns3
-  let openGraph: (PlaybackRack3) -> Void
+  let openGraph: (PlaybackRack3, FXChannel3) -> Void
   @Environment(\.studioSkin) private var skin
   @Environment(\.audioWindow3) private var standalone
   @State private var over = false
@@ -307,7 +307,7 @@ private struct AppMixRow3: View {
     let title = idle && !standalone ? tr("等待播放", "Idle") : state == nil ? tr("接管", "Route") : tr("还原", "Restore")
     let action = state == .starting ? tr("取消", "Cancel") : state == .stopping ? tr("正在还原", "Restoring") : title
     let effects = rack.profile.graphCaption
-    let symbol = rack.profile.graph == nil ? "slider.horizontal.3" : "point.3.connected.trianglepath.dotted"
+    let symbol = rack.profile.graph == nil && !rack.profile.hasSideFX ? "slider.horizontal.3" : "point.3.connected.trianglepath.dotted"
     VStack(spacing: 0) {
       HStack(spacing: 12) {
         HStack(spacing: 4) {
@@ -371,7 +371,7 @@ private struct AppMixRow3: View {
           .font(.callout).foregroundStyle(skin.accent).padding(.bottom, 10)
       }
       if opened {
-        PlaybackRackPanel3(rack: rack) { openGraph(rack) }.disabled(rack.transitioning)
+        PlaybackRackPanel3(rack: rack) { openGraph(rack, $0) }.disabled(rack.transitioning)
           .padding(.horizontal, standalone ? 22 : 18).padding(.bottom, standalone ? 12 : 16).reveal3(y: -4)
       }
     }

@@ -59,9 +59,9 @@
       HStack(spacing: 6) {
         Text(title).font(.headline).foregroundStyle(skin.text).lineLimit(1)
         Spacer(minLength: 4)
-        pill(fx.bypass ? tr("已旁通", "Bypassed") : tr("总旁通", "Bypass"), "power", fx.bypass) {
+        pill(fx.bypass ? tr("已旁通", "Bypassed") : tr("旁通", "Bypass"), "power", fx.bypass) {
           fx.bypass.toggle()
-        }.accessibilityLabel(tr("总旁通", "Master bypass")).accessibilityValue(
+        }.accessibilityLabel(title + " · " + tr("旁通", "Bypass")).accessibilityValue(
           fx.bypass ? tr("开启", "On") : tr("关闭", "Off"))
       }
     }

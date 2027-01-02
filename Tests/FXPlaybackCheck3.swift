@@ -5,8 +5,10 @@ import Foundation
 @MainActor enum FXPlaybackCheck3 {
   static func run() throws {
     try profiles()
+    try channelProfiles()
     try sheetHistory()
     try transitions()
+    try mutedTails()
     try staleSource()
   }
 
@@ -131,6 +133,100 @@ import Foundation
       "G4 · invalid saved wiring cannot replace a working graph or move history")
   }
 
+  private static func channelProfiles() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let url = folder.appending(path: "Playback.json")
+    let key = "org.bunla.channels"
+    let rack = PlaybackRack3(bundleID: key, url: url)
+    let editor = UUID()
+    func apply(_ channel: FXChannel3, _ graph: FXGraph3, bypass: Bool = false, forward: Bool? = nil) -> Bool {
+      rack.applyGraph(graph, bypassed: bypass, expecting: rack.revision, editor: editor,
+        forward: forward, channel: channel)
+    }
+    func version() throws -> Int? {
+      let file = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+      return file?["version"] as? Int
+    }
+
+    var original = legacy()
+    original.bypassed = true
+    rack.edit { $0 = original }
+    let v1 = try Data(contentsOf: url)
+    let stale = rack.revision
+    rack.outputLocked = true
+    var graph = FXGraph3()
+    try graph.insert(.delay, at: .init(target: 0))
+    var leftOnly = original
+    leftOnly.leftFX = .init(graph: graph)
+    try check(apply(.left, graph) && rack.profile == leftOnly && rack.profile.effectsActive
+      && !rack.applyGraph(graph, bypassed: false, expecting: stale, channel: .right),
+      "Side FX · active left survives shared bypass and preserves legacy inserts, route and revision")
+    let backup1 = try Data(contentsOf: folder.appending(path: "Playback-v1.json"))
+    try check(try version() == 3 && backup1 == v1 && PlaybackRack3(bundleID: key, url: url).profile == leftOnly,
+      "Side FX · direct v1 to v3 migration backs up the original bytes")
+    var placed = graph
+    placed.arrange()
+    try check(placed != graph && apply(.left, placed) && rack.profile.leftFX?.graph == placed
+      && apply(.left, graph, forward: false) && rack.profile == leftOnly,
+      "Side FX · arranging an unplaced side creates and undoes its own layout command")
+    var both = leftOnly
+    both.rightFX = .init(graph: graph, bypassed: true)
+    try check(apply(.right, graph, bypass: true) && rack.profile == both
+      && PlaybackRack3(bundleID: key, url: url).profile == both
+      && !apply(.left, graph, forward: false) && !apply(.stereo, original.editableGraph, bypass: true, forward: false),
+      "Side FX · one sheet cannot undo a different board even if its target graph matches")
+
+    rack.mayApplyGraph = { false }
+    rack.reset()
+    rack.history(false)
+    try check(!rack.canUndo && rack.profile == both && !apply(.left, FXGraph3()) && !apply(.right, FXGraph3()),
+      "Side FX · capture locks connections on both boards, including reset and undo")
+    var adjusted = graph
+    adjusted.nodes[0].values[0] = 0.75
+    try check(apply(.left, adjusted, bypass: true) && !rack.profile.effectsActive
+      && rack.profile.rightFX == both.rightFX && apply(.left, graph, forward: false) && rack.profile == both,
+      "Side FX · capture allows a side parameter and bypass edit and its undo")
+    rack.mayApplyGraph = nil
+    try check(apply(.right, FXGraph3(), forward: false) && rack.profile == leftOnly
+      && !apply(.left, graph, forward: true) && apply(.right, graph, bypass: true, forward: true)
+      && rack.profile == both, "Side FX · redo belongs to the original side")
+    try check(apply(.left, FXGraph3(), bypass: true) && rack.profile.leftFX == nil
+      && rack.profile.rightFX == both.rightFX && !rack.profile.effectsActive,
+      "Side FX · clearing a side removes only that board and its bypass")
+    rack.history(false)
+    rack.history(false)
+    rack.history(false)
+    try check(try version() == 1 && rack.profile == original, "Side FX · host undo restores the exact v1 profile")
+
+    try check(apply(.stereo, graph), "Side FX · stereo graph can replace the legacy chain")
+    let v2 = try Data(contentsOf: url)
+    let shared = rack.profile
+    try check(apply(.right, adjusted) && rack.profile.graph == graph, "Side FX · v2 stereo chain remains installed")
+    rack.history(false)
+    try check(try version() == 2 && rack.profile == shared, "Side FX · removing the last side restores v2")
+    rack.edit { $0.gain = 0.5 }
+    try check(apply(.left, graph) && apply(.stereo, graph, bypass: true) && rack.profile.effectsActive
+      && rack.profile.leftFX == leftOnly.leftFX, "Side FX · shared bypass leaves a matching left graph active")
+    let backup2 = try Data(contentsOf: folder.appending(path: "Playback-v2.json"))
+    try check(try version() == 3 && backup2 == v2, "Side FX · first v2 backup survives repeated upgrades")
+
+    var invalid = rack.profile
+    invalid.leftFX?.graph = FXGraph3()
+    try check(!invalid.valid, "Side FX · empty saved boards are invalid")
+    invalid.leftFX?.graph = FXGraph3(output: -1)
+    for (schema, settings) in [(2, rack.profile), (3, invalid)] {
+      let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(settings))
+      let broken = try JSONSerialization.data(withJSONObject: ["version": schema, "profiles": [key: object]])
+      try broken.write(to: url)
+      let refused = PlaybackRack3(bundleID: key, url: url)
+      refused.edit { $0.gain = 0.3 }
+      let retained = try Data(contentsOf: url)
+      try check(!refused.error.isEmpty && refused.profile == PlaybackProfile3() && retained == broken,
+        "Side FX · reject mismatched schema or invalid saved wiring without overwriting v\(schema)")
+    }
+  }
+
   private static func render(_ dsp: PlaybackRackDSP3, _ input: [Float]) -> [Float] {
     var left = input, right = input.map { -0.5 * $0 }
     left.withUnsafeMutableBufferPointer { l in
@@ -189,6 +285,49 @@ import Foundation
       delay.update(echo)
       let tail = render(delay, .init(repeating: 0, count: Int(rate / 12)))
       try check(abs((tail.max() ?? 0) - 0.4) < 1e-5, "G6 · \(Int(rate)) Hz · gain and layout preserve pending echoes")
+    }
+  }
+
+  private static func mutedTails() throws {
+    // A 40 ms echo on both sides, followed by a separate shared echo.
+    let echo = FXGraph3(nodes: [.init(id: 1, kind: .delay, a: 0, values: [0, 0, 0.5])], output: 1)
+    let audible = PlaybackProfile3(graph: echo, leftFX: .init(graph: echo), rightFX: .init(graph: echo))
+    let silence = [Float](repeating: 0, count: 4096)
+    for zeroGain in [false, true] {
+      var muted = audible
+      if zeroGain { muted.gain = 0 } else { muted.muted = true }
+      let dsp = PlaybackRackDSP3(sampleRate: 48_000, profile: audible)
+      _ = render(dsp, [0.8])
+      dsp.update(muted)
+      let release = render(dsp, .init(repeating: 0.4, count: 384))
+      let hidden = render(dsp, .init(repeating: 0.7, count: 64))
+      dsp.update(audible)
+      let resumed = render(dsp, silence)
+      try check(release[0] > release[191] && release[382] > 0 && release[383] == 0
+        && hidden.allSatisfy { $0 == 0 } && resumed == silence,
+        "Side FX · \(zeroGain ? "zero gain" : "mute") ramps for 8 ms and clears side and stereo echoes")
+      _ = render(dsp, [0.8])
+      let fresh = render(dsp, silence)
+      try check(fresh[1919] > 0.39 && fresh[3839] > 0.19, "Side FX · fresh echoes resume after mute")
+    }
+
+    // Schedule a pre-mute echo inside the remaining 12 ms crossfade. Both
+    // the new and outgoing graphs must start clean, even on an early reversal.
+    for frames in [128, 400] {
+      let dsp = PlaybackRackDSP3(sampleRate: 48_000, profile: audible)
+      _ = render(dsp, [0.8])
+      _ = render(dsp, .init(repeating: 0, count: 1439))
+      var next = audible
+      next.graph?.nodes[0].values[2] = 0.75
+      next.leftFX?.graph.nodes[0].values[2] = 0.75
+      next.rightFX?.graph.nodes[0].values[2] = 0.75
+      next.muted = true
+      dsp.update(next)
+      _ = render(dsp, .init(repeating: 0.6, count: frames))
+      next.muted = false
+      dsp.update(next)
+      try check(render(dsp, silence) == silence,
+        "Side FX · no outgoing or incoming echoes on unmute \(frames) frames into a crossfade")
     }
   }
 

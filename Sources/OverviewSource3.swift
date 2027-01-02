@@ -7,6 +7,8 @@ struct OverviewSource3: View {
   let tint: Color
   let compact: Bool
   let trace: () -> Void
+  let openGraph: (PlaybackRack3, FXChannel3) -> Void
+  @State private var showingFX = false
 
   @Environment(\.studioSkin) private var skin
 
@@ -48,7 +50,81 @@ struct OverviewSource3: View {
       .accessibilityLabel(row.title + " · " + scopeName)
       .accessibilityValue(traceHelp)
       .accessibilityIdentifier("audio.overview.trace." + row.controlID)
+      if appRack != nil || !row.buses.isEmpty {
+        Button { showingFX = true } label: {
+          Text("FX").font(.system(size: 12, weight: .bold, design: .rounded))
+            .foregroundStyle(hasEffects ? skin.onAccent : skin.audioTint)
+            .frame(width: 32, height: 32)
+            .background(hasEffects ? skin.audioTint : skin.text.opacity(0.08), in: Circle())
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(row.title + tr(" · 效果器", " · Effects"))
+        .accessibilityIdentifier("audio.overview.fx." + row.controlID)
+        .help(tr("应用与发送效果", "App and send effects"))
+        .popover(isPresented: $showingFX) { effectTargets }
+      }
       moreMenu
+    }
+  }
+
+  private var appRack: PlaybackRack3? {
+    guard let id = row.appID else { return nil }
+    return session.playback.rack(id)
+  }
+
+  private var hasEffects: Bool {
+    if appRack?.profile.effectsActive == true { return true }
+    return session.graph.cables.contains {
+      $0.source.mixKey == row.source.mixKey && ($0.fx?.bypass == false || $0.sideFX?.bypassed == false)
+    }
+  }
+
+  /// Linked applications can have both a playback insert and several
+  /// downstream sends. Keep the destination visible above every board.
+  private var effectTargets: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 10) {
+        Text(row.title).font(.headline).lineLimit(1).truncationMode(.middle)
+        if let rack = appRack {
+          Label(row.isRouted ? tr("应用播放", "App playback") : tr("应用播放 · 未接管", "App playback · Not routed"),
+            systemImage: "headphones").font(.callout.weight(.semibold))
+          FXChannelStrip3(profile: rack.profile) { channel in
+            showingFX = false
+            DispatchQueue.main.async { openGraph(rack, channel) }
+          }
+          .disabled(!session.canAdjustPlayback || rack.transitioning)
+        }
+        ForEach(row.buses) { bus in
+          if let wire = session.graph.cables.first(where: {
+            $0.source.mixKey == row.source.mixKey && $0.bus == bus.id
+          }) {
+            let access = SendBoardAccess3(wire, session: session)
+            Label(tr("发送到 ", "Send to ") + bus.displayName, systemImage: "arrow.triangle.branch")
+              .font(.callout.weight(.semibold)).lineLimit(1)
+            if !access.destinations.isEmpty {
+              Text(access.destinations).font(.caption).foregroundStyle(skin.audioHint)
+            }
+            if access.stereoSource {
+              SendBoards3(access: access) { channel in presentSend(access, channel) }
+                .disabled(!session.canMix)
+            } else {
+              Button(tr("打开效果图", "Open graph")) { presentSend(access, .stereo) }
+                .disabled(!session.canMix)
+            }
+          }
+        }
+      }.padding(14)
+    }
+    .frame(width: 352, height: min(432, 50 + CGFloat((appRack == nil ? 0 : 1) * 122 + row.buses.count * 145)))
+    .background(skin.panel).foregroundStyle(skin.text).environment(\.studioSkin, skin)
+  }
+
+  private func presentSend(_ access: SendBoardAccess3, _ channel: FXChannel3) {
+    showingFX = false
+    DispatchQueue.main.async {
+      guard session.pane == .overview else { return }
+      access.open(channel, in: session)
     }
   }
 

@@ -302,7 +302,7 @@ Studio uses **Record → Audio → Audio routing**, Audio uses **Routing** (⌘1
 1. Choose **Add source** and an interface. In **Input channels**, pick a bus and inputs. Pair adjacent inputs with **Stereo**, then click **Apply**. Use the waveform button for more interfaces, apps or **System audio**.
 2. Mix guitar and keys together or choose **… → Add bus** to record separately. On a hardware card, edit **… → Input channels**. Audio also offers **… → Send to**. Drag cables or click both ends. Escape cancels. Select a cable to adjust or disconnect it.
 
-Select a cable → **+ FX → Graph**, or open **Graph** in an app’s rack. Click **+** on any cable for a repeatable effect or **Blend** for a parallel path. Set the B percentage, then **Apply draft**. Use a separate monitor bus to record dry. Adjust or bypass live. Stop capture to change connections.
+Click a cable → **+ FX**, or open an app’s **FX**. **Left L** and **Right R** run before **Stereo L+R**. In **Overview**, choose playback or a send. Click **+** for an effect or **Blend** for a parallel path. **Apply draft** commits it. Stop capture to rewire. Use a separate monitor bus to record dry.
 
 ### Change what you hear
 
@@ -330,7 +330,7 @@ Time left reflects armed buses, project space and time after the cursor. At the 
 
 Input peaks precede gain and mute. **Silent** means all zeros. **No data** means no frames for half a second. Check cables. If sound doubles, use just one monitor path.
 
-In Audio, **⌘W** stops capture and sharing. Playback and **Review takes** stay in the menu bar. **⌘Q** also restores apps and checks exports. Review, cancel or discard pending takes. Exported WAVs are kept.
+Click the menu bar waveform to mix, route or edit effects without the main window. Closing the last workspace stops capture and sharing. **⌘Q** restores playback and checks exports. Review, cancel or discard pending takes. Exported WAVs are kept.
 
 Routing faders trim recordings and sends independently of playback. In Overview, Undo follows the last patch, player or master control edited. On iPad or iPhone use **Record → Audio** with the current input.
 

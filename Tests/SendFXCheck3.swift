@@ -26,12 +26,145 @@ enum SendFXCheck3 {
     try graphHistory(check)
     try sheetHistory(check)
     try graphSession(check)
+    try sideHistory(check)
+    try sidePresets(check)
     try graphBudget(check)
     try graphMute(check)
+    try sideAudio(check)
+    try sideReset(check)
     try split(check)
     try split(check, advanced: true)
     try linked(check)
     try linked(check, advanced: true)
+  }
+
+  @MainActor private static func sideHistory(_ check: (Bool, String) throws -> Void) throws {
+    let session = LoopSession3(testPresetURL: .temporaryDirectory.appending(path: UUID().uuidString))
+    let bus = session.graph.buses[0].id, dry = LoopBus3(name: "Dry")
+    let legacy = SendFX3(order: [.compressor], bypass: true, ratio: 3)
+    session.edit {
+      $0.graph.buses.append(dry)
+      $0.connect(.system(1), to: bus)
+      $0.graph.setFX(legacy, for: $0.graph.cables[0])
+      $0.connect(.system(0), to: bus)
+      $0.connect(.system(1), to: dry.id)
+      $0.connect(.input(0), to: dry.id)
+    }
+    let original = session.edits.patch
+    session.pane = .overview
+    session.openSendEditor(session.graph.cables[3], title: "Input", scope: "", channel: .left)
+    session.openSendEditor(session.graph.cables[0], title: "Wrong", scope: "", channel: .left)
+    try check(session.sendEditor == nil && session.edits.patch == original,
+      "Side FX · hardware and the opposite wire cannot own a left editor")
+    session.openSendEditor(session.graph.cables[0], title: "R", scope: "", channel: .right)
+    guard let right = session.sendEditor else { throw Failure.invalid }
+    func apply(_ graph: FXGraph3, off: Bool = false, forward: Bool? = nil) -> Bool {
+      session.applySendGraph(graph, bypassed: off, editor: right.id, forward: forward)
+    }
+    let side = FXSide3(graph: parallel)
+    var expected = original
+    expected.graph.cables[0].sideFX = side
+    try check(apply(parallel) && session.edits.patch == expected && session.pane == .overview
+      && session.graph.recordingFX.map(\.id) == [bus] && session.graph.hasAdvancedFX,
+      "Side FX · Overview edits only the chosen wire and warns even when the shared rack is bypassed")
+    session.previewMeters([0.2, 0])
+    var tuned = parallel
+    tuned.nodes[1].values = [0.1]
+    try check(!apply(FXGraph3()) && !apply(FXGraph3(), forward: false)
+      && !session.edits.canStep(false, live: true) && session.edits.patch == expected
+      && apply(tuned, off: true) && session.graph.recordingFX.isEmpty
+      && apply(parallel, forward: false) && apply(tuned, off: true, forward: true)
+      && apply(parallel, forward: false) && session.edits.patch == expected && session.live,
+      "Side FX · capture locks wiring and permits parameters, bypass, undo and redo on one side")
+    session.previewMeters([])
+    session.pane = .canvas
+    try check(!apply(tuned) && session.edits.patch == expected, "Side FX · a pane change invalidates the sheet")
+    session.sendEditor = nil
+    session.openSendEditor(session.graph.cables[1], title: "L", scope: "", channel: .left)
+    guard let left = session.sendEditor else { throw Failure.invalid }
+    try check(!session.applySendGraph(tuned, bypassed: true, editor: left.id, forward: true)
+      && session.applySendGraph(tuned, bypassed: false, editor: left.id)
+      && session.graph.cables[0].sideFX == side && session.graph.cables[1].sideFX?.graph == tuned
+      && session.graph.cables[1].fx == legacy, "Side FX · left cannot redo right or overwrite its insert")
+    session.sendEditor = nil
+    session.openSendEditor(session.graph.cables[1], title: "Pair", scope: "")
+    guard let pair = session.sendEditor else { throw Failure.invalid }
+    try check(Set([left.draftKey, right.draftKey, pair.draftKey]).count == 3
+      && session.applySendGraph(parallel, bypassed: false, editor: pair.id)
+      && session.graph.cables.prefix(2).allSatisfy { $0.fx?.graph == parallel }
+      && session.graph.cables[0].sideFX == side && session.graph.cables[1].sideFX?.graph == tuned,
+      "Side FX · common Apply preserves both inserts and each scope owns its draft")
+    session.sendEditor = nil
+    session.history(false)
+    session.history(false)
+    try check(session.edits.patch == expected, "Side FX · routing undo restores the exact compact rack and side")
+    var reconnected = expected
+    reconnected.remove(.system(0))
+    reconnected.connect(.system(0), to: bus)
+    reconnected.graph.setSideFX(side, for: expected.graph.cables[1])
+    try check(reconnected.graph.cables.last?.sideFX == nil && reconnected.graph.cables.last?.fx == legacy,
+      "Side FX · a new sibling inherits only the common rack and rejects stale wire edits")
+    var duplicate = expected.graph
+    duplicate.cables.append(LoopCable3(source: .system(0), bus: bus, fx: legacy))
+    try check((try? LoopMixer3(graph: duplicate, seconds: 1, bytes: 400000)) == nil,
+      "Side FX · a duplicate left wire cannot double-process a linked right insert")
+    var bad = parallel
+    bad.nodes[0].values[0] = .nan
+    for (index, graph) in [(0, bad), (1, FXGraph3()), (3, parallel)] {
+      var patch = original
+      patch.graph.cables[index].sideFX = FXSide3(graph: graph)
+      try check((try? patch.validate()) == nil && (try? LoopMixer3(graph: patch.graph, seconds: 1, bytes: 400000)) == nil,
+        "Side FX · invalid controls, empty inserts and hardware side data fail before allocating DSP")
+    }
+  }
+
+  @MainActor private static func sidePresets(_ check: (Bool, String) throws -> Void) throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let url = folder.appending(path: "Patches.json")
+    let session = LoopSession3(testPresetURL: url)
+    let id = "test.fx.side"
+    session.previewDevices([], apps: [(id, "Example")])
+    session.edit { $0.connect(.application(id, 1), to: $0.graph.buses[0].id) }
+    let dry = session.edits.patch
+    session.savePreset("Dry")
+    let v1 = try Data(contentsOf: url)
+    session.edit { $0.graph.setFX(SendFX3(graph: SendFX3(order: [.eq]).editorGraph), for: $0.graph.cables[0]) }
+    let common = session.edits.patch
+    session.savePreset("Common")
+    let v2 = try Data(contentsOf: url)
+    session.edit {
+      $0 = dry
+      $0.graph.setSideFX(FXSide3(graph: parallel), for: $0.graph.cables[0])
+    }
+    let side = session.edits.patch
+    session.savePreset("Right")
+    let v3 = try Data(contentsOf: url)
+    let root = try JSONSerialization.jsonObject(with: v3) as? [String: Any]
+    try check(root?["version"] as? Int == 3
+      && (try? Data(contentsOf: folder.appending(path: "Patches-v1.json"))) == v1
+      && (try? Data(contentsOf: folder.appending(path: "Patches-v2.json"))) == v2
+      && !String(decoding: v2, as: UTF8.self).contains("\"sideFX\""),
+      "Side FX · a v3 bank preserves exact legacy and v2 backups and omits absent side data")
+    session.loadPreset("Common")
+    session.previewDevices([])
+    session.loadPreset("Right")
+    try check(session.edits.patch == common && session.dryPreset?.patch == dry,
+      "Side FX · missing app blocks a side-only preset and offers dry recovery")
+    session.previewDevices([], apps: [(id, "Example")])
+    session.loadPreset("Right")
+    try check(session.edits.patch == side && !session.locked && (try? Data(contentsOf: url)) == v3,
+      "Side FX · a right-only send round trips without starting or rewriting the bank")
+    let corrupt = Data(String(decoding: v3, as: UTF8.self).replacingOccurrences(of: "\"blend\"", with: "\"unknown\"").utf8)
+    try corrupt.write(to: url, options: .atomic)
+    session.loadPreset("Right")
+    guard let preview = session.dryPreset else { throw Failure.invalid }
+    try check(session.edits.patch == side && session.message.contains("Right") && preview.patch == dry,
+      "Side FX · an unknown side processor identifies the preset and leaves the patch untouched")
+    session.openDryCopy(preview)
+    session.savePreset("Other")
+    try check(session.edits.patch == dry && (try? Data(contentsOf: url)) == corrupt,
+      "Side FX · dry recovery clears side data without overwriting a damaged library")
   }
 
   @MainActor private static func sheetHistory(_ check: (Bool, String) throws -> Void) throws {
@@ -123,6 +256,116 @@ enum SendFXCheck3 {
     try check((try? patch.validate()) == nil
       && (try? LoopMixer3(graph: patch.graph, seconds: 1, bytes: 1_000_000)) == nil,
       "G6 · the history budget counts linked sends once and refuses a 65th delay even when bypassed")
+    // Three linked graphs with 16 delays, then two independent 8-delay inserts.
+    patch.graph.setFX(SendFX3(), for: patch.graph.cables[8])
+    patch.graph.setFX(SendFX3(), for: patch.graph.cables[6])
+    let side = FXSide3(graph: FXGraph3(nodes: Array(chain.prefix(8)), output: 8), bypassed: true)
+    patch.graph.cables[6].sideFX = side
+    patch.graph.cables[7].sideFX = side
+    try patch.validate()
+    patch.graph.cables[8].sideFX = FXSide3(graph: FXGraph3(nodes: [chain[0]], output: 1))
+    try check((try? patch.validate()) == nil
+      && (try? LoopMixer3(graph: patch.graph, seconds: 1, bytes: 1_000_000)) == nil,
+      "Side FX · the 64-node budget includes each bypassed side independently and each common graph once")
+  }
+
+  private static func sideAudio(_ check: (Bool, String) throws -> Void) throws {
+    let clock = Clock(), left = LoopSource3.system(0), right = LoopSource3.system(1)
+    let wet = LoopBus3(name: "Pair", monitor: true), dry = LoopBus3(name: "Dry")
+    func eq(_ dB: Double) -> FXSide3 {
+      FXSide3(graph: SendFX3(order: [.eq], low: dB, mid: dB, high: dB).editorGraph)
+    }
+    // Compression would engage if the common rack ran before the side EQs.
+    let common = SendFX3(order: [.compressor, .eq], low: 3, mid: 3, high: 3, threshold: -12, ratio: 6, attack: 1)
+    var graph = LoopGraph3(buses: [wet, dry], cables: [
+      LoopCable3(source: right, bus: wet.id, pan: -1, fx: common, sideFX: eq(6)),
+      LoopCable3(source: left, bus: wet.id, pan: 1, fx: common, sideFX: eq(-12)),
+      LoopCable3(source: left, bus: dry.id, pan: -1),
+      LoopCable3(source: right, bus: dry.id, pan: 1)
+    ])
+    let mix = try LoopMixer3(graph: graph, seconds: 1, bytes: 400000, publishedBus: wet.id, clock: { clock.now() })
+    mix.begin(at: stamp(0))
+    for start in [0, 1920] {
+      if start > 0 {
+        graph.cables[0].sideFX?.bypassed = true
+        graph.cables[1].sideFX = eq(-9)
+        mix.update(graph)
+        graph.cables[1].sideFX = nil
+        graph.cables[0].muted = true
+        mix.update(graph) // The entire update, including mute, must be refused.
+      }
+      [Float](repeating: 0.5, count: 1920).withUnsafeBufferPointer { l in
+        [Float](repeating: -0.0625, count: 1920).withUnsafeBufferPointer { r in
+          mix.pushStereo(left, right, host: stamp(start), left: l, right: r)
+        }
+      }
+    }
+    clock.frame = 3840
+    let cue = read(mix, shared: false)
+    let expectedL = -0.0625 * pow(10.0, 9.0 / 20), expectedR = 0.5 * pow(10.0, -9.0 / 20)
+    try check(cue == read(mix, shared: true) && abs(Double(cue.0[1800]) - expectedL) < 0.0001
+      && abs(Double(cue.1[1800]) - expectedR) < 0.0001,
+      "Side FX · audio runs each side before one shared rack and follows crossed pans in monitor and publish")
+    clock.frame += 1920
+    let live = read(mix, shared: false)
+    try check(abs(Double(live.0[1800]) + 0.0625 * pow(10.0, 3.0 / 20)) < 0.0001
+      && abs(Double(live.1[1800]) - 0.5 * pow(10.0, -6.0 / 20)) < 0.0001,
+      "Side FX · right bypass and left tuning update live while removing a processor is refused atomically")
+    let takes = try mix.close()
+    let pcm = takes.map { $0.wav.dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) } }
+    try check(pcm.count == 2 && abs(Double(pcm[0][3600]) / 32767 - expectedL) < 0.0001
+      && abs(Double(pcm[0][3601]) / 32767 - expectedR) < 0.0001
+      && pcm[1][3600] == 16384 && pcm[1][3601] == -2048,
+      "Side FX · recorded samples match the processed pair and leave the other bus dry")
+  }
+
+  private static func sideReset(_ check: (Bool, String) throws -> Void) throws {
+    let id = "test.side.delay", bus = LoopBus3(name: "R", monitor: true, record: false)
+    let left = LoopSource3.application(id, 0), right = LoopSource3.application(id, 1)
+    let delay = FXSide3(graph: FXGraph3(nodes: [.init(id: 1, kind: .delay, a: 0, values: [0, 0, 1])], output: 1))
+    let chorus = FXSide3(graph: FXGraph3(nodes: [.init(id: 1, kind: .chorus, a: 0, values: [0, 1, 1])], output: 1))
+    for (gate, gap) in [(false, 0), (true, 0), (false, 80)] {
+      let clock = Clock()
+      let linked = SendFX3(order: [.eq])
+      var graph = LoopGraph3(buses: [bus], cables: [
+        LoopCable3(source: right, bus: bus.id, pan: 1, fx: linked, sideFX: delay),
+        LoopCable3(source: left, bus: bus.id, pan: -1, fx: linked, sideFX: delay)
+      ])
+      let single = LoopBus3(name: "Single", record: false)
+      graph.buses.append(single)
+      graph.cables.append(LoopCable3(source: right, bus: single.id, pan: -1, sideFX: chorus))
+      let mix = try LoopMixer3(graph: graph, seconds: 1, bytes: 0, publishedBus: single.id, clock: { clock.now() })
+      func push(_ start: Int, _ level: Float, _ generation: UInt64) {
+        [Float](repeating: level, count: 1920).withUnsafeBufferPointer { samples in
+          mix.pushStereo(left, right, host: stamp(start), left: samples, right: samples, generation: generation)
+        }
+      }
+      mix.begin(at: stamp(0))
+      push(0, 0.5, 0)
+      if gate {
+        mix.gate(id, generation: 1)
+      } else {
+        graph.cables[0].muted = true
+        mix.update(graph)
+        graph.cables[0].muted = false
+        mix.update(graph)
+      }
+      push(1920 + gap, 0, gate ? 1 : 0)
+      clock.frame = 3840
+      let solo = read(mix, shared: true)
+      if !gate && gap == 0 {
+        // Quadrature modulation places the left tap near 770 and the right near 1020.
+        try check(solo.0[900] == 0 && solo.0[1200] == 0.5 && solo.1.allSatisfy { $0 == 0 },
+          "Side FX · a lone right wire uses the right chorus tap even when panned hard left")
+      }
+      clock.frame = 5760 + gap
+      let cue = read(mix, shared: false)
+      try check(cue.0[1800] == (gate || gap != 0 ? 0 : 0.5) && cue.1.allSatisfy { $0 == 0 },
+        gap != 0 ? "Side FX · a discontinuity after a mute also clears the opposite tail"
+          : gate ? "Side FX · generation changes clear both delayed histories"
+          : "Side FX · muting one wire clears its tail and preserves the other side")
+      _ = try mix.close()
+    }
   }
 
   @MainActor private static func graphSession(_ check: (Bool, String) throws -> Void) throws {

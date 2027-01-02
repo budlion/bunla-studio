@@ -174,7 +174,7 @@ struct ConsoleListMaster3: View {
 
 struct MixerConsole3: View {
   @ObservedObject var session: LoopSession3
-  let openGraph: (PlaybackRack3) -> Void
+  let openGraph: (PlaybackRack3, FXChannel3) -> Void
   @Environment(\.studioSkin) private var skin
   private var desk: PlaybackDesk3 { session.playback }
 
@@ -207,7 +207,7 @@ private struct ConsoleChannels3: View {
   @ObservedObject var session: LoopSession3
   let width, height: CGFloat
   let capacity: Int
-  let openGraph: (PlaybackRack3) -> Void
+  let openGraph: (PlaybackRack3, FXChannel3) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduced
   @Environment(\.studioSkin) private var skin
   // Menu items use the same bundle IDs. Give only the strips scroll targets.
@@ -334,7 +334,7 @@ private struct ConsoleStrip3: View {
   @ObservedObject var session: LoopSession3
   @ObservedObject var rack: PlaybackRack3
   let height: CGFloat
-  let openGraph: (PlaybackRack3) -> Void
+  let openGraph: (PlaybackRack3, FXChannel3) -> Void
   @Environment(\.studioSkin) private var skin
   @State private var effects = false
   private var id: String { rack.bundleID }
@@ -365,9 +365,9 @@ private struct ConsoleStrip3: View {
       }.accessibilityAddTraits(selected ? .isSelected : []).help(name)
       Button { desk.select(id); effects = true } label: {
         Group {
-          if let graph = rack.profile.graph {
+          if rack.profile.graph != nil || rack.profile.hasSideFX {
             let title = rack.profile.effectsActive ? tr("效果图", "Graph") : tr("已旁通", "Bypassed")
-            Label(title + " · " + String(graph.nodes.count), systemImage: "point.3.connected.trianglepath.dotted")
+            Label(title + " · " + rack.profile.boardSummary, systemImage: "point.3.connected.trianglepath.dotted")
               .font(.callout.bold()).lineLimit(1).minimumScaleFactor(0.8)
               .foregroundStyle(rack.profile.effectsActive ? color : skin.audioHint)
           } else {
@@ -378,9 +378,9 @@ private struct ConsoleStrip3: View {
       }.help(rack.profile.graphCaption).accessibilityLabel(name + " · " + rack.profile.graphCaption)
         .accessibilityIdentifier("audio.console.effects." + id)
         .popover(isPresented: $effects) {
-          PlaybackRackPanel3(rack: rack) {
+          PlaybackRackPanel3(rack: rack) { channel in
             effects = false
-            DispatchQueue.main.async { openGraph(rack) }
+            DispatchQueue.main.async { openGraph(rack, channel) }
           }.disabled(rack.transitioning)
             .padding(16).frame(width: 560).background(skin.panel).foregroundStyle(skin.text)
             .onDisappear { rack.drag(false) }

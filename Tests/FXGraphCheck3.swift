@@ -21,6 +21,13 @@ enum FXGraphCheck3 {
       for kind in Graph.Kind.allCases where kind != .blend { try graph.insert(kind, at: branch) }
       try graph.insert(.amp, at: .init(target: join))
       graph.arrange()
+      let original = FXPatch3(graph: graph, bypass: false, name: "Original")
+      var copy = original
+      copy.name = "Copy"
+      try check(!copy.changesRack(from: original) && !original.changesRack(from: copy),
+        "G7 · importing the same graph under another name needs no host undo or redo")
+      copy.bypass = true
+      try check(copy.changesRack(from: original), "G7 · a bypass change still owns a host command")
       let plan = FXBoardLayout3(graph: graph, drag: nil)
       let canvas = CGRect(origin: .zero, size: plan.size)
       let boxes = graph.nodes.map { plan.frame($0) }

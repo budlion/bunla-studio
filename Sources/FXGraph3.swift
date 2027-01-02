@@ -1,5 +1,18 @@
 import Foundation
 
+// A board is an edit target, not a routing mode. The side boards are
+// optional, so a legacy file still goes straight to its stereo processor.
+enum FXChannel3: String, CaseIterable, Sendable {
+  case left, right, stereo
+}
+
+struct FXSide3: Codable, Equatable, Sendable {
+  var graph: FXGraph3
+  var bypassed = false
+
+  var valid: Bool { graph.valid && !graph.nodes.isEmpty }
+}
+
 /// A destination owns a single incoming cable. A source can feed any number of destinations.
 /// Source 0 is dry input, -1 an empty socket in a draft. Positive IDs survive layout and reordering.
 struct FXGraph3: Codable, Equatable, Sendable {

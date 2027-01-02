@@ -752,6 +752,118 @@ import SwiftUI
     window.setContentSize(NSSize(width: 1050, height: 630))
   }
 
+  /// Exercise the actual status button and attached sheets in a private host.
+  /// No output driver, application tap, microphone or user's settings.
+  private static func inspectChannels(_ window: NSWindow, _ session: LoopSession3) async {
+    let app = (id: "com.apple.Music", name: "Music")
+    session.previewSession(at: FileManager.default.temporaryDirectory.appending(path: "SidePanels.json"))
+    session.previewDevices([], virtual: false, apps: [app])
+    session.playback.populate([app], favorites: [app])
+    StudioLanguage.shared.english = false
+    session.edit { patch in
+      let bus = patch.graph.buses[0].id
+      patch.connect(.application(app.id, 0), to: bus)
+      patch.connect(.application(app.id, 1), to: bus)
+    }
+    let patch = session.edits.patch
+    func tap(_ host: NSWindow, _ identifier: String) async {
+      let rect = control(host, identifier)
+      let point = CGPoint(x: rect.midX, y: rect.midY)
+      if identifier == "fx.done" {
+        await click(host, at: point, pause: 2500) { !host.isVisible && session.sendEditor == nil }
+      } else {
+        await click(host, at: point, pause: 700)
+      }
+    }
+    func toggle() async {
+      AudioCompanion3.testTogglePanel?()
+      try? await Task.sleep(for: .milliseconds(850))
+    }
+    func popover(_ panel: NSWindow, _ minWidth: CGFloat, _ name: String) -> NSWindow {
+      guard let pop = NSApp.windows.first(where: {
+        $0 !== panel && $0 !== window && $0.isVisible && $0.frame.width >= minWidth
+          && $0.frame.width <= minWidth + 50 && $0.frame.height > 75
+      }) else { print("FAIL missing popover", name); exit(12) }
+      if let view = pop.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds),
+        let output = ProcessInfo.processInfo.environment["BUNLA_WINDOW_OUTPUT"] {
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to:
+          URL(fileURLWithPath: output).appending(path: name + ".png"))
+      }
+      return pop
+    }
+    func closeEditor(_ host: NSWindow) async {
+      for _ in 0..<40 {
+        if host.attachedSheet?.isKeyWindow == true { break }
+        try? await Task.sleep(for: .milliseconds(50))
+      }
+      guard let sheet = host.attachedSheet else { print("FAIL expected channel editor in panel"); exit(12) }
+      require(window.attachedSheet == nil, "Channel editor stays in menu bar workspace")
+      // Clicking the status item during a sheet must not hide the draft.
+      await toggle()
+      require(host.isVisible && host.attachedSheet === sheet, "Status click keeps the open editor in place")
+      await tap(sheet, "fx.done")
+      for _ in 0..<30 {
+        if host.attachedSheet == nil && host.isKeyWindow { break }
+        try? await Task.sleep(for: .milliseconds(50))
+      }
+      require(host.attachedSheet == nil && session.sendEditor == nil, "Closing board returns to panel")
+    }
+    require(AudioCompanion3.testPanel?.isVisible != true, "Menu workspace is not opened at startup")
+    await toggle()
+    guard let panel = AudioCompanion3.testPanel, panel.isVisible else { print("FAIL missing panel"); exit(12) }
+    await focus(panel)
+    require(panel.level == .floating && panel.isKeyWindow && window.isVisible,
+      "Status icon opens a floating workspace alongside the main window")
+    snapshot(panel, "PanelMixer")
+    await tap(panel, "audio.console.effects." + app.id)
+    await tap(popover(panel, 550, "AppBoards"), "fx.channel.left")
+    await closeEditor(panel)
+    await switchWorkspace(.overview, in: panel, session: session)
+    try? await Task.sleep(for: .milliseconds(450))
+    snapshot(panel, "PanelOverview")
+    await tap(panel, "audio.overview.fx." + app.id)
+    await tap(popover(panel, 350, "OverviewBoards"), "fx.channel.right")
+    await closeEditor(panel)
+    await switchWorkspace(.canvas, in: panel, session: session)
+    try? await Task.sleep(for: .milliseconds(450))
+    // With one stereo source and one bus the left badge is 9 pt above
+    // the centre line. Hit the exposed right cable just before the badge.
+    let badge = control(panel, "send.fx.wire")
+    await click(panel, at: CGPoint(x: badge.midX - 57, y: badge.midY - 24), pause: 450)
+    require(session.selected == session.graph.cables.last?.id, "Clicking the right cable selects R")
+    try? await Task.sleep(for: .milliseconds(400))
+    snapshot(panel, "PanelRouting")
+    await tap(panel, "send.fx.wire")
+    await tap(popover(panel, 340, "SendBoards"), "fx.channel.right")
+    require(session.sendEditor?.channel == .right && session.sendEditor?.cable.source == .application(app.id, 1),
+      "Right wire selects its own pre-insert")
+    await closeEditor(panel)
+    await toggle()
+    require(!panel.isVisible && window.isVisible && session.ownsWorkspace && session.edits.patch == patch
+      && session.playback.states.isEmpty, "Hiding panel leaves the main session and original patch untouched")
+    window.performClose(nil)
+    try? await Task.sleep(for: .milliseconds(450))
+    await toggle()
+    guard let alone = AudioCompanion3.testPanel else { print("FAIL reopening status item"); exit(12) }
+    require(alone.isVisible && visible == nil && session.ownsWorkspace,
+      "Menu bar workspace works with main window closed")
+    session.previewDevices([], virtual: false, apps: [app])
+    try? await Task.sleep(for: .milliseconds(500))
+    await tap(alone, "send.fx.wire")
+    await tap(popover(alone, 340, "PanelOnly"), "fx.channel.stereo")
+    require(session.sendEditor?.channel == .stereo && visible == nil, "Stereo board opens without a main window")
+    await closeEditor(alone)
+    await toggle()
+    if alone.isVisible {
+      print("Still open", alone.isKeyWindow, alone.attachedSheet != nil, session.sendEditor != nil,
+        session.pathInspection != nil, session.showOutputDesk, AudioCompanion3.testPanel === alone)
+    }
+    require(!alone.isVisible, "Status button closes a reopened panel")
+    require(!session.live, "Final dismissal does not start hidden capture")
+    exit(0)
+  }
+
   private static func inspect() async {
     for _ in 0..<50 {
       if visible != nil && AudioCompanion3.testSession?.ownsWorkspace == true { break }
@@ -776,6 +888,7 @@ import SwiftUI
     check(window, skin: .candy, "after scene launch")
     require(session.pane == .playback && session.playback.consoleMode, "New Audio windows open App mixer in Console")
     session.playback.clear()
+    if CommandLine.arguments.contains("--channel-panels") { await inspectChannels(window, session); exit(3) }
     if CommandLine.arguments.contains("--meter-cost") { await inspectMixer(window, session); exit(3) }
     session.playback.populate([], favorites: [("com.apple.Music", "Music")])
     try? await Task.sleep(for: .milliseconds(250))

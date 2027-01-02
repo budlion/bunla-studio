@@ -1,5 +1,10 @@
 # Bunla Studio release notes
 
+## Unreleased · Mac channel effects
+
+- Set independent left and right effects, then process the stereo pair once. Edit an app or one send from Routing, Mixer and Overview. The standalone Audio menu bar opens the full workspace. Close the last workspace to stop capture and sharing.
+- Muted playback no longer stores delay echoes for the next unmute. Per-channel settings need the new build. Older settings are backed up on first upgrade.
+
 ## Unreleased · Studio, practice tools and Mac downloads
 
 - Mac title bars now follow the window theme. The six companion tools have separate iPhone and iPad development targets. Product names use consistent spacing across devices.

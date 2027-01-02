@@ -19,6 +19,8 @@ struct AudioCompanion3: App {
   #if BANDROOM_TESTING
     static weak var testSession: LoopSession3?
     static var testReopen: (() -> Void)?
+    static var testTogglePanel: (() -> Void)?
+    static weak var testPanel: NSWindow?
     static var testUpdates: MacUpdates3?
     @StateObject private var updates = AudioCompanion3.testUpdates ?? MacUpdates3()
   #else
@@ -43,25 +45,49 @@ private struct AudioScenes3: Scene {
   let termination: AudioTermination3
   let updates: MacUpdates3?
   @StateObject private var session = LoopSession3(initialPane: AppPlayback3.supported ? .playback : .canvas)
+  @StateObject private var windows = AudioWindows3()
+  @Environment(\.openWindow) private var open
   @AppStorage(StudioSkin.key) private var skin: StudioSkin = .initial
+
+  private func workspace(_ host: AudioWindows3.Host) -> some View {
+    AudioWindowWorkspace3(session: session, windows: windows, host: host, updates: updates)
+      .toolbarBackground(Color.clear, for: .windowToolbar)
+      .environment(\.studioSkin, skin)
+  }
+
+  private var panel: some Scene {
+    Window(tr("Bunla Audio · 菜单栏", "Bunla Audio · Menu Bar"), id: AudioWindows3.panelID) {
+      workspace(.panel)
+    }
+    .windowToolbarStyle(.unifiedCompact(showsTitle: false))
+    .defaultSize(width: 960, height: 580)
+  }
 
   var body: some Scene {
     Window("Bunla Audio", id: "bandroom.audio") {
-      LoopWorkspace3(session: session, windowToolbar: true)
-        // The scene can restore its own material after the AppKit host sets the window color.
-        .toolbarBackground(Color.clear, for: .windowToolbar)
-        .environment(\.studioSkin, skin)
-        .modifier(AudioWindowLifetime3(session: session, termination: termination))
-        .onAppear { if let updates { termination.observeUpdates(updates) } }
+      workspace(.main)
     }
     .windowToolbarStyle(.unifiedCompact(showsTitle: false))
     .defaultSize(width: 1100, height: 680)
+    .onChange(of: session.busy, initial: true) { [windows] _, busy in
+      windows.install(session, open: open, busy: busy)
+      termination.attach(session, embedded: false)
+      termination.reopen = { [weak windows] in windows?.showMain() }
+      if let updates { termination.observeUpdates(updates) }
+      #if BANDROOM_TESTING
+        AudioCompanion3.testSession = session
+        AudioCompanion3.testReopen = termination.reopen
+        AudioCompanion3.testTogglePanel = { [weak windows] in windows?.testClick() }
+      #endif
+    }
     .commands {
       EditCommands3()
       if let updates { MacUpdateCommands3(updates: updates) }
       CommandGroup(replacing: .appSettings) {
         Button(tr("输出设置…", "Output settings…")) { session.showOutputDesk = true }
-          .keyboardShortcut(",").disabled(!session.canAdjustPlayback || session.showOutputDesk || session.pathInspection != nil)
+          .keyboardShortcut(",")
+          .disabled(!session.canAdjustPlayback || windows.presenter == nil || windows.sheet != nil
+            || session.showOutputDesk || session.pathInspection != nil || session.sendEditor != nil)
       }
       CommandGroup(after: .toolbar) {
         Button(tr("音频路由", "Audio routing")) { session.pane = .canvas }
@@ -89,9 +115,9 @@ private struct AudioScenes3: Scene {
           .keyboardShortcut("q")
       }
     }
-    MenuBarExtra("Bunla Audio", systemImage: session.busy ? "waveform.circle.fill" : "waveform.circle") {
-      AudioQuickMenu3(session: session, updates: updates).environment(\.studioSkin, skin)
-    }.menuBarExtraStyle(.window)
+    // As with Software Update, only the first Window launches automatically.
+    // Disable restoration on the NSWindow itself, including on macOS 14.
+    panel
   }
 }
 
@@ -231,20 +257,238 @@ extension EnvironmentValues {
   }
 }
 
-/// Window lifetime and process lifetime differ for a menu-bar app.
-private struct AudioWindowLifetime3: ViewModifier {
-  let session: LoopSession3
-  let termination: AudioTermination3
-  @Environment(\.openWindow) private var openWindow
-  func body(content: Content) -> some View {
-    content.onAppear {
-      termination.attach(session, embedded: false)
-      termination.reopen = { [openWindow] in openWindow(id: "bandroom.audio") }
-      #if BANDROOM_TESTING
-        AudioCompanion3.testSession = session
-        AudioCompanion3.testReopen = termination.reopen
-      #endif
+/// Both native windows retain SwiftUI's toolbar, sheet and command environment.
+/// The key workspace owns shared presentations. Only one visible workspace
+/// discovers players, even when the two windows are on different displays.
+@MainActor private final class AudioWindows3: NSObject, ObservableObject {
+  enum Host { case main, panel }
+  static let panelID = "bandroom.audio.panel"
+  @Published private(set) var presenter: Host?
+  @Published private(set) var scanner: Host?
+  @Published private(set) var sheet: Host?
+  private weak var main: NSWindow?
+  private weak var panel: NSWindow?
+  private weak var session: LoopSession3?
+  private var status: NSStatusItem?
+  private var open: OpenWindowAction?
+  private var promoting = false
+
+  func install(_ session: LoopSession3, open: OpenWindowAction, busy: Bool) {
+    self.session = session
+    self.open = open
+    if status == nil {
+      status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+      status?.button?.target = self
+      status?.button?.action = #selector(toggle)
     }
+    let title = busy ? tr("Bunla Audio · 音频使用中", "Bunla Audio · Audio active") : "Bunla Audio"
+    let image = NSImage(systemSymbolName: busy ? "waveform.circle.fill" : "waveform.circle",
+      accessibilityDescription: title)
+    image?.isTemplate = true
+    status?.button?.image = image
+    status?.button?.toolTip = title
+    status?.button?.setAccessibilityLabel(title)
+  }
+
+  private func window(_ host: Host) -> NSWindow? { host == .panel ? panel : main }
+  private func host(_ window: NSWindow) -> Host? {
+    if window === panel { return .panel }
+    if window === main { return .main }
+    return nil
+  }
+
+  // Do not transfer a pending presentation while SwiftUI is handing it
+  // off from a transient popover to the window's sheet.
+  private var editing: NSWindow? {
+    if let sheet { return window(sheet) }
+    if let presenter, let session,
+      session.sendEditor != nil || session.pathInspection != nil || session.showOutputDesk {
+      return window(presenter)
+    }
+    return nil
+  }
+
+  #if BANDROOM_TESTING
+    func testClick() {
+      guard let button = status?.button, let action = button.action,
+        button.sendAction(action, to: button.target) else { print("FAIL status button action"); return }
+    }
+  #endif
+
+  @objc func toggle() {
+    NSApp.activate()
+    if let editing { editing.makeKeyAndOrderFront(nil); return }
+    if let panel, panel.isVisible && !panel.isMiniaturized {
+      dismissPanel()
+    } else if let panel {
+      panel.deminiaturize(nil)
+      position(panel)
+      panel.makeKeyAndOrderFront(nil)
+    } else if let open { open(id: Self.panelID) }
+  }
+
+  func dismissPanel() {
+    guard let panel, panel.attachedSheet == nil, editing == nil else { return }
+    panel.performClose(nil)
+  }
+
+  func showMain() {
+    NSApp.activate()
+    if let editing { editing.makeKeyAndOrderFront(nil); return }
+    promoting = panel != nil
+    if let main {
+      if main.isMiniaturized { main.deminiaturize(nil) }
+      main.makeKeyAndOrderFront(nil)
+      finishPromotion()
+    } else if let open { open(id: "bandroom.audio") }
+  }
+
+  private func finishPromotion() {
+    guard promoting, main?.isVisible == true else { return }
+    promoting = false
+    dismissPanel()
+  }
+
+  private func position(_ window: NSWindow) {
+    let button = status?.button
+    let anchor = button.flatMap { $0.window?.convertToScreen($0.convert($0.bounds, to: nil)) }
+    let pointer = NSEvent.mouseLocation
+    guard let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) })
+      ?? button?.window?.screen ?? NSScreen.main else { return }
+    let bounds = screen.visibleFrame
+    let x = anchor.flatMap { screen.frame.intersects($0) ? $0.midX : nil } ?? pointer.x
+    var frame = window.frame
+    frame.size.width = min(frame.width, bounds.width)
+    frame.size.height = min(frame.height, bounds.height)
+    frame.origin.x = max(bounds.minX, min(x - frame.width / 2, bounds.maxX - frame.width))
+    frame.origin.y = max(bounds.minY, bounds.maxY - frame.height - 5)
+    window.setFrame(frame, display: true)
+  }
+
+  func attach(_ window: NSWindow, as host: Host) {
+    guard self.window(host) !== window else { return }
+    if host == .panel {
+      panel = window
+      window.isRestorable = false
+      window.level = .floating
+      window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+      window.tabbingMode = .disallowed
+      #if BANDROOM_TESTING
+        AudioCompanion3.testPanel = window
+      #endif
+    } else { main = window }
+    for name in [NSWindow.willCloseNotification, NSWindow.didBecomeKeyNotification,
+                 NSWindow.didChangeOcclusionStateNotification, NSWindow.willBeginSheetNotification,
+                 NSWindow.didEndSheetNotification] {
+      NotificationCenter.default.addObserver(self, selector: #selector(changed(_:)), name: name, object: window)
+    }
+    // SwiftUI sets the initial size while mounting the toolbar.
+    DispatchQueue.main.async { [weak self, weak window] in
+      guard let self, let window, self.window(host) === window else { return }
+      if host == .panel { self.position(window) }
+      if self.presenter == nil || window.isKeyWindow { self.focus(host) }
+      self.updateScanner()
+    }
+  }
+
+  private func focus(_ host: Host) {
+    if let editing, editing !== window(host) { editing.makeKeyAndOrderFront(nil); return }
+    if presenter != host { presenter = host }
+    if host == .main { finishPromotion() }
+  }
+
+  private func updateScanner() {
+    let next: Host? = main?.occlusionState.contains(.visible) == true ? .main :
+      (panel?.occlusionState.contains(.visible) == true ? .panel : nil)
+    if scanner != next { scanner = next }
+  }
+
+  @objc private func changed(_ note: Notification) {
+    guard let window = note.object as? NSWindow, let host = host(window) else { return }
+    switch note.name {
+    case NSWindow.didBecomeKeyNotification: focus(host)
+    case NSWindow.willBeginSheetNotification: sheet = host
+    case NSWindow.didEndSheetNotification: if sheet == host { sheet = nil }
+    case NSWindow.willCloseNotification:
+      NotificationCenter.default.removeObserver(self, name: nil, object: window)
+      if host == .panel { panel = nil; promoting = false } else { main = nil }
+      if sheet == host { sheet = nil }
+      if presenter == host { presenter = main != nil ? .main : (panel != nil ? .panel : nil) }
+      if main == nil && panel == nil {
+        session?.pathInspection = nil
+        session?.closeWindow()
+      }
+    default: break
+    }
+    updateScanner()
+  }
+}
+
+private struct AudioWindowProbe3: NSViewRepresentable {
+  let windows: AudioWindows3
+  let host: AudioWindows3.Host
+  final class Probe: NSView {
+    var attach: ((NSWindow) -> Void)?
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      let center = NotificationCenter.default
+      center.removeObserver(self, name: NSWindow.didBecomeKeyNotification, object: nil)
+      guard let window else { return }
+      // A single-instance SwiftUI Window can reopen with its old content view.
+      // Reattach its coordinator after willClose even if the view never moved.
+      center.addObserver(self, selector: #selector(keyAgain), name: NSWindow.didBecomeKeyNotification, object: window)
+      attach?(window)
+    }
+    @objc private func keyAgain() {
+      if let window { attach?(window) }
+    }
+  }
+  func makeNSView(context: Context) -> Probe {
+    let probe = Probe()
+    probe.attach = { [weak windows] in windows?.attach($0, as: host) }
+    return probe
+  }
+  func updateNSView(_ probe: Probe, context: Context) {}
+}
+
+private struct AudioWindowWorkspace3: View {
+  let session: LoopSession3
+  @ObservedObject var windows: AudioWindows3
+  let host: AudioWindows3.Host
+  let updates: MacUpdates3?
+  @State private var quick = false
+
+  private func escape() {
+    if quick { quick = false } else { windows.dismissPanel() }
+  }
+
+  private var controls: some View {
+    HStack(spacing: 7) {
+      Button { quick = true } label: { AudioCircle3(symbol: "slider.horizontal.3") }
+        .accessibilityIdentifier("audio.panel.quick")
+        .accessibilityLabel(tr("快捷控制", "Quick controls")).help(tr("快捷控制", "Quick controls"))
+        .popover(isPresented: $quick) { AudioQuickMenu3(session: session, updates: updates) }
+      Button(action: windows.showMain) { AudioCircle3(symbol: "macwindow") }
+        .accessibilityIdentifier("audio.panel.main")
+        .accessibilityLabel(tr("打开主窗口", "Open main window")).help(tr("打开主窗口", "Open main window"))
+    }.buttonStyle(.plain)
+  }
+
+  var body: some View {
+    let context = LoopWorkspace3.WindowHost(discover: windows.scanner == host,
+      presents: { [weak windows] in windows?.presenter == host })
+    LoopWorkspace3(session: session, windowToolbar: true, windowHost: context)
+      .background { AudioWindowProbe3(windows: windows, host: host).frame(width: 0, height: 0) }
+      .disabled(windows.sheet != nil && windows.sheet != host)
+      .onExitCommand(perform: host == .panel ? escape : nil)
+      .toolbar {
+        if host == .panel {
+          if #available(macOS 26, *) {
+            ToolbarItem(placement: .primaryAction) { controls }
+              .sharedBackgroundVisibility(.hidden)
+          } else { ToolbarItem(placement: .primaryAction) { controls } }
+        }
+      }
   }
 }
 
@@ -252,7 +496,7 @@ struct AudioQuickMenu3: View {
   @ObservedObject var session: LoopSession3
   var updates: MacUpdates3? = nil
   @Environment(\.studioSkin) private var skin
-  @Environment(\.openWindow) private var open
+  @Environment(\.dismiss) private var dismiss
   @State private var login = SMAppService.Status.notRegistered
   @State private var warning = ""
   private var standalone: Bool { MacUpdateProduct3.current == .audio }
@@ -261,8 +505,7 @@ struct AudioQuickMenu3: View {
   }
   private func show(_ pane: LoopSession3.Pane) {
     session.pane = pane
-    open(id: "bandroom.audio")
-    NSApp.activate()
+    dismiss()
   }
   private func loginChanged(_ enabled: Bool) {
     guard standalone else { return }

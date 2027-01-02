@@ -18,6 +18,11 @@ struct FXPatch3: Equatable {
   var name: String?
   var legacy = false
 
+  // A preset name lives in this sheet. A rename has no rack command to undo.
+  func changesRack(from previous: Self) -> Bool {
+    graph != previous.graph || bypass != previous.bypass
+  }
+
   var preset: FXPreset3? {
     guard !legacy else { return nil }
     return FXPreset3(name: name ?? tr("我的效果板", "My board"), graph: graph, bypass: bypass)
@@ -131,7 +136,7 @@ struct FXGraphEditor3: View {
   }
 
   private func install(_ revision: FXRevision3, forward: Bool? = nil) {
-    if history.current.live != revision.live {
+    if revision.live.changesRack(from: history.current.live) {
       let next = revision.live
       guard allowed(revision), next.graph.valid, apply(next.graph, next.bypass, forward) else {
         warning = tr("未能应用。请检查录音、音源和设置，原线路已保留。",

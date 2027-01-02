@@ -254,7 +254,10 @@
     private func badges(_ layout: LoopLayout3) -> [Badge] {
       var result = [Badge]()
       let candidates = [selected, hoveredCable].compactMap { id in graph.cables.first { $0.id == id } }
-      for cable in candidates + graph.cables.filter({ $0.fx != nil }) {
+      // Always expose the insert on a stereo route. The selected wire
+      // wins at intersections and determines the highlighted side.
+      let wired = graph.cables.filter { $0.sideFX != nil || $0.fx != nil }
+      for cable in candidates + wired + graph.cables.filter({ $0.source.inputIndex == nil }) {
         guard let a = layout.sockets[.source(cable.source)], let b = layout.sockets[.bus(cable.bus)],
           !result.contains(where: { $0.wire.sameSend(as: cable) }) else { continue }
         let y = (a.y + b.y) / 2

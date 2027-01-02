@@ -23,7 +23,7 @@ extension SendFXDSP3: FXLegacyStage3 {
   func configure(_ node: FXGraph3.Node) { update(Self.legacy(node)) }
 }
 
-/// One processor per send, shared by the two routes of a linked stereo pair.
+/// One processor per insert. Only the common insert is shared by linked wires.
 /// Allocate the graph before the take. A live edit never replaces its kernels.
 final class SendFXInsert3 {
   enum Plan {
@@ -33,6 +33,10 @@ final class SendFXInsert3 {
     init(_ fx: SendFX3) {
       if let graph = fx.graph { self = .graph(graph, bypass: fx.bypass) }
       else { self = .rack(SendFXDSP3.Plan(fx)) }
+    }
+
+    init(_ side: FXSide3) {
+      self = .graph(side.graph, bypass: side.bypassed)
     }
   }
 
@@ -73,6 +77,13 @@ final class SendFXInsert3 {
     rack?.reset()
     engine?.reset()
     wet = bypass ? 0 : 240
+  }
+
+  /// A stereo kernel receives only this wire's mono source. Keep the
+  /// corresponding tap even for a lone right wire or a reversed pan.
+  @inline(__always) func processSide(_ input: Float, right: Bool) -> Float {
+    let pair = process(SIMD2(repeating: input))
+    return right ? pair.y : pair.x
   }
 
   func process(_ input: SIMD2<Float>) -> SIMD2<Float> {

@@ -6,6 +6,7 @@ struct AudioOverview3: View {
   @Environment(\.studioSkin) private var skin
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var focus: OverviewPin3?
+  @State private var graphEdit: PlaybackGraphEdit3?
 
   var body: some View {
     GeometryReader { proxy in
@@ -30,7 +31,7 @@ struct AudioOverview3: View {
               let rect = layout.sourceRects[index]
               let tint = color(row, rows)
               place(OverviewSource3(session: session, row: row, tint: tint, compact: layout.compact,
-                          trace: { select(.source(row.id)) }),
+                          trace: { select(.source(row.id)) }, openGraph: editPlayback),
                   rect, tint, .source(row.id), links)
               port(.source(row.id), CGPoint(x: rect.maxX, y: rect.midY), tint, row.title, links)
             }
@@ -61,6 +62,15 @@ struct AudioOverview3: View {
         if case .bus(let id) = focus, !ids.contains(id) { focus = nil }
       }
     }
+    .sheet(item: $graphEdit) { edit in PlaybackGraphSheet3(session: session, edit: edit) }
+  }
+
+  private func editPlayback(_ rack: PlaybackRack3, _ channel: FXChannel3) {
+    guard session.pane == .overview, session.canAdjustPlayback, !rack.transitioning,
+      session.playback.rack(rack.bundleID) === rack, session.sendEditor == nil else { return }
+    session.focusOverview(.app(rack.bundleID))
+    rack.drag(false)
+    graphEdit = PlaybackGraphEdit3(rack, in: session, channel: channel)
   }
 
   private var dotGrid: some View {

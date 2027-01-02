@@ -105,26 +105,37 @@ final class LoopMixer3: @unchecked Sendable {
     var target: Stereo
     var audibleFrom = 0
     var fx: SendFXInsert3?
+    var sideFX: SendFXInsert3?
+    let right: Bool
     var partner: Route?
     var follows = false
     private var previousEnd: Int?
     private var fade = 0
 
     func resetFX() {
-      fx?.reset()
-      fade = 240
-      previousEnd = nil
+      sideFX?.reset()
+      resetCommon()
     }
 
-    // Only the left route of a linked pair drives the detector and writes both
-    // contributions. A lone right route uses the same mono path as hardware.
+    func resetCommon() {
+      fx?.reset()
+      fade = 240
+      // A side mute clears the shared detector but must not erase the
+      // timestamp used to invalidate the other side's tail on a gap.
+    }
+
+    // Only the left route drives a shared detector. With side inserts alone
+    // each route can run independently, including an unpaired right wire.
     func insert(_ input: UnsafePointer<Float>, other: UnsafePointer<Float>?, at start: Int, count: Int) {
-      guard let fx, target != .zero || (partner?.target ?? .zero) != .zero else { return }
+      guard target != .zero || (partner?.target ?? .zero) != .zero else { return }
       let stop = start + count
       lane.seal(before: stop - history)
       let begin = max(start, lane.first, min(audibleFrom, partner?.audibleFrom ?? audibleFrom))
       guard begin < stop else { return }
-      if let previousEnd, previousEnd != begin { resetFX() }
+      if let previousEnd, previousEnd != begin {
+        resetFX()
+        partner?.sideFX?.reset()
+      }
       previousEnd = stop
       lane.opened = true
       lane.end = max(lane.end, stop)
@@ -135,13 +146,22 @@ final class LoopMixer3: @unchecked Sendable {
       let step = (target - gain) / Float(ramp)
       let rightStep = (rightTarget - rightGain) / Float(ramp)
       let rightStart = second?.audibleFrom ?? Int.max
+      let firstFX = sideFX, secondFX = second?.sideFX
       for frame in begin..<stop {
         if frame - begin < ramp { gain += step; rightGain += rightStep }
         let offset = frame - start
-        let a = target != .zero && frame >= audibleFrom ? input[offset] : 0
-        let b = rightTarget != .zero && frame >= rightStart ? other?[offset] ?? 0 : 0
-        let x = Stereo(a.isFinite ? min(64, max(-64, a)) : 0, b.isFinite ? min(64, max(-64, b)) : 0)
-        var out = fx.process(x)
+        var x = Stereo.zero
+        if target != .zero && frame >= audibleFrom {
+          let a = input[offset]
+          x.x = a.isFinite ? min(64, max(-64, a)) : 0
+          if let firstFX { x.x = firstFX.processSide(x.x, right: right) }
+        }
+        if rightTarget != .zero && frame >= rightStart {
+          let b = other?[offset] ?? 0
+          x.y = b.isFinite ? min(64, max(-64, b)) : 0
+          if let secondFX { x.y = secondFX.processSide(x.y, right: true) }
+        }
+        var out = fx?.process(x) ?? x
         if fade > 0 { fade -= 1; out *= 1 - Float(fade) / 240 }
         lane.ring[frame & (history - 1)] += gain * out.x + rightGain * out.y
       }
@@ -149,10 +169,12 @@ final class LoopMixer3: @unchecked Sendable {
       second?.gain = rightTarget
     }
 
-    init(_ lane: Lane, _ gain: Stereo) {
+    init(_ lane: Lane, _ gain: Stereo, cable: LoopCable3) {
       self.lane = lane
       self.gain = gain
       target = gain
+      right = cable.supportsFX(.right)
+      if let side = cable.sideFX { sideFX = SendFXInsert3(.init(side)) }
     }
 
     func add(_ input: UnsafePointer<Float>, at start: Int, count: Int) {
@@ -239,9 +261,16 @@ final class LoopMixer3: @unchecked Sendable {
   init(graph: LoopGraph3, seconds: Double, bytes: Int,
     publishedBus: UUID? = nil, clock: @escaping @Sendable () -> UInt64 = { mach_absolute_time() }) throws
   {
+    // Direct mixer callers may not have a LoopPatch3. Duplicate wires would
+    // advance a partner's insert twice and undercount common time histories.
+    var connected = [UUID: Set<LoopSource3>]()
     guard (0.1...900).contains(seconds), bytes >= 0, (1...8).contains(graph.buses.count),
       (1...128).contains(graph.cables.count), Set(graph.buses.map(\.id)).count == graph.buses.count,
       Set(graph.cables.map(\.id)).count == graph.cables.count,
+      graph.cables.allSatisfy({ wire in
+        (wire.source.inputIndex != nil || wire.supportsFX(.left) || wire.supportsFX(.right))
+          && connected[wire.bus, default: []].insert(wire.source).inserted
+      }),
       publishedBus.map({ id in graph.buses.contains { $0.id == id }
         && graph.cables.contains { $0.bus == id } }) ?? true,
       graph.buses.contains(where: { $0.monitor || $0.record || $0.id == publishedBus }), let gains = Self.gains(graph)
@@ -256,7 +285,7 @@ final class LoopMixer3: @unchecked Sendable {
       guard let lane = lanes.first(where: { $0.bus.id == cable.bus }) else {
         throw OpusError("Unknown mix bus.")
       }
-      let route = Route(lane, gain)
+      let route = Route(lane, gain, cable: cable)
       routes.append(route)
       let feed = feeds[cable.source] ?? Feed()
       feed.routes.append(route)
@@ -292,16 +321,18 @@ final class LoopMixer3: @unchecked Sendable {
         $0.id == $1.id && $0.source == $1.source && $0.bus == $1.bus && $0.sameFXTopology(as: $1)
       }), let gains = Self.gains(graph) else { return }
     let plans = graph.cables.map { $0.fx.map(SendFXInsert3.Plan.init) }
+    let sidePlans = graph.cables.map { $0.sideFX.map(SendFXInsert3.Plan.init) }
     lock.lock()
     defer { lock.unlock() }
     guard closedAt == nil else { return }
     for i in routes.indices {
-      if let plan = plans[i] {
-        routes[i].fx?.update(plan)
-        if gains[i] == .zero && routes[i].target != .zero {
-          if routes[i].follows {
-            routes.first { $0.partner === routes[i] }?.resetFX()
-          } else { routes[i].resetFX() }
+      if let plan = plans[i] { routes[i].fx?.update(plan) }
+      if let plan = sidePlans[i] { routes[i].sideFX?.update(plan) }
+      if gains[i] == .zero && routes[i].target != .zero {
+        // Clear only this side's history and the common detector or tail.
+        routes[i].resetFX()
+        if routes[i].follows {
+          routes.first { $0.partner === routes[i] }?.resetCommon()
         }
       }
       if let publishedBus, routes[i].lane.bus.id == publishedBus,
@@ -387,7 +418,7 @@ final class LoopMixer3: @unchecked Sendable {
     while done < count {
       let n = min(2048, count - done)
       for route in feed.routes where !route.follows {
-        if route.fx != nil {
+        if route.fx != nil || route.sideFX != nil {
           route.insert(base + skip + done, other: other?.advanced(by: skip + done), at: first + done, count: n)
         } else {
           route.add(base + skip + done, at: first + done, count: n)

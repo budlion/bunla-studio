@@ -132,7 +132,9 @@ Open **Graph** on a send or an app, then **… → Load board**. Load [Practice 
 
 ## Wire a parallel effect
 
-In Console click the app’s EQ display, or open **FX** in List. In Routing, click the cable and choose **+ FX**. Choose **Graph** in either inspector. Read the destination at the top before editing. An app graph precedes the app fader and is heard on linked sends. A cable graph belongs to just that send.
+In Console click the EQ display or graph on a player. In List open **FX**. In Routing click the L or R cable and **+ FX**. In Overview open the source’s **FX** and choose **App playback** or the named bus. Check the destination before applying. The same controls work in Studio’s Mac audio workspace.
+
+**Left L** and **Right R** process just their own inputs. **Stereo L+R** follows both and processes the pair once. All three can be active. To delay just the left channel for one recording, open that bus’s left board, add Delay, and apply the draft. A compressor on the stereo board will then hear the delayed left and dry right together. Bypassing Delay leaves the compressor in place. An app board feeds the player and its linked sends. A send board only affects that destination. A missing cable leaves its side unavailable. A mono hardware cable keeps its single board.
 
 Drag a knob or EQ fader up or down. Hold Shift for finer adjustments. Click a footswitch, tread or amp power switch to compare the sound with that effect bypassed. Drag the case to move a pedal. Use **Actual size** to read a crowded board, or use the controls below the board to set precise values.
 
@@ -171,7 +173,7 @@ Recording and virtual sharing stop together. Handle pending takes and confirm **
 
 ### Software updates
 
-In the standalone app, use **Bunla Audio → Check for Updates** or the waveform menu in the menu bar. The item shows the version when an update is available. The Audio copy inside Studio follows Studio. Audio 3.2.3-dev.1 predates this menu. Save any takes and install the first build with the updater manually.
+In the standalone app, use **Bunla Audio → Check for Updates** or click the menu bar waveform → **Quick controls → More options**. Audio inside Studio follows Studio. Audio 3.2.3-dev.1 predates the updater.
 
 A packaged build checks daily by default. Automatic downloads are optional. Turn on **Beta updates** to check both stable and prerelease builds. This starts on for a new preview installation and off for a new stable installation. A saved choice takes precedence. Turn it off to cancel a queued preview and wait for a newer stable release. You can still check manually with daily checks off.
 
@@ -185,7 +187,9 @@ In **Routing**, press the triangle at the lower right to start capture and the s
 
 For a local build, run `bash scripts/package-audio.sh 3.3.0 /absolute/new-folder`. Verify the ZIP against SHA256SUMS. The local signature has no Developer ID or Apple notarization. The menu offers playback and capture controls, patch recall, Stop all, and opening Studio if installed. **Open Bunla Audio at login** is off by default in the standalone build. macOS may request approval in Login Items. The Studio launch argument `--audio` does not offer login registration.
 
-The red close button and **⌘W** stop capture. Active playback routes remain accessible from the menu bar. Choose **Review takes** there to return to pending recordings. Export each WAV to its own file, check the files and choose **Done** to release the temporary takes. **Clear** discards them after confirmation. In Studio, restore playback and choose **Add to project**, or export the WAVs and clear them.
+Click the menu bar waveform for a floating workspace with Routing, Mixer and Overview. Edit pedals there even with the main window closed. Both windows use the same session. A second click hides the floating workspace, or brings its open editor forward. Use the window icon to continue in the main window.
+
+Closing the last workspace stops capture and sharing. Active playback routes remain accessible from the menu bar. Open **Routing** to review pending recordings. Export each WAV to its own file, check the files and choose **Done** to release the temporary takes. **Clear** discards them after confirmation. In Studio, restore playback and choose **Add to project**, or export the WAVs and clear them.
 
 In the next Mac build, closing the window also leaves **Follow order for macOS output** running if enabled. To release the workspace for Studio, choose **Quit Bunla Audio** from the waveform menu or press **⌘Q**. Pause private material first. Quit stops capture and sharing, restores routed apps to normal playback and waits for recordings to finish.
 
