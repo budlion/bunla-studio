@@ -275,6 +275,8 @@ History follows the active editor. Finish recording first. Each performance styl
 
 ## Connect an audio interface or MIDI keyboard
 
+Standalone **Bunla Play** prepares the current sound when a MIDI keyboard connects. If every key feels late, compare direct wired playback with bus monitoring off in Bunla Audio.
+
 1. On Mac, choose **Master → Audio output** on the production desk. Select the interface or keep the system default. This changes the app's stereo output without rewriting the system default. On iPhone and iPad, audio output follows the system route.
 2. For a guitar or line input, open **Record → Audio**. Select the device, then **Separate mono** for individual tracks or **Stereo pair** for one linked track. On a MOTU M4, try IN 1 for guitar or IN 3–4 for a stereo line source. Extra channels labeled **Loopback** can carry sound from the computer. Check the driver's channel names before recording. Software monitoring sums to mono. The recorded stereo file keeps both channels.
 3. On iPad or iPhone, open **Play instruments** and play. Bunla connects to the first available hardware input for notes, skipping DAW, ALV, MCU/HUI and DINTHRU ports. Leaving the stage or switching apps releases held notes and closes the connection. Return to the stage, even after restarting Bunla, to reconnect to the last working port and channel. If the keyboard is missing, Bunla waits for it.

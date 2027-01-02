@@ -1,5 +1,9 @@
 # Bunla Studio release notes
 
+## Unreleased · Play MIDI response
+
+- Play prepares the selected instrument when a MIDI keyboard connects. Chords update the keyboard once per frame while each note and pedal event still goes straight to the instrument.
+
 ## Unreleased · Studio, practice tools and Mac downloads
 
 - Mac title bars now follow the window theme. The six companion tools have separate iPhone and iPad development targets. Product names use consistent spacing across devices.
