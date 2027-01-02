@@ -306,7 +306,7 @@ Click a cable → **+ FX**, or open an app’s **FX**. **Left L** and **Right R*
 
 ### Change what you hear
 
-On macOS 14.2+, open **Mixer** (⌘2) in Audio or **App mixer** in Studio. Pin apps with **+**. In Audio, Music and Spotify ask for Automation on first control. Choose a pair, lower volume, then **Route**. Allow System Audio Recording. Check **Audio path** if silent. Pause before **Restore** to avoid speaker playback. Route again after relaunch.
+On macOS 14.2+, open **Mixer** (⌘2) in Audio or **App mixer** in Studio. Pin apps with **+**. In Audio, use the larger center button to play or pause Music or Spotify. Skip tracks on either side. The first command asks for Automation. Choose a pair, lower volume, then **Route**. Allow System Audio Recording. Check **Audio path** if silent. Pause before **Restore** to avoid speaker playback. Route again after relaunch.
 
 Open **… → Output settings**. Click the device name, add devices with **+**, drag to rank and click **Apply**. Check again if devices change. **Auto · Priority order** uses the first device with that pair per app. Switching pauses during capture. **Follow order for macOS output** also changes the system default. Pause private audio before switching, restoring or unplugging. Speakers may resume.
 

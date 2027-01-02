@@ -2,6 +2,7 @@
 
 ## Unreleased · Audio playback and outputs
 
+- Play and pause now stand out in the center of the Audio controls. Both skip buttons keep their original target width in narrow windows.
 - Control running Spotify and Music from a channel, including in the menu bar panel. Playback control asks for Automation only after a direct action.
 - Trace assigned and routed players separately. Follow the system output, pin a player to a stereo pair, or add empty outputs. Overview shows only wired recording buses.
 
