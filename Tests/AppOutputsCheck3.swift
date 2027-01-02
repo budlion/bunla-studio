@@ -61,7 +61,8 @@ import Foundation
       "Shared outputs resolve default main and deduplicate pinned pairs")
     player.outputLocked = true
     session.removeAppOutput(node)
-    try check(session.appOutputIDs(x) == [node.id], "Cannot remove an owned output while connected")
+    try check(!session.canRemoveAppOutput(node) && session.appOutputIDs(x) == [node.id, front.outputID] &&
+      desk.registry.added == [aux], "Cannot remove an owned output or its other send while connected")
     player.outputLocked = false
     player.edit { $0.gain = 0.63 }
     session.removeAppOutput(node)
