@@ -13,58 +13,108 @@ struct OverviewSource3: View {
   @Environment(\.studioSkin) private var skin
 
   var body: some View {
-    VStack(alignment: .leading, spacing: compact ? 7 : 12) {
-      header
-      controls
+    Group {
+      if row.playback, let id = row.appID, let rack = appRack {
+        playbackCard(id, rack)
+      } else {
+        VStack(alignment: .leading, spacing: compact ? 7 : 12) {
+          HStack(spacing: 10) {
+            heading
+            if let id = row.appID {
+              PlayerButtons3(desk: session.playback, id: id, compact: true, displayName: row.title)
+            }
+            effects
+            moreMenu
+          }
+          captureControls
+        }
+        .padding(.horizontal, 16)
+      }
     }
-    .padding(.horizontal, 16)
-    .frame(maxWidth: .infinity)
-    .frame(maxHeight: .infinity, alignment: .center)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
-  // MARK: - Header
-
-  private var header: some View {
-    HStack(alignment: .center, spacing: 10) {
-      Button(action: trace) {
-        HStack(spacing: 10) {
-          if row.playback {
-            OverviewSignalGlyph3(symbol: symbol, color: row.muted ? skin.muted : tint,
-              size: compact ? 31 : 42, app: row.appID, desk: session.playback)
-          } else {
-            AudioGlyph3(symbol: symbol, color: row.muted ? skin.muted : tint,
-              size: compact ? 31 : 42, app: row.appID)
-          }
-          VStack(alignment: .leading, spacing: 2) {
-            Text(row.title).font(.system(size: compact ? 14 : 16, weight: .bold, design: .rounded))
-              .foregroundStyle(skin.text)
-            ViewThatFits(in: .horizontal) {
-              Text(subtitle).fixedSize()
-              Text(status)
-            }
-            .font(.system(size: 12)).foregroundStyle(skin.muted)
-          }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-        }.contentShape(Rectangle())
-      }
-      .buttonStyle(.plain).help(traceHelp)
-      .accessibilityLabel(row.title + " · " + scopeName)
-      .accessibilityValue(traceHelp)
-      .accessibilityIdentifier("audio.overview.trace." + row.controlID)
-      if appRack != nil || !row.buses.isEmpty {
-        Button { showingFX = true } label: {
-          Text("FX").font(.system(size: 12, weight: .bold, design: .rounded))
-            .foregroundStyle(hasEffects ? skin.onAccent : skin.audioTint)
-            .frame(width: 32, height: 32)
-            .background(hasEffects ? skin.audioTint : skin.text.opacity(0.08), in: Circle())
-            .contentShape(Circle())
+  private func playbackCard(_ id: String, _ rack: PlaybackRack3) -> some View {
+    HStack(spacing: compact ? 6 : 9) {
+      VStack(spacing: compact ? 6 : 10) {
+        HStack(spacing: 5) {
+          heading
+          PlayerButtons3(desk: session.playback, id: id, compact: true)
+            .fixedSize()
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(row.title + tr(" · 效果器", " · Effects"))
-        .accessibilityIdentifier("audio.overview.fx." + row.controlID)
-        .help(tr("应用与发送效果", "App and send effects"))
-        .popover(isPresented: $showingFX) { effectTargets }
+        HStack(spacing: compact ? 5 : 7) {
+          mute
+          AppDestinationPicker3(session: session, appID: id)
+            .frame(maxWidth: .infinity)
+          effects
+          moreMenu
+        }
       }
-      moreMenu
+      Divider().accessibilityHidden(true)
+      VStack(spacing: 3) {
+        HStack(spacing: 3) {
+          ConsoleControl3(
+            label: tr("\(row.title)音量", "\(row.title) volume"),
+            value: rack.profile.gain, color: row.muted ? skin.muted : tint,
+            edit: { session.setOverviewPlaybackGain(row, gain: $0) },
+            drag: { session.overviewDrag(row, $0) }
+          )
+          .disabled(!row.canEdit)
+          .accessibilityIdentifier("audio.overview.gain." + row.controlID)
+          .accessibilityHint(row.linked ? (session.linkedHint ?? "") : "")
+          .frame(width: 42)
+          ConsolePeaks3(meters: row.audible ? [session.playback.meter(id)].compactMap { $0 } : [])
+            .frame(width: compact ? 17 : 20)
+        }
+        reset
+      }
+      .frame(width: compact ? 63 : 68)
+    }
+    .padding(.leading, compact ? 10 : 14).padding(.trailing, 17)
+    .padding(.vertical, compact ? 7 : 9)
+  }
+
+  private var heading: some View {
+    Button(action: trace) {
+      HStack(spacing: compact ? 6 : 9) {
+        if row.playback {
+          OverviewSignalGlyph3(symbol: symbol, color: row.muted ? skin.muted : tint,
+            size: compact ? 30 : 36, app: row.appID, desk: session.playback)
+        } else {
+          AudioGlyph3(symbol: symbol, color: row.muted ? skin.muted : tint,
+            size: compact ? 30 : 36, app: row.appID)
+        }
+        VStack(alignment: .leading, spacing: 2) {
+          Text(row.title).font(.system(size: compact ? 14 : 16, weight: .bold, design: .rounded))
+            .foregroundStyle(skin.text)
+          ViewThatFits(in: .horizontal) {
+            Text(row.playback ? status : subtitle).fixedSize()
+            Text(status).truncationMode(.tail)
+          }
+          .font(.system(size: 12)).foregroundStyle(skin.muted)
+        }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+      }.contentShape(Rectangle())
+    }
+    .buttonStyle(.plain).help(traceHelp)
+    .accessibilityLabel(row.title + " · " + scopeName)
+    .accessibilityValue(traceHelp)
+    .accessibilityIdentifier("audio.overview.trace." + row.controlID)
+  }
+
+  @ViewBuilder private var effects: some View {
+    if appRack != nil || !row.buses.isEmpty {
+      Button { showingFX = true } label: {
+        Text("FX").font(.system(size: 12, weight: .bold, design: .rounded))
+          .foregroundStyle(hasEffects ? skin.onAccent : skin.audioTint)
+          .frame(width: 32, height: 32)
+          .background(hasEffects ? skin.audioTint : skin.text.opacity(0.08), in: Circle())
+          .contentShape(Circle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(row.title + tr(" · 效果器", " · Effects"))
+      .accessibilityIdentifier("audio.overview.fx." + row.controlID)
+      .help(tr("应用与发送效果", "App and send effects"))
+      .popover(isPresented: $showingFX) { effectTargets }
     }
   }
 
@@ -160,44 +210,50 @@ struct OverviewSource3: View {
 
   // MARK: - Controls
 
-  private var controls: some View {
-    HStack(alignment: .center, spacing: 8) {
-      AudioTool3(
-        icon: row.muted ? "speaker.slash.fill" : "speaker.wave.2.fill",
-        title: row.title + (row.muted ? tr(" · 取消静音", " · Unmute") : tr(" · 静音", " · Mute")),
-        highlighted: row.muted,
-        action: { session.toggleOverviewMute(row) }
-      )
+  private var mute: some View {
+    AudioTool3(
+      icon: row.muted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+      title: row.title + (row.muted ? tr(" · 取消静音", " · Unmute") : tr(" · 静音", " · Mute")),
+      highlighted: row.muted,
+      action: { session.toggleOverviewMute(row) }
+    )
+    .disabled(!row.canEdit)
+  }
 
+  private var reset: some View {
+    Button(action: resetGain) {
+      Text(readout)
+        .font(.system(size: 12, weight: .semibold).monospacedDigit())
+        .foregroundStyle(row.muted || isSilent ? skin.muted : skin.text)
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
+        .frame(width: 63, alignment: row.playback ? .center : .trailing)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .help(tr("点按重置增益", "Click to reset gain"))
+    .accessibilityLabel(tr("重置增益", "Reset gain"))
+    .accessibilityValue(readout)
+    .disabled(!row.canEdit)
+  }
+
+  private var captureControls: some View {
+    HStack(alignment: .center, spacing: 8) {
+      mute
       AudioFader3(
         value: row.gainDB,
         range: row.gainRange,
         tint: row.muted ? skin.muted : tint,
-        title: row.playback
-          ? tr("\(row.title)音量", "\(row.title) volume")
-          : tr("\(row.title)增益", "\(row.title) gain"),
+        title: tr("\(row.title)增益", "\(row.title) gain"),
         readout: readout,
         change: { session.setOverviewGain(row, dB: $0) },
         drag: { session.overviewDrag(row, $0) }
       )
       .accessibilityIdentifier("audio.overview.gain." + row.controlID)
       .accessibilityHint(row.linked ? (session.linkedHint ?? "") : "")
-      .id(row.playback)
       .frame(maxWidth: .infinity)
 
-      Button(action: resetGain) {
-        Text(readout)
-          .font(.system(size: 12, weight: .semibold).monospacedDigit())
-          .foregroundStyle(row.muted || isSilent ? skin.muted : skin.text)
-          .lineLimit(1)
-          .minimumScaleFactor(0.85)
-          .frame(width: 63, alignment: .trailing)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .help(tr("点按重置增益", "Click to reset gain"))
-      .accessibilityLabel(tr("重置增益", "Reset gain"))
-      .accessibilityValue(readout)
+      reset
     }
     .disabled(!row.canEdit)
   }

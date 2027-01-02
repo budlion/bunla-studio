@@ -21,7 +21,19 @@ PLAY_ID = "app.bunla-studio.play"
 TEMPO_ID = "app.bunla-studio.tempo"
 
 
-def capabilities(identifier):
+def has_player_control(identifier, app):
+    # A signed legacy Audio build is still verifiable with its original grants.
+    if identifier != "studio.rebuilt.bandroom3.audio":
+        return False
+    info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    return (info.get("BunlaAudioOnly") is True
+            and isinstance(info.get("NSAppleEventsUsageDescription"), str)
+            and bool(info["NSAppleEventsUsageDescription"].strip()))
+
+
+def capabilities(identifier, app):
+    if has_player_control(identifier, app):
+        return {**GRANTS, "com.apple.security.automation.apple-events": True}
     if identifier == TEMPO_ID:
         return {"com.apple.security.app-sandbox": True,
                 "com.apple.security.network.client": True}
@@ -145,7 +157,7 @@ def check_signed(repo, app, version, identifier, identity):
             and re.search(r"^CodeDirectory .*flags=0x[0-9a-fA-F]+\([^)]*\bruntime\b", info, re.M),
             "Expected a timestamped Developer ID signature with hardened runtime")
     grants = plistlib.loads(run("codesign", "-d", "--xml", "--entitlements", "-", app))
-    require(grants == capabilities(identifier), "Unexpected hardened runtime capabilities")
+    require(grants == capabilities(identifier, app), "Unexpected hardened runtime capabilities")
 
 
 def archive(root, target):
@@ -161,7 +173,9 @@ def submit(repo, source, version, identifier, bundle, identity, profile, work, p
     require(b"Signature=adhoc" in run("codesign", "-dvvv", app, details=True),
             "Only locally sealed internal builds may be signed")
     entitlements = repo / {PLAY_ID: "Play/Apple", TEMPO_ID: "Tempo/Apple"}.get(identifier, "Config") / "DeveloperID.entitlements"
-    require(plistlib.loads(entitlements.read_bytes()) == capabilities(identifier), "Unexpected signing entitlements")
+    if has_player_control(identifier, app):
+        entitlements = repo / "Config/AudioDeveloperID.entitlements"
+    require(plistlib.loads(entitlements.read_bytes()) == capabilities(identifier, app), "Unexpected signing entitlements")
     identities = run("security", "find-identity", "-v", "-p", "codesigning").decode()
     require(re.search(rf'^\s*\d+\)\s+{identity}\s+"Developer ID Application: .+ \({TEAM}\)"\s*$',
                       identities, re.M | re.I), "Developer ID identity unavailable for the expected team")

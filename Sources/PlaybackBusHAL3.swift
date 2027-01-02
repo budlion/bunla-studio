@@ -4,7 +4,7 @@ import Foundation
 
 /// Additional destinations live only in the open mixer. A primary output
 /// remains the existing saved choice. Neither selection authorizes playback.
-struct PlaybackBusDestination3: Hashable, Sendable {
+struct PlaybackBusDestination3: Codable, Hashable, Sendable {
   let uid: String
   let pair: Int
 }
@@ -26,7 +26,7 @@ struct PlaybackBusPlan3: Sendable {
   let devices: [Device]
 
   init(_ destinations: [PlaybackBusDestination3], resolve: (String) -> AudioPort3?,
-       trims: (String) -> OutputTrims3) throws {
+       trims: (String) -> OutputTrims3, levels: [PlaybackBusDestination3: AppOutputLevel3] = [:]) throws {
     guard (1...PlaybackBusMixer3.maximumDestinations).contains(destinations.count),
           Set(destinations).count == destinations.count else { throw PlaybackError3.streams }
     var groups = [Device]()
@@ -37,7 +37,7 @@ struct PlaybackBusPlan3: Sendable {
             (0..<48).contains(target.pair), (target.pair + 1) * 2 <= port.channels else {
         throw PlaybackError3.output
       }
-      let gain = trims(target.uid).gains(target.pair)
+      let gain = trims(target.uid).gains(target.pair) * (levels[target]?.multiplier ?? 1)
       if let i = groups.firstIndex(where: { $0.uid == target.uid }) {
         guard groups[i].matches(port) else { throw PlaybackError3.output }
         groups[i].pairs.append(target.pair)
@@ -236,11 +236,14 @@ final class PlaybackBusRoute3: @unchecked Sendable {
     for link in links { link.device.mixer.setLimiter(enabled) }
   }
 
-  func updateTrims(_ values: [String: OutputTrims3]) {
+  func updateTrims(_ values: [String: OutputTrims3], levels: [PlaybackBusDestination3: AppOutputLevel3]) {
     hub.queue.async { [self] in
       for link in links {
         guard let trim = values[link.device.hardware.target.uid] else { continue }
-        for pair in link.pipe.pairs { link.device.mixer.setTrim(pair, trim.gains(pair)) }
+        for pair in link.pipe.pairs {
+          let key = PlaybackBusDestination3(uid: link.device.hardware.target.uid, pair: pair)
+          link.device.mixer.setTrim(pair, trim.gains(pair) * (levels[key]?.multiplier ?? 1))
+        }
       }
     }
   }

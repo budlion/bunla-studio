@@ -227,6 +227,10 @@
 		747A30DD8DDAF3B1A0DFB708 /* Production3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BD7F7A4800049EDE2317742 /* Production3.swift */; };
 		75A1C06479B1D7D8AA0B630F /* Plugins3.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAE635D238C39D27382A2728 /* Plugins3.swift */; };
 		7707C4DBEC6EC644786F606D /* OverviewLayout3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86FA91DC2475BE52EA214895 /* OverviewLayout3.swift */; };
+		5CB87CB9D886B01CDDE98493 /* AppOutputs3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 793300809078DD64A5F6232A /* AppOutputs3.swift */; };
+		E750A5F714EF31360F683E5E /* AppOutputMenus3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28DB752B3C1137505470895A /* AppOutputMenus3.swift */; };
+		3C7C27D631E3998B771D65E9 /* PlayerButtons3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67A5213F847A5BCB284EA947 /* PlayerButtons3.swift */; };
+		43EF157ABE65A4E6FF8A126A /* PlayerTransport3.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA4407EB8B418759B929C245 /* PlayerTransport3.swift */; };
 		7718361D0544639C898A906E /* StudioReel.html in Resources */ = {isa = PBXBuildFile; fileRef = 0BE260A429270F5F7C2C6609 /* StudioReel.html */; };
 		778102B2C0E1A34FBAF1DD84 /* live-score.css in Resources */ = {isa = PBXBuildFile; fileRef = 0D1FAA111B2057AE25F60821 /* live-score.css */; };
 		77FCD6EE43EA1FC6D905210F /* FXGraphBoard3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 228D26355995FDEEDF41B8CF /* FXGraphBoard3.swift */; };
@@ -405,6 +409,10 @@
 		DDDDE575A4990555ABD85C18 /* Duet3.swift in Sources */ = {isa = PBXBuildFile; fileRef = B099C4E13E20C4DE17256C72 /* Duet3.swift */; };
 		DDF3F213C50A168CD83989E4 /* Zheng55.wav in Resources */ = {isa = PBXBuildFile; fileRef = ED378B00099F412D4907C9A7 /* Zheng55.wav */; };
 		DFA9740865B9E6EFCAD3AE93 /* OverviewLayout3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86FA91DC2475BE52EA214895 /* OverviewLayout3.swift */; };
+		B9FF3A5E5B1CD8B115DB9F67 /* AppOutputs3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 793300809078DD64A5F6232A /* AppOutputs3.swift */; };
+		320D32AE25DEFA1F36DA6247 /* AppOutputMenus3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28DB752B3C1137505470895A /* AppOutputMenus3.swift */; };
+		498200E2A0F39EB26EA327CD /* PlayerButtons3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67A5213F847A5BCB284EA947 /* PlayerButtons3.swift */; };
+		E186A85BA2627039D2AC0F20 /* PlayerTransport3.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA4407EB8B418759B929C245 /* PlayerTransport3.swift */; };
 		E004BED5DE26DF90B2E2FFD3 /* StudioReview.html in Resources */ = {isa = PBXBuildFile; fileRef = 79F10E9E744CBD1613D31450 /* StudioReview.html */; };
 		E2070216A01B861902498930 /* ArrangementPlugin3.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF2FBB42A5BE5E21D3602EBE /* ArrangementPlugin3.swift */; };
 		E2123E3B6F2CF8CBE0D34084 /* UnifiedAudio3.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE9D1342892C745F9836DBB3 /* UnifiedAudio3.swift */; };
@@ -579,6 +587,10 @@
 		8682E4400EED4C3B9798A0EE /* production.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = production.js; sourceTree = "<group>"; };
 		868AAEEDCE88B94EA55961C6 /* Zheng38.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Zheng38.wav; sourceTree = "<group>"; };
 		86FA91DC2475BE52EA214895 /* OverviewLayout3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewLayout3.swift; sourceTree = "<group>"; };
+		793300809078DD64A5F6232A /* AppOutputs3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppOutputs3.swift; sourceTree = "<group>"; };
+		28DB752B3C1137505470895A /* AppOutputMenus3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppOutputMenus3.swift; sourceTree = "<group>"; };
+		67A5213F847A5BCB284EA947 /* PlayerButtons3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerButtons3.swift; sourceTree = "<group>"; };
+		EA4407EB8B418759B929C245 /* PlayerTransport3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerTransport3.swift; sourceTree = "<group>"; };
 		8723A965037FF2EC922A200D /* 6.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = 6.png; sourceTree = "<group>"; };
 		87DDE0E011D4B55F59ABEB89 /* Automation3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Automation3.swift; sourceTree = "<group>"; };
 		882E9D670444BF816B9DB9B5 /* strudel.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = strudel.js; sourceTree = "<group>"; };
@@ -832,6 +844,10 @@
 				B07EF62323F644190357B68B /* OverviewDestinations3.swift */,
 				B4BF718D6377352B543D50D8 /* OverviewEnvelope3.swift */,
 				86FA91DC2475BE52EA214895 /* OverviewLayout3.swift */,
+				793300809078DD64A5F6232A /* AppOutputs3.swift */,
+				28DB752B3C1137505470895A /* AppOutputMenus3.swift */,
+				67A5213F847A5BCB284EA947 /* PlayerButtons3.swift */,
+				EA4407EB8B418759B929C245 /* PlayerTransport3.swift */,
 				3BACEAD8E4BE5142870D3542 /* OverviewSource3.swift */,
 				166EE8EF259BE3D29EAA2901 /* OverviewWires3.swift */,
 				A34247348A9FB6AB82329CBB /* Panels3.swift */,
@@ -1299,6 +1315,10 @@
 				A23E2FDB2EB14A3C6E63556F /* OverviewDestinations3.swift in Sources */,
 				F99BAB8883006277C4FFFAF2 /* OverviewEnvelope3.swift in Sources */,
 				7707C4DBEC6EC644786F606D /* OverviewLayout3.swift in Sources */,
+				5CB87CB9D886B01CDDE98493 /* AppOutputs3.swift in Sources */,
+				E750A5F714EF31360F683E5E /* AppOutputMenus3.swift in Sources */,
+				3C7C27D631E3998B771D65E9 /* PlayerButtons3.swift in Sources */,
+				43EF157ABE65A4E6FF8A126A /* PlayerTransport3.swift in Sources */,
 				347611C1F0BFA2EA5B1D40FB /* OverviewSource3.swift in Sources */,
 				6C173F1A5A86D0F0231DB2CE /* OverviewWires3.swift in Sources */,
 				394D74F32C0EAED55F6A07FB /* Panels3.swift in Sources */,
@@ -1468,6 +1488,10 @@
 				3175CACBD4DCA438C1ADA36D /* OverviewDestinations3.swift in Sources */,
 				D7F4BE7A246D518D9E3DA24C /* OverviewEnvelope3.swift in Sources */,
 				DFA9740865B9E6EFCAD3AE93 /* OverviewLayout3.swift in Sources */,
+				B9FF3A5E5B1CD8B115DB9F67 /* AppOutputs3.swift in Sources */,
+				320D32AE25DEFA1F36DA6247 /* AppOutputMenus3.swift in Sources */,
+				498200E2A0F39EB26EA327CD /* PlayerButtons3.swift in Sources */,
+				E186A85BA2627039D2AC0F20 /* PlayerTransport3.swift in Sources */,
 				4CFA08F74841ED381E5CF8E8 /* OverviewSource3.swift in Sources */,
 				7007A11CAA4985737870292D /* OverviewWires3.swift in Sources */,
 				5CBA6FDDF06DDD0E6EC3DAB7 /* Panels3.swift in Sources */,

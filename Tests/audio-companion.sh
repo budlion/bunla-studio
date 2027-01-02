@@ -46,6 +46,7 @@ iconutil -c iconset "$out/Resources/BunlaAudio.icns" -o Audio.iconset
 [[ -s Audio.iconset/icon_16x16.png && -s Audio.iconset/icon_512x512@2x.png ]]
 [[ ! -e "$out/Resources/Assets.car" && ! -e "$out/Resources/AppIcon.icns" ]]
 [[ $(plutil -extract BunlaAudioOnly raw -expect bool "$plist") == true ]]
+[[ $(plutil -extract NSAppleEventsUsageDescription raw -expect string "$plist") == *Spotify* ]]
 [[ $(plutil -extract CFBundleIdentifier raw "$plist") == studio.rebuilt.bandroom3.audio ]]
 [[ $(plutil -extract CFBundleExecutable raw "$plist") == Bunla ]]
 for key in CFBundleDisplayName CFBundleName; do

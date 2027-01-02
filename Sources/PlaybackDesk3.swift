@@ -16,12 +16,12 @@ private final class PlaybackConnection3: @unchecked Sendable {
   @MainActor var clients: [UInt32: pid_t]?
   @MainActor var info: AppPlayback3.OutputInfo?
 
-  init(uid: String, pair: Int, trims: OutputTrims3, bus: PlaybackBusRoute3?) {
+  init(uid: String, pair: Int, trims: OutputTrims3, multiplier: Float, bus: PlaybackBusRoute3?) {
     self.bus = bus
     queue = bus?.hub.queue ?? DispatchQueue(label: "app.bunla-studio.playback.control")
     outputUID = uid
     self.pair = pair
-    gain = PlaybackOutputGain3(trims.gains(pair))
+    gain = PlaybackOutputGain3(trims.gains(pair) * multiplier)
   }
   @MainActor private var silent = false
 
@@ -95,12 +95,68 @@ private final class PlaybackConnection3: @unchecked Sendable {
   private let preferences: UserDefaults
   private let favoriteKey = "audio.playback.favorites.v1"
   private static let consoleKey = "audio.playback.console.v1"
+  #if BANDROOM_TESTING
+  let transport = PlayerTransport3(preview: true)
+  let supportsAppMain = true
+  #else
+  let transport = PlayerTransport3()
+  let supportsAppMain = Bundle.main.object(forInfoDictionaryKey: "BunlaAudioOnly") as? Bool == true
+  #endif
   private var watching = false
+  private var availablePlayers: AnyCancellable?
+  private static let registryKey = "audio.appOutputs.v1"
+  @Published private(set) var registry = AppOutputRegistry3()
+  var mainDestination: (() -> PlaybackBusDestination3?)?
+
+  func updateRegistry(_ change: (inout AppOutputRegistry3) -> Void) {
+    var next = registry
+    change(&next)
+    guard next != registry, next.valid, let data = try? JSONEncoder().encode(next) else { return }
+    preferences.set(data, forKey: Self.registryKey)
+    registry = next
+  }
+
+  func destination(_ rack: PlaybackRack3) -> PlaybackBusDestination3? {
+    let p = rack.profile
+    if p.followsMain { return supportsAppMain ? mainDestination?() : nil }
+    let uid = p.automaticOutput ? preferred?(p.outputPair)?.id ?? "" : p.outputUID
+    return uid.isEmpty ? nil : .init(uid: uid, pair: p.outputPair)
+  }
+
+  func currentDestination(_ rack: PlaybackRack3) -> PlaybackBusDestination3? {
+    if let route = routes[rack.bundleID] { return .init(uid: route.outputUID, pair: route.pair) }
+    return destination(rack)
+  }
+
+  func removeDestination(_ port: PlaybackBusDestination3, primary: Set<String>) {
+    for id in Array(selections.keys) {
+      if primary.contains(id), let main = mainDestination?() {
+        let keep = (selections[id] ?? []).dropFirst().filter { $0 != main && $0 != port }
+        selections[id] = [main] + keep
+      } else if primary.contains(id) {
+        selections[id] = nil
+      } else {
+        selections[id]?.removeAll { $0 == port }
+      }
+    }
+  }
   @Published private(set) var consoleMode: Bool
 
   init(preferences: UserDefaults = .standard) {
     self.preferences = preferences
     consoleMode = preferences.object(forKey: Self.consoleKey) as? Bool ?? true
+    if supportsAppMain, let bytes = preferences.data(forKey: Self.registryKey),
+       let saved = try? JSONDecoder().decode(AppOutputRegistry3.self, from: bytes), saved.valid {
+      registry = saved
+    }
+    #if !BANDROOM_TESTING
+    availablePlayers = transport.$available.dropFirst().sink { [weak self] _ in
+      Task { @MainActor in
+        guard let self, self.watching else { return }
+        self.populate(self.players, favorites: self.favorites)
+      }
+    }
+    #endif
   }
 
   func setConsoleMode(_ value: Bool) {
@@ -155,8 +211,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
   }
 
   func destinations(_ rack: PlaybackRack3) -> [PlaybackBusDestination3] {
-    guard sharedOutputs, !rack.profile.automaticOutput, !rack.profile.outputUID.isEmpty else { return [] }
-    let primary = PlaybackBusDestination3(uid: rack.profile.outputUID, pair: rack.profile.outputPair)
+    guard sharedOutputs, !rack.profile.automaticOutput, let primary = currentDestination(rack) else { return [] }
     guard let previous = selections[rack.bundleID], previous.first == primary else { return [primary] }
     return previous
   }
@@ -191,7 +246,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
       throw OpusError(tr("共享输出需要指定设备。", "Choose a fixed device for shared outputs."))
     }
     return try PlaybackBusPlan3(destinations(rack), resolve: { outputPort?($0) },
-      trims: { readTrims?($0) ?? OutputTrims3() })
+      trims: { readTrims?($0) ?? OutputTrims3() }, levels: master.levels)
   }
 
   func routeID(_ id: String) -> UUID? { routes[id]?.id }
@@ -217,9 +272,20 @@ private final class PlaybackConnection3: @unchecked Sendable {
       if let bus = route.bus {
         var values = [String: OutputTrims3]()
         for device in bus.plan.devices { values[device.uid] = readTrims?(device.uid) }
-        bus.updateTrims(values)
-      } else if let trims = readTrims?(route.outputUID) { route.gain.update(trims.gains(route.pair)) }
+        bus.updateTrims(values, levels: master.levels)
+      } else if let trims = readTrims?(route.outputUID) {
+        let key = PlaybackBusDestination3(uid: route.outputUID, pair: route.pair)
+        route.gain.update(trims.gains(route.pair) * level(key).multiplier)
+      }
     }
+  }
+
+  private func followTarget(_ rack: PlaybackRack3) -> AudioPort3? {
+    let p = rack.profile
+    if p.automaticOutput { return preferred?(p.outputPair) }
+    guard supportsAppMain, p.followsMain, registry.main == nil, !sharedOutputs,
+      let target = destination(rack) else { return nil }
+    return outputPort?(target.uid)
   }
 
   /// An automatic change is continuation of one explicit playback request.
@@ -228,8 +294,8 @@ private final class PlaybackConnection3: @unchecked Sendable {
     guard maySwitch?() == true, soloIDs.isEmpty else { return }
     for id in Array(routes.keys) {
       guard let route = routes[id], states[id] == .playing, let rack = profiles[id],
-        rack.profile.automaticOutput, canRoute(id), passesMix(id),
-        let target = preferred?(route.pair),
+        canRoute(id), passesMix(id), level(.init(uid: route.outputUID, pair: route.pair)).multiplier > 0,
+        let target = followTarget(rack),
         route.outputUID != target.id || (route.info != nil && route.info?.device != target.objectID)
       else { continue }
       stop(id, switchingOutput: true)
@@ -280,6 +346,16 @@ private final class PlaybackConnection3: @unchecked Sendable {
     var gain = 1.0
     var muted = false
     var limiter = false
+    var levels = [PlaybackBusDestination3: AppOutputLevel3]()
+  }
+  func level(_ port: PlaybackBusDestination3) -> AppOutputLevel3 { master.levels[port] ?? .init() }
+
+  func editLevel(_ port: PlaybackBusDestination3, _ change: (inout AppOutputLevel3) -> Void) {
+    guard port.valid else { return }
+    var value = level(port)
+    change(&value)
+    guard (0...1).contains(value.gain) else { return }
+    editMaster { $0.levels[port] = value == AppOutputLevel3() ? nil : value }
   }
   @Published private var master = Master()
   @Published private(set) var masterSelected = false
@@ -386,8 +462,9 @@ private final class PlaybackConnection3: @unchecked Sendable {
     guard next != master else { return }
     masterCommands.record(from: master, to: next, label: "Master")
     masterRevision &+= 1
+    let changed = master.levels != next.levels
     master = next
-    refreshMix()
+    if changed { updateTrims() } else { refreshMix() }
   }
 
   var target: EditTarget3 {
@@ -401,8 +478,9 @@ private final class PlaybackConnection3: @unchecked Sendable {
           guard let self, masterSelected, revision == masterRevision, !masterCommands.isGrouping,
             let next = masterCommands.step(forward: redo, current: master, validate: { _ in }) else { return }
           masterRevision &+= 1
+          let changed = master.levels != next.levels
           master = next
-          refreshMix()
+          if changed { updateTrims() } else { refreshMix() }
         })
     }
     return EditTarget3(undoTitle: tr("撤销应用混音", "Undo app mix"),
@@ -559,6 +637,13 @@ private final class PlaybackConnection3: @unchecked Sendable {
     players = rows.filter { AppPlayback3.eligibleApp($0.id) }
     // Keep the user's order and preserve access to Restore while a route drains.
     var visible = favorites + players.filter { seen.insert($0.id).inserted }
+    #if !BANDROOM_TESTING
+    if watching {
+      for id in transport.available.sorted() where seen.insert(id).inserted {
+        if let player = Self.installed(id) { visible.append(player) }
+      }
+    }
+    #endif
     if let routingSource, seen.insert(routingSource.id).inserted { visible.append(routingSource) }
     apps = visible + apps.filter { !seen.contains($0.id) && states[$0.id] != nil }
     let keep = Set(apps.map(\.id))
@@ -625,7 +710,7 @@ private final class PlaybackConnection3: @unchecked Sendable {
 
   func start(_ rack: PlaybackRack3, busPlan: PlaybackBusPlan3? = nil) {
     guard rack === selected, sharedOutputs == (busPlan != nil) else { return }
-    let uid = rack.profile.automaticOutput ? preferred?(rack.profile.outputPair)?.id ?? "" : rack.profile.outputUID
+    let uid = destination(rack)?.uid ?? ""
     start(rack, uid: uid, expected: nil, busPlan: busPlan)
   }
 
@@ -639,8 +724,9 @@ private final class PlaybackConnection3: @unchecked Sendable {
       return
     }
     rack.drag(false)
-    let route = PlaybackConnection3(uid: uid, pair: rack.profile.outputPair,
-      trims: readTrims?(uid) ?? OutputTrims3(),
+    let pair = destination(rack)?.pair ?? rack.profile.outputPair
+    let route = PlaybackConnection3(uid: uid, pair: pair,
+      trims: readTrims?(uid) ?? OutputTrims3(), multiplier: level(.init(uid: uid, pair: pair)).multiplier,
       bus: busPlan.map { PlaybackBusRoute3(plan: $0, hub: busHub, limiter: limiterEnabled) })
     let requestedPort = outputPort?(uid)
     route.outputName = requestedPort?.name ?? tr("所选输出", "Selected output")
@@ -742,8 +828,8 @@ private final class PlaybackConnection3: @unchecked Sendable {
         profiles[id]?.transitioning = false
         states[id] = nil
         if switching.remove(id) != nil, maySwitch?() == true, soloIDs.isEmpty,
-          let clients, let rack = profiles[id], rack.profile.automaticOutput,
-          let target = preferred?(rack.profile.outputPair), canRoute(id),
+          let clients, let rack = profiles[id],
+          let target = followTarget(rack), canRoute(id),
           !rack.profile.muted, !master.muted, master.gain > 0, rack.profile.gain > 0 {
           start(rack, uid: target.id, expected: clients)
           return

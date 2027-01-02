@@ -41,7 +41,7 @@ def mock(tool, *args, details=False):
         if "--force" in args:
             assert "--deep" not in args and "--timestamp" in args
             assert args[args.index("--sign") + 1] == identity
-            assert args[args.index("--entitlements") + 1] == repo / ("Play/Apple" if play else "Config") / "DeveloperID.entitlements"
+            assert args[args.index("--entitlements") + 1] == repo / ("Play/Apple" if play else "Config") / ("AudioDeveloperID.entitlements" if events else "DeveloperID.entitlements")
             assert args[args.index("--options") + 1] == "runtime"
             (args[-1] / executable).write_bytes(b"signed")
         elif "--verify" in args:
@@ -53,6 +53,8 @@ def mock(tool, *args, details=False):
             assert (args[-1] / executable).read_bytes() == b"signed"
         elif "--xml" in args:
             grants = {"com.apple.security.device.audio-input": True}
+            if events and failure != "missing_events":
+                grants["com.apple.security.automation.apple-events"] = True
             if play:
                 grants = {"com.apple.security.app-sandbox": True, "com.apple.security.network.client": True}
                 if failure != "missing_picker":
@@ -141,6 +143,7 @@ print("PASS Audio packaging versions and invalid internal ZIP names")
 
 for name, version in [*product(("Studio", "Audio"), versions), ("Play", "1.0.0")]:
     audio, play = name == "Audio", name == "Play"
+    events = audio and version.endswith("dev.1")
     executable = "Contents/MacOS/Bunla Play" if play else "Contents/MacOS/Bunla"
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
@@ -154,6 +157,8 @@ for name, version in [*product(("Studio", "Audio"), versions), ("Play", "1.0.0")
                 "BunlaReleaseVersion": version, "NSMicrophoneUsageDescription": "Test",
                 "NSAudioCaptureUsageDescription": "Test",
                 "CFBundleIdentifier": identifier}
+        if events:
+            info.update(BunlaAudioOnly=True, NSAppleEventsUsageDescription="Control Music")
         if play:
             bundle = "Bunla Play.app"
             identifier = "app.bunla-studio.play"
@@ -196,6 +201,9 @@ for name, version in [*product(("Studio", "Audio"), versions), ("Play", "1.0.0")
         package(info)
         sums.write_text(f"{helper['digest'](source)}  ./{source.name}\n")
         for failure in ("Timestamp", "TeamIdentifier", "runtime", "entitlements"):
+            attempt("hardened runtime")
+        if events:
+            failure = "missing_events"
             attempt("hardened runtime")
         if play:
             for failure in ("missing_client", "missing_picker", "server"):

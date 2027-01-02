@@ -231,6 +231,29 @@ private struct PlaybackProfiles3: Codable {
     return true
   }
 
+  /// A node may own several rows. Save once before publishing any edit so a
+  /// stale profile or a failed disk write cannot strand a half-removed output.
+  static func returnToMain(_ racks: [PlaybackRack3], from port: PlaybackBusDestination3) throws {
+    guard let url = racks.first?.url else { return }
+    var store = try PlaybackProfiles3.read(url)
+    var updates = [(PlaybackRack3, PlaybackProfile3)]()
+    for rack in racks {
+      var value = rack.profile
+      guard rack.url == url, !rack.outputLocked, !rack.transitioning, rack.dragOrigin == nil,
+        value.outputUID == port.uid, value.outputPair == port.pair, store.profiles[rack.bundleID] == value
+      else { throw Failure.invalid }
+      value.outputUID = ""
+      value.outputPair = 0
+      store.profiles[rack.bundleID] = value == PlaybackProfile3() ? nil : value
+      updates.append((rack, value))
+    }
+    try store.write(url)
+    for (rack, next) in updates {
+      rack.commands.record(from: rack.profile, to: next, label: .playback)
+      rack.apply(next)
+    }
+  }
+
   private func save(_ next: PlaybackProfile3, replacing previous: PlaybackProfile3) -> Bool {
     do {
       var store = try PlaybackProfiles3.read(url)

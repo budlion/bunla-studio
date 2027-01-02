@@ -164,6 +164,11 @@ extension LoopSession3 {
     else { drag(active) }
   }
 
+  func setOverviewPlaybackGain(_ row: AudioOverviewRow3, gain: Double) {
+    guard (0...1).contains(gain), row.playback, let id = row.appID, focusEditableRow(row) else { return }
+    playback.rack(id)?.edit { $0.gain = gain }
+  }
+
   func setOverviewGain(_ row: AudioOverviewRow3, dB: Double) {
     guard dB.isFinite, row.gainRange.contains(dB), focusEditableRow(row) else { return }
     if row.playback, let id = row.appID {

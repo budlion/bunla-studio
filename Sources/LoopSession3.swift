@@ -389,6 +389,7 @@ extension Desk3 {
   }
   init(initialPane: Pane = .canvas) {
     pane = initialPane
+    playback.mainDestination = { [weak self] in self?.mainAppDestination }
     playback.preferred = { [weak self] pair in
       guard let self else { return nil }
       return devices.settings.preferred(in: outputs, pair: pair)
@@ -432,7 +433,7 @@ extension Desk3 {
     guard !devices.invalidFile else { playback.notice = devices.notice; return }
     do {
       let uid = outputUID(rack)
-      guard let port = LoopEndpoints3.unique(uid, in: outputs), port.channels >= (rack.profile.outputPair + 1) * 2
+      guard let port = LoopEndpoints3.unique(uid, in: outputs), port.channels >= (outputPair(rack) + 1) * 2
       else { throw PlaybackError3.output }
       let busPlan = try playback.busPlan(rack)
       for destination in busPlan?.devices.map(\.uid) ?? [uid] {

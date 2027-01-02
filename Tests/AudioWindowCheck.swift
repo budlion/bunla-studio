@@ -5,6 +5,7 @@ import SwiftUI
 /// attaches. Borderless snapshots alone cannot catch the resulting gray strip.
 @main @MainActor enum AudioWindowCheck {
   private static var lastPointer = "none"
+  private static var releasedGesture = -1
 
   /// Keyboard focus should move with the metal cap, never outline the channel hit area.
   private static func faderFocusIsLocal() -> Bool {
@@ -166,6 +167,7 @@ import SwiftUI
         context: nil, eventNumber: number, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)!
       if gestureNumber == number { lastPointer += " \(type)" }
       NSApp.postEvent(event, atStart: false)
+      if step == steps { releasedGesture = number }
     }
     post(0)
     for step in 1...steps {
@@ -175,6 +177,13 @@ import SwiftUI
       }
       RunLoop.main.add(timer, forMode: .common)
     }
+    // A busy AppKit main loop may not have posted mouseUp when the delay
+    // expires. Do not inspect a popover while a synthetic button is still down.
+    let upDeadline = ContinuousClock.now + .seconds(3)
+    while releasedGesture != number && ContinuousClock.now < upDeadline {
+      try? await Task.sleep(for: .milliseconds(15))
+    }
+    guard releasedGesture == number else { print("FAIL incomplete pointer", lastPointer); exit(12) }
     // A workspace or layout change can settle well before its timeout. Wait
     // for the requested state, leaving the same deadline for a busy renderer.
     guard let ready else {
@@ -343,7 +352,7 @@ import SwiftUI
           && session.edits.patch == patch && session.live, "Tracing Music is passive and leaves undo focus alone")
         let fader = control(window, "audio.overview.gain." + music)
         await drag(window, from: CGPoint(x: fader.midX, y: fader.midY),
-          offset: CGPoint(x: -0.4 * fader.width, y: 0))
+          offset: CGPoint(x: 0, y: -0.35 * fader.height))
         require(rack.profile.gain < old.gain && desk.selected === rack && session.edits.patch == patch,
           "Dragging Music in Overview changes playback without altering the take")
         await command(6, in: window)
@@ -506,7 +515,11 @@ import SwiftUI
       try? image.representation(using: .png, properties: [:])?.write(to: file)
       let chip = control(sheet, "output.priority")
       let baseline = session.devices.settings
-      await click(sheet, at: CGPoint(x: chip.midX, y: chip.midY))
+      await click(sheet, at: CGPoint(x: chip.midX, y: chip.midY), pause: 1600) {
+        NSApp.windows.contains { $0 !== window && $0 !== sheet && $0.isVisible &&
+          $0.frame.width >= 360 && $0.frame.width <= 400 && $0.frame.height > 270 }
+      }
+      try? await Task.sleep(for: .milliseconds(180))
       guard let pop = NSApp.windows.first(where: {
         $0 !== window && $0 !== sheet && $0.isVisible && $0.frame.width >= 360 && $0.frame.width <= 400 && $0.frame.height > 270
       }), let panel = pop.contentView, let capture = panel.bitmapImageRepForCachingDisplay(in: panel.bounds) else {
@@ -609,16 +622,24 @@ import SwiftUI
         RunLoop.main.add(timer, forMode: .common)
       }
     }
-    await click(window, at: CGPoint(x: window.frame.width - 178, y: window.frame.height - 242), pause: 560)
+    await click(window, at: CGPoint(x: window.frame.width - 178, y: window.frame.height - 242), pause: 1800) { !watch.titles.isEmpty }
+    try? await Task.sleep(for: .milliseconds(240))
     NotificationCenter.default.removeObserver(observer)
     require(watch.titles.contains { $0.contains("Spotify") && $0.contains("Route") }
       && watch.titles.contains { $0.contains("Music") } && desk.states.isEmpty,
       "No routes opens the app menu and dismissal does not start a route")
     let strip = control(window, "audio.console.effects." + voices[0].id)
-    await click(window, at: CGPoint(x: strip.midX, y: strip.midY))
-    guard let fx = NSApp.windows.first(where: {
-      $0 !== window && $0.isVisible && $0.frame.width >= 550 && $0.frame.width < 610
-    }) else { require(false, "G1 · Mixer inspector appears"); return }
+    func inspector() -> NSWindow? {
+      NSApp.windows.first {
+        $0 !== window && $0.isVisible && $0.frame.width >= 550 && $0.frame.width < 610
+      }
+    }
+    await click(window, at: CGPoint(x: strip.midX, y: strip.midY), pause: 1800) { inspector() != nil }
+    guard let fx = inspector() else {
+      print("FX inspector windows", NSApp.windows.filter(\.isVisible).map(\.frame), "strip", strip)
+      require(false, "G1 · Mixer inspector appears"); return
+    }
+    try? await Task.sleep(for: .milliseconds(260))
     let open = control(fx, "audio.playback.graph." + voices[0].id)
     await click(fx, at: CGPoint(x: open.midX, y: open.midY), pause: 750)
     guard let sheet = window.attachedSheet else { require(false, "G1 · Mixer opens the pedal sheet"); return }
@@ -864,6 +885,57 @@ import SwiftUI
     exit(0)
   }
 
+  private static func inspectFusion(_ window: NSWindow, _ session: LoopSession3) async {
+    let desk = session.playback
+    StudioLanguage.shared.english = false
+    let spotify = "com.spotify.client", music = "com.apple.Music"
+    let apps: [PlaybackDesk3.App] = [(spotify, "Spotify"), (music, "Music"),
+      ("com.google.Chrome", "Google Chrome"), ("com.colliderli.iina", "IINA")]
+    let main = AudioPort3(id: "test.m4", name: "M4", channels: 4, sampleRate: 48_000, isDefault: true, objectID: 2)
+    let dac = AudioPort3(id: "test.dac", name: "Mojo 2", channels: 2, sampleRate: 44_100, objectID: 3)
+    session.previewSession(at: URL.temporaryDirectory.appending(path: "Fusion.json"))
+    session.previewDevices([main, dac])
+    desk.populate(apps, favorites: apps)
+    for app in apps { desk.rack(app.id)?.edit { $0 = PlaybackProfile3() } }
+    window.setContentSize(.init(width: 1220, height: 760))
+    try? await Task.sleep(for: .milliseconds(500))
+    func hit(_ key: String) async {
+      let rect = control(window, "audio.player." + key + "." + spotify)
+      await click(window, at: CGPoint(x: rect.midX, y: rect.midY))
+    }
+    let old = desk.transport.status(spotify).playing
+    let other = desk.transport.status(music)
+    await hit("toggle")
+    require(desk.transport.status(spotify).playing != old && desk.transport.status(music) == other && !desk.active,
+      "Console playback button affects only the specified simulated player")
+    snapshot(window, "PlayerConsole")
+    await switchWorkspace(.overview, in: window, session: session)
+    try? await Task.sleep(for: .milliseconds(550))
+    require(session.graph.cables.isEmpty && session.appOutputs.count == 1 &&
+      apps.allSatisfy { session.appOutputIDs($0.id) == ["main"] }, "Four passive assignments, no sends")
+    snapshot(window, "PlayerOverview")
+    await hit("previous")
+    await hit("next")
+    require(desk.transport.status(spotify).playing == true && desk.transport.status(music) == other &&
+      !desk.active && !session.live, "Overview transport does not route, capture or control a second player")
+    let pair = PlaybackBusDestination3(uid: dac.id, pair: 0)
+    session.createAppOutput(pair)
+    guard let rack = desk.rack(spotify) else { exit(17) }
+    session.selectOutput(rack, uid: dac.id)
+    try? await Task.sleep(for: .milliseconds(500))
+    require(session.appOutputIDs(spotify) == [pair.outputID] && session.appOutputIDs(music) == ["main"],
+      "Overview routes a single player to its selected DAC")
+    snapshot(window, "PlayerOutputs")
+    window.setContentSize(.init(width: 720, height: 440))
+    try? await Task.sleep(for: .milliseconds(500))
+    snapshot(window, "PlayerCompact")
+    await hit("toggle")
+    require(desk.transport.status(spotify).playing == false && !desk.active, "Compact player retains direct control")
+    session.selectOutput(rack, uid: "")
+    desk.updateRegistry { $0 = .init() }
+    exit(0)
+  }
+
   private static func inspect() async {
     for _ in 0..<50 {
       if visible != nil && AudioCompanion3.testSession?.ownsWorkspace == true { break }
@@ -888,6 +960,7 @@ import SwiftUI
     check(window, skin: .candy, "after scene launch")
     require(session.pane == .playback && session.playback.consoleMode, "New Audio windows open App mixer in Console")
     session.playback.clear()
+    if CommandLine.arguments.contains("--fusion") { await inspectFusion(window, session); exit(3) }
     if CommandLine.arguments.contains("--channel-panels") { await inspectChannels(window, session); exit(3) }
     if CommandLine.arguments.contains("--meter-cost") { await inspectMixer(window, session); exit(3) }
     session.playback.populate([], favorites: [("com.apple.Music", "Music")])

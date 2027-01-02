@@ -17,15 +17,20 @@ PLIST
 : >"$d/observations.log"
 : >"$d/diagnostics.log"
 status=0
-if [[ "${1:-}" == --channel-panels ]]; then
+if [[ "${1:-}" == --channel-panels || "${1:-}" == --fusion ]]; then
   # Keep the fixture's actual process and its isolated environment together,
   # including for external build volumes where Launch Services may reject open.
   export BUNLA_WINDOW_OUTPUT="$d/tmp"
   python3 -c 'import subprocess,sys; sys.exit(subprocess.run(sys.argv[1:], timeout=65).returncode)' \
-    "$bundle/Contents/MacOS/AudioWindowCheck" -ApplePersistenceIgnoreState YES --channel-panels \
+    "$bundle/Contents/MacOS/AudioWindowCheck" -ApplePersistenceIgnoreState YES "$1" \
     >"$d/observations.log" 2>"$d/diagnostics.log" || status=$?
-  expected=("Right wire selects its own pre-insert" "Stereo board opens without a main window"
-    "Final dismissal does not start hidden capture")
+  if [[ "$1" == --fusion ]]; then
+    expected=("Four passive assignments, no sends" "Overview routes a single player to its selected DAC"
+      "Compact player retains direct control")
+  else
+    expected=("Right wire selects its own pre-insert" "Stereo board opens without a main window"
+      "Final dismissal does not start hidden capture")
+  fi
 else
   # Include the live Overview, language and shortcut cases in the UI time budget.
   python3 -c 'import subprocess,sys; sys.exit(subprocess.run(sys.argv[1:], timeout=65).returncode)' \

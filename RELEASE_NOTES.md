@@ -1,5 +1,10 @@
 # Bunla Studio release notes
 
+## Unreleased · Audio playback and outputs
+
+- Control running Spotify and Music from a channel, including in the menu bar panel. Playback control asks for Automation only after a direct action.
+- Trace assigned and routed players separately. Follow the system output, pin a player to a stereo pair, or add empty outputs. Overview shows only wired recording buses.
+
 ## Unreleased · Mac channel effects
 
 - Set independent left and right effects, then process the stereo pair once. Edit an app or one send from Routing, Mixer and Overview. The standalone Audio menu bar opens the full workspace. Close the last workspace to stop capture and sharing.

@@ -67,11 +67,7 @@ extension LoopSession3 {
   var outputNotice: String { devices.notice }
 
   func outputUID(_ rack: PlaybackRack3) -> String {
-    if let active = playback.activeUID(rack.bundleID) { return active }
-    let value = rack.profile
-    return value.automaticOutput
-      ? devices.settings.preferred(in: outputs, pair: value.outputPair)?.id ?? ""
-      : value.outputUID
+    playback.currentDestination(rack)?.uid ?? ""
   }
 
   func selectOutput(_ rack: PlaybackRack3, uid: String, automatic: Bool = false, pair: Int = 0) {

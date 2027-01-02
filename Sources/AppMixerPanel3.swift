@@ -184,7 +184,7 @@ private struct AppMixRow3: View {
   private var opened: Bool { desk.effectsID == id }
 
   private var destination: AudioPort3? {
-    session.outputs.first { $0.id == session.outputUID(rack) && $0.channels >= (rack.profile.outputPair + 1) * 2 }
+    session.outputs.first { $0.id == session.outputUID(rack) && $0.channels >= (session.outputPair(rack) + 1) * 2 }
   }
 
   @ViewBuilder private var output: some View {
@@ -312,7 +312,13 @@ private struct AppMixRow3: View {
       HStack(spacing: 12) {
         HStack(spacing: 4) {
           favorite
-          player
+          VStack(alignment: .leading, spacing: 0) {
+            player
+            if standalone {
+              PlayerButtons3(desk: desk, id: id, compact: true)
+                .padding(.leading, 48) // Align with the label after the 40 pt app icon.
+            }
+          }
         }.frame(width: metrics.name, alignment: .leading)
         PlaybackFader3(rack: rack, title: name, tint: color, select: { desk.select(id) })
           .disabled(rack.transitioning)

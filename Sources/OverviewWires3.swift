@@ -2,7 +2,7 @@
 import SwiftUI
 
 enum OverviewPin3: Hashable {
-  case source(LoopSource3), bus(UUID), master
+  case source(LoopSource3), bus(UUID), device(String), master
 }
 
 struct OverviewLink3 {
@@ -27,10 +27,13 @@ struct OverviewWires3: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var glint: CGFloat = 0
 
-  /// Dimmed cables first, highlights last. Large sets keep only the focused cables.
+  /// Keep every assignment discoverable, including idle players. Trace
+  /// brings the selected paths forward without making a silent wire look live.
   private var visible: [OverviewLink3] {
-    let shown = links.count > 9 ? links.filter { $0.touches(focus) } : links
-    return shown.filter { !$0.strong(focus) } + shown.filter { $0.strong(focus) }
+    let active = links.filter { $0.strong(focus) }
+    let quiet = links.filter { !$0.strong(focus) }
+    guard let focus else { return quiet + active }
+    return quiet.filter { !$0.touches(focus) } + quiet.filter { $0.touches(focus) } + active
   }
 
   var body: some View {
@@ -56,7 +59,7 @@ private struct OverviewWireLayer3: View, Animatable {
   let focus: OverviewPin3?
   var glint: CGFloat
 
-  var animatableData: CGFloat {
+  nonisolated var animatableData: CGFloat {
     get { glint }
     set { glint = newValue }
   }
@@ -65,11 +68,19 @@ private struct OverviewWireLayer3: View, Animatable {
     Canvas { context, _ in
       for link in links {
         let strong = link.strong(focus)
-        let width: CGFloat = strong ? 2.6 : 1.1
-        let style = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round,
-                    dash: link.monitor ? [0.1, width * 2.6] : [])
-        context.stroke(OverviewCable3.path(from: link.start, to: link.end),
-                 with: .color(link.tint.opacity(strong ? 0.95 : 0.3)), style: style)
+        let selected = link.touches(focus)
+        let width: CGFloat = selected ? 3.2 : (strong ? 2.6 : 1.9)
+        let opacity = strong ? 0.95 : (selected ? 0.66 : (focus == nil ? 0.42 : 0.18))
+        let dash: [CGFloat]
+        if link.monitor { dash = [0.1, width * 2.6] }
+        else if case .bus = link.to { dash = [5, 5] }
+        else { dash = [] }
+        let path = OverviewCable3.path(from: link.start, to: link.end)
+        if strong || selected {
+          context.stroke(path, with: .color(.black.opacity(0.3)), lineWidth: width + 3)
+        }
+        let style = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: dash)
+        context.stroke(path, with: .color(link.tint.opacity(opacity)), style: style)
       }
       let t = glint - glint.rounded(.down)
       guard t > 0 else { return }

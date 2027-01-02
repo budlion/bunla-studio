@@ -71,8 +71,10 @@ struct LoopWorkspace3: View {
             Label(session.playback.notice, systemImage: "exclamationmark.triangle")
               .font(.callout).foregroundStyle(skin.accent).padding(8)
           }
-          Divider()
-          windowTransport.padding(.horizontal, 20).padding(.vertical, 10)
+          if !session.graph.cables.isEmpty || session.locked || session.protectsTake || session.recovery != nil {
+            Divider()
+            windowTransport.padding(.horizontal, 20).padding(.vertical, 10)
+          }
         } else if session.pane == .playback {
           AppMixerPanel3(session: session, choosingApp: $choosePlayer).reveal3(x: 6, y: 0)
           if windowToolbar && !session.takes.isEmpty && session.recovery == nil {
@@ -377,6 +379,7 @@ struct LoopWorkspace3: View {
   }
 
   @ViewBuilder private var overviewActions: some View {
+    if session.playback.supportsAppMain { NewAppOutput3(session: session) }
     if session.graph.buses.count == 1 && !session.graph.cables.isEmpty {
       overviewOutput
     } else if session.edits.patch.monitored {

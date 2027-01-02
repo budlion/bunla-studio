@@ -62,7 +62,7 @@ enum ConsoleRoute3: Equatable {
 
   @MainActor static func current(_ rack: PlaybackRack3, in session: LoopSession3) -> Self {
     let id = rack.bundleID, desk = session.playback
-    let output = session.outputs.first { $0.id == session.outputUID(rack) && $0.channels >= (rack.profile.outputPair + 1) * 2 }
+    let output = session.outputs.first { $0.id == session.outputUID(rack) && $0.channels >= (session.outputPair(rack) + 1) * 2 }
     return action(desk.states[id], playing: desk.canRoute(id), output: output?.id)
   }
 
@@ -118,7 +118,7 @@ struct ConsoleOutput3: View {
     return Button {
       action.perform(rack, routeID: routeID, in: session)
     } label: {
-      AudioCircle3(symbol: state == nil ? "play.fill" : state == .playing ? "arrow.uturn.backward" : "xmark",
+      AudioCircle3(symbol: state == nil ? "arrow.up.right" : state == .starting ? "xmark" : "arrow.uturn.backward",
         selected: state == .playing, size: 26)
     }.buttonStyle(.plain).disabled(!action.enabled)
       .accessibilityHint(session.restoreHint(id) ?? "")
@@ -330,6 +330,62 @@ private struct ConsoleOverflow3: ViewModifier {
 }
 
 
+/// Switching player availability must not move a dial or a fader mid-drag.
+private struct ConsoleAppTitle3: View {
+  let desk: PlaybackDesk3
+  @ObservedObject var transport: PlayerTransport3
+  let id, name: String
+  let selected: Bool
+  let height: CGFloat
+  let color: Color
+  @Environment(\.studioSkin) private var skin
+  private var compact: Bool { height < 500 }
+
+  var body: some View {
+    let player = transport.available.contains(id) ? transport.status(id) : nil
+    let glyphSize = compact ? 32 : min(56, height * 0.081)
+    VStack(spacing: 0) {
+      Button { desk.select(id) } label: {
+        Group {
+          if let player {
+            HStack(spacing: 6) {
+              glyph(compact ? 26 : 32)
+              VStack(alignment: .leading, spacing: 1) {
+                title
+                Text(status(player)).font(.system(size: compact ? 10 : 11, weight: .medium))
+                  .foregroundStyle(player.message == nil ? skin.audioHint : skin.accent)
+                  .lineLimit(1)
+              }
+            }.padding(.bottom, compact ? 3 : 5)
+          } else {
+            VStack(spacing: compact ? 2 : 5) {
+              glyph(glyphSize)
+              title
+            }
+          }
+        }.frame(maxWidth: .infinity).contentShape(Rectangle())
+      }.accessibilityAddTraits(selected ? .isSelected : []).help(player?.message ?? name)
+      PlayerButtons3(desk: desk, id: id, compact: compact)
+    }.frame(height: compact ? 58 : max(74, glyphSize + 23))
+  }
+
+  private var title: some View {
+    Text(name).font(.system(size: compact ? 13 : 15, weight: .bold))
+      .lineLimit(1).minimumScaleFactor(0.85).truncationMode(.middle)
+  }
+
+  private func glyph(_ size: CGFloat) -> some View {
+    OverviewSignalGlyph3(symbol: "music.note", color: color, size: size, app: id, desk: desk)
+  }
+
+  private func status(_ player: PlayerStatus3) -> String {
+    if player.busy { return tr("等待响应", "Waiting") }
+    if player.message != nil { return tr("控制失败", "Failed") }
+    return player.playing.map { $0 ? tr("播放中", "Playing") : tr("已暂停", "Paused") }
+      ?? tr("状态未知", "Unknown")
+  }
+}
+
 private struct ConsoleStrip3: View {
   @ObservedObject var session: LoopSession3
   @ObservedObject var rack: PlaybackRack3
@@ -355,14 +411,8 @@ private struct ConsoleStrip3: View {
 
   var body: some View {
     VStack(spacing: gap) {
-      Button { desk.select(id) } label: {
-        VStack(spacing: compact ? 2 : 5) {
-          OverviewSignalGlyph3(symbol: "music.note", color: color, size: compact ? 32 : min(56, height * 0.081),
-            app: id, desk: desk)
-          Text(name).font(.system(size: compact ? 13 : 15, weight: .bold))
-            .lineLimit(1).truncationMode(.middle)
-        }.frame(maxWidth: .infinity).contentShape(Rectangle())
-      }.accessibilityAddTraits(selected ? .isSelected : []).help(name)
+      ConsoleAppTitle3(desk: desk, transport: desk.transport, id: id, name: name,
+        selected: selected, height: height, color: color)
       Button { desk.select(id); effects = true } label: {
         Group {
           if rack.profile.graph != nil || rack.profile.hasSideFX {
@@ -564,7 +614,7 @@ private struct ConsoleMaster3: View {
       let device = devices.first { $0.id == session.outputUID(rack) }
       let text = action == .choose ? tr("未找到立体声设备", "No stereo devices found") : action.title
       let separator = action == .restore || action == .cancel ? " · " : " → "
-      let suffix = action.enabled ? device.map { separator + session.outputName3($0) + " · " + outputPairTitle3(rack.profile.outputPair) } ?? "" : ""
+      let suffix = action.enabled ? device.map { separator + session.outputName3($0) + " · " + outputPairTitle3(session.outputPair(rack)) } ?? "" : ""
       Button(name + " · " + text + suffix) { action.perform(rack, routeID: routeID, in: session) }
         .disabled(!action.enabled)
         .help(session.restoreHint(rack.bundleID) ?? (action == .restore ? tr("还原后可能恢复外放", "Restoring can resume playback on speakers") : text))

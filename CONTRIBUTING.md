@@ -32,7 +32,7 @@ Read [the test cases](docs/Verification.md). Run the focused suite while editing
 
 For Mac updater changes run `bash Tests/mac-updates.sh`, `bash Tests/audio-window.sh`, `bash Tests/editor.sh` and `bash Tests/notarize-mac.sh`. Run the Node and Python suites in `website` as well. The two Mac products have distinct bundle IDs and feeds. Keep signed-release tests separate from local fixtures. See [Mac update checks](docs/RELEASING.md#updating-the-mac-apps).
 
-Use `./scripts/build-local.sh mac` for a locally signed Mac build. For packaging changes, run the [Mac bundle checks](docs/RELEASING.md#mac-bundle-integrity) on the extracted archive. Keep Developer ID material out of the checkout.
+Use `./scripts/build-local.sh mac` for a locally signed Mac build. For packaging changes, run the [Mac bundle checks](docs/RELEASING.md#mac-bundle-integrity) on the extracted archive. Keep Developer ID material out of the checkout. Run the Audio window fixture with `--fusion` for simulated player and output checks. Never use a personal player for automated tests.
 
 Use an Apple silicon Mac, a native arm64 terminal, full Xcode selected for command-line builds and Python 3. Run `bash Tests/native-mac.sh` to check your environment. Keep Swift warnings clean on both targets. Run `Tests/current-api.sh --with-ios` to check for deprecated APIs against the installed SDKs. Regenerate the checked-in Xcode project after changing `project.yml` and include `Config/MacInfo.plist` when staging a build. Open [Bunla.xcodeproj](Bunla.xcodeproj) and choose **Bunla** for macOS 14+ or **BunlaMobile** for iOS 17+. Both targets share [Sources](Sources) and [Art](Art).
 

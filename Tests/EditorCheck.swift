@@ -1139,6 +1139,8 @@ import SwiftUI
     try FXGraphDSPCheck3.run(check)
     try FXPlaybackCheck3.run()
     try PlaybackRackCheck.run()
+    try PlayerTransportCheck3.run(check)
+    try AppOutputsCheck3.run(check)
     try AppPlaybackCheck3.run(check)
     try PlaybackBusIntegration3.run(check)
     try SystemVolumeCheck3.run(check)

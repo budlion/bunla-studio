@@ -52,6 +52,7 @@ icon = meta.get("CFBundleIconFile")
 if icon and not any(p.name == icon or p.name == f"{icon}.icns" for p in icons):
     sys.exit("The declared app icon is missing")
 meta.update(BunlaAudioOnly=True, CFBundleIdentifier="studio.rebuilt.bandroom3.audio",
+            NSAppleEventsUsageDescription="按你的操作控制 Spotify 或「音乐」的播放、暂停与切歌，并显示播放状态。Control playback and show the play state of Spotify or Music when you use its controls.",
             CFBundleName="Bunla Audio", CFBundleDisplayName="Bunla Audio",
             CFBundleIconFile="BunlaAudio.icns")
 # Leaving the Studio asset name here lets Finder select the wrong icon.

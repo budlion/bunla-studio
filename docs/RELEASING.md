@@ -99,7 +99,7 @@ bash scripts/package-audio.sh 3.2.3-dev.1 "$OUT/audio-input"
 bash scripts/notarize-mac.sh "$OUT/audio-input/Bunla-Audio-3.2.3-dev.1-macOS-arm64.zip" "$OUT/audio"
 ```
 
-Only the audio input entitlement is granted. The tool checks the source ZIP, arm64 slice, bundle identity, hardened runtime, signing team and timestamp. It compares Apple's accepted submission digest with the original submission, staples the app, then checks a fresh extraction with Gatekeeper and `syspolicy_check`. For a wait timeout, insert `--resume` before the same input and output paths. Never publish the private checkpoint. Investigate a rejected submission or a missing request ID before retrying.
+Studio and legacy Audio archives receive only the audio input entitlement. Standalone Audio with a player-control usage description also requires the Apple Events grant in `Config/AudioDeveloperID.entitlements`. Verify both grants and keep Studio unchanged. The tool checks the source ZIP, arm64 slice, bundle identity, hardened runtime, signing team and timestamp. It compares Apple's accepted submission digest with the original submission, staples the app, then checks a fresh extraction with Gatekeeper and `syspolicy_check`. For a wait timeout, insert `--resume` before the same input and output paths. Never publish the private checkpoint. Investigate a rejected submission or a missing request ID before retrying.
 
 ### Prepare a draft
 

@@ -4,7 +4,7 @@ import SwiftUI
 func outputPairTitle3(_ pair: Int) -> String { "\(pair * 2 + 1)–\(pair * 2 + 2)" }
 
 extension LoopSession3 {
-  fileprivate var stereoPorts3: [AudioPort3] {
+  var stereoPorts3: [AudioPort3] {
     outputs.filter { $0.channels >= 2 && AppPlayback3.allowsOutput($0.id) }
   }
 
@@ -28,7 +28,7 @@ extension LoopSession3 {
   }
 
   func outputLabel3(_ rack: PlaybackRack3, withPair: Bool = true) -> String {
-    let uid = outputUID(rack), pair = rack.profile.outputPair
+    let uid = outputUID(rack), pair = outputPair(rack)
     guard let port = stereoPorts3.first(where: { $0.id == uid }) else {
       if rack.profile.automaticOutput { return tr("离线", "Offline") }
       return uid.isEmpty ? tr("选择输出", "Output") : tr("离线", "Offline")
@@ -59,7 +59,7 @@ private struct PlayerPairs3: View {
         guard session.outputUID(rack) == uid, rack.profile.automaticOutput == automatic else { return }
         session.selectOutput(rack, uid: automatic ? "" : uid, automatic: automatic, pair: pair)
       } label: {
-        if pair == rack.profile.outputPair { Label(outputPairTitle3(pair), systemImage: "checkmark") }
+        if pair == session.outputPair(rack) { Label(outputPairTitle3(pair), systemImage: "checkmark") }
         else { Text(outputPairTitle3(pair)) }
       }
     }
@@ -128,7 +128,6 @@ struct PlayerOutputOptions3: View {
   var inSheet = false
 
   var body: some View {
-    let uid = session.outputUID(rack)
     let automatic = rack.profile.automaticOutput
     let ports = session.stereoPorts3
     let pairLimit = session.pairLimit3(rack)
@@ -147,7 +146,7 @@ struct PlayerOutputOptions3: View {
       }.disabled(session.outputOrder.isEmpty || session.playback.sharedOutputs)
       Divider()
       ForEach(ports) { port in
-        let pinned = !automatic && port.id == uid
+        let pinned = !automatic && port.id == rack.profile.outputUID
         Button {
           session.selectOutput(rack, uid: port.id, pair: pinned ? rack.profile.outputPair : 0)
         } label: {
@@ -161,8 +160,9 @@ struct PlayerOutputOptions3: View {
           .disabled(pairLimit == 0)
       }
       Divider()
-      Button(tr("清除选择", "Clear selection")) { session.selectOutput(rack, uid: "") }
-        .disabled(!automatic && uid.isEmpty)
+      Button(session.playback.supportsAppMain ? tr("应用主输出", "App main output") : tr("清除选择", "Clear selection")) {
+        session.selectOutput(rack, uid: "")
+      }.disabled(rack.profile.followsMain)
     }
     Divider()
     SharedOutputOptions3(session: session, rack: rack)
@@ -425,7 +425,7 @@ struct OutputDesk3: View {
         .help(rack.outputLocked ? tr("先还原此应用，再切换输出。", "Restore this app before switching outputs.")
           : tr("选择设备或输出声道", "Choose device or output pair"))
       if session.pairLimit3(rack) > 1 || rack.profile.outputPair > 0 {
-        Menu(outputPairTitle3(rack.profile.outputPair)) { PlayerPairs3(session: session, rack: rack) }
+        Menu(outputPairTitle3(session.outputPair(rack))) { PlayerPairs3(session: session, rack: rack) }
           .frame(width: 64).disabled(rack.outputLocked || session.pairLimit3(rack) == 0)
           .accessibilityLabel(tr("输出声道", "Output pair"))
       }

@@ -42,6 +42,16 @@ In **Mixer**, choose **Console** for a channel strip per app or **List** for com
 3. Click the EQ graph in Console or **FX** in a row to open the effects rack. Add the three-band EQ and compressor. Move the compressor above the EQ, then use **Bypass all** to compare. The fader and mute follow the effects.
 4. Pause private material before clicking **Restore**, unplugging or changing device priority. Playback can briefly return to the Mac’s speakers when switching outputs. Restoring a player or losing its route stops a linked recording or send.
 
+### Control a player and choose its output
+
+In standalone Audio, use the three buttons beside a running Spotify or Music in Mixer, Routing, Overview or the menu bar window. The center button plays or pauses. The side buttons move one track. **M** mutes a channel while playback continues. The diagonal arrow next to a device routes audio. Opening the window sends no playback command. The first control you press may ask for Automation access to that player. If denied, check **System Settings → Privacy & Security → Automation**. You can still mix without granting playback control.
+
+In **Overview**, unassigned players point to **App main output**. A dim line shows an assignment. To hear adjustments, play the app and choose **Route** from its output menu. A pink dashed line shows a separate send. An empty recording bus stays hidden until you connect a source in Routing.
+
+- Leave the main output on **Follow system output** or choose a stereo pair. This does not change the macOS default. Restore affected players before changing a live destination.
+- Use **New app output** to add an empty device pair, or pick a device on an app to pin that player. Removing that output returns its assigned strips to main. A disconnected fixed device stays offline until you reconnect or reassign it.
+- The output fader and mute apply to the physical pair for this session, including other strips using that same pair. The Console master still controls every routed app. For simultaneous output to multiple devices, see Shared outputs below.
+
 ### Check a quiet app
 
 In Console or List, click the output name on the app and choose **Audio path…**. The same menu is available in Studio’s Mac app mixer. You can inspect a player without starting a route or changing the current mix.

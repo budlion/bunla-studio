@@ -10,59 +10,125 @@ struct AudioOverview3: View {
 
   var body: some View {
     GeometryReader { proxy in
-      let rows = session.overviewRows
-      let buses = session.graph.buses
-      let layout = OverviewLayout3(viewport: proxy.size, sources: rows.count, buses: buses.count, hasOutput: true)
-      let master = layout.outputRect ?? .zero
-      let routed = rows.filter { $0.playback && $0.isRouted }
-      let single = singleOutput(routed)
-      let links = makeLinks(rows, buses, layout, master, single)
-      let masterTitle = single?.name ?? tr("应用主输出", "App master")
-      let masterDetail = playbackDetail(routed, single?.id)
+      let diagram = Diagram(session, viewport: proxy.size)
+      let layout = diagram.layout
+      let links = makeLinks(diagram)
       ScrollView(.vertical) {
         ZStack(alignment: .topLeading) {
           OverviewWires3(links: links, focus: focus, onTrace: select)
             .frame(width: layout.size.width, height: layout.size.height)
-          if rows.isEmpty, let anchor = layout.busRects.first {
-            emptyPrompt.position(x: max(anchor.minX / 2, 96), y: anchor.midY)
+          if diagram.rows.isEmpty {
+            emptyPrompt.position(x: (layout.outputRect?.minX ?? 340) / 2, y: min(160, layout.size.height / 2))
           }
-          ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-            if layout.sourceRects.indices.contains(index) {
-              let rect = layout.sourceRects[index]
-              let tint = color(row, rows)
-              place(OverviewSource3(session: session, row: row, tint: tint, compact: layout.compact,
-                          trace: { select(.source(row.id)) }, openGraph: editPlayback),
-                  rect, tint, .source(row.id), links)
-              port(.source(row.id), CGPoint(x: rect.maxX, y: rect.midY), tint, row.title, links)
-            }
-          }
-          ForEach(Array(buses.enumerated()), id: \.element.id) { index, bus in
-            if layout.busRects.indices.contains(index) {
-              let rect = layout.busRects[index]
-              let peak: Float = session.live && session.levels.indices.contains(index) ? session.levels[index] : 0
-              place(OverviewBus3(session: session, bus: bus, peak: peak, detail: busDetail(bus, rows),
-                         compact: layout.compact, trace: { select(.bus(bus.id)) }),
-                  rect, skin.track(1), .bus(bus.id), links)
-              port(.bus(bus.id), CGPoint(x: rect.minX, y: rect.midY), skin.track(1), bus.displayName, links)
-            }
-          }
-          place(OverviewMaster3(session: session, title: masterTitle, detail: masterDetail,
-                      compact: layout.compact, trace: { select(.master) }),
-              master, skin.audioTint, .master, links)
-          port(.master, CGPoint(x: master.minX, y: master.midY), skin.audioTint, masterTitle, links)
+          sources(diagram, links)
+          sends(diagram, links)
+          destinations(diagram, links)
         }
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
       }
       .audioScroll3(standalone: true)
       .background { dotGrid }
-      .onChange(of: rows.map(\.id)) { _, ids in
+      .onChange(of: diagram.rows.map(\.id)) { _, ids in
         if case .source(let id) = focus, !ids.contains(id) { focus = nil }
       }
-      .onChange(of: buses.map(\.id)) { _, ids in
+      .onChange(of: diagram.buses.map(\.element.id)) { _, ids in
         if case .bus(let id) = focus, !ids.contains(id) { focus = nil }
+      }
+      .onChange(of: diagram.outputs.map(\.id)) { _, ids in
+        if case .device(let id) = focus, !ids.contains(id) { focus = nil }
       }
     }
     .sheet(item: $graphEdit) { edit in PlaybackGraphSheet3(session: session, edit: edit) }
+  }
+
+  /// A destination is assigned even when its player isn't routed yet. Keep
+  /// those assignments separate from the live meters and capture sends.
+  private struct Diagram {
+    let rows: [AudioOverviewRow3]
+    let buses: [(offset: Int, element: LoopBus3)]
+    let outputs: [AppOutput3]
+    let members: [[Int]]
+    let layout: OverviewLayout3
+
+    @MainActor init(_ session: LoopSession3, viewport: CGSize) {
+      let rows = session.overviewRows
+      let wired = Set(session.graph.cables.map(\.bus))
+      let buses = session.graph.buses.enumerated().filter { wired.contains($0.element.id) }
+      let outputs = session.appOutputs
+      var groups = Array(repeating: [Int](), count: outputs.count)
+      for (index, row) in rows.enumerated() {
+        guard let id = row.appID, session.playback.rack(id) != nil else { continue }
+        let targets = session.appOutputIDs(id)
+        for slot in outputs.indices where targets.contains(outputs[slot].id) {
+          groups[slot].append(index)
+        }
+      }
+      var positions: [OverviewLayout3.Destination: CGFloat] = [:]
+      func align(_ node: OverviewLayout3.Destination, with sources: [Int]) {
+        guard !sources.isEmpty else { return }
+        positions[node] = CGFloat(sources.reduce(0, +)) / CGFloat(sources.count)
+      }
+      for (slot, bus) in buses.enumerated() {
+        align(.bus(slot), with: rows.indices.filter { index in
+          rows[index].buses.contains { $0.id == bus.element.id }
+        })
+      }
+      for slot in outputs.indices {
+        align(slot == 0 ? .master : .device(slot - 1), with: groups[slot])
+      }
+      self.rows = rows
+      self.buses = buses
+      self.outputs = outputs
+      self.members = groups
+      self.layout = OverviewLayout3(viewport: viewport, sources: rows.count, buses: buses.count,
+        hasOutput: !outputs.isEmpty, devices: outputs.count - 1, sourcePositions: positions)
+    }
+
+    func frame(_ slot: Int) -> CGRect {
+      slot == 0 ? layout.outputRect ?? .zero : layout.deviceRects[slot - 1]
+    }
+
+    func pin(_ slot: Int) -> OverviewPin3 {
+      slot == 0 ? .master : .device(outputs[slot].id)
+    }
+  }
+
+  private func sources(_ diagram: Diagram, _ links: [OverviewLink3]) -> some View {
+    ForEach(Array(diagram.rows.enumerated()), id: \.element.id) { index, row in
+      let rect = diagram.layout.sourceRects[index]
+      let tint = color(row, diagram.rows)
+      place(OverviewSource3(session: session, row: row, tint: tint, compact: diagram.layout.compact,
+          trace: { select(.source(row.id)) }, openGraph: editPlayback),
+        rect, tint, .source(row.id), links)
+      port(.source(row.id), CGPoint(x: rect.maxX, y: rect.midY), tint, row.title, links)
+    }
+  }
+
+  private func sends(_ diagram: Diagram, _ links: [OverviewLink3]) -> some View {
+    ForEach(Array(diagram.buses.enumerated()), id: \.element.element.id) { slot, entry in
+      let rect = diagram.layout.busRects[slot]
+      let bus = entry.element
+      // Meter indexes belong to the complete graph, including hidden empty buses.
+      let peak: Float = session.live && session.levels.indices.contains(entry.offset) ? session.levels[entry.offset] : 0
+      place(OverviewBus3(session: session, bus: bus, peak: peak, detail: busDetail(bus, diagram.rows),
+          compact: diagram.layout.compact, trace: { select(.bus(bus.id)) }),
+        rect, skin.track(1), .bus(bus.id), links)
+      port(.bus(bus.id), CGPoint(x: rect.minX, y: rect.midY), skin.track(1), bus.displayName, links)
+    }
+  }
+
+  private func destinations(_ diagram: Diagram, _ links: [OverviewLink3]) -> some View {
+    ForEach(Array(diagram.outputs.enumerated()), id: \.element.id) { slot, output in
+      let rect = diagram.frame(slot)
+      let pin = diagram.pin(slot)
+      let tint = output.isMain ? skin.audioTint : skin.track(0)
+      let players = diagram.members[slot].map { diagram.rows[$0] }
+      place(OverviewOutput3(session: session, output: output, players: players, tint: tint,
+          compact: diagram.layout.compact || rect.height < 174, showSpectrum: rect.height >= 174,
+          trace: { select(pin) }),
+        rect, tint, pin, links)
+      port(pin, CGPoint(x: rect.minX, y: rect.midY), tint, output.name, links)
+    }
   }
 
   private func editPlayback(_ rack: PlaybackRack3, _ channel: FXChannel3) {
@@ -128,24 +194,6 @@ struct AudioOverview3: View {
     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { focus = pin == focus ? nil : pin }
   }
 
-  private func singleOutput(_ routed: [AudioOverviewRow3]) -> (id: String, name: String)? {
-    let ids = Set(routed.compactMap(\.outputID))
-    guard ids.count == 1, let id = ids.first else { return nil }
-    return (id, session.outputs.first { $0.id == id }?.name ?? routed.first { $0.outputID == id }?.output ?? id)
-  }
-
-  private func playbackDetail(_ rows: [AudioOverviewRow3], _ output: String?) -> String {
-    if rows.isEmpty { return tr("前往混音接管应用", "Open Mixer to route apps") }
-    var names = rows.map { row in
-      let name = output == nil ? row.title + " → " + (row.output ?? "—") : row.title
-      return row.audible ? name : name + tr("（无声）", " (silent)")
-    }
-    if let output, session.edits.patch.monitored, session.graph.output == output {
-      names.append(session.live ? tr("独立监听", "Separate monitor") : tr("监听待启动", "Monitor on start"))
-    }
-    return names.joined(separator: " + ")
-  }
-
   private func color(_ row: AudioOverviewRow3, _ rows: [AudioOverviewRow3]) -> Color {
     if let id = row.appID { return id == "com.apple.Music" ? skin.track(0) : (id.localizedCaseInsensitiveContains("metronome") ? skin.track(3) : skin.audioColor3(for: id)) }
     return rows.first { $0.appID == nil }?.id == row.id ? skin.track(4) : skin.track(3)
@@ -167,24 +215,31 @@ struct AudioOverview3: View {
     return parts.joined(separator: " · ")
   }
 
-  private func makeLinks(_ rows: [AudioOverviewRow3], _ buses: [LoopBus3], _ layout: OverviewLayout3, _ master: CGRect, _ single: (id: String, name: String)?) -> [OverviewLink3] {
+  private func makeLinks(_ diagram: Diagram) -> [OverviewLink3] {
     var links: [OverviewLink3] = []
-    let sink = CGPoint(x: master.minX, y: master.midY)
-    for (index, row) in rows.enumerated() where layout.sourceRects.indices.contains(index) {
-      let rect = layout.sourceRects[index], from = OverviewPin3.source(row.id), tint = color(row, rows)
+    for (index, row) in diagram.rows.enumerated() {
+      let rect = diagram.layout.sourceRects[index]
       let start = CGPoint(x: rect.maxX, y: rect.midY)
-      if row.playback {
-        if row.isRouted { links.append(OverviewLink3(from: from, to: .master, start: start, end: sink, tint: tint, muted: !row.audible, monitor: false)) }
+      let from = OverviewPin3.source(row.id)
+      for slot in diagram.outputs.indices {
+        let output = diagram.outputs[slot]
+        let monitor = row.monitor != nil && session.graph.output == output.uid && output.pair == 0
+        guard diagram.members[slot].contains(index) || monitor else { continue }
+        let target = diagram.frame(slot)
+        let active = monitor ? row.monitorAudible :
+          row.isRouted && row.audible && output.available && !session.visibleOutputMuted(output)
+            && session.visibleOutputGain(output) > 0
+        links.append(OverviewLink3(from: from, to: diagram.pin(slot), start: start,
+          end: CGPoint(x: target.minX, y: target.midY), tint: monitor ? skin.audioTint : color(row, diagram.rows),
+          muted: !active, monitor: monitor))
       }
       for bus in row.buses {
-        guard let slot = buses.firstIndex(where: { $0.id == bus.id }), layout.busRects.indices.contains(slot) else { continue }
-        let end = CGPoint(x: layout.busRects[slot].minX, y: layout.busRects[slot].midY)
+        guard let slot = diagram.buses.firstIndex(where: { $0.element.id == bus.id }) else { continue }
+        let target = diagram.layout.busRects[slot]
         let active = !row.playback || (row.linked && row.audible && (bus.record || bus.id == session.sharedBus))
         let dim = !active || row.muted || row.mutedBusIDs.contains(bus.id)
-        links.append(OverviewLink3(from: from, to: .bus(bus.id), start: start, end: end, tint: tint, muted: dim, monitor: false))
-      }
-      if let single, row.monitor != nil, session.graph.output == single.id {
-        links.append(OverviewLink3(from: from, to: .master, start: start, end: sink, tint: skin.audioTint, muted: !row.monitorAudible, monitor: true))
+        links.append(OverviewLink3(from: from, to: .bus(bus.id), start: start,
+          end: CGPoint(x: target.minX, y: target.midY), tint: skin.track(1), muted: dim, monitor: false))
       }
     }
     return links

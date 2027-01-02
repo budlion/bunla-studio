@@ -306,7 +306,7 @@ Click a cable → **+ FX**, or open an app’s **FX**. **Left L** and **Right R*
 
 ### Change what you hear
 
-On macOS 14.2+, open **Mixer** (⌘2) in Audio or **App mixer** in Studio’s title menu. Audio remembers **List** or **Console**. Pin up to 32 apps with **+**. Page with the arrows. Choose a stereo pair and click **Route** at low volume. If the device or rate changes, pause before **Restore**. Speakers may play. For silence, choose the app’s output → **Audio path**. Check the pair, clock and signal before trims. Route again after relaunch. Routing a player uses System Audio Recording. Only add a microphone if you want to record it.
+On macOS 14.2+, open **Mixer** (⌘2) in Audio or **App mixer** in Studio. Pin apps with **+**. In Audio, Music and Spotify ask for Automation on first control. Choose a pair, lower volume, then **Route**. Allow System Audio Recording. Check **Audio path** if silent. Pause before **Restore** to avoid speaker playback. Route again after relaunch.
 
 Open **… → Output settings**. Click the device name, add devices with **+**, drag to rank and click **Apply**. Check again if devices change. **Auto · Priority order** uses the first device with that pair per app. Switching pauses during capture. **Follow order for macOS output** also changes the system default. Pause private audio before switching, restoring or unplugging. Speakers may resume.
 
@@ -318,7 +318,7 @@ Click EQ or **FX** for effects. **M** mutes and **S** solos. Double-click a cons
 
 ## Monitor and save a routed recording
 
-On macOS 14.2+, trace players in **Overview** (⌘3). For private backing, choose headphones and leave it off the recording bus.
+In Audio **Overview** (⌘3), **App main output** follows macOS or a fixed pair. Pin players separately. Only connected buses appear.
 
 In either Mac app, route the player first. Wire it to a recording bus with **Monitor** off. Mixer levels, effects, mute and solo affect takes and sends. **Stop** keeps playback. **Restore** or a lost route ends the session. Stop independent capture before routing the same app.
 

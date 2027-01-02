@@ -414,10 +414,11 @@
       let instrument = name.localizedCaseInsensitiveContains("guitar") || name.contains("吉他")
       let symbol = source.inputIndex != nil ? (instrument ? "guitars.fill" : "mic.fill")
         : source.app != nil ? "music.note" : "speaker.wave.2.fill"
-      return VStack(spacing: 7) {
+      let playerID = standalone ? source.app.flatMap { PlayerTransport3.supported($0) ? $0 : nil } : nil
+      return VStack(spacing: playerID == nil ? 7 : 2) {
         HStack(spacing: 10) {
           AudioGlyph3(symbol: symbol, color: color, size: standalone ? 36 : 35, app: source.app)
-          VStack(alignment: .leading, spacing: 2) {
+          VStack(alignment: .leading, spacing: playerID == nil ? 2 : 1) {
             HStack(spacing: 6) {
               Text(name).font(.system(size: 14, weight: .semibold, design: standalone ? .default : .rounded))
                 .lineLimit(1).truncationMode(.middle).help(name)
@@ -427,6 +428,9 @@
               if !standalone, session.live, let input = session.inputLevels[source] { soundcheck(input) }
               Text(subtitle).font(standalone ? .system(size: 11.5) : .caption).foregroundStyle(skin.audioHint)
                 .lineLimit(1).truncationMode(.middle).help(subtitle)
+            }
+            if let playerID {
+              PlayerButtons3(desk: session.playback, id: playerID, compact: true, displayName: name)
             }
           }
           Spacer(minLength: 3)
