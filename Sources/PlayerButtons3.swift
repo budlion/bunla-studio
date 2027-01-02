@@ -50,7 +50,7 @@ private struct PlayerControls3: View {
     if opaque || contrast == .increased {
       Capsule().fill(skin.base).overlay { Capsule().strokeBorder(skin.text, lineWidth: 1) }
     } else {
-      Capsule().fill(skin.base.opacity(0.48)).audioGlass3()
+      Capsule().fill(skin.base.opacity(0.38)).audioGlass3()
     }
   }
 
@@ -58,14 +58,15 @@ private struct PlayerControls3: View {
     let toggle = state.playing.map { $0 ? tr("暂停", "Pause") : tr("播放", "Play") }
       ?? tr("播放或暂停", "Play or pause")
     let symbol = state.playing.map { $0 ? "pause.fill" : "play.fill" } ?? "playpause.fill"
-    return HStack(spacing: 0) {
+    return HStack(spacing: compact ? 1 : 2) {
       key(.previous, "previous", "backward.end.fill", tr("上一首", "Previous track"), state)
       key(.toggle, "toggle", state.busy ? "ellipsis" : symbol, toggle, state, primary: true)
       key(.next, "next", "forward.end.fill", tr("下一首", "Next track"), state)
     }
     .buttonStyle(StudioPress3())
     .padding(.horizontal, compact ? 2 : 3)
-    .background { surface.allowsHitTesting(false) }
+    // Let the main disk sit slightly proud of the glass without shrinking hit areas.
+    .background { surface.padding(.vertical, compact ? 4 : 5).allowsHitTesting(false) }
     .disabled(state.busy)
     .overlay(alignment: .topTrailing) {
       if let message = state.message, !state.busy {
@@ -79,7 +80,9 @@ private struct PlayerControls3: View {
 
   private func key(_ action: PlayerAction3, _ key: String, _ symbol: String, _ title: String,
                    _ state: PlayerStatus3, primary: Bool = false) -> some View {
-    let side: CGFloat = compact ? 26 : 34
+    let height: CGFloat = compact ? 30 : 38
+    let width: CGFloat = primary ? height : (compact ? 26 : 34)
+    let glyph: CGFloat = primary ? (compact ? 13 : 17) : (compact ? 10 : 12)
     let label = name + " · " + title
     let hint = state.busy ? tr("正在等待播放器响应", "Waiting for player") : state.message
     let tint = state.playing == true ? skin.audioTint : skin.muted
@@ -87,13 +90,17 @@ private struct PlayerControls3: View {
       guard transport.available.contains(id), !transport.status(id).busy else { return }
       transport.perform(action, for: id)
     } label: {
-      Image(systemName: symbol).font(.system(size: compact ? 11 : 14, weight: .semibold))
+      Image(systemName: symbol)
+        .font(.system(size: glyph, weight: primary ? .semibold : .medium))
+        .opacity(primary || contrast == .increased ? 1 : 0.83)
+        .offset(x: symbol == "play.fill" ? 0.7 : 0)
         .foregroundStyle(primary ? skin.onAccent : skin.text)
-        .frame(width: side, height: side)
+        .frame(width: width, height: height)
         .background {
           if primary {
-            Circle().fill(tint.gradient).overlay { Circle().strokeBorder(.white.opacity(0.35)) }
-              .shadow(color: .black.opacity(0.22), radius: 2, y: 1).padding(2)
+            Circle().fill(tint.gradient)
+              .overlay { Circle().strokeBorder(.white.opacity(0.45), lineWidth: 0.75) }
+              .shadow(color: .black.opacity(0.22), radius: 2, y: 1).padding(1.5)
           }
         }.contentShape(Rectangle())
     }

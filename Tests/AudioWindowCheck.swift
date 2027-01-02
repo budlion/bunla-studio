@@ -903,6 +903,15 @@ import SwiftUI
       let rect = control(window, "audio.player." + key + "." + spotify)
       await click(window, at: CGPoint(x: rect.midX, y: rect.midY))
     }
+    func checkTransport(_ name: String, minimum: CGFloat) {
+      let keys = ["previous", "toggle", "next"].map { control(window, "audio.player." + $0 + "." + spotify) }
+      require(keys.allSatisfy { $0.width >= minimum && $0.height >= minimum } &&
+        keys[1].width >= keys[0].width + 3 && keys[0].width == keys[2].width &&
+        keys[0].maxX <= keys[1].minX && keys[1].maxX <= keys[2].minX &&
+        abs(keys[0].midY - keys[1].midY) < 1 && abs(keys[1].midY - keys[2].midY) < 1,
+        name + " centers the larger transport action with separate full-size skip targets")
+    }
+    checkTransport("Console", minimum: 34)
     let old = desk.transport.status(spotify).playing
     let other = desk.transport.status(music)
     await hit("toggle")
@@ -928,6 +937,7 @@ import SwiftUI
     snapshot(window, "PlayerOutputs")
     window.setContentSize(.init(width: 720, height: 440))
     try? await Task.sleep(for: .milliseconds(500))
+    checkTransport("Compact overview", minimum: 26)
     snapshot(window, "PlayerCompact")
     await hit("toggle")
     require(desk.transport.status(spotify).playing == false && !desk.active, "Compact player retains direct control")
