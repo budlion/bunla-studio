@@ -1,5 +1,6 @@
 #if os(macOS)
 import AVFoundation
+import CoreAudio
 
 enum OutputDevicesCheck3 {
   private final class Driver: AppPlaybackDriver3 {
@@ -22,6 +23,15 @@ enum OutputDevicesCheck3 {
   }
 
   @MainActor static func run(_ check: (Bool, String) throws -> Void) throws {
+    let delay = ConsoleRefresh3.interval
+    try check(delay(false, true, true, false) == nil, "Occluded mixer has no visual sampling timer")
+    try check(delay(true, true, false, false) == 125, "Silent console backs off to eight probes per second")
+    try check(delay(true, true, true, false) == 42, "Active meters retain their normal cadence")
+    try check(delay(true, false, true, false) == 83 && delay(true, true, true, true) == 83,
+      "Background and reduced-motion meters halve visual work")
+    try check([Double.nan, -.infinity, -1, 0, 0.5, 1, 2, .infinity].map {
+      ConsoleRefresh3.segments(level: $0, count: 20)
+    } == [0, 0, 0, 0, 10, 20, 20, 20], "LED count is bounded even with invalid meter readings")
     let url = URL.temporaryDirectory.appending(path: UUID().uuidString)
     let preferences = url.appendingPathExtension("outputs.json")
     defer { try? FileManager.default.removeItem(at: preferences) }
@@ -136,6 +146,28 @@ enum OutputDevicesCheck3 {
     }
     s.redirect(rack)
     try until { desk.states[app] == .playing }
+    func changes(_ selectors: AudioObjectPropertySelector...) -> DeviceWatch3.Scope {
+      selectors.map { AudioObjectPropertyAddress(mSelector: $0, mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain) }.withUnsafeBufferPointer(DeviceWatch3.Scope.forChanges)
+    }
+    let inputEvent = changes(kAudioHardwarePropertyDefaultInputDevice)
+    let listEvent = changes(kAudioHardwarePropertyDevices)
+    try check(inputEvent == .inputs && listEvent == .all &&
+      changes(kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDefaultInputDevice) == .all,
+      "Only a default-input notification can skip output discovery")
+    let mic = AudioPort3(id: "test.mic", name: "Mic", channels: 1, sampleRate: 48_000, isDefault: true, objectID: 8)
+    let owner = desk.routeID(app), generation = s.devices.generation
+    // A microphone-only scan has no valid output or virtual bus snapshot.
+    for inputs: [AudioPort3] in [[mic], []] {
+      s.fixtureInventory = (inputs, [], true)
+      s.deviceChanged(inputEvent)
+      try until { s.inputs.count == inputs.count }
+      try check(s.outputs.map(\.id) == [a.id] && !s.busInstalled && owner != nil && desk.routeID(app) == owner &&
+        desk.states[app] == .playing && driver.ends == 0 && driver.held == 0 && driver.destinations == [a.id] &&
+        generation == s.devices.generation && writes.count == 4,
+        "A default microphone change keeps the playing tap and system output untouched")
+    }
+    s.fixtureInventory = nil
     var left = [Float](repeating: 1, count: 8), right = left
     left.withUnsafeMutableBufferPointer { l in
       right.withUnsafeMutableBufferPointer { r in driver.render?(l, r, 44100, AudioTimeStamp()) }
@@ -165,7 +197,13 @@ enum OutputDevicesCheck3 {
     s.moveOutput(b.id, by: -1)
     try check(s.outputUID(rack) == a.id && !rack.profile.automaticOutput && rack.profile.outputPair == 1 &&
       driver.destinations.count == 4, "D2 · fixed pair stays pinned across priority changes")
-    s.updateDevices([], [b], virtual: false)
+    s.fixtureInventory = ([], [b], false)
+    s.deviceChanged(inputEvent)
+    s.deviceChanged(listEvent)
+    s.deviceChanged(inputEvent)
+    try until { s.outputs.count == 1 }
+    try check(desk.states[app] == .interrupted, "Microphone notifications cannot mask a simultaneous output loss")
+    s.fixtureInventory = nil
     s.updateDevices([], [b], virtual: false)
     try check(desk.states[app] != .playing && desk.active && !desk.isAudible(app)
       && rack.profile.outputUID == a.id && !s.followSystem && driver.destinations.count == 4,
@@ -201,6 +239,17 @@ enum OutputDevicesCheck3 {
     }
     try check(driver.held == 4 && driver.ends == 7 && driver.released == 7 && writes.count == 4,
       "CR1 · delayed starts hold once, release on Restore and never write system output")
+    let recording = LoopSession3(testPresetURL: url.appendingPathExtension("mic"))
+    recording.updateDevices([mic], [a], virtual: false)
+    recording.addInput(device: mic.id, channel: 0, to: recording.graph.buses[0].id)
+    let base = mach_absolute_time()
+    let mix = try LoopMixer3(graph: recording.graph, seconds: 1, bytes: 200_000, clock: { base })
+    mix.begin(at: base)
+    try recording.simulateCapture(mix)
+    recording.updateDevices([], [], virtual: false, scope: .inputs)
+    try check(recording.phase == .stopping && recording.outputs.first?.id == a.id,
+      "An input-only refresh still stops a recording whose selected microphone disappeared")
+    try until { !recording.locked }
     s.updateDevices([], [a, b], virtual: false)
     s.setSystemFollow(true)
     let termination = AudioTermination3()

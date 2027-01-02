@@ -244,10 +244,16 @@ enum UnifiedAudioCheck3 {
     let resumed = mach_absolute_time()
     try until { abs(render(0) - 0.25) < 0.0001 }
     let resumeOffset = AVAudioTime.seconds(forHostTime: resumed - base) + 0.1
+    session.fixtureAccess = false
     for restore in [false, true] {
       now.withLock { $0 = stamp(base, resumeOffset).mHostTime }
       session.start(nil)
       try until { session.live }
+      session.updateDevices([AudioPort3(id: "other.mic", name: "Mic", channels: 1)], [], virtual: false,
+                            scope: .inputs)
+      session.updateDevices([], [], virtual: false, scope: .inputs)
+      try check(session.live && desk.owns(plan) && session.isLinked(id) && driver.starts == 1,
+        "UA1 · microphone changes leave the app-only recording and its original playback owner linked")
       let rows = session.overviewRows.filter { $0.appID == id }
       try check(rows.count == 1 && rows[0].linked && rows[0].buses.count == 1 && !rows[0].shared,
         "UA1 · one row traces the app and its recording bus")
@@ -269,6 +275,7 @@ enum UnifiedAudioCheck3 {
       }
       session.discard()
     }
+    session.fixtureAccess = true
     try check(reviewed != session.shareReview, "UA4 · losing a route invalidates a pending share")
     session.redirect(rack)
     try until { desk.states[id] == .playing }

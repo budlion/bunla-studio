@@ -310,12 +310,24 @@ extension OutputTrims3 {
 /// Listen to the system list, never the audio callback queue. The owner
 /// debounces notification bursts and separately checks rate/label changes.
 final class DeviceWatch3 {
+  enum Scope: Sendable {
+    case inputs, all
+
+    static func forChanges(_ changes: UnsafeBufferPointer<AudioObjectPropertyAddress>) -> Self {
+      !changes.isEmpty && changes.allSatisfy { $0.mSelector == kAudioHardwarePropertyDefaultInputDevice }
+        ? .inputs : .all
+    }
+  }
+
   private let root = AudioObjectID(kAudioObjectSystemObject)
   private var addresses = [AudioObjectPropertyAddress]()
   private let block: AudioObjectPropertyListenerBlock
 
-  init(_ notify: @escaping @MainActor @Sendable () -> Void) {
-    block = { _, _ in Task { @MainActor in notify() } }
+  init(_ notify: @escaping @MainActor @Sendable (Scope) -> Void) {
+    block = { count, addresses in
+      let scope = Scope.forChanges(.init(start: addresses, count: Int(count)))
+      Task { @MainActor in notify(scope) }
+    }
     for key in [kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultInputDevice,
                 kAudioHardwarePropertyDefaultOutputDevice] {
       var address = AudioObjectPropertyAddress(mSelector: key, mScope: kAudioObjectPropertyScopeGlobal,

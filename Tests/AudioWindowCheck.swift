@@ -6,6 +6,39 @@ import SwiftUI
 @main @MainActor enum AudioWindowCheck {
   private static var lastPointer = "none"
 
+  /// Keyboard focus should move with the metal cap, never outline the channel hit area.
+  private static func faderFocusIsLocal() -> Bool {
+    for width in [44.0, 48.0] {
+      for position in [0.0, 0.5, 1.0] {
+        let control = ConsoleControl3(label: "Gain", value: ConsoleScale3.gain(position),
+          color: .mint, edit: { _ in }, drag: { _ in })
+        func bitmap(_ focus: Bool) -> NSBitmapImageRep? {
+          let renderer = ImageRenderer(content: control.controlFace(showsFocus: focus)
+            .frame(width: width, height: 238).background(StudioSkin.candy.base))
+          renderer.scale = 2
+          return renderer.cgImage.map { NSBitmapImageRep(cgImage: $0) }
+        }
+        guard let a = bitmap(false), let b = bitmap(true),
+          a.pixelsWide == b.pixelsWide, a.pixelsHigh == b.pixelsHigh else { return false }
+        // 34 pt cap, with 204 pt travel. Pixel row zero is the top.
+        let center = Int((17 + (1 - position) * 204) * 2)
+        var changed = 0
+        for y in 0..<a.pixelsHigh {
+          for x in 0..<a.pixelsWide {
+            guard let p = a.colorAt(x: x, y: y), let q = b.colorAt(x: x, y: y) else { return false }
+            // Ignore single-level rounding of the cap's composited shadow.
+            if max(abs(p.redComponent - q.redComponent), abs(p.greenComponent - q.greenComponent),
+                   abs(p.blueComponent - q.blueComponent)) < 0.02 { continue }
+            guard abs(y - center) <= 16 else { return false }
+            changed += 1
+          }
+        }
+        if changed < 40 { return false }
+      }
+    }
+    return true
+  }
+
   private static func require(_ condition: Bool, _ action: String) {
     guard condition else {
       print("FAIL", action)
@@ -521,6 +554,41 @@ import SwiftUI
       processors.append(dsp)
       meters[app.id] = dsp.meter
     }
+    // Optional process CPU comparison. Use the same private fixture, one
+    // simulated route, no HAL devices or commands to external players.
+    if CommandLine.arguments.contains("--meter-cost") {
+      window.setContentSize(NSSize(width: 1220, height: 708))
+      desk.previewRoutes([voices[0].id: processors[0].meter])
+      let test = processors[0]
+      let clockSource = ContinuousClock()
+      var counter = 0
+      func feed() {
+        counter += 1
+        let sample = Float(0.08 + 0.04 * sin(Double(counter) / 7))
+        var left = [Float](repeating: sample, count: 2048)
+        var right = [Float](repeating: sample * 0.7, count: 2048)
+        left.withUnsafeMutableBufferPointer { l in right.withUnsafeMutableBufferPointer { r in test.process(l, r) } }
+      }
+      for mode in ["signal", "stalled", "occluded"] {
+        if mode == "occluded" { window.orderOut(nil) }
+        for _ in 0..<25 {
+          if mode != "stalled" { feed() }
+          try? await Task.sleep(for: .milliseconds(42))
+        }
+        let start = clockSource.now, cpu = clock()
+        let visible = window.occlusionState.contains(.visible)
+        let front = window.isKeyWindow
+        for frame in 1...120 {
+          if mode != "stalled" { feed() }
+          try? await clockSource.sleep(until: start + .milliseconds(42 * frame))
+        }
+        let wall = Double((clockSource.now - start) / .milliseconds(1)) / 1_000
+        let load = Double(clock() - cpu) * 100 / Double(CLOCKS_PER_SEC) / wall
+        print("METER", mode, "visible", visible, "front", front,
+          "seconds", wall, "cpu", String(format: "%.2f", load))
+      }
+      exit(0)
+    }
     // Exercise the actual status chip before any player is routed. Closing its
     // native menu must leave all external routing untouched.
     window.setContentSize(NSSize(width: 1220, height: 708))
@@ -586,10 +654,12 @@ import SwiftUI
       try? await clock.sleep(until: start + .milliseconds(42 * frame))
     }
     require(desk.masterAudible && desk.masterHasSignal, "Master notes follow the routed stereo signal")
+    require(faderFocusIsLocal(), "Focus stays on the moving cap for channel and master faders")
     snapshot(window, "Console")
     let before = desk.selected?.profile
     let first = 10 + (window.frame.width - 20 - 254) / 12
     await drag(window, from: CGPoint(x: first - 21, y: 303), offset: CGPoint(x: 0, y: -90))
+    snapshot(window, "ConsoleFaderFocus")
     require((desk.selected?.profile.gain ?? 1) < 0.5, "Dragging the vertical fader reduces channel gain")
     desk.target.step(false)
     require(desk.selected?.profile == before, "One undo restores a complete fader drag")
@@ -706,6 +776,7 @@ import SwiftUI
     check(window, skin: .candy, "after scene launch")
     require(session.pane == .playback && session.playback.consoleMode, "New Audio windows open App mixer in Console")
     session.playback.clear()
+    if CommandLine.arguments.contains("--meter-cost") { await inspectMixer(window, session); exit(3) }
     session.playback.populate([], favorites: [("com.apple.Music", "Music")])
     try? await Task.sleep(for: .milliseconds(250))
     snapshot(window, "WorkspaceTabs")

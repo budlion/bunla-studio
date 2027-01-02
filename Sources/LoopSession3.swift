@@ -228,9 +228,10 @@ extension Desk3 {
       shared: sharedBus != nil, inputs: endpoints?.inputs ?? [])
   }
 
-  private func checkCaptureDevices() {
+  private func checkCaptureDevices(_ scope: DeviceWatch3.Scope) {
     guard live || phase == .starting, let endpoints else { return }
     if let reason = endpoints.inputProblem(inputs) { stop(reason) }
+    else if scope == .inputs { return }
     else if sharedBus != nil && !busInstalled { stop(tr("虚拟总线已断开。", "Virtual bus disconnected.")) }
     else if endpoints.monitorLost(outputs) { loseMonitor() }
   }
@@ -310,6 +311,7 @@ extension Desk3 {
   }
   #if BANDROOM_TESTING
     var testDefaultOutput: ((String) -> Bool)?
+    var fixtureInventory: DeviceControl3.Inventory?
     var fixtureAccess = true
     /// An already selected graph and in-memory mixer. Never run a HAL adapter.
     func simulateCapture(_ mix: LoopMixer3, sharing: UUID? = nil) throws {
@@ -679,34 +681,51 @@ extension Desk3 {
     Task { [weak self] in await self?.refreshInventory() }
   }
 
-  func refreshInventory() async {
+  func refreshInventory(_ scope: DeviceWatch3.Scope = .all) async {
     guard canAdjustPlayback else { return }
     #if BANDROOM_TESTING
-      if overrideURL != nil { return }
+      let fixture = fixtureInventory
+      if overrideURL != nil && fixture == nil { return }
     #endif
-    // A route failure and a hot-plug notification often arrive together.
-    // Await a single read so neither caller resumes with a discarded result.
+    // Share a full read across faults and notifications. Only a full scan
+    // may supersede an input-only scan. Ignore the latter if it finishes late.
     let token = scan
-    let read = devices.inventory ?? Task.detached(priority: .utility) {
-      (AudioPort3.inputs(), AudioPort3.outputs(), VirtualBus3.installed)
+    if devices.inventory?.scope == .inputs && scope == .all {
+      devices.inventory = nil
     }
-    devices.inventory = read
+    if devices.inventory == nil {
+      let read = Task.detached(priority: .utility) {
+        #if BANDROOM_TESTING
+          if let fixture { return fixture }
+        #endif
+        let incoming = AudioPort3.inputs()
+        return scope == .inputs ? (incoming, [AudioPort3](), false)
+          : (incoming, AudioPort3.outputs(), VirtualBus3.installed)
+      }
+      devices.inventory = (scope, read)
+    }
+    guard let (activeScope, read) = devices.inventory else { return }
     let ports = await read.value
-    guard scan == token, devices.inventory == read else { return }
+    guard scan == token, devices.inventory?.read == read else { return }
     devices.inventory = nil
-    updateDevices(ports.0, ports.1, virtual: ports.2)
+    updateDevices(ports.0, ports.1, virtual: ports.2, scope: activeScope)
   }
 
-  func updateDevices(_ incoming: [AudioPort3], _ outgoing: [AudioPort3], virtual: Bool) {
+  func updateDevices(_ incoming: [AudioPort3], _ outgoing: [AudioPort3], virtual: Bool,
+                     scope: DeviceWatch3.Scope = .all) {
     guard canAdjustPlayback else { return }
     func same(_ a: AudioPort3, _ b: AudioPort3) -> Bool {
       a.id == b.id && a.objectID == b.objectID && a.name == b.name && a.labels == b.labels &&
         a.channels == b.channels && a.sampleRate == b.sampleRate && a.isDefault == b.isDefault
     }
     if !inputs.elementsEqual(incoming, by: same) { inputs = incoming }
+    if scope == .inputs {
+      checkCaptureDevices(scope)
+      return
+    }
     if !outputs.elementsEqual(outgoing, by: same) { outputs = outgoing }
     if busInstalled != virtual { busInstalled = virtual }
-    checkCaptureDevices()
+    checkCaptureDevices(scope)
     applyOutputOrder()
     playback.checkOutputs(outgoing)
   }

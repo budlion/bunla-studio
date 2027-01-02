@@ -25,6 +25,7 @@ struct LoopWorkspace3: View {
   @State private var chooseApp = false
   @State private var choosePlayer = false
   @State private var wideToolbar = false
+  @State private var drawing = ConsoleRefresh3.Window.front
   @State private var monitorChoice = ""
   @State private var setup: RecipeStart?
   @State private var review: TakeReview?
@@ -109,6 +110,8 @@ struct LoopWorkspace3: View {
       }
     }
     .environment(\.audioWindow3, windowToolbar)
+    .environment(\.consoleWindow3, drawing)
+    .background { ConsoleWindowProbe3(state: $drawing).frame(width: 0, height: 0) }
     .onGeometryChange(for: Bool.self) { $0.size.width >= 820 } action: { wideToolbar = $0 }
     .motion3(session.pane, .selection).motion3(empty).motion3(session.selected != nil)
     .frame(minWidth: 720, idealWidth: 880, maxWidth: .infinity, minHeight: 428, idealHeight: windowToolbar ? 436 : 480, maxHeight: .infinity)
@@ -183,7 +186,7 @@ struct LoopWorkspace3: View {
       if !desk.scanning { desk.scan() }
       while !Task.isCancelled {
         do { try await Task.sleep(for: .seconds(3)) } catch { return }
-        if showsPlayers && !desk.scanning { await desk.refreshPlayers() }
+        if drawing != .hidden && showsPlayers && !desk.scanning { await desk.refreshPlayers() }
       }
     }
     .onDisappear {
@@ -1577,19 +1580,68 @@ struct AudioFader3: View {
   }
 }
 
+// The compact macOS route indicators can run for hours. Hand a fixed
+// bitmap and the same 1.6 s trajectory to Core Animation, so no SwiftUI
+// display link wakes up per icon. AppKit clips outside a layer-hosting view.
+private struct ConsoleNoteLayer3: NSViewRepresentable {
+  private static let face: CGImage? = {
+    let renderer = ImageRenderer(content: PlaybackNote3.artwork)
+    renderer.scale = 3
+    return renderer.cgImage
+  }()
+
+  final class Host: NSView {
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+  }
+
+  func makeNSView(context: Context) -> Host {
+    let view = Host(frame: CGRect(x: 0, y: 0, width: 40, height: 40))
+    view.wantsLayer = true
+    let note = CALayer()
+    note.frame = CGRect(x: 11, y: 11, width: 18, height: 18)
+    note.contents = Self.face
+    note.contentsScale = 3
+    view.layer?.addSublayer(note)
+    let motion = CAKeyframeAnimation(keyPath: "transform")
+    motion.duration = 1.6
+    motion.values = (0...32).map { index -> NSValue in
+      let lift = PlaybackFloat3(elapsed: 1.6 + Double(index) / 20).lift
+      let scale = 0.84 + 0.16 * lift
+      var t = CATransform3DMakeTranslation(2 + 5 * lift, -8 * lift, 0)
+      t = CATransform3DRotate(t, (-14 + 32 * lift) * .pi / 180, 0, 0, 1)
+      return NSValue(caTransform3D: CATransform3DScale(t, scale, scale, 1))
+    }
+    motion.repeatCount = .infinity
+    note.add(motion, forKey: "float")
+    let fade = CABasicAnimation(keyPath: "opacity")
+    fade.fromValue = 0
+    fade.toValue = 1
+    fade.duration = 0.16
+    note.add(fade, forKey: "enter")
+    return view
+  }
+  func updateNSView(_ view: Host, context: Context) {}
+}
+
 /// Decorate a confirmed route without changing row measurements or hit targets.
 /// Hold across short gaps between notes. Stop and mute always clear immediately.
 struct AudioNote3: View {
   enum Signal { case stopped, sounding, gap }
   let signal: Signal
+  @Environment(\.consoleWindow3) private var window
   @State private var feedback = PlaybackFeedback3()
   @Environment(\.accessibilityReduceMotion) private var reduced
 
   var body: some View {
-    let current: Signal = reduced ? .stopped : signal
+    let current: Signal = reduced || window != .front ? .stopped : signal
     // Lock the overlay to the upper edge. No layout work on animation frames.
     Color.clear.frame(width: 14, height: 14)
-      .playbackNote3(feedback, playing: current != .stopped, compact: true)
+      .overlay(alignment: .topTrailing) {
+        if current != .stopped && feedback.startedAt != nil {
+          ConsoleNoteLayer3().frame(width: 40, height: 40).frame(width: 18, height: 18)
+        }
+      }
       .allowsHitTesting(false).accessibilityHidden(true)
       .task(id: current) {
         switch current {

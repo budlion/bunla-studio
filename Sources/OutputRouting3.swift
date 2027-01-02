@@ -7,7 +7,9 @@ import Foundation
   var notice = ""
   var invalidFile = false
   var quitting = false
-  var inventory: Task<([AudioPort3], [AudioPort3], Bool), Never>?
+  typealias Inventory = ([AudioPort3], [AudioPort3], Bool)
+  var inventory: (scope: DeviceWatch3.Scope, read: Task<Inventory, Never>)?
+  var pendingScope = DeviceWatch3.Scope.inputs
   var lastSystem: (String, UInt32)?
   var watch: DeviceWatch3?
   var timer: Task<Void, Never>?
@@ -39,7 +41,8 @@ import Foundation
     timer?.cancel()
     timer = nil
     debounce?.cancel()
-    inventory?.cancel()
+    pendingScope = .inputs
+    inventory?.read.cancel()
     inventory = nil
     cancelChange()
     lastSystem = nil
@@ -226,17 +229,24 @@ extension LoopSession3 {
       })
   }
 
+  func deviceChanged(_ scope: DeviceWatch3.Scope) {
+    guard canAdjustPlayback else { return }
+    // A later microphone notification must not hide a pending unplug.
+    if scope == .all { devices.pendingScope = .all }
+    devices.debounce?.cancel()
+    devices.debounce = Task { [weak self] in
+      do { try await Task.sleep(for: .milliseconds(135)) } catch { return }
+      guard let self, !Task.isCancelled else { return }
+      let pending = devices.pendingScope
+      devices.pendingScope = .inputs
+      await refreshInventory(pending)
+    }
+  }
+
   func watchDevices() {
     #if !BANDROOM_TESTING
     guard devices.watch == nil else { return }
-    devices.watch = DeviceWatch3 { [weak self] in
-      guard let self, canAdjustPlayback else { return }
-      devices.debounce?.cancel()
-      devices.debounce = Task { [weak self] in
-        do { try await Task.sleep(for: .milliseconds(135)) } catch { return }
-        self?.refresh()
-      }
-    }
+    devices.watch = DeviceWatch3 { [weak self] scope in self?.deviceChanged(scope) }
     // A rate or channel-label change need not add/remove a device.
     devices.timer = Task { [weak self] in
       while !Task.isCancelled {

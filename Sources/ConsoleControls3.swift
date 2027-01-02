@@ -57,13 +57,29 @@ struct ConsoleControl3: View {
   }
 
   var body: some View {
+    controlFace(showsFocus: focused)
+      .onHover { hover = $0 }
+      .focusable().focusEffectDisabled().focused($focused)
+      .onKeyPress(.upArrow) { step(true); return .handled }
+      .onKeyPress(.rightArrow) { step(true); return .handled }
+      .onKeyPress(.downArrow) { step(false); return .handled }
+      .onKeyPress(.leftArrow) { step(false); return .handled }
+      .onKeyPress(.return) { reset(); return .handled }
+      .accessibilityElement().accessibilityLabel(label).accessibilityValue(readout)
+      .accessibilityAdjustableAction { step($0 == .increment) }
+      .accessibilityAction(named: Text(tr("重置", "Reset")), reset)
+      .help(label + " · " + readout + tr(" · 双击复位", " · Double-click to reset"))
+      .onDisappear(perform: finish)
+  }
+
+  func controlFace(showsFocus: Bool) -> some View {
     GeometryReader { proxy in
       let size = proxy.size
       let cap = min(34, max(22, size.height * 0.18))
       let length = max(1, size.height - cap)
       Group {
         if knob { dial(side: min(size.width, size.height)) }
-        else { rail(cap: cap, length: length) }
+        else { rail(cap: cap, length: length, marked: showsFocus || origin != nil) }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .contentShape(Rectangle())
@@ -87,22 +103,12 @@ struct ConsoleControl3: View {
       }.onEnded { _ in finish() })
       .onTapGesture(count: 2, perform: reset)
     }
-    .onHover { hover = $0 }
-    .focusable().focusEffectDisabled().focused($focused)
-    .overlay { if focused { Capsule().strokeBorder(color.opacity(0.7)).allowsHitTesting(false) } }
-    .onKeyPress(.upArrow) { step(true); return .handled }
-    .onKeyPress(.rightArrow) { step(true); return .handled }
-    .onKeyPress(.downArrow) { step(false); return .handled }
-    .onKeyPress(.leftArrow) { step(false); return .handled }
-    .onKeyPress(.return) { reset(); return .handled }
-    .accessibilityElement().accessibilityLabel(label).accessibilityValue(readout)
-    .accessibilityAdjustableAction { step($0 == .increment) }
-    .accessibilityAction(named: Text(tr("重置", "Reset")), reset)
-    .help(label + " · " + readout + tr(" · 双击复位", " · Double-click to reset"))
-    .onDisappear(perform: finish)
+    .overlay {
+      if knob && showsFocus { Capsule().strokeBorder(color.opacity(0.7)).allowsHitTesting(false) }
+    }
   }
 
-  private func rail(cap: CGFloat, length: CGFloat) -> some View {
+  private func rail(cap: CGFloat, length: CGFloat, marked: Bool) -> some View {
     ZStack {
       Canvas { ctx, size in
         for db in [0.0, -3, -6, -9, -12, -18, -24, -36, -60] {
@@ -126,9 +132,20 @@ struct ConsoleControl3: View {
         .overlay { Rectangle().fill(Color.black.opacity(0.56)).frame(height: 2).shadow(color: .white, radius: 0, y: 1) }
         .frame(width: 30, height: cap)
         .shadow(color: .black.opacity(0.42), radius: 3, y: 2)
+        .overlay { if marked { capMark } }
         .scaleEffect(hover || origin != nil ? 1.07 : 1).motion3(hover, .press)
         .offset(y: (0.5 - ConsoleScale3.position(value)) * length)
     }
+  }
+
+  // The index stays at the exact gain position, including at either end of the rail.
+  private var capMark: some View {
+    ZStack {
+      Capsule().fill(Color(white: 0.11)).frame(width: 25, height: 5)
+      Capsule().fill(skin.isLight ? .white : color).frame(width: 19, height: 2)
+    }
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
   }
 
   private func dial(side: CGFloat) -> some View {

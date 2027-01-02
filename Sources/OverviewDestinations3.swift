@@ -208,6 +208,7 @@ struct OverviewMaster3: View {
 // MARK: - Shared pieces
 
 struct OverviewSignalGlyph3: View {
+  @Environment(\.consoleWindow3) private var window
   let symbol: String
   let color: Color
   let size: CGFloat
@@ -217,15 +218,15 @@ struct OverviewSignalGlyph3: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let audible = isAudible
-    TimelineView(.animation(minimumInterval: 0.10, paused: reduceMotion || !audible)) { _ in
+    let audible = window == .front && !reduceMotion && isAudible
+    ConsoleSignal3(active: audible, app: app, read: { hasLevel }) { signal in
       AudioGlyph3(
         symbol: symbol,
         color: color,
         size: size,
         app: app,
         playing: audible,
-        hasLevel: hasLevel
+        hasLevel: signal
       )
     }
   }

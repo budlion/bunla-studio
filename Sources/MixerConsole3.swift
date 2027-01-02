@@ -129,13 +129,14 @@ struct ConsoleOutput3: View {
 }
 
 private struct MasterNote3: View {
+  @Environment(\.consoleWindow3) private var window
   @ObservedObject var desk: PlaybackDesk3
   @Environment(\.accessibilityReduceMotion) private var reduced
 
   var body: some View {
-    if !reduced && desk.masterAudible {
-      TimelineView(.animation(minimumInterval: 0.1)) { _ in
-        AudioNote3(signal: desk.masterHasSignal ? .sounding : .gap)
+    if !reduced && window == .front && desk.masterAudible {
+      ConsoleSignal3(active: true, app: nil, read: { desk.masterHasSignal }) { signal in
+        AudioNote3(signal: signal ? .sounding : .gap)
       }.frame(width: 14, height: 14).allowsHitTesting(false).accessibilityHidden(true)
     }
   }
@@ -356,8 +357,8 @@ private struct ConsoleStrip3: View {
     VStack(spacing: gap) {
       Button { desk.select(id) } label: {
         VStack(spacing: compact ? 2 : 5) {
-          AudioGlyph3(symbol: "music.note", color: color, size: compact ? 32 : min(56, height * 0.081),
-            app: id, playing: desk.isAudible(id))
+          OverviewSignalGlyph3(symbol: "music.note", color: color, size: compact ? 32 : min(56, height * 0.081),
+            app: id, desk: desk)
           Text(name).font(.system(size: compact ? 13 : 15, weight: .bold))
             .lineLimit(1).truncationMode(.middle)
         }.frame(maxWidth: .infinity).contentShape(Rectangle())

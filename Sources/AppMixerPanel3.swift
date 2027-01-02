@@ -269,9 +269,8 @@ private struct AppMixRow3: View {
   private var player: some View {
     Button { desk.select(id) } label: {
       HStack(spacing: 8) {
-        AudioGlyph3(symbol: ["music.note", "play.fill", "headphones", "waveform"][index % 4],
-          color: color, size: standalone ? 40 : 36, app: id,
-          playing: desk.canRoute(id) && desk.isAudible(id))
+        OverviewSignalGlyph3(symbol: ["music.note", "play.fill", "headphones", "waveform"][index % 4],
+          color: color, size: standalone ? 40 : 36, app: id, desk: desk)
         if standalone {
           let info = status
           VStack(alignment: .leading, spacing: 3) {

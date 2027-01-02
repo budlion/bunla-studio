@@ -574,9 +574,12 @@ final class PlaybackHAL3: AppPlaybackDriver3 {
   static func clients(_ bundle: String? = nil) -> [String: [AudioObjectID: pid_t]] {
     var list = [String: [AudioObjectID: pid_t]]()
     for id in ids(system, kAudioHardwarePropertyProcessObjectList) ?? [] {
-      guard let name = text(id, kAudioProcessPropertyBundleID), bundle == nil || bundle == name,
+      // The UI enumerates every process. Avoid fetching names and PIDs for
+      // idle clients. Targeted route checks still filter by exact bundle first.
+      guard bundle != nil || read(id, kAudioProcessPropertyIsRunningOutput, UInt32(0)) == 1,
+        let name = text(id, kAudioProcessPropertyBundleID), bundle == nil || bundle == name,
         let pid = read(id, kAudioProcessPropertyPID, pid_t(0)), AppPlayback3.eligible(name, pid: pid),
-        read(id, kAudioProcessPropertyIsRunningOutput, UInt32(0)) == 1
+        bundle == nil || read(id, kAudioProcessPropertyIsRunningOutput, UInt32(0)) == 1
       else { continue }
       list[name, default: [:]][id] = pid
     }

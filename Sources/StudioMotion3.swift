@@ -100,14 +100,14 @@ struct PlaybackFloat3 {
   }
 }
 
-private struct PlaybackNote3: View {
+struct PlaybackNote3: View {
   let feedback: PlaybackFeedback3
   let playing, compact: Bool
   @Environment(\.accessibilityReduceMotion) private var reduced
 
   // Shared 26-point artwork with the website. The dark rim keeps the
   // eighth note legible against the light, dark and candy skins.
-  private var artwork: some View {
+  static var artwork: some View {
     Canvas { context, size in
       context.scaleBy(x: size.width / 26, y: size.height / 26)
       let note = Path { p in
@@ -144,7 +144,7 @@ private struct PlaybackNote3: View {
     let height: CGFloat = compact ? 8 : 15
     ZStack {
       if playing && !reduced, let start = feedback.startedAt {
-        let face = artwork
+        let face = Self.artwork
         TimelineView(.animation(minimumInterval: 1.0 / 60)) { _ in
           let frame = PlaybackFloat3(elapsed: CACurrentMediaTime() - start)
           face.opacity(frame.opacity).scaleEffect(0.84 + 0.16 * frame.lift)
