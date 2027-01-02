@@ -66,7 +66,8 @@ import Foundation
     player.outputLocked = false
     player.edit { $0.gain = 0.63 }
     session.removeAppOutput(node)
-    try check(session.appOutputIDs(x) == ["main"] && session.appOutputIDs(z) == [front.outputID] &&
+    try check(session.appOutputIDs(x) == ["main", front.outputID] && session.appOutputIDs(z) == [front.outputID] &&
+      session.appOutputIDs(y) == ["main"] &&
       player.profile.gain == 0.63 && desk.registry.added.isEmpty && PlaybackRack3(bundleID: x).profile == player.profile,
       "Removing an output returns only its pins to main, retaining the player mix on disk")
     try check(desk.destinations(player) == [PlaybackBusDestination3(uid: a.id, pair: 0),front],
