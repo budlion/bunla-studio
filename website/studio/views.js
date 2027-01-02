@@ -39,7 +39,7 @@ export function appFrame() {
     <div id="track-count"></div>
     ${btn('add','plus',t('Add track','添加音轨'),undefined,'soft withtext')}
   </section>
-  <section id="arrange" class="arrange strip" aria-label="${t('Arrangement','编曲')}"></section>
+  <div class="track-area"><section id="arrange" class="arrange strip" aria-label="${t('Arrangement','编曲')}"></section></div>
   <section class="desk strip"><nav id="tabs" aria-label="${t('Editors','编辑器')}"></nav><div id="editor"></div></section>
   <input type="file" id="file" accept=".json,.mid,.midi,.strudel" hidden>`;
 }

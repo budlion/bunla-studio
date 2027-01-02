@@ -18,6 +18,7 @@ import {startOffline,installOffline} from './offline.js';
 import {attachStage} from './stage.js';
 import {midiInput} from './stage-midi.js';
 import {rehearse} from './rehearsal.js';
+import {firstSongGuide} from './first-song.js';
 
 const audio=new Engine(), lib=new Library(), history=new History();
 const modal=$('#modal'),workspace=$('#workspace');
@@ -68,6 +69,7 @@ let checkUpdates=()=>{},releaseInfo={},interacted=false;
 let rollDrag=null, audioProblem=false, lastPosition=0;
 let surface=null, surfaceKey='', highlights=new Set();
 const desk=mixDesk({audio,state,history,change,step,seek,select:selected,render,release:releaseLive,stop,play:togglePlayback,failure,analyze});
+const firstSong=firstSongGuide({state,history,seek});
 const midi=midiInput({
   dialog:()=>liveScore?$('#bunla-live-score'):null,
   down:(id,pitch,velocity,time)=>keyDown(id,pitch,1,velocity,time),up:keyUp,
@@ -207,6 +209,7 @@ function drawStatus(){
   $('[data-act="live-score"]').disabled=state.recording||preview;
   const timing=$('[data-act="timing"]');
   if(timing)timing.disabled=state.recording;
+  firstSong.sync();
 }
 function render(full=false,center=false){
   if(full){
@@ -215,6 +218,7 @@ function render(full=false,center=false){
     workspace.innerHTML=appFrame();
     mountTempoMonitor();
     suite?.mount();
+    firstSong.mount();
   }
   renderTracks(center);renderEditor(center);drawStatus();updateClock();
 }
@@ -336,6 +340,7 @@ function step(forward){
   if(state.recording)stop();
   const item=history.step(focused(),forward);
   if(!item)return;
+  firstSong.leaving(item);
   stop();
   // A scene can begin between grid lines. Restore the precise mix cursor
   // before mounting its inspector, without changing note editor navigation.
@@ -510,7 +515,7 @@ const yes=(title,info,action,fn)=>{
   pending=fn;dialog(title,info+row(btn('close',null,t('Cancel','取消')),btn('ok','check',action,action,'mint')));
 };
 const hint=()=>para(t('Undo restores the current project during this session. Save a version to keep it after closing.','本次会话内可撤销并还原当前工程。要在关闭后保留，请先保存版本。'));
-function loadScore({score,warnings=[],source,reply=false},section='keys'){
+function loadScore({score,warnings=[],source,reply=false,nativeID},section='keys'){
   stop();
   const detail=score.tracks.length+t(' tracks · ',' 轨 · ')+score.bars+t(' bars · ',' 小节 · ')+score.bpm+' BPM';
   const hasSource=typeof source==='string';
@@ -524,6 +529,7 @@ function loadScore({score,warnings=[],source,reply=false},section='keys'){
     // Opening an unchanged study can move the editor without creating a history entry.
     Object.assign(state,{sel,bar,beat:4*bar,note:-1,take:null,octave,reply,replyHint:false});
     render(false,true);
+    firstSong.open(nativeID);
   });
 }
 // Both importers decode the same data. Only the Project menu calls loadScore,
@@ -700,7 +706,7 @@ async function readFile(file){
       const source=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
       const take=readPlayTake(source,takeFile);
       if(take)offerPlayTake(take,original);
-      else loadScore(fromJSON(source));
+      else loadScore(fromJSON(source,{includeNativeID:true}));
     }
   }catch(e){
     const message=e.message==='playTakeSize'?t('Choose a Play take up to 1 MiB.','请选择不超过 1 MiB 的 Play 演奏片段。'):explain(e);
@@ -1071,6 +1077,7 @@ function noteEdit(fn){
 
 async function action(act){
   const [id,arg]=act.split(':'),i=Number(arg);
+  if(id==='first-song')return firstSong.action(arg);
   if(id==='instrument-board')return openInstrumentBoard();
   if(!['play','stop','oct-up','oct-down','stage-zoom'].includes(id))globalThis.BunlaBoardEditor.cancel();
   if(['projects','title','export','add','track','bars','help','code-help'].includes(id))stop();
@@ -1155,6 +1162,7 @@ async function action(act){
           history.push(prior);
           install({...prior,score:result,...focus,rewind:true,center:true},{persisted:true});
         }
+        firstSong.close();
         state.replyHint=false;
         state.clipboard=null;
         state.take=take;

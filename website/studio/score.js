@@ -488,13 +488,18 @@ function importNative(input) {
   return { score, warnings:[...warnings] };
 }
 
-export function fromJSON(text) {
+export function fromJSON(text, {includeNativeID=false}={}) {
   if (typeof text !== "string") bad("format");
   if (text.length > MAX_BYTES || textEncoder.encode(text).length > MAX_BYTES) bad("size");
   let data;
   try { data = JSON.parse(text.replace(/^\uFEFF/,"")); } catch { bad("format"); }
   if (!isObject(data)) bad("format");
-  if ((data.version===3 || data.version===4) && Array.isArray(data.bars)) return importNative(data);
+  if ((data.version===3 || data.version===4) && Array.isArray(data.bars)) {
+    const result = importNative(data);
+    // File-open context only. Keep native identity out of the editable web score.
+    if (includeNativeID && typeof data.id === "string") result.nativeID = data.id;
+    return result;
+  }
   return {score:validate(data), warnings:[]};
 }
 

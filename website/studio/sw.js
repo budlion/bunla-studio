@@ -4,7 +4,7 @@
 const build = {
   "files": {
     "analysis.js": "c6f89b6bb90cda43afbbc03b29562b568f7aa59dfa994dac44fb2720cd048f6a",
-    "app.js": "23543439c3fb3a1cf48e1a63c866132b93e3b9c2753fea20a11700ee9d643155",
+    "app.js": "e63c41c39c74fd71a78a378aae7cc6e802bc75051b5176f53a3c5f3132c7e5db",
     "automation.css": "631eb93e677dca90b4bdee99763e2e3fb9776aba9c1cbaca9deaf069681f9e73",
     "automation.js": "6caf114f7308bb4142417a5e57ec81be1a9cda37d464b26e46fc65d622d04c5b",
     "board-editor.js": "950d3ace52c6da082d125b30069feb880802de42b21af30c84fb43e70174bf27",
@@ -21,6 +21,7 @@ const build = {
     "engine/instruments.js": "6deb0570824c1124d7ccf3be04ff7d78fcc93637a245ec6173213e8eed11d7c0",
     "engine/processor.js": "9e2046ab13d57d3cbe40a57ab16291eb14906b9ccd2b31012c1a3fc982db6ead",
     "engine/tempo.js": "d1d0075890216f1e34b40813ca23499ea5c24ffbc07277f0164a640adb143dc1",
+    "first-song.js": "05994e124a1eb59f4f1d08e413492c6a8a2bc6370da70354a7b9cbd287113834",
     "fx-graph.css": "9f15198e031bfee15f3796546e99774d59f038dc72b1e80bdd936c869ce08753",
     "fx-graph.js": "e60763aabbc25932bd2da377a5d2113789aaad49a579fadcef0b0cbaf6cd31aa",
     "fx-rig.js": "f825b720791215c0816e9f15eef37a130460878821af37fc629cf6e44f13a680",
@@ -50,7 +51,7 @@ const build = {
     "rehearsal.js": "d4f9e4ab3ced548c3bd2973231d0598aa44cee48daaa968a98b5485764074886",
     "review-notes.js": "4e3fa3c8bfa10143a0797cba95ee6ab8bbdd32035b154c3f851f6e6968b45ea2",
     "scenes.js": "428492ccd7bc046533a407a115038303f0eeef93dd9c13c4df8d5c96b76ba70f",
-    "score.js": "f604896e9d6c686128bec4fb74c848e98ee82804e6541619078a0745cb1eb567",
+    "score.js": "f44f67c7cd7986884f8a1581f9f17d31b90135504512d2a2d207f372ec99b3f3",
     "set-feedback.js": "c98b2456efff092e96a093f0ab2d80d6a0298ae0771baa594e2da13025ff5a4e",
     "set.css": "0c74a4fe6c753af14a936781017b5c8fcec51b00557036bba7b36b68ed6f1c1d",
     "set.html": "1f0f011e29b4467175bf7cb05a6e8adbf23952067ad243ee0b5cb095b4fccffb",
@@ -65,7 +66,7 @@ const build = {
     "stage-strings.js": "24374f645cf3792462e9304b36466cada72981bba12fbd8367d5940106428157",
     "stage-winds.js": "da645d4f6b1a31c73d1b79f75cba4460730b8945edc329a5045db5de6d4de382",
     "stage.js": "1306cd9e52e66970b384a824bdae393d5c2bb27d07a82d894efd2d34aa48dcc4",
-    "style.css": "53938c8833023f7b72b766471a33ccb5fc55c0aae7212bf20f943f4552beed95",
+    "style.css": "031acc84fd537ddfcf385afa6cf6854451c135fc61c52343df49ad30050c5544",
     "suite-child.js": "defe217f067f1250eb236a49db03fbf56e16d0e1aee793642d7c36d3e8ed9b58",
     "suite-hub.css": "848cf948a481c31c50bc132a930e00e8d360edf5511e69b013a814bb77522a52",
     "suite-hub.js": "a9001b8b1371dbc0976063d2834e8dbc98772a48cee2d6c2acb7c0a31848fe2c",
@@ -74,9 +75,9 @@ const build = {
     "tempo-monitor.css": "69b2bb948744f60892dde48e453d951153b80c09c34529997c230adca007e142",
     "tempo-monitor.js": "a1e11372743592c9d7fbccd9276340e15a7b5fd5e885563a6ef91920c8330087",
     "ui.js": "08a9021ab37abc551cc15f62bc066f9d592c7a66f80a93edb1b84dad7ded9335",
-    "views.js": "908f55048c4cee9301c0f81ce76adf4e4d61f8f07a9aa4057223670ba95aefe4"
+    "views.js": "d431a1f42aeb47acbb0755f95646eddbfe86903eec54407c38f2504c8b875434"
   },
-  "version": "4a0e785ca14ebac5b1fcae21"
+  "version": "9866aba9c6f446baf1c5fd18"
 };
 // END GENERATED
 

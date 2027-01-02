@@ -1,6 +1,158 @@
 import SwiftUI
 
 extension IdeasCheck {
+  /// The normal suite uses a synthetic score. The focused host also accepts
+  /// the original teaching file, wherever the musician has named or kept it.
+  static func firstSongChecks(file: URL? = nil, snapshots: Bool = false) throws {
+    let root = URL(filePath: FileManager.default.currentDirectoryPath)
+      .appending(path: "first-song-" + UUID().uuidString)
+    let domain = "studio.first-song.test." + UUID().uuidString
+    let preferences = UserDefaults(suiteName: domain)!
+    let language = StudioLanguage.shared.english
+    defer {
+      StudioLanguage.shared.english = language
+      preferences.removePersistentDomain(forName: domain)
+      try? FileManager.default.removeItem(at: root)
+    }
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    let id = UUID(uuidString: "82668036-AC22-4E4D-9807-0D1300612D1A")!
+    var first = Opus()
+    first.id = id
+    first.title = "我的第一首歌 · 练习底稿"
+    if let file { first = try Opus.read(Files3.read(file)) }
+    try check(first.id == id && first.bars.count >= 7, "Teaching project identity and answer bar")
+    let url = file ?? root.appending(path: "renamed.json")
+    if file == nil { try first.data3().write(to: url) }
+    var other = first
+    other.id = UUID()
+    let lookalike = root.appending(path: "First-Song-Studio.json")
+    func pick(_ desk: Desk3, _ selected: URL?) {
+      desk.request("project")
+      desk.importing = false
+      if let selected { desk.load(selected) }
+    }
+    let desk = Desk3(vault: nil, preferences: preferences)
+    let original = desk.score
+    pick(desk, nil)
+    try check(desk.firstSong.step == nil && desk.score == original, "Cancelled picker has no guide")
+    try Data("{\"id\":\"\(id.uuidString)\"}".utf8).write(to: lookalike)
+    pick(desk, lookalike)
+    try check(!desk.error.isEmpty && desk.firstSong.step == nil && desk.score == original,
+      "Invalid JSON with a matching ID has no guide")
+    desk.error = ""
+    try other.data3().write(to: lookalike)
+    pick(desk, lookalike)
+    try check(desk.score == other && desk.firstSong.step == nil, "Neither filename nor title activates hints")
+    desk.replaceProject(first)
+    try check(desk.score == first && desk.firstSong.step == nil, "Restoring a version skips the guide")
+    let revision = desk.controlRevision
+    pick(desk, url)
+    try check(desk.firstSong.step == .question && !desk.firstSong.presented && desk.controlRevision == revision,
+      "Explicit open of identical music can offer a hint without an edit")
+    desk.history(false)
+    desk.history(true)
+    try check(desk.score == first && desk.firstSong.step == nil, "Undo clears pending hints and redo never opens them")
+
+    let failed = Desk3(vault: Vault3(root.appending(path: "full"), byteLimit: 1), preferences: preferences)
+    pick(failed, url)
+    try spin { !failed.error.isEmpty }
+    try check(failed.firstSong.step == nil && !failed.canUndo, "Failed prior archive has no guide")
+    let vault = Vault3(root.appending(path: "desk"))
+    let active = Desk3(vault: vault, preferences: preferences)
+    let guide = active.firstSong
+    pick(active, url)
+    try check(guide.step == nil, "No hint before the old score is safely archived")
+    active.update { $0.title = "Keep my edit" }
+    try spin { active.versions.count == 1 }
+    try check(guide.step == nil && active.score.title == "Keep my edit", "Stale completion cannot start a guide")
+    pick(active, url)
+    pick(active, nil)
+    try spin { active.versions.count == 2 }
+    try check(guide.step == nil && active.score.title == "Keep my edit", "A newer picker supersedes a queued open")
+    pick(active, url)
+    try spin { active.score.id == id }
+    try check(active.score == first && guide.step == .question && !guide.presented,
+      "Only successful explicit open offers the first step")
+    active.save(now: true)
+    let restored = Desk3(vault: vault, preferences: preferences)
+    try check(restored.score == first && restored.firstSong.step == nil, "Autosave restore is not a file open")
+    pick(restored, url)
+    try check(restored.firstSong.step == .question, "A pending guide has not consumed the local preference")
+
+    let host = Studio(restore: false, preferences: preferences)
+    host.desk = active
+    let view = StudioView3(s: host, d: active)
+    let before = active.controlRevision
+    if snapshots {
+      host.enMode = false
+      try snapshot("First-Song-Hidden", view.environment(\.scenePhase, .background), 960, 660)
+      try check(!guide.presented, "An inactive Studio cannot mark the guide seen")
+      try snapshot("First-Song-1-ZH", view.environment(\.scenePhase, .active), 1180, 760)
+    } else { guide.appeared() }
+    try check(guide.presented && !active.modal && view.canNavigate && !host.rec && !active.playing,
+      "Visible guide leaves editing, playback and recording under user control")
+    restored.firstSong.appeared()
+    try check(restored.firstSong.step == nil, "A second scene cannot claim the same guide")
+    let origin = active.at, focus = active.focus
+    active.playing = true
+    view.jumpToFirstSongBar(.question)
+    try check(active.playing && active.at == origin, "The guide cannot interrupt playback")
+    active.playing = false
+    host.rec = true
+    view.jumpToFirstSongBar(.question)
+    try check(host.rec && active.at == origin, "The guide cannot interrupt recording")
+    host.rec = false
+    active.sheet = .tools
+    view.jumpToFirstSongBar(.question)
+    try check(active.sheet == .tools && active.at == origin, "The guide cannot seek behind a modal")
+    active.sheet = nil
+    view.jumpToFirstSongBar(.question)
+    try check(active.bar == 2 && active.focus == focus, "Explicit jump goes to bar three without changing tracks")
+    guide.advance()
+    guide.appeared()
+    try check(guide.step == .answer && active.bar == 2, "Advancing and returning retain the current position")
+    if snapshots {
+      host.enMode = true
+      try snapshot("First-Song-2-EN", view.environment(\.scenePhase, .active), 410, 700)
+    }
+    guide.back()
+    try check(guide.step == .question, "Previous returns to the question")
+    guide.advance()
+    view.jumpToFirstSongBar(.answer)
+    view.jumpToFirstSongBar(.question)
+    try check(active.bar == 6, "Bar seven is reachable and a stale question cannot seek back")
+    guide.advance()
+    try check(guide.step == .ending && active.bar == 6 && active.controlRevision == before && active.score == first,
+      "All three hints preserve the score and history")
+    if snapshots {
+      try snapshot("First-Song-3-EN", view.environment(\.scenePhase, .active), 812, 375)
+    }
+    active.update { $0.title = "My ending" }
+    let edited = active.score, token = active.controlRevision
+    try check(guide.step == .ending, "Ordinary edits keep the current hint")
+    guide.advance()
+    try check(guide.step == nil && active.bar == 6 && active.score == edited && active.controlRevision == token,
+      "Done keeps the same edited project")
+    active.save(now: true)
+    pick(desk, url)
+    try check(desk.firstSong.step == nil, "A fresh desk respects the seen hint after reopening")
+    preferences.removePersistentDomain(forName: domain)
+    pick(desk, url)
+    desk.firstSong.appeared()
+    desk.firstSong.advance()
+    desk.update { $0.bars = Array($0.bars.prefix(4)) }
+    let shortened = StudioView3(s: host, d: desk)
+    let oldPosition = desk.at, oldRevision = desk.controlRevision
+    shortened.jumpToFirstSongBar(.answer)
+    try check(shortened.firstSongBar(.answer) == nil && desk.at == oldPosition,
+      "A shortened project offers no out-of-bounds jump")
+    desk.firstSong.dismiss()
+    try check(desk.controlRevision == oldRevision && desk.at == oldPosition,
+      "Early close preserves edits and position")
+    pick(desk, url)
+    try check(desk.firstSong.step == nil && desk.score == first, "Early close is also remembered on reopen")
+  }
+
   static func firstPieceChecks(snapshots: Bool) throws {
     let root = URL(filePath: FileManager.default.currentDirectoryPath)
       .appending(path: "first-piece-" + UUID().uuidString)

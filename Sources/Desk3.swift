@@ -21,6 +21,53 @@ enum Sheet3: String, Identifiable {
   }
 }
 
+/// Only a completed file open can offer the guide. Keep progress with this
+/// desk while visiting Instruments, outside the score, undo stack and vault.
+@Observable final class FirstSongGuide3 {
+  static let projectID = UUID(uuidString: "82668036-AC22-4E4D-9807-0D1300612D1A")!
+  private static let key = "studio.guide.shown." + projectID.uuidString
+  enum Step: Int {
+    case question = 1, answer, ending
+    var bar: Int? {
+      switch self {
+      case .question: return 3
+      case .answer: return 7
+      case .ending: return nil
+      }
+    }
+  }
+  private let preferences: UserDefaults
+  private(set) var step: Step?
+  private(set) var presented = false
+
+  init(_ preferences: UserDefaults = .standard) { self.preferences = preferences }
+
+  fileprivate func opened(_ id: UUID) {
+    dismiss()
+    if id == Self.projectID && !preferences.bool(forKey: Self.key) { step = .question }
+  }
+
+  func appeared() {
+    guard step != nil, !presented else { return }
+    // Another scene may have shown it while this one was covered.
+    guard !preferences.bool(forKey: Self.key) else { dismiss(); return }
+    preferences.set(true, forKey: Self.key)
+    presented = true
+  }
+
+  func back() {
+    if let step, let previous = Step(rawValue: step.rawValue - 1) { self.step = previous }
+  }
+  func advance() {
+    guard let step else { return }
+    if step == .ending { dismiss() } else { self.step = Step(rawValue: step.rawValue + 1) }
+  }
+  func dismiss() {
+    step = nil
+    presented = false
+  }
+}
+
 final class Desk3: ObservableObject {
   @Published private var session: ProjectSession3
   var score: Opus { session.score }
@@ -38,6 +85,7 @@ final class Desk3: ObservableObject {
   var loop: BarLoop3? { session.loop }
   let historyFeedback = HistoryFeedback3()
   let playbackFeedback = PlaybackFeedback3()
+  let firstSong: FirstSongGuide3
   private let presentation = DeskPresentation3()
   var tab: Int {
     get { presentation.tab }
@@ -108,11 +156,14 @@ final class Desk3: ObservableObject {
   /// A lesson gets an in-memory score with no access to a project vault.
   init(exercise: Opus) {
     session = ProjectSession3(exercise)
+    firstSong = FirstSongGuide3()
   }
   init(
-    vault: Vault3? = Vault3(URL.applicationSupportDirectory.appending(path: "Bandroom-Studio-3"))
+    vault: Vault3? = Vault3(URL.applicationSupportDirectory.appending(path: "Bandroom-Studio-3")),
+    preferences: UserDefaults = .standard
   ) {
     self.vault = vault
+    firstSong = FirstSongGuide3(preferences)
     let restored = vault?.load()
     if let vault {
       startsFresh = restored == nil && !Files3.exists(vault.current) && !Files3.exists(vault.backup)
@@ -168,6 +219,7 @@ final class Desk3: ObservableObject {
       }
     }
     stop()
+    if next.score.id != score.id { firstSong.dismiss() }
     session = next
     if case .history(let forward) = edit { historyFeedback.moved(forward: forward) }
     if musicChanged {
@@ -340,12 +392,19 @@ final class Desk3: ObservableObject {
   private var replacement: UUID?
   /// Keep editing available while the old document is archived. An intervening
   /// edit or a newer open request supersedes the queued switch.
-  func replaceProject(_ next: Opus) {
+  func replaceProject(_ next: Opus, fromFile: Bool = false) {
     replacement = nil
     attempt {
       _ = try next.checked()
-      guard next != score else { return }
-      guard vault != nil else { install(next, action: .project); return }
+      // Explicitly choosing the already restored file needs no archive or
+      // history entry, but can still be the first time the guide is seen.
+      let accept = { (desk: Desk3) in
+        desk.attempt {
+          try desk.commit(.score(next, .project))
+          if fromFile { desk.firstSong.opened(next.id) } else { desk.firstSong.dismiss() }
+        }
+      }
+      guard vault != nil, next != score else { accept(self); return }
       let request = UUID(), base = controlRevision
       replacement = request
       hint = tr("正在保存当前工程…", "Saving the current project…")
@@ -357,7 +416,7 @@ final class Desk3: ObservableObject {
           self.hint = tr("工程已有新编辑，请重新打开。", "The project changed. Open it again.")
           return
         }
-        self.install(next, action: .project)
+        accept(self)
       }
     }
   }
@@ -523,6 +582,7 @@ final class Desk3: ObservableObject {
   private(set) var incomingPart: ImportedPart3?
 
   func request(_ type: String) {
+    if type == "project" { replacement = nil }
     importRevision = controlRevision
     kind = type
     importing = true
@@ -555,7 +615,7 @@ final class Desk3: ObservableObject {
       let data = try Files3.read(file)
       if kind == "project" {
         let incoming = try Opus.open(data, ext: file.pathExtension)
-        replaceProject(incoming)
+        replaceProject(incoming, fromFile: true)
       } else {
         var s = score
         try s.loadAudio(

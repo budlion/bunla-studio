@@ -307,6 +307,91 @@ struct WAVTailPicker3: View {
   }
 }
 
+/// A transient row next to the timeline. Only the guidance scrolls at
+/// large text sizes, leaving the navigation and close targets in reach.
+private struct FirstSongHint3: View {
+  let guide: FirstSongGuide3
+  let step: FirstSongGuide3.Step
+  let width: CGFloat
+  let textSize: DynamicTypeSize
+  let bar: Int?
+  let canJump: Bool
+  let jump: () -> Void
+  @Environment(\.studioSkin) private var skin
+  @AccessibilityFocusState private var reading: Bool
+
+  private var stacked: Bool { width < 540 || textSize.isAccessibilitySize }
+  var height: CGFloat {
+    if textSize.isAccessibilitySize { return 148 }
+    if stacked { return 112 }
+    return width < 880 || textSize > .large ? 78 : 54
+  }
+  private var instruction: String {
+    switch step {
+    case .question:
+      return tr("用「音符」点出一句问话，或去「乐器演奏」试弹。",
+        "Ask a question in Notes or try it in Play instruments.")
+    case .answer:
+      return tr("重复刚才那句，换掉最后一个音来回答。",
+        "Repeat your question. Change the last note to answer.")
+    case .ending:
+      return tr("听一遍，选个喜欢的结尾。用「导出」里的「工程 JSON」保存。",
+        "Listen, choose your ending, then save with Export → Project JSON.")
+    }
+  }
+  private var controls: some View {
+    let done = step == .ending
+    let next = done ? tr("完成", "Done") : tr("下一步", "Next")
+    let close = tr("关闭引导", "Close guide")
+    let back = tr("上一步", "Previous step")
+    return HStack(spacing: 4) {
+      if let bar {
+        let title = tr("跳至第 \(bar) 小节", "Go to bar \(bar)")
+        Button(action: jump) {
+          face(title, "scope").frame(minHeight: 44)
+        }.accessibilityLabel(title).accessibilityIdentifier("firstSong.bar")
+          .disabled(!canJump).opacity(canJump ? 1 : 0.5)
+      }
+      if stacked { Spacer(minLength: 0) }
+      Button(action: guide.back) {
+        Image(systemName: "chevron.left").frame(width: 44, height: 44)
+      }.accessibilityLabel(back).help(back).accessibilityIdentifier("firstSong.back")
+        .disabled(step == .question).opacity(step == .question ? 0.35 : 1)
+      Button(action: guide.advance) {
+        face(width < 600 ? "" : next, done ? "checkmark" : "chevron.right", true)
+          .frame(minWidth: 44, minHeight: 44)
+      }.accessibilityLabel(next).help(next).accessibilityIdentifier("firstSong.next")
+      Button(action: guide.dismiss) {
+        Image(systemName: "xmark").frame(width: 44, height: 44)
+      }.accessibilityLabel(close).help(close).accessibilityIdentifier("firstSong.close")
+        .keyboardShortcut(.cancelAction)
+    }.buttonStyle(StudioPress3()).foregroundStyle(skin.text).fixedSize(horizontal: !stacked, vertical: true)
+  }
+  var body: some View {
+    let stack = stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 4))
+    return stack {
+      ScrollView(.vertical) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(tr("我的第一首歌", "My First Song") + "  ·  \(step.rawValue)/3")
+            .font(.subheadline.bold()).foregroundStyle(skin.accent)
+          Text(instruction).font(.subheadline).foregroundStyle(skin.text)
+        }.fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, minHeight: height - (stacked ? 54 : 10), alignment: .leading)
+          .accessibilityElement(children: .combine)
+          .accessibilityIdentifier("firstSong.step")
+          .accessibilityFocused($reading)
+      }.scrollBounceBehavior(.basedOnSize, axes: .vertical).id(step)
+      controls
+    }
+      .padding(.leading, 12).padding(.vertical, 5).frame(height: height)
+      .background(skin.panel, in: RoundedRectangle(cornerRadius: skin.radius))
+      .accessibilityElement(children: .contain)
+      .accessibilityAction(.escape, guide.dismiss)
+      .onChange(of: step) { _, _ in reading = true }
+      .onAppear(perform: guide.appeared)
+  }
+}
+
 struct StudioView3: View {
   @AppStorage(StudioSkin.key) var skin: StudioSkin = .initial
   @ObservedObject var s: Studio
@@ -536,6 +621,27 @@ struct StudioView3: View {
       .background(skin.panel, in: RoundedRectangle(cornerRadius: skin.radius))
   }
 
+  func firstSongBar(_ step: FirstSongGuide3.Step) -> Int? {
+    guard d.score.id == FirstSongGuide3.projectID, step == d.firstSong.step,
+      let bar = step.bar, d.score.bars.indices.contains(bar - 1) else { return nil }
+    return bar
+  }
+  private var canJumpToFirstSongBar: Bool {
+    d.firstSong.presented && canNavigate && !tipOpen && !details && s.readyForPractice
+      && s.suite.busy.isEmpty && !d.playing && !d.rendering && !d.isGrouping
+  }
+  func jumpToFirstSongBar(_ step: FirstSongGuide3.Step) {
+    guard canJumpToFirstSongBar, let bar = firstSongBar(step) else { return }
+    d.seek(d.score.clock.start(of: bar - 1))
+  }
+  private func firstSongHint(_ width: CGFloat) -> FirstSongHint3? {
+    guard let step = d.firstSong.step,
+      d.firstSong.presented || (phase == .active && canNavigate && !tipOpen && !details)
+    else { return nil }
+    return FirstSongHint3(guide: d.firstSong, step: step, width: width, textSize: textSize,
+      bar: firstSongBar(step), canJump: canJumpToFirstSongBar, jump: { jumpToFirstSongBar(step) })
+  }
+
   private func standard(_ layout: StudioLayout3) -> some View {
     let width = layout.size.width
     let small = width < (s.enMode ? 965 : 895)
@@ -546,18 +652,26 @@ struct StudioView3: View {
     let prefs = layout.narrow ? $phoneHeight : (layout.panoramic ? $wideHeight : $desktopHeight)
     let needsFull = primary == 1 || primary == 4 || ((split || primary == 2) && !slimMixer)
     let minimum: CGFloat = needsFull ? 292 : (primary == 0 && !split ? 210 : 224)
+    let hint = firstSongHint(width)
     let base = layout.editorHeight(preferred: prefs.wrappedValue,
       tracks: d.score.parts.count, minimum: minimum, small: small)
-    let panelHeight = layout.editorHeight(preferred: max(1, base - drag),
+    let preferredHeight = layout.editorHeight(preferred: max(1, base - drag),
       tracks: d.score.parts.count, minimum: minimum, small: small)
     let unified = layout.combinedToolbar && !textSize.isAccessibilitySize
     let statusBelow = width < 1070 || textSize.isAccessibilitySize
     let expanded = maximized && !folded
-    return VStack(spacing: 4) {
+    // A narrow touch timeline has a pinned track header above the ruler.
+    // Preserve a usable lane and the editor, even in a very short window.
+    let reserve: CGFloat = (small ? 286 : 188) + (layout.narrow ? 136 : 88) + (hint?.height ?? 0)
+    let panelHeight = hint == nil ? preferredHeight : min(preferredHeight, max(minimum, layout.size.height - reserve))
+    let height = hint == nil ? layout.size.height : max(layout.size.height, reserve + (folded || expanded ? 0 : minimum))
+    let desk = VStack(spacing: 4) {
       header(small, showBrand: width >= (s.enMode ? 1190 : 1060), compact: width < 560, centered: layout.panoramic && !unified,
         toolbarWidth: unified ? width - 1180 : nil)
       if !unified { toolbar(width: width - 12) }
-      if d.startsFresh && !dismissedIntro && !expanded && layout.size.height >= 545 {
+      if let hint {
+        hint
+      } else if d.score.id != FirstSongGuide3.projectID && d.startsFresh && !dismissedIntro && !expanded && layout.size.height >= 545 {
         firstPieceInvitation
       }
       if !expanded {
@@ -578,9 +692,14 @@ struct StudioView3: View {
       }
       if statusBelow { footer }
     }.padding(.vertical, 4).padding(.horizontal, 6)
-      .frame(width: width, height: layout.size.height)
+      .frame(width: width, height: height)
       .motion3(folded, folded ? .dismissal : .panel)
       .motion3(expanded, .panel)
+    return Group {
+      if height > layout.size.height {
+        ScrollView(.vertical) { desk }
+      } else { desk }
+    }
   }
 
   private func dock(_ layout: StudioLayout3, paired split: Bool, selected: Int, statusBelow: Bool,
@@ -644,6 +763,7 @@ struct StudioView3: View {
   private func landscape(_ size: CGSize) -> some View {
     let width = size.width - 12
     let roomy = width >= 735
+    let hint = firstSongHint(width)
     return VStack(spacing: 5) {
       HStack(spacing: 5) {
         #if os(iOS)
@@ -696,11 +816,30 @@ struct StudioView3: View {
         let minimum: CGFloat = d.tab == 2 ? 260 : d.tab == 0 ? 252 : 282
         let height = max(minimum, min(282, size.height - 105))
         ScrollView(.vertical) {
+          if let hint { hint }
           panel(d.tab, height: height)
         }.scrollBounceBehavior(.basedOnSize, axes: .vertical).reveal3(x: 8, y: 0)
       } else {
-        toolbar(width: width)
-        LaneBook3(d: d, zoom: $zoom, rename: { editName(2) }, landscape: true).reveal3(x: -8, y: 0)
+        let lanes = LaneBook3(d: d, zoom: $zoom, rename: { editName(2) }, landscape: true).reveal3(x: -8, y: 0)
+        #if os(iOS)
+          // Allow for the pinned touch header, ruler and one full lane.
+          let reserve: CGFloat = 310
+        #else
+          let reserve: CGFloat = 240
+        #endif
+        if let hint, size.height < reserve + hint.height {
+          ScrollView(.vertical) {
+            VStack(spacing: 5) {
+              hint
+              toolbar(width: width)
+              lanes.frame(height: 178)
+            }
+          }
+        } else {
+          if let hint { hint }
+          toolbar(width: width)
+          lanes
+        }
       }
       footer
     }.padding(6)

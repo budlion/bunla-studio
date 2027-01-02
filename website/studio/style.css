@@ -93,6 +93,29 @@ button.gold{background:linear-gradient(#ffe09a,#ffca65)}
 @media(max-width:815px){.live-score-entry{width:36px;padding:0}.live-score-entry span{display:none}}
 @media(max-width:560px){.live-score-entry{width:32px;height:32px}}
 @media(max-width:340px){.transport .readout{display:none}}
+/* Keep the optional hint outside the scrolling score and the playable surface. */
+.track-area{display:contents}
+#workspace:not(.stage-focus,.mix-focus) .track-area:has(#first-song){
+  display:flex;flex-direction:column;min-height:0;gap:var(--gap)
+}
+#workspace:is(.stage-focus,.mix-focus) #first-song{display:none}
+.track-area #arrange{flex:1 0 82px}
+#first-song{
+  display:flex;align-items:center;gap:12px;min-height:0;overflow:auto;padding:7px 10px 7px 16px;
+  border:1px solid #80e8cb66;border-radius:14px;background:linear-gradient(110deg,#354969,#37325f 60%)
+}
+#first-song:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+#first-song h2{font-size:15px;line-height:1.25;color:var(--mint)}
+#first-song small{margin-left:4px;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+#first-song p{flex:1;min-width:0}
+#first-song .soft{color:var(--gold)}
+#first-song [data-act="first-song:close"]{width:36px;padding:0}
+@media(max-width:780px){
+  #first-song{flex-wrap:wrap;gap:4px;padding:5px 7px 9px 10px;font-size:13px}
+  #first-song h2{flex:1;min-width:0;font-size:14px}
+  #first-song button{height:40px;padding:0 8px}
+  #first-song p{order:1;flex-basis:100%}
+}
 /* The ruler and channels stay on screen while a long score moves. */
 .arrange{overflow:auto;overscroll-behavior:contain;position:relative;background:#29264b;container-type:size}
 .sheet{position:relative;min-width:calc(var(--left) + var(--bars)*76px);height:fit-content;isolation:isolate}

@@ -181,8 +181,14 @@ import SwiftUI
 
   static func main() throws {
     _ = NSApplication.shared
+    if CommandLine.arguments.dropFirst().first == "--first-song" {
+      let path = CommandLine.arguments.dropFirst(2).first
+      try firstSongChecks(file: path.map { URL(filePath: $0) }, snapshots: true)
+      return
+    }
     try pluginChecks()
     try learningChecks()
+    try firstSongChecks()
     try firstPieceChecks(snapshots: CommandLine.arguments.contains("--lessons"))
     if CommandLine.arguments.contains("--lessons") { try learningSnapshots() }
     for motion in StudioMotion3.allCases {

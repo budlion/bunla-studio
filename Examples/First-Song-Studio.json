@@ -1,0 +1,237 @@
+{
+  "bars": [
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "开场",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "问句 A",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "回答 B",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "回来 A′",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "尾声",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "留白",
+      "n": 4
+    },
+    {
+      "bpm": 80,
+      "d": 4,
+      "endBPM": 80,
+      "label": "",
+      "n": 4
+    }
+  ],
+  "halls": [
+    {
+      "damping": 0.51,
+      "decay": 0.24,
+      "enabled": true,
+      "legacy": false,
+      "mix": 0.46,
+      "predelay": 0.135
+    },
+    {
+      "damping": 0.64,
+      "decay": 0.66,
+      "enabled": true,
+      "legacy": false,
+      "mix": 0.52,
+      "predelay": 0.39
+    }
+  ],
+  "id": "82668036-AC22-4E4D-9807-0D1300612D1A",
+  "impulses": [
+    "",
+    ""
+  ],
+  "master": {
+    "ceiling": -1,
+    "gainDB": 0,
+    "highDB": 0,
+    "lowDB": 0,
+    "midDB": 0,
+    "ratio": 2,
+    "threshold": -12
+  },
+  "parts": [
+    {
+      "clips": [],
+      "curves": {},
+      "ducking": 0,
+      "highDB": 0,
+      "id": "EC16D8B2-23FF-444E-B4BF-635E128C1E83",
+      "instrument": 0,
+      "lowDB": 0,
+      "midDB": 0,
+      "mute": false,
+      "name": "钢琴",
+      "notes": [],
+      "pan": 0,
+      "piano": "concert",
+      "rig": {
+        "bypass": false,
+        "output": 0.5,
+        "pedals": [],
+        "positions": {},
+        "source": "electric"
+      },
+      "rigCues": [],
+      "root": 60,
+      "sendA": 0.22,
+      "sendB": 0,
+      "solo": false,
+      "tone": [
+        0.75,
+        0.5,
+        0.5,
+        0.15
+      ],
+      "volume": 0.83,
+      "zones": []
+    },
+    {
+      "clips": [],
+      "curves": {},
+      "ducking": 0,
+      "highDB": 0,
+      "id": "8942C6E3-3C00-45DA-B440-C3B5EF7F9CF2",
+      "instrument": 1,
+      "lowDB": 0,
+      "midDB": 0,
+      "mute": false,
+      "name": "吉他",
+      "notes": [],
+      "pan": 0,
+      "piano": "concert",
+      "rig": {
+        "bypass": false,
+        "output": 0.5,
+        "pedals": [],
+        "positions": {},
+        "source": "electric"
+      },
+      "rigCues": [],
+      "root": 60,
+      "sendA": 0.22,
+      "sendB": 0,
+      "solo": false,
+      "tone": [
+        0.75,
+        0.5,
+        0.5,
+        0.15
+      ],
+      "volume": 0.83,
+      "zones": []
+    }
+  ],
+  "rooms": [],
+  "title": "我的第一首歌 · 练习底稿",
+  "version": 3
+}
